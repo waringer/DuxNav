@@ -1,0 +1,105 @@
+package ui
+
+import (
+	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/ui/uiicons"
+	"github.com/waringer/DuxNav/internal/ui/widget"
+)
+
+// viewSteps are the views Ctrl+wheel steps through, from the densest.
+var viewSteps = []app.ViewMode{app.ViewDetails, app.ViewList, app.ViewIcons, app.ViewLargeIcons}
+
+// zoomView returns the view after v one step towards larger items (dir
+// +1) or smaller ones (-1); it stays at the ends.
+func zoomView(v app.ViewMode, dir int) app.ViewMode {
+	for i, s := range viewSteps {
+		if s == v {
+			return viewSteps[min(max(i+dir, 0), len(viewSteps)-1)]
+		}
+	}
+	return v
+}
+
+// listMode is how the list widget arranges the entries of view v.
+func listMode(v app.ViewMode) widget.Mode {
+	switch v {
+	case app.ViewList:
+		return widget.ModeList
+	case app.ViewIcons:
+		return widget.ModeIcons
+	case app.ViewLargeIcons:
+		return widget.ModeLargeIcons
+	}
+	return widget.ModeDetails
+}
+
+// viewMenu adds the views to b (a submenu of the tab and folder menus).
+func (u *Window) viewMenu(b *menuBuilder, x cmdTarget) {
+	l := x.p.l
+	for _, v := range []struct {
+		label, arg string
+		view       app.ViewMode
+	}{
+		{"Details", "details", app.ViewDetails},
+		{"List", "list", app.ViewList},
+		{"Medium icons", "medium", app.ViewIcons},
+		{"Large icons", "large", app.ViewLargeIcons},
+	} {
+		u.cmdItem(b, widget.MenuItem{Label: v.label, Checked: l.View == v.view}, x, "Set VIEW="+v.arg)
+	}
+}
+
+// sortMenu adds the sort keys and the direction to b (a submenu of the tab
+// and folder menus): the views without a header sort here.
+func (u *Window) sortMenu(b *menuBuilder, x cmdTarget) {
+	l := x.p.l
+	kind := colKind(l.Path)
+	for _, d := range columnDefs {
+		if !d.in(kind) {
+			continue
+		}
+		u.cmdItem(b, widget.MenuItem{Label: d.Label, Checked: l.Sort.Key == d.Sort}, x, "Set SORT="+sortNames[d.Sort])
+	}
+	b.sep()
+	u.cmdItem(b, widget.MenuItem{Label: "Ascending", Checked: !l.Sort.Desc}, x, "Set SORTORDER=asc")
+	u.cmdItem(b, widget.MenuItem{Label: "Descending", Checked: l.Sort.Desc}, x, "Set SORTORDER=desc")
+}
+
+// sub adds a submenu labelled label with icon (a uiicons ID) whose items
+// fill builds.
+func (b *menuBuilder) sub(label, icon string, fill func(sb *menuBuilder)) {
+	b.subItem(widget.MenuItem{Label: label, Icon: icon}, fill)
+}
+
+// subItem adds item it as a submenu whose items fill builds.
+func (b *menuBuilder) subItem(it widget.MenuItem, fill func(sb *menuBuilder)) {
+	sb := &menuBuilder{acts: b.acts}
+	fill(sb)
+	b.acts = sb.acts
+	it.ID, it.Sub = -1, &widget.Menu{Items: sb.items}
+	b.items = append(b.items, it)
+}
+
+// trimSep drops a separator at the end of the items.
+func (b *menuBuilder) trimSep() {
+	if n := len(b.items); n > 0 && b.items[n-1].Separator {
+		b.items = b.items[:n-1]
+	}
+}
+
+// lockMenu adds the submenu of the lock modes of the tab of x to b.
+func (u *Window) lockMenu(b *menuBuilder, x cmdTarget) {
+	l := x.p.l
+	b.sub("Lock", uiicons.MenuTabLock, func(sb *menuBuilder) {
+		for _, m := range []struct {
+			label, arg string
+			mode       app.LockMode
+		}{
+			{"Off", "off", app.LockOff},
+			{"Locked", "locked", app.LockHard},
+			{"Locked, changes allowed", "changes", app.LockSoft},
+		} {
+			u.cmdItem(sb, widget.MenuItem{Label: m.label, Checked: l.Lock == m.mode}, x, "Tab LOCK="+m.arg)
+		}
+	})
+}

@@ -1,0 +1,45 @@
+//go:build windows
+
+package shell
+
+import (
+	"context"
+	"errors"
+	"io/fs"
+	"testing"
+)
+
+// The shell reports a failed item (with FOF_NOERRORUI) only to the sink;
+// it must be kept, unlike a cancel by the user.
+func TestSinkKeepsFailedItem(t *testing.T) {
+	s := newDeleteSink(context.Background(), nil)
+	defer s.close()
+	sinkPostDeleteItem(s.ptr(), 0, 0, copyEngineUserCancelled, 0)
+	if s.failed != 0 {
+		t.Fatalf("a cancel by the user was kept as failure %#x", s.failed)
+	}
+	sinkPostDeleteItem(s.ptr(), 0, 0, 0x80070005, 0) // E_ACCESSDENIED
+	sinkPostDeleteItem(s.ptr(), 0, 0, 0x80070002, 0) // a later one does not replace it
+	if s.failed != 0x80070005 {
+		t.Fatalf("failed = %#x, want 0x80070005", s.failed)
+	}
+}
+
+func TestItemError(t *testing.T) {
+	for _, c := range []struct {
+		hr   uintptr
+		want error
+	}{
+		{0x80070005, fs.ErrPermission},
+		{copyEngineAccessDeniedSrc, fs.ErrPermission},
+		{copyEngineAccessDeniedDest, fs.ErrPermission},
+		{0x80070002, fs.ErrNotExist},
+	} {
+		if err := itemError(`C:\x`, c.hr); !errors.Is(err, c.want) {
+			t.Errorf("itemError(%#x) = %v, want %v", c.hr, err, c.want)
+		}
+	}
+	if err := itemError("", 0x80004005); err == nil || errors.Is(err, fs.ErrPermission) {
+		t.Errorf("itemError(E_FAIL) = %v", err)
+	}
+}

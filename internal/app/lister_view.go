@@ -1,0 +1,208 @@
+package app
+
+import (
+	"slices"
+	"strings"
+)
+
+type viewResult struct {
+	gen, viewGen uint64
+	n            int     // store length at the snapshot
+	removed      int     // store tombstones at the snapshot
+	order        []int32 // nil if only the filter changed
+	view         []int32
+}
+
+// recompute rebuilds view (and order if resort) synchronously for small
+// listings, otherwise on a snapshot in the background.
+func (l *Lister) recompute(resort bool) {
+	l.viewGen++
+	l.filter.now = filterNow() // relative times (7d) count from now
+	if l.st.needsCompaction() {
+		l.compact()
+	}
+	limit := syncFilterLimit
+	if resort {
+		limit = syncSortLimit
+	}
+	if len(l.order) <= limit {
+		if resort {
+			sortIDs(l.order, l.st.entries, l.st.keys, l.Sort)
+		}
+		l.setView(filterIDs(l.order, l.st.entries, l.filter))
+		l.Sorting = false
+		return
+	}
+	n := len(l.st.entries)
+	es, ks := l.st.entries[:n:n], l.st.keys[:n:n]
+	ids := slices.Clone(l.order)
+	spec, f := l.Sort, l.filter
+	gen, viewGen, removed := l.gen, l.viewGen, l.st.removed
+	l.Sorting = true
+	go func() {
+		if resort {
+			sortIDs(ids, es, ks, spec)
+		}
+		r := &viewResult{gen: gen, viewGen: viewGen, n: n, removed: removed, view: filterIDs(ids, es, f)}
+		if resort {
+			r.order = ids
+		}
+		l.mu.Lock()
+		// An older rebuild finishing late must not overwrite a newer result.
+		if l.inbox.gen == gen && (l.inbox.view == nil || l.inbox.view.viewGen < viewGen) {
+			l.inbox.view = r
+		}
+		l.mu.Unlock()
+		l.invalidate()
+	}()
+}
+
+func (l *Lister) applyView(r *viewResult) {
+	if r.gen != l.gen || r.viewGen != l.viewGen {
+		return
+	}
+	resorted := r.order != nil
+	if resorted {
+		l.order = r.order
+	}
+	view := r.view
+	if l.st.removed != r.removed { // entries removed since the snapshot
+		live := func(id int32) bool { return !l.st.live(id) }
+		l.order = slices.DeleteFunc(l.order, live)
+		view = slices.DeleteFunc(view, live)
+	}
+	l.view = view
+	l.Content++
+	for id := int32(r.n); int(id) < len(l.st.entries); id++ { // appended since
+		if l.st.live(id) {
+			l.insertID(id, resorted)
+		}
+	}
+	l.setView(l.view)
+	l.Sorting = false
+}
+
+// setView installs a new view, drops the selection of entries that are no
+// longer visible and keeps the cursor on its entry.
+func (l *Lister) setView(v []int32) {
+	l.view = v
+	l.Content++
+	if l.SelDirs+l.SelFiles > 0 && len(l.view) < l.Dirs+l.Files+len(l.ghosts) {
+		visible := make([]bool, len(l.st.entries))
+		for _, id := range l.view {
+			visible[id] = true
+		}
+		for id := range l.st.flags {
+			if !visible[id] && l.st.selected(int32(id)) {
+				l.setSelected(int32(id), false)
+			}
+		}
+	}
+	l.fixCursor()
+}
+
+func (l *Lister) fixCursor() {
+	if len(l.view) == 0 {
+		l.Cursor = 0
+		return
+	}
+	if l.cursorID >= 0 {
+		if pos := slices.Index(l.view, l.cursorID); pos >= 0 {
+			if pos != l.Cursor {
+				l.Cursor, l.ScrollTo = pos, pos
+			}
+			return
+		}
+	}
+	l.Cursor = max(0, min(l.Cursor, len(l.view)-1))
+	if l.cursorID >= 0 { // its entry vanished: stay at the same row
+		l.cursorID = l.view[l.Cursor]
+	}
+}
+
+// insertID adds a live entry at its sorted position to view (and order).
+func (l *Lister) insertID(id int32, intoOrder bool) {
+	e, k := &l.st.entries[id], l.st.keys[id]
+	cmp := func(x, _ int32) int { return Compare(&l.st.entries[x], e, l.st.keys[x], k, l.Sort) }
+	if intoOrder {
+		i, _ := slices.BinarySearchFunc(l.order, id, cmp)
+		l.order = slices.Insert(l.order, i, id)
+	}
+	if l.filter.keep(e) {
+		i, _ := slices.BinarySearchFunc(l.view, id, cmp)
+		l.view = slices.Insert(l.view, i, id)
+		l.Content++
+	}
+}
+
+// removeID removes a live entry from the store, order and view.
+func (l *Lister) removeID(id int32) {
+	if !l.st.live(id) {
+		return
+	}
+	l.setSelected(id, false)
+	l.order = deleteID(l.order, id, &l.st, l.Sort)
+	l.view = deleteID(l.view, id, &l.st, l.Sort)
+	l.Content++
+	if l.ghost(id) {
+		delete(l.ghosts, l.st.entries[id].Name)
+	} else {
+		l.count(&l.st.entries[id], -1)
+	}
+	l.st.remove(id)
+	if l.cursorID == id {
+		l.cursorID = -1
+	}
+	if l.anchorID == id {
+		l.anchorID = -1
+	}
+}
+
+// deleteID removes id from the sorted ids, falling back to a linear search
+// when ids is not sorted (large listing still loading).
+func deleteID(ids []int32, id int32, st *store, s SortSpec) []int32 {
+	es, ks := st.entries, st.keys
+	e, k := &es[id], ks[id]
+	i, _ := slices.BinarySearchFunc(ids, id, func(x, _ int32) int { return Compare(&es[x], e, ks[x], k, s) })
+	for j := i; j < len(ids) && Compare(&es[ids[j]], e, ks[ids[j]], k, s) == 0; j++ {
+		if ids[j] == id {
+			return slices.Delete(ids, j, j+1)
+		}
+	}
+	if j := slices.Index(ids, id); j >= 0 {
+		return slices.Delete(ids, j, j+1)
+	}
+	return ids
+}
+
+func (l *Lister) compact() {
+	ns, remap := l.st.compact()
+	l.st = ns
+	l.order = remapIDs(l.order, remap)
+	l.view = remapIDs(l.view, remap)
+	l.cursorID = remapID(l.cursorID, remap)
+	l.anchorID = remapID(l.anchorID, remap)
+	if l.byName != nil {
+		for name, id := range l.byName {
+			if n := remap[id]; n >= 0 {
+				l.byName[name] = n
+			} else {
+				delete(l.byName, name)
+			}
+		}
+	}
+}
+
+func (l *Lister) findName(name string) int {
+	for pos, id := range l.view {
+		if l.st.entries[id].Name == name {
+			return pos
+		}
+	}
+	for pos, id := range l.view {
+		if strings.EqualFold(l.st.entries[id].Name, name) {
+			return pos
+		}
+	}
+	return -1
+}

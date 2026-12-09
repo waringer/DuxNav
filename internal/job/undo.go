@@ -1,0 +1,291 @@
+package job
+
+import (
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/elevate"
+)
+
+// UndoOp is the kind of an Undo step.
+type UndoOp uint8
+
+const (
+	UndoMove    UndoOp = iota // move To back to From
+	UndoRecycle               // To, a new entry of the job, into the recycle bin
+	UndoRmdir                 // remove the folder To if it is still empty
+	UndoRestore               // move To, in the recycle bin, back to From
+	// UndoRename renames To back to From; the steps of a job are taken back
+	// together, as a bulk rename (rings and chains of a BulkRename).
+	UndoRename
+)
+
+// UndoStep is one step that takes back part of a finished job (Info.Undo).
+type UndoStep struct {
+	Op       UndoOp
+	From, To string
+}
+
+func (j *job) addUndo(u UndoStep) {
+	j.mu.Lock()
+	j.undo = append(j.undo, u)
+	j.mu.Unlock()
+}
+
+// compactUndo drops the Move and Recycle steps whose To lies within the To
+// of another step of the same kind: a new folder is taken back as a whole.
+// Renames stay: a folder and an entry in it were renamed each on its own.
+func compactUndo(steps []UndoStep) []UndoStep {
+	var out []UndoStep
+	for k, s := range steps {
+		covered := false
+		if s.Op != UndoRmdir && s.Op != UndoRename {
+			for n, o := range steps {
+				if n == k || o.Op != s.Op || !within(s.To, o.To) {
+					continue
+				}
+				// o covers s unless they are the same entry and s comes first.
+				if !samePath(s.To, o.To) || n < k {
+					covered = true
+					break
+				}
+			}
+		}
+		if !covered {
+			out = append(out, s)
+		}
+	}
+	return out
+}
+
+// UndoSpec returns the job that takes back steps (Info.Undo of a job);
+// false if there are none. It runs them in an order that cannot collide:
+// first the new entries into the recycle bin, then the moves back, last
+// the new folders removed, deepest first.
+func UndoSpec(steps []UndoStep) (Spec, bool) {
+	if len(steps) == 0 {
+		return Spec{}, false
+	}
+	s := Spec{Kind: Undo, Undo: slices.Clone(steps)}
+	for _, u := range steps {
+		s.Sources = append(s.Sources, u.To)
+		if u.Op == UndoMove || u.Op == UndoRestore {
+			s.Items = append(s.Items, Item{Src: u.To, Dst: u.From})
+		}
+	}
+	if len(s.Items) > 0 {
+		s.Dest = filepath.Dir(s.Items[0].Dst) // the volume of the moves
+	} else {
+		s.Dest = filepath.Dir(steps[0].To)
+	}
+	return s, true
+}
+
+// RestoreSpec returns the job that moves entries out of the recycle bin:
+// items are {$R… path, original path}. The original paths are its Sources
+// (shown instead of the $R names).
+func RestoreSpec(items []Item) Spec {
+	s := Spec{Kind: Restore, Items: slices.Clone(items)}
+	for _, it := range items {
+		s.Sources = append(s.Sources, it.Dst)
+	}
+	if len(items) > 0 {
+		s.Dest = filepath.Dir(items[0].Dst)
+	}
+	return s
+}
+
+// restoreBin runs a Restore job: like the restores of an Undo, but what
+// it moved back goes into the recycle bin again when it is taken back.
+func (j *job) restoreBin() {
+	j.setState(Running)
+	j.spec.Undo = nil
+	for _, it := range j.spec.Items {
+		j.spec.Undo = append(j.spec.Undo, UndoStep{Op: UndoRestore, From: it.Dst, To: it.Src})
+	}
+	j.spec.Items = j.inBin(j.spec.Items)
+	if len(j.spec.Items) > 0 && j.ctx.Err() == nil {
+		j.transfer(true)
+		j.dropBinInfo()
+	}
+	// Moving them back into $Recycle.Bin would leave them without a
+	// record ($I): taking back recycles them.
+	j.mu.Lock()
+	for k, u := range j.undo {
+		if u.Op == UndoMove {
+			j.undo[k] = UndoStep{Op: UndoRecycle, To: u.To}
+		}
+	}
+	j.mu.Unlock()
+}
+
+// takeBack runs an Undo job (UndoSpec).
+func (j *job) takeBack() {
+	j.setState(Running)
+	var rec, rm []string
+	var renames []Item
+	for _, u := range j.spec.Undo {
+		switch u.Op {
+		case UndoRecycle:
+			rec = append(rec, u.To)
+		case UndoRmdir:
+			rm = append(rm, u.To)
+		case UndoRename:
+			// Within its folder: From names the folders above as they
+			// were, and those are taken back after it.
+			renames = append(renames, Item{Src: u.To, Dst: filepath.Join(filepath.Dir(u.To), filepath.Base(u.From))})
+		}
+	}
+	if len(rec) > 0 {
+		j.recycleList(rec)
+	}
+	if len(renames) > 0 && j.ctx.Err() == nil {
+		j.bulkRename(renames)
+	}
+	j.spec.Items = j.inBin(j.spec.Items)
+	if len(j.spec.Items) > 0 && j.ctx.Err() == nil {
+		j.transfer(true)
+		j.dropBinInfo()
+	}
+	if len(rm) > 0 && j.ctx.Err() == nil {
+		j.rmdirList(rm)
+	}
+}
+
+// inBin drops the restores (UndoRestore) from items whose entry is no
+// longer in the recycle bin, with an error for each.
+func (j *job) inBin(items []Item) []Item {
+	var out []Item
+	for _, it := range items {
+		if j.restore(it) {
+			if _, ok := j.exists(it.Src); !ok {
+				j.files.Add(1)
+				j.fail(it.Dst, errNotInBin, Item{})
+				j.filesDone.Add(1)
+				continue
+			}
+		}
+		out = append(out, it)
+	}
+	return out
+}
+
+// restore reports whether it is a restore out of the recycle bin.
+func (j *job) restore(it Item) bool {
+	for _, u := range j.spec.Undo {
+		if u.Op == UndoRestore && u.To == it.Src && u.From == it.Dst {
+			return true
+		}
+	}
+	return false
+}
+
+// dropBinInfo finishes every entry restored out of the recycle bin: it
+// takes the inherited rights of its folder again (moving it back kept
+// those of the recycle bin, so a file in a protected folder could be
+// deleted without rights), and the recycle bin's record ($I) is removed,
+// so that the recycle bin does not list it any more.
+func (j *job) dropBinInfo() {
+	for _, u := range j.spec.Undo {
+		if u.Op != UndoRestore {
+			continue
+		}
+		if _, ok := j.exists(u.To); ok {
+			continue // not restored
+		}
+		dst := j.movedTo(u.To, u.From)
+		if _, ok := j.exists(dst); !ok {
+			continue
+		}
+		if ai, ok := j.fsys().(elevate.ACLInheriter); ok {
+			if err := ai.InheritACL(dst); err != nil {
+				dlog.Errorf("undo: rights of %s: %v", dst, err) // best effort
+			}
+		}
+		if info := binInfo(u.To); info != "" {
+			j.fsys().Remove(info) // best effort
+		}
+	}
+}
+
+// dropBinRecords removes the record ($I…) of each recycle bin item among
+// the sources of a Delete that is gone; an item that is still there (in
+// part) keeps it, so the bin still shows its name and place.
+func (j *job) dropBinRecords() {
+	for _, src := range j.spec.Sources {
+		info := binInfo(src)
+		if info == "" {
+			continue
+		}
+		if _, ok := j.exists(src); ok {
+			continue
+		}
+		j.fsys().Remove(info) // best effort, as in dropBinInfo
+	}
+}
+
+// movedTo returns where the job moved src: the target recorded by the move
+// (e.g. "a (2).txt" after Keep both); def if there is none (a folder
+// merged into one that existed).
+func (j *job) movedTo(src, def string) string {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	for _, u := range j.undo {
+		if u.Op == UndoMove && samePath(u.From, src) {
+			return u.To
+		}
+	}
+	return def
+}
+
+// binInfo is the record ($I…) of the recycle bin entry bin ($R…); "" if bin
+// is not named like one.
+func binInfo(bin string) string {
+	name := filepath.Base(bin)
+	if len(name) < 3 || !strings.HasPrefix(name, "$R") {
+		return ""
+	}
+	return filepath.Join(filepath.Dir(bin), "$I"+name[2:])
+}
+
+// deepestFirst sorts paths so that a folder comes after everything in it.
+func deepestFirst(paths []string) []string {
+	paths = slices.Clone(paths)
+	depth := func(p string) int { return strings.Count(filepath.Clean(p), string(filepath.Separator)) }
+	slices.SortStableFunc(paths, func(a, b string) int { return depth(b) - depth(a) })
+	return paths
+}
+
+// rmdirList removes the empty folders srcs, deepest first; a folder with
+// contents fails.
+func (j *job) rmdirList(srcs []string) {
+	srcs = deepestFirst(srcs)
+	j.files.Add(int64(len(srcs)))
+	for _, p := range srcs {
+		if j.gate() != nil {
+			return
+		}
+		j.setCurrent(p)
+		j.touch(filepath.Dir(p))
+		j.removeRetry(p, Item{Src: p})
+		j.filesDone.Add(1)
+	}
+}
+
+// mkdirs creates dir and its missing parents.
+func (j *job) mkdirs(dir string) error {
+	if e, ok := j.exists(dir); ok {
+		if e.IsDir() {
+			return nil
+		}
+		return errTypeClash
+	}
+	if parent := filepath.Dir(dir); parent != dir {
+		if err := j.mkdirs(parent); err != nil {
+			return err
+		}
+	}
+	return j.fsys().Mkdir(dir)
+}

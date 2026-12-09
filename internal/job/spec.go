@@ -1,0 +1,241 @@
+package job
+
+import (
+	"errors"
+	"fmt"
+	"io/fs"
+	"time"
+
+	"github.com/waringer/DuxNav/internal/vfs"
+)
+
+// Kind is the operation of a job.
+type Kind uint8
+
+const (
+	Copy    Kind = iota // Sources into folder Dest
+	Move                // Sources into folder Dest
+	Delete              // Sources, permanently
+	Recycle             // Sources into the recycle bin
+	Mkdir               // folders Names (may be nested, `a\b`) in Dest
+	Rename              // Sources[0] to the name Names[0]
+	Create              // new file Names[0] with Data in Dest (pasted text or image)
+	Link                // shortcuts to Sources in Dest
+	Undo                // takes back a job: the steps Spec.Undo (UndoSpec)
+	// BulkRename renames Sources to the Names (same order, same folder), all
+	// or nothing: chains and rings work, a failure or cancel restores the
+	// old names.
+	BulkRename
+	// Restore moves entries out of the recycle bin back to their original
+	// places: Items {$R…, original path} (RestoreSpec).
+	Restore
+)
+
+var kindNames = [...]string{"Copy", "Move", "Delete", "Recycle", "New folder", "Rename", "New file", "Shortcut", "Undo", "Rename", "Restore"}
+
+func (k Kind) String() string {
+	if int(k) < len(kindNames) {
+		return kindNames[k]
+	}
+	return "Job"
+}
+
+// Policy decides what happens when a target already exists.
+type Policy uint8
+
+const (
+	Ask       Policy = iota // ask through Info.Conflict and Queue.Resolve
+	Overwrite               // replace the target
+	Skip                    // keep the target, leave the source
+	KeepBoth                // copy under a numbered name, "a (2).txt"
+	IfNewer                 // overwrite if the source is newer, else skip
+	IfLarger                // overwrite if the source is larger, else skip
+)
+
+// Item is one entry of a Copy or Move with its full target path; an
+// existing target folder is merged. For a Move, an empty Dst only removes
+// Src: its copy exists already. In Error.Redo of other kinds only Src is
+// set.
+type Item struct{ Src, Dst string }
+
+// Spec describes a job.
+type Spec struct {
+	Kind    Kind
+	Sources []string // absolute paths
+	Dest    string   // target folder
+	// Items are the entries of a Copy or Move with explicit targets
+	// (Queue.RetryFailed); Sources are then only shown, Dest gives the
+	// target volume.
+	Items  []Item
+	Names  []string // Mkdir, Rename, Create, BulkRename: see Kind
+	Data   []byte   // Create: file content
+	Policy Policy   // for existing targets (Copy, Move)
+	// AskErrors stops at each failed entry until Queue.Answer (Info.Failure)
+	// instead of only collecting the error.
+	AskErrors bool
+	Undo      []UndoStep // Undo: the steps to take back; Items are the moves among them
+	// Staged is the staging folder the Sources lie in (stage.Stage, a drop
+	// from an archiver); it is removed once no job in the queue uses it.
+	Staged string
+	// Origins are the original paths of staged Sources (same order). A
+	// Move removes the original of each source it moved completely; the
+	// staged entries are hard links, so the data stays in the target.
+	Origins []string
+	// Bin marks a Delete of recycle bin items ($R…): the record ($I…) of
+	// each item that is gone goes too.
+	Bin bool
+}
+
+// State is the state of a job.
+type State uint8
+
+const (
+	Waiting State = iota // queued behind a job on the same target volume
+	Running
+	Paused
+	Done // finished; Errors tells whether everything went well
+	Cancelled
+)
+
+var stateNames = [...]string{"waiting", "running", "paused", "done", "cancelled"}
+
+func (s State) String() string { return stateNames[s] }
+
+// Finished reports whether the job has ended.
+func (s State) Finished() bool { return s >= Done }
+
+// Error is a failed entry of a job; the job goes on with the next one.
+// Asked errors were shown to the user, who chose to skip them.
+type Error struct {
+	Path  string
+	Err   error
+	Asked bool
+	// Redo repeats the failed step in a new job (Queue.RetryFailed); nil:
+	// it cannot be repeated.
+	Redo *Item
+}
+
+func (e Error) Error() string {
+	switch {
+	case errors.Is(e.Err, fs.ErrPermission), errors.Is(e.Err, fs.ErrNotExist), errors.Is(e.Err, fs.ErrExist):
+		return e.Message() + ": " + e.Path
+	}
+	return fmt.Sprintf("%s: %v", e.Path, e.Err)
+}
+
+// Message describes the error without the path.
+func (e Error) Message() string {
+	switch {
+	case errors.Is(e.Err, fs.ErrPermission):
+		return "Access denied"
+	case errors.Is(e.Err, fs.ErrNotExist):
+		return "Not found"
+	case errors.Is(e.Err, fs.ErrExist):
+		return "Already exists"
+	}
+	// The path is shown apart; a PathError would repeat it.
+	var pe *fs.PathError
+	if errors.As(e.Err, &pe) {
+		return pe.Err.Error()
+	}
+	return e.Err.Error()
+}
+
+// Conflict is a target that exists already, waiting for Queue.Resolve.
+type Conflict struct {
+	Src, Dst           string
+	SrcEntry, DstEntry vfs.Entry
+}
+
+// Resolution answers a Conflict. Policy must not be Ask; All applies it to
+// all further conflicts of the job.
+type Resolution struct {
+	Policy Policy
+	All    bool
+}
+
+// Failure is an error waiting for Queue.Answer (Spec.AskErrors).
+type Failure struct {
+	Error
+	CanRetry bool // the operation can be repeated
+	// NoSkip: the entry cannot be skipped (a bulk rename is all or
+	// nothing); not retrying means cancelling, which restores the names.
+	NoSkip bool
+	// CanElevate: the error is a missing right and the rest of the job can
+	// run elevated (RetryElevated).
+	CanElevate bool
+	// ElevateErr is why the last RetryElevated failed (the UAC prompt was
+	// declined, say); nil if it was not tried.
+	ElevateErr error
+}
+
+// ErrorAction answers a Failure.
+type ErrorAction uint8
+
+const (
+	Retry         ErrorAction = iota // try again (only if CanRetry)
+	SkipError                        // go on with the next entry
+	SkipAllErrors                    // and collect further errors without asking
+	// RetryElevated runs the rest of the job elevated, beginning with the
+	// failed step (only if CanElevate).
+	RetryElevated
+)
+
+// Info is a snapshot of a job.
+type Info struct {
+	ID       int
+	Spec     Spec
+	State    State
+	Scanning bool // the sources are still being counted
+
+	Files, FilesDone int64 // files and links; folders are not counted
+	Bytes, BytesDone int64
+	Current          string // entry being worked on
+	// CurrentDone of CurrentSize bytes of Current are done (files only).
+	CurrentSize, CurrentDone int64
+	Rate                     float64 // bytes per second, smoothed
+
+	Errors   []Error
+	Conflict *Conflict
+	Failure  *Failure
+	Results  []string  // the new top-level entries, e.g. to select them
+	Touched  []string  // folders whose contents changed
+	Started  time.Time // queued
+	Running  time.Time // began to run (zero while waiting)
+	// Lane is the target volume a copy waits for or runs on; jobs of one
+	// lane run one after another.
+	Lane string
+	// Queued is the place (1 first) on the waiting list of the lane; 0
+	// while not waiting there.
+	Queued int
+	// DriveBusy: the job runs but waits for a volume that other jobs use
+	// (the parallel operations per volume are limited, Config.Slots).
+	DriveBusy bool
+	// SystemBusy: the job has been waiting for the system for a while (a
+	// move into the recycle bin without progress, a shortcut).
+	SystemBusy bool
+	// Cancelling: the job was cancelled but has not ended yet; the file
+	// system may take a while to give up the file being copied.
+	Cancelling bool
+	// Undo takes back what the job did (UndoSpecs); complete once it ended.
+	Undo  []UndoStep
+	Ended time.Time
+	// History is the rate in bytes per second while running, one value per
+	// HistoryStep, oldest first: the last HistoryMax values.
+	History []float32
+	// Elevated: the job runs elevated since a RetryElevated.
+	Elevated bool
+}
+
+// Progress is the share done in [0, 1], by bytes where known.
+func (i *Info) Progress() float64 {
+	switch {
+	case i.State == Done:
+		return 1
+	case i.Bytes > 0:
+		return min(float64(i.BytesDone)/float64(i.Bytes), 1)
+	case i.Files > 0:
+		return min(float64(i.FilesDone)/float64(i.Files), 1)
+	}
+	return 0
+}

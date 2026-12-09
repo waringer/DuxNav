@@ -1,0 +1,358 @@
+// Package widget contains DuxNav's custom-drawn widgets.
+package widget
+
+import (
+	"image"
+	"image/color"
+	"time"
+
+	"gioui.org/f32"
+	"gioui.org/io/event"
+	"gioui.org/io/key"
+	"gioui.org/io/pointer"
+	"gioui.org/layout"
+	"gioui.org/op"
+	"gioui.org/op/clip"
+	"gioui.org/text"
+	"gioui.org/unit"
+	"gioui.org/widget"
+
+	"github.com/waringer/DuxNav/internal/ui/theme"
+)
+
+// DoubleClickTime is the maximum interval between the clicks of a double
+// click. The application sets it from the operating system at start.
+var DoubleClickTime = 500 * time.Millisecond
+
+// Column describes one column of a ColumnList.
+type Column struct {
+	ID       string // set by the owner to tell columns apart
+	Title    string
+	Width    unit.Dp
+	MinWidth unit.Dp
+	Align    text.Alignment
+}
+
+// ListEventKind is the kind of a ListEvent.
+type ListEventKind uint8
+
+const (
+	RowClicked   ListEventKind = iota // primary or secondary click on a row
+	RowActivated                      // double click on a row
+	SortClicked                       // click on a column header (Mods: modifiers held)
+	RowRenamed                        // the rename editor was submitted (Text)
+	RowDragged                        // a row was dragged (Secondary: with the right button)
+	// RowSlowClick: a selected row's name was clicked and no second click
+	// followed within the double click time (Explorer starts renaming).
+	// The list does not know the selection: the owner checks that the row
+	// is still the only selected one.
+	RowSlowClick
+	// BandChanged: a rubber band spans the rows Index (where it started)
+	// to To; both may lie beyond the rows. Mods are those of the press.
+	BandChanged
+	// BandEnded: the rubber band was released (Index, To as above).
+	BandEnded
+	// HeaderMenu: a right click on the header (Index: the column, -1
+	// right of the last one; Pos relative to the header).
+	HeaderMenu
+	// ColumnMoved: a column was dragged from Index to To; Columns (and
+	// Sorts) are already reordered.
+	ColumnMoved
+	// ZoomWheel: Ctrl+wheel over the list; To is +1 to show more (wheel
+	// up, larger items) or -1.
+	ZoomWheel
+	// EditCell: with CellNav the rename editor closed to edit column Col of
+	// its row (Index) instead; Text is the text of the editor. Col may lie
+	// outside the columns. To is -1 or +1 for ← at the start or → at the
+	// end of the text, Move -1 or +1 for Shift+Tab or Tab; both are 0 for
+	// a click on another cell of the row.
+	EditCell
+	// EditKey: a key of EditPass was pressed in the rename editor (Key),
+	// which stays open; Text is its text.
+	EditKey
+	// RowDragMoved: with DragRows the pointer of a row drag (Index) moved
+	// to Pos, or the list scrolled below it.
+	RowDragMoved
+	// RowDragEnded: with DragRows the row drag (Index) ended at Pos; Cancel
+	// if it was cancelled.
+	RowDragEnded
+)
+
+// ListEvent is reported by ColumnList.Update.
+type ListEvent struct {
+	Kind      ListEventKind
+	Index     int             // row or column
+	To        int             // BandChanged, BandEnded: the row under the pointer; ColumnMoved: the new column
+	Mods      key.Modifiers   // RowClicked, RowActivated, BandChanged, BandEnded, SortClicked: modifiers held
+	Secondary bool            // RowClicked: secondary (right) button
+	Middle    bool            // RowClicked: middle button
+	Extra     pointer.Buttons // RowClicked: mouse button 4 or 5 on a row (only with ExtraButtons)
+	PerLine   int             // BandChanged, BandEnded: items per line (see ColumnList.PerLine)
+	// Hit, for BandChanged and BandEnded, reports whether the band hits row
+	// i of its span (NameOnly: it meets the icon or name); nil: all rows.
+	// Valid only while the events of this frame are handled.
+	Hit    func(i int) bool
+	Pos    f32.Point // RowClicked, RowActivated, RowSlowClick, RowDragged…: position relative to the rows
+	Cancel bool      // RowDragEnded: the drag was cancelled
+	Text   string    // RowRenamed: the new name
+	Move   int       // RowRenamed: +1/-1 continues with the next/previous entry (Tab, arrows)
+	Col    int       // EditCell: the column to edit next
+	Key    key.Event // EditKey: the key
+}
+
+// Cell describes the content of one cell.
+type Cell struct {
+	Text   string
+	Color  color.NRGBA
+	Frame  bool // an accent frame: the cell is being edited by the owner
+	Italic bool // placeholders of entries still to create
+}
+
+// ColumnList is a virtualized list with a header row. Columns can be
+// resized by dragging the header borders, sorted by clicking a header and
+// reordered by dragging a header.
+type ColumnList struct {
+	// Mode arranges the items: rows with columns, the names in columns
+	// (ModeList) or tiles (ModeIcons, ModeLargeIcons).
+	Mode    Mode
+	Columns []Column
+	// Sorts are the sort levels shown in the header; a level whose column
+	// is hidden is left out by the owner.
+	Sorts []SortMark
+	// FixedCols leading columns cannot be dragged; no column can be
+	// dragged in front of them.
+	FixedCols int
+	// Band lets a primary drag outside the name column (or below the rows)
+	// draw a rubber band instead of dragging the row.
+	Band bool
+	// DragRows reports a row drag beyond RowDragged: RowDragMoved while
+	// the pointer moves and RowDragEnded at its end. Near the top or bottom
+	// edge of the rows the list scrolls.
+	DragRows bool
+	// DragOut, with DragRows, takes rows elsewhere (out of the list): the
+	// list does not scroll by the drag.
+	DragOut bool
+	// SecondaryNameOnly makes a right click in Details outside the name
+	// column count as a click in the free area (no row).
+	SecondaryNameOnly bool
+	// NameOnly makes only the icon and the name of a row in Details its
+	// target, not the whole row: a press beside them is on the free area,
+	// the rubber band hits only rows whose icon or name it meets, and the
+	// selection and cursor are drawn only there.
+	NameOnly bool
+	// ModActivate reports double clicks with Ctrl or Shift held too
+	// (RowActivated with Mods); by default only without them.
+	ModActivate bool
+	// ExtraButtons reports the mouse buttons 4 and 5 as RowClicked with
+	// Extra (Index -1 on the free area); by default they are ignored.
+	ExtraButtons bool
+	// FreeActivate reports a double click on the free area as
+	// RowActivated with Index -1 (and Mods); its first click works as
+	// usual.
+	FreeActivate bool
+	// EditPass are further keys the rename editor passes on (EditKey),
+	// such as the keys of a panel; its own keys go first. Focus is
+	// ignored.
+	EditPass []key.Filter
+	// EditCol is the column of the rename editor (default: the first).
+	EditCol int
+	// CellNav lets ← at the start and → at the end of the rename editor
+	// (nothing selected), Tab, Shift+Tab and a click on another cell of
+	// its row close it with EditCell, to edit another cell.
+	CellNav bool
+	// CompleteCol is the column whose rename editor offers completions
+	// below it, -1 if none: the owner asks with RenameQuery and answers
+	// with SetRenameCompletions. With the list open ↓ ↑ select, Tab (or →
+	// on a selected one) takes one, Enter takes the selected one and
+	// submits, Esc closes the list first; Ctrl+Space asks for it.
+	CompleteCol int
+	// SlowClick, if set, tells on which rows a click in any column may
+	// become a slow click (RowSlowClick); by default on the name of a
+	// selected row.
+	SlowClick func(row int) bool
+	// SlowWindow is how long after the previous click on the same row a
+	// click may still become a slow click: 0 is no limit (a click on a
+	// selected row will do), a negative value switches slow clicks off.
+	// A slow click becomes RowSlowClick when no second click follows
+	// within DoubleClickTime.
+	SlowWindow time.Duration
+
+	// Wake asks for a frame after d (any goroutine): the end of the wait
+	// for a slow click (see RowSlowClick).
+	Wake func(d time.Duration)
+
+	list    widget.List
+	rowsH   int // height of the rows area of the last layout, px
+	headerH int // height of the header of the last layout, px
+	band    rubberBand
+	drag    edgeScroll // DragScroll
+	rowTag  int
+	rowH    int
+	width   int // rows area of the last layout, px
+	barW    int // scrollbar width, px
+
+	selected func(i int) bool // Rows.Selected of the last layout
+	press    rowPress
+
+	// Hover: the mouse over the rows and the item drawn under it.
+	ptr   f32.Point // relative to the rows area, valid while ptrIn
+	ptrIn bool
+	hov   int // item under the pointer plus one, 0 for none
+
+	// NameOnly: the rows and theme of the last layout, to find the icon
+	// and name of rows (also those not drawn), and the text widths of the
+	// names measured so far (-1: not yet) for nameWKey.
+	lastRows  Rows
+	lastTheme *theme.Theme
+	nameW     []int
+	nameWKey  listWidthKey
+
+	clickState  // double and slow clicks (columnlist_select.go)
+	headerState // resizing, sorting and moving columns (columnlist_header.go)
+	scrollState // wheel and horizontal scrolling (columnlist_scroll.go)
+	renameState // the inline rename editor (columnlist_rename.go)
+	gridState   // ModeList and the icon modes (listmode.go)
+}
+
+// NewColumnList creates a list with the given columns.
+func NewColumnList(cols []Column) *ColumnList {
+	c := &ColumnList{Columns: cols, CompleteCol: -1,
+		clickState: newClickState(), headerState: newHeaderState(), renameState: newRenameState()}
+	c.list.Axis = layout.Vertical
+	return c
+}
+
+// Tag is the event tag of the rows; it takes the keyboard focus on click.
+func (c *ColumnList) Tag() event.Tag { return &c.rowTag }
+
+// PageRows is the number of fully visible rows.
+func (c *ColumnList) PageRows() int { return max(c.list.Position.Count-1, 1) }
+
+// EnsureVisible scrolls minimally so that row (item) i is fully visible.
+func (c *ColumnList) EnsureVisible(i int) {
+	c.setMode(c.Mode)
+	i /= c.PerLine()
+	p := &c.list.Position
+	switch {
+	case i < p.First || (i == p.First && p.Offset > 0):
+		c.list.ScrollTo(i)
+	case p.Count > 0 && i >= p.First+p.Count-1:
+		p.First = i - p.Count + 2
+		p.Offset = 0
+		p.BeforeEnd = true
+	}
+}
+
+// Update processes input and returns the events since the last frame.
+// n is the number of rows.
+func (c *ColumnList) Update(gtx layout.Context, n int) []ListEvent {
+	c.setMode(c.Mode)
+	var evs []ListEvent
+	c.editorPresses(gtx)
+	// Polled always: the list gets events only once its tag was polled.
+	// A press on it reaches neither the rows nor NotePress: the editor
+	// stays open and keeps the focus.
+	if i, picked := c.comp.Clicks(gtx); picked && c.completing() {
+		c.takeCompletion(i)
+	}
+	evs = c.rowPointerEvents(gtx, n, evs)
+	evs = c.autoScroll(gtx, evs)
+	evs = c.dragRowsScroll(gtx, evs)
+	evs = c.slowClickDue(gtx, evs)
+	evs = c.headerEvents(gtx, evs)
+	c.moveScroll(gtx)
+	evs = c.updateEditor(gtx, evs)
+	evs = c.wheelEvents(gtx, evs)
+	return c.hscrollEvents(gtx, evs)
+}
+
+// Rows describes the content of a ColumnList for one frame.
+type Rows struct {
+	N        int
+	Cursor   int  // row with the cursor frame, -1 for none
+	Focused  bool // the list has the keyboard focus (bright cursor frame)
+	Inactive bool // the lister is not the active one (muted selection)
+	Selected func(i int) bool
+	Cell     func(i, j int) Cell
+	// Content changes whenever the items change; ModeList measures the
+	// names again then.
+	Content uint64
+	// Icon returns the icon of row i at px×px pixels. With Icon set the
+	// first column reserves a slot for it.
+	Icon func(i, px int) Icon
+	// Indent returns the level of row i (nil: all 0); the first column
+	// moves its icon and text right by an icon slot per level.
+	Indent func(i int) int
+	// NoIcon reports that row i keeps no icon slot (nil: all keep one,
+	// with Icon); its text starts at its indent.
+	NoIcon func(i int) bool
+}
+
+// Layout draws header and rows.
+func (c *ColumnList) Layout(gtx layout.Context, th *theme.Theme, rows Rows) layout.Dimensions {
+	dims := c.layout(gtx, th, rows)
+	// The vertical wheel goes to the list itself, before the scrolling list
+	// sees it: it scrolls the lines (also those of ModeList, which scroll
+	// sideways) and reports Ctrl+wheel.
+	pass := pointer.PassOp{}.Push(gtx.Ops)
+	area := clip.Rect{Max: dims.Size}.Push(gtx.Ops)
+	event.Op(gtx.Ops, &c.wheelTag)
+	area.Pop()
+	pass.Pop()
+	return dims
+}
+
+func (c *ColumnList) layout(gtx layout.Context, th *theme.Theme, rows Rows) layout.Dimensions {
+	c.setMode(c.Mode)
+	c.rowH = gtx.Dp(th.RowHeight)
+	c.selected = rows.Selected
+	c.focused = rows.Focused
+	c.lastRows, c.lastTheme = rows, th
+	// The hover as of the last layout; if drawing moved the items (the
+	// wheel scrolls in the layout), the next frame draws the new one.
+	c.hov = c.hoverAt(gtx, rows.N) + 1
+	defer func() {
+		if h := c.hoverAt(gtx, rows.N) + 1; h != c.hov {
+			c.hov = h
+			gtx.Execute(op.InvalidateCmd{})
+		}
+	}()
+	if gtx.Metric.PxPerDp > 0 {
+		c.dpPerPx = 1 / gtx.Metric.PxPerDp
+	}
+	if c.fitCol >= 0 {
+		j := c.fitCol
+		c.fit(gtx, th, rows, j)
+		c.fitCol = -1
+		c.fillCol(gtx, j)
+	}
+	c.contentW = 0
+	for _, col := range c.Columns {
+		c.contentW += gtx.Dp(col.Width)
+	}
+	c.viewW = gtx.Constraints.Max.X
+	c.setScrollX(c.scrollX) // the list or the columns may have changed size
+	// Parent area of everything: horizontal wheel events that the list
+	// (vertical only) leaves over arrive here.
+	area := clip.Rect{Max: gtx.Constraints.Max}.Push(gtx.Ops)
+	defer area.Pop()
+	event.Op(gtx.Ops, &c.scrollTag)
+	c.hbar = image.Rectangle{}
+	if c.Mode != ModeDetails {
+		c.headerH = 0
+		return c.layoutRows(gtx, th, rows)
+	}
+	dims := layout.Flex{Axis: layout.Vertical}.Layout(gtx,
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions { return c.layoutHeader(gtx, th) }),
+		layout.Flexed(1, func(gtx layout.Context) layout.Dimensions { return c.layoutRows(gtx, th, rows) }),
+		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			if c.contentW <= c.viewW {
+				return layout.Dimensions{}
+			}
+			return c.layoutHBar(gtx, th)
+		}),
+	)
+	// The scrollbar is the last child, at the bottom.
+	c.hbar = c.hbar.Add(image.Pt(0, dims.Size.Y-c.hbar.Dy()))
+	return dims
+}

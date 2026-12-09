@@ -1,0 +1,288 @@
+//go:build windows
+
+package local
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"sync/atomic"
+	"syscall"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+
+	"github.com/waringer/DuxNav/internal/vfs"
+)
+
+var _ vfs.Writer = FS{}
+
+var (
+	kernel32         = windows.NewLazySystemDLL("kernel32.dll")
+	procCopyFileExW  = kernel32.NewProc("CopyFileExW")
+	copyProgressCall = syscall.NewCallback(copyProgress)
+)
+
+const (
+	copyFileFailIfExists = 0x1
+	copyFileCopySymlink  = 0x800
+	progressContinue     = 0
+	progressCancel       = 1
+)
+
+// longPath returns p in the `\\?\` form that raw Win32 calls need for paths
+// longer than MAX_PATH. The os package does this on its own; CopyFileEx,
+// MoveFileEx and friends do not.
+func longPath(p string) string {
+	if strings.HasPrefix(p, `\\?\`) || strings.HasPrefix(p, `\\.\`) {
+		return p
+	}
+	if strings.HasPrefix(p, `\\`) {
+		return `\\?\UNC\` + filepath.Clean(p)[2:]
+	}
+	if filepath.IsAbs(p) {
+		return `\\?\` + filepath.Clean(p)
+	}
+	return p
+}
+
+func utf16(p string) (*uint16, error) { return windows.UTF16PtrFromString(longPath(p)) }
+
+// Mkdir creates one folder.
+func (FS) Mkdir(path string) error {
+	p, err := utf16(path)
+	if err != nil {
+		return err
+	}
+	if err := windows.CreateDirectory(p, nil); err != nil {
+		return &os.PathError{Op: "mkdir", Path: path, Err: err}
+	}
+	return nil
+}
+
+// Rename moves from to to without replacing an existing entry.
+func (FS) Rename(from, to string) error { return moveFile(from, to, 0) }
+
+// RenameReplace moves from to to, replacing a file to in one step.
+// MoveFileEx refuses to replace read-only files, so to loses that first.
+func (FS) RenameReplace(from, to string) error {
+	if t, err := utf16(to); err == nil {
+		if attrs, err := windows.GetFileAttributes(t); err == nil && attrs&windows.FILE_ATTRIBUTE_READONLY != 0 {
+			windows.SetFileAttributes(t, attrs&^windows.FILE_ATTRIBUTE_READONLY)
+		}
+	}
+	return moveFile(from, to, windows.MOVEFILE_REPLACE_EXISTING)
+}
+
+func moveFile(from, to string, flags uint32) error {
+	f, err := utf16(from)
+	if err != nil {
+		return err
+	}
+	t, err := utf16(to)
+	if err != nil {
+		return err
+	}
+	if err := windows.MoveFileEx(f, t, flags); err != nil {
+		if errors.Is(err, windows.ERROR_NOT_SAME_DEVICE) {
+			err = crossVolume{err}
+		}
+		return &os.LinkError{Op: "rename", Old: from, New: to, Err: err}
+	}
+	return nil
+}
+
+// crossVolume is an error of the system that matches vfs.ErrCrossVolume.
+type crossVolume struct{ error }
+
+func (e crossVolume) Is(target error) bool { return target == vfs.ErrCrossVolume }
+func (e crossVolume) Unwrap() error        { return e.error }
+
+// Remove deletes a file, link or empty folder. Read-only entries lose the
+// attribute first, as Explorer does.
+func (FS) Remove(path string) error {
+	p, err := utf16(path)
+	if err != nil {
+		return err
+	}
+	attrs, err := windows.GetFileAttributes(p)
+	if err != nil {
+		return &os.PathError{Op: "remove", Path: path, Err: err}
+	}
+	if attrs&windows.FILE_ATTRIBUTE_READONLY != 0 {
+		windows.SetFileAttributes(p, attrs&^windows.FILE_ATTRIBUTE_READONLY)
+	}
+	// A folder link is a folder to the file system but holds nothing.
+	if attrs&windows.FILE_ATTRIBUTE_DIRECTORY != 0 {
+		err = windows.RemoveDirectory(p)
+	} else {
+		err = windows.DeleteFile(p)
+	}
+	if err != nil {
+		if attrs&windows.FILE_ATTRIBUTE_READONLY != 0 {
+			windows.SetFileAttributes(p, attrs)
+		}
+		return &os.PathError{Op: "remove", Path: path, Err: err}
+	}
+	return nil
+}
+
+// copyState is what the progress callback of one CopyFileEx call needs.
+type copyState struct {
+	ctx      context.Context
+	progress func(done, total int64)
+}
+
+var (
+	copies  sync.Map // id -> *copyState
+	copySeq atomic.Uintptr
+)
+
+// copyProgress is the LPPROGRESS_ROUTINE of CopyFileEx. The LARGE_INTEGER
+// arguments fit in one register on 64-bit Windows, the only targets.
+func copyProgress(total, done, streamSize, streamDone int64, stream, reason uint32, src, dst, data uintptr) uintptr {
+	v, ok := copies.Load(data)
+	if !ok {
+		return progressContinue
+	}
+	s := v.(*copyState)
+	if s.progress != nil {
+		s.progress(done, total)
+	}
+	if s.ctx.Err() != nil {
+		return progressCancel
+	}
+	return progressContinue
+}
+
+// CopyFile copies src to dst with CopyFileEx, which keeps times, attributes
+// and alternate data streams and removes dst itself when cancelled.
+func (FS) CopyFile(ctx context.Context, src, dst string, overwrite bool, progress func(done, total int64)) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
+	s, err := utf16(src)
+	if err != nil {
+		return err
+	}
+	d, err := utf16(dst)
+	if err != nil {
+		return err
+	}
+	flags := uintptr(copyFileCopySymlink)
+	if overwrite {
+		// CopyFileEx refuses to replace hidden or read-only files.
+		if attrs, err := windows.GetFileAttributes(d); err == nil &&
+			attrs&(windows.FILE_ATTRIBUTE_READONLY|windows.FILE_ATTRIBUTE_HIDDEN|windows.FILE_ATTRIBUTE_SYSTEM) != 0 {
+			windows.SetFileAttributes(d, windows.FILE_ATTRIBUTE_NORMAL)
+		}
+	} else {
+		flags |= copyFileFailIfExists
+	}
+	id := copySeq.Add(1)
+	copies.Store(id, &copyState{ctx: ctx, progress: progress})
+	defer copies.Delete(id)
+	r, _, e := procCopyFileExW.Call(uintptr(unsafe.Pointer(s)), uintptr(unsafe.Pointer(d)),
+		copyProgressCall, id, 0, flags)
+	if r != 0 {
+		return nil
+	}
+	if errors.Is(e, windows.ERROR_REQUEST_ABORTED) && ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if errors.Is(e, windows.ERROR_FILE_EXISTS) || errors.Is(e, windows.ERROR_ALREADY_EXISTS) {
+		e = os.ErrExist
+	}
+	return &os.LinkError{Op: "copy", Old: src, New: dst, Err: e}
+}
+
+// CopyDirLink creates dst as folder and gives it the reparse data of src
+// (junction or symlink target). Symlinks need the symlink privilege
+// (developer mode or admin), junctions do not.
+func (FS) CopyDirLink(src, dst string) error {
+	data, err := readReparse(src)
+	if err != nil {
+		return &os.PathError{Op: "readlink", Path: src, Err: err}
+	}
+	d, err := utf16(dst)
+	if err != nil {
+		return err
+	}
+	if err := windows.CreateDirectory(d, nil); err != nil {
+		return &os.PathError{Op: "mkdir", Path: dst, Err: err}
+	}
+	if err := writeReparse(dst, data); err != nil {
+		windows.RemoveDirectory(d)
+		return &os.PathError{Op: "link", Path: dst, Err: err}
+	}
+	return nil
+}
+
+func openReparse(path string, access uint32) (windows.Handle, error) {
+	p, err := utf16(path)
+	if err != nil {
+		return 0, err
+	}
+	return windows.CreateFile(p, access,
+		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE, nil,
+		windows.OPEN_EXISTING, windows.FILE_FLAG_OPEN_REPARSE_POINT|windows.FILE_FLAG_BACKUP_SEMANTICS, 0)
+}
+
+func readReparse(path string) ([]byte, error) {
+	h, err := openReparse(path, 0)
+	if err != nil {
+		return nil, err
+	}
+	defer windows.CloseHandle(h)
+	buf := make([]byte, windows.MAXIMUM_REPARSE_DATA_BUFFER_SIZE)
+	var n uint32
+	if err := windows.DeviceIoControl(h, windows.FSCTL_GET_REPARSE_POINT, nil, 0, &buf[0], uint32(len(buf)), &n, nil); err != nil {
+		return nil, err
+	}
+	return buf[:n], nil
+}
+
+func writeReparse(path string, data []byte) error {
+	h, err := openReparse(path, windows.GENERIC_WRITE)
+	if err != nil {
+		return err
+	}
+	defer windows.CloseHandle(h)
+	var n uint32
+	return windows.DeviceIoControl(h, windows.FSCTL_SET_REPARSE_POINT, &data[0], uint32(len(data)), nil, 0, &n, nil)
+}
+
+// metaAttrs are the attributes CopyMeta carries over.
+const metaAttrs = windows.FILE_ATTRIBUTE_READONLY | windows.FILE_ATTRIBUTE_HIDDEN |
+	windows.FILE_ATTRIBUTE_SYSTEM | windows.FILE_ATTRIBUTE_ARCHIVE | windows.FILE_ATTRIBUTE_NOT_CONTENT_INDEXED
+
+// CopyMeta copies attributes and the three times of folder src to dst.
+func (FS) CopyMeta(src, dst string) error {
+	s, err := utf16(src)
+	if err != nil {
+		return err
+	}
+	var fa windows.Win32FileAttributeData
+	if err := windows.GetFileAttributesEx(s, windows.GetFileExInfoStandard, (*byte)(unsafe.Pointer(&fa))); err != nil {
+		return &os.PathError{Op: "stat", Path: src, Err: err}
+	}
+	h, err := openReparse(dst, windows.FILE_WRITE_ATTRIBUTES)
+	if err != nil {
+		return &os.PathError{Op: "open", Path: dst, Err: err}
+	}
+	err = windows.SetFileTime(h, &fa.CreationTime, &fa.LastAccessTime, &fa.LastWriteTime)
+	windows.CloseHandle(h)
+	if err != nil {
+		return &os.PathError{Op: "settime", Path: dst, Err: err}
+	}
+	if a := fa.FileAttributes & metaAttrs; a != 0 {
+		d, _ := utf16(dst)
+		if err := windows.SetFileAttributes(d, a); err != nil {
+			return &os.PathError{Op: "chattr", Path: dst, Err: err}
+		}
+	}
+	return nil
+}

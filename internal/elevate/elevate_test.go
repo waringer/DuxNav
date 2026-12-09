@@ -1,0 +1,453 @@
+package elevate
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"net"
+	"os"
+	"path/filepath"
+	"sort"
+	"sync"
+	"sync/atomic"
+	"testing"
+	"time"
+
+	"github.com/waringer/DuxNav/internal/vfs"
+	"github.com/waringer/DuxNav/internal/vfs/local"
+)
+
+// pair connects a client to Serve(fsys) over an in-memory pipe.
+func pair(t *testing.T, fsys FS) *Client {
+	t.Helper()
+	a, b := net.Pipe()
+	served := make(chan struct{})
+	go func() {
+		defer close(served)
+		Serve(b, fsys)
+		b.Close()
+	}()
+	c := NewClient(a)
+	t.Cleanup(func() {
+		c.Close()
+		<-served
+	})
+	return c
+}
+
+func TestRoundTrip(t *testing.T) {
+	dir := t.TempDir()
+	for i := range 3 {
+		if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("f%d.txt", i)), []byte("abc"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	c := pair(t, local.FS{Batch: 1}) // one entry per batch: several parts
+	e, err := c.Stat(dir, "f1.txt")
+	if err != nil || e.Name != "f1.txt" || e.Size != 3 {
+		t.Fatalf("Stat = %+v, %v", e, err)
+	}
+	var names []string
+	if err := c.List(context.Background(), dir, func(b []vfs.Entry) {
+		for _, e := range b {
+			names = append(names, e.Name)
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	sort.Strings(names)
+	if fmt.Sprint(names) != "[f0.txt f1.txt f2.txt]" {
+		t.Fatalf("List = %v", names)
+	}
+	if err := c.Remove(filepath.Join(dir, "f0.txt")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "f0.txt")); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("f0.txt still there: %v", err)
+	}
+}
+
+// errFS fails every call with err.
+type errFS struct {
+	local.FS
+	err error
+}
+
+func (f errFS) Remove(string) error { return f.err }
+
+func TestErrorIdentity(t *testing.T) {
+	dir := t.TempDir()
+	c := pair(t, local.FS{})
+	_, err := c.Stat(dir, "missing")
+	var pe *fs.PathError
+	if !errors.Is(err, fs.ErrNotExist) || !errors.As(err, &pe) {
+		t.Fatalf("Stat missing = %v (%T), want ErrNotExist as PathError", err, err)
+	}
+	for _, want := range []error{fs.ErrPermission, fs.ErrExist, vfs.ErrCrossVolume, errors.ErrUnsupported} {
+		c := pair(t, errFS{err: &fs.PathError{Op: "remove", Path: `C:\x`, Err: want}})
+		err := c.Remove(`C:\x`)
+		if !errors.Is(err, want) {
+			t.Errorf("Remove = %v, want %v", err, want)
+		}
+	}
+	c = pair(t, errFS{err: errors.New("odd")})
+	if err := c.Remove(`C:\x`); err == nil || err.Error() != "odd" {
+		t.Errorf("Remove = %v, want odd", err)
+	}
+}
+
+// blockFS lists until its context is cancelled.
+type blockFS struct {
+	local.FS
+	started chan struct{}
+}
+
+func (f blockFS) List(ctx context.Context, dir string, out func([]vfs.Entry)) error {
+	close(f.started)
+	<-ctx.Done()
+	return ctx.Err()
+}
+
+func TestCancel(t *testing.T) {
+	f := blockFS{started: make(chan struct{})}
+	c := pair(t, f)
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() {
+		<-f.started
+		cancel()
+	}()
+	done := make(chan error, 1)
+	go func() { done <- c.List(ctx, `C:\`, func([]vfs.Entry) {}) }()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("List = %v, want Canceled", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the cancel did not reach the server")
+	}
+}
+
+// slowStatFS answers Stat after a delay that depends on the name.
+type slowStatFS struct{ local.FS }
+
+func (slowStatFS) Stat(dir, name string) (vfs.Entry, error) {
+	time.Sleep(time.Duration(len(name)) * 5 * time.Millisecond)
+	return vfs.Entry{Name: name}, nil
+}
+
+func TestParallel(t *testing.T) {
+	c := pair(t, slowStatFS{})
+	var wg sync.WaitGroup
+	errs := make(chan error, 20)
+	for i := range 20 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			name := fmt.Sprintf("%0*d", 20-i, i) // later ones answer sooner
+			e, err := c.Stat("d", name)
+			if err != nil || e.Name != name {
+				errs <- fmt.Errorf("Stat %s = %q, %v", name, e.Name, err)
+			}
+		}()
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Error(err)
+	}
+}
+
+func TestGone(t *testing.T) {
+	a, b := net.Pipe()
+	c := NewClient(a)
+	b.Close()
+	<-c.Done()
+	if err := c.Remove(`C:\x`); !errors.Is(err, ErrGone) {
+		t.Fatalf("Remove after the end = %v, want ErrGone", err)
+	}
+}
+
+// recordFS records the writer calls it gets.
+type recordFS struct {
+	local.FS
+	mu    sync.Mutex
+	calls []string
+}
+
+func (f *recordFS) add(s string) error {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	f.calls = append(f.calls, s)
+	return nil
+}
+
+func (f *recordFS) Mkdir(p string) error            { return f.add("mkdir " + p) }
+func (f *recordFS) Rename(a, b string) error        { return f.add("rename " + a + " " + b) }
+func (f *recordFS) RenameReplace(a, b string) error { return f.add("replace " + a + " " + b) }
+func (f *recordFS) CopyDirLink(a, b string) error   { return f.add("link " + a + " " + b) }
+func (f *recordFS) CopyMeta(a, b string) error      { return f.add("meta " + a + " " + b) }
+func (f *recordFS) Create(p string, data []byte) error {
+	return f.add("create " + p + " " + string(data))
+}
+
+func TestWriterCalls(t *testing.T) {
+	f := &recordFS{}
+	c := pair(t, f)
+	for _, err := range []error{
+		c.Mkdir("a"), c.Rename("a", "b"), c.RenameReplace("c", "d"),
+		c.CopyDirLink("e", "f"), c.CopyMeta("g", "h"), c.Create("i", []byte("data")),
+	} {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	want := "[mkdir a rename a b replace c d link e f meta g h create i data]"
+	if got := fmt.Sprint(f.calls); got != want {
+		t.Fatalf("calls %s, want %s", got, want)
+	}
+}
+
+func TestCopyFile(t *testing.T) {
+	dir := t.TempDir()
+	src, dst := filepath.Join(dir, "a.bin"), filepath.Join(dir, "b.bin")
+	data := make([]byte, 3<<20)
+	for i := range data {
+		data[i] = byte(i)
+	}
+	if err := os.WriteFile(src, data, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	old := progressEvery
+	progressEvery = 0
+	defer func() { progressEvery = old }()
+	c := pair(t, local.FS{})
+	var last int64
+	if err := c.CopyFile(context.Background(), src, dst, false, func(done, total int64) { last = done }); err != nil {
+		t.Fatal(err)
+	}
+	got, err := os.ReadFile(dst)
+	if err != nil || len(got) != len(data) || got[12345] != data[12345] {
+		t.Fatalf("copy: %d bytes, %v", len(got), err)
+	}
+	if last == 0 {
+		t.Error("no progress")
+	}
+	// Onto an existing file without overwrite: a conflict.
+	err = c.CopyFile(context.Background(), src, dst, false, nil)
+	if !errors.Is(err, fs.ErrExist) {
+		t.Fatalf("copy onto an existing file = %v, want ErrExist", err)
+	}
+}
+
+// linkErrFS fails CopyFile with a LinkError.
+type linkErrFS struct{ local.FS }
+
+func (linkErrFS) CopyFile(ctx context.Context, src, dst string, ow bool, pr func(int64, int64)) error {
+	return &os.LinkError{Op: "copy", Old: src, New: dst, Err: fs.ErrPermission}
+}
+
+func TestLinkErrorIdentity(t *testing.T) {
+	c := pair(t, linkErrFS{})
+	err := c.CopyFile(context.Background(), `C:\a`, `C:\b`, false, nil)
+	var le *os.LinkError
+	if !errors.Is(err, fs.ErrPermission) || !errors.As(err, &le) || le.Old != `C:\a` || le.New != `C:\b` {
+		t.Fatalf("CopyFile = %v (%T), want a LinkError with ErrPermission", err, err)
+	}
+}
+
+// stepFS copies in steps, reporting progress after each and counting them.
+type stepFS struct {
+	local.FS
+	steps atomic.Int32
+}
+
+func (f *stepFS) CopyFile(ctx context.Context, src, dst string, ow bool, pr func(int64, int64)) error {
+	for i := range 5 {
+		f.steps.Add(1)
+		pr(int64(i+1), 5)
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func TestCopyFilePause(t *testing.T) {
+	old := progressEvery
+	progressEvery = 0
+	defer func() { progressEvery = old }()
+	f := &stepFS{}
+	c := pair(t, f)
+	hold := make(chan struct{})
+	first := make(chan struct{})
+	var calls int
+	done := make(chan error, 1)
+	go func() {
+		done <- c.CopyFile(context.Background(), "a", "b", false, func(d, t int64) {
+			calls++
+			if calls == 1 {
+				close(first)
+				<-hold // paused
+			}
+		})
+	}()
+	<-first
+	time.Sleep(200 * time.Millisecond)
+	if n := f.steps.Load(); n != 1 {
+		t.Fatalf("the helper copied on while paused: %d steps", n)
+	}
+	close(hold)
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	if n := f.steps.Load(); n != 5 || calls != 5 {
+		t.Fatalf("%d steps, %d progress calls; want 5, 5", n, calls)
+	}
+}
+
+func TestCopyFileCancelWhilePaused(t *testing.T) {
+	old := progressEvery
+	progressEvery = 0
+	defer func() { progressEvery = old }()
+	f := &stepFS{}
+	c := pair(t, f)
+	ctx, cancel := context.WithCancel(context.Background())
+	done := make(chan error, 1)
+	go func() {
+		done <- c.CopyFile(ctx, "a", "b", false, func(d, t int64) {
+			cancel()     // Skip while paused:
+			<-ctx.Done() // the job's pause gate returns on the file's context
+		})
+	}()
+	select {
+	case err := <-done:
+		if !errors.Is(err, context.Canceled) {
+			t.Fatalf("CopyFile = %v, want Canceled", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the copy did not stop")
+	}
+	if n := f.steps.Load(); n != 1 {
+		t.Errorf("%d steps after the cancel, want 1", n)
+	}
+}
+
+// linkFS creates shortcuts by recording them.
+type linkFS struct {
+	local.FS
+	got chan string
+}
+
+func (f linkFS) Link(ctx context.Context, lnk, target string) error {
+	f.got <- lnk + " -> " + target
+	if target == "block" {
+		<-ctx.Done()
+		return ctx.Err()
+	}
+	return nil
+}
+
+func TestLink(t *testing.T) {
+	f := linkFS{got: make(chan string, 1)}
+	c := pair(t, f)
+	if err := c.Link(t.Context(), `C:\a.lnk`, `C:\a`); err != nil {
+		t.Fatal(err)
+	}
+	if got := <-f.got; got != `C:\a.lnk -> C:\a` {
+		t.Fatalf("linked %s", got)
+	}
+	// The cancel reaches the helper; so does the end of the connection
+	// (cleanup of pair).
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	time.AfterFunc(50*time.Millisecond, cancel)
+	t0 := time.Now()
+	if err := c.Link(ctx, `C:\a.lnk`, "block"); !errors.Is(err, context.Canceled) || time.Since(t0) > 3*time.Second {
+		t.Fatalf("cancelled: %v after %v", err, time.Since(t0))
+	}
+	<-f.got
+	go c.Link(context.Background(), `C:\a.lnk`, "block")
+	<-f.got
+	// A helper whose file system cannot create shortcuts.
+	c = pair(t, local.FS{})
+	if err := c.Link(t.Context(), `C:\a.lnk`, `C:\a`); !errors.Is(err, errors.ErrUnsupported) {
+		t.Fatalf("Link = %v, want ErrUnsupported", err)
+	}
+}
+
+// recycleFS recycles by reporting each path as moved to bin\<name>; "no"
+// declines, "block" waits for the cancel.
+type recycleFS struct {
+	local.FS
+	owner chan uintptr
+}
+
+func (f recycleFS) Recycle(ctx context.Context, paths []string, owner uintptr, done func(orig, bin string)) error {
+	f.owner <- owner
+	for _, p := range paths {
+		switch p {
+		case "no":
+			return fmt.Errorf("shell: %w", ErrDeclined)
+		case "block":
+			<-ctx.Done()
+			return ctx.Err()
+		}
+		done(p, `bin\`+p)
+	}
+	return nil
+}
+
+func TestRecycle(t *testing.T) {
+	f := recycleFS{owner: make(chan uintptr, 4)}
+	c := pair(t, f)
+	var got []string
+	err := c.Recycle(context.Background(), []string{"a", "b"}, 42, func(orig, bin string) { got = append(got, orig+">"+bin) })
+	if err != nil || fmt.Sprint(got) != `[a>bin\a b>bin\b]` {
+		t.Fatalf("Recycle = %v, done %v", err, got)
+	}
+	if o := <-f.owner; o != 42 {
+		t.Errorf("owner %d, want 42", o)
+	}
+	if err := c.Recycle(context.Background(), []string{"no"}, 0, nil); !errors.Is(err, ErrDeclined) {
+		t.Errorf("declined: Recycle = %v, want ErrDeclined", err)
+	}
+	<-f.owner
+	ctx, cancel := context.WithCancel(context.Background())
+	go func() { <-f.owner; cancel() }()
+	if err := c.Recycle(ctx, []string{"block"}, 0, nil); !errors.Is(err, context.Canceled) {
+		t.Errorf("cancelled: Recycle = %v, want Canceled", err)
+	}
+	// A helper whose file system has no recycle bin.
+	c = pair(t, local.FS{})
+	if err := c.Recycle(context.Background(), []string{"a"}, 0, nil); !errors.Is(err, errors.ErrUnsupported) {
+		t.Fatalf("Recycle = %v, want ErrUnsupported", err)
+	}
+}
+
+// aclFS records the paths of InheritACL.
+type aclFS struct {
+	local.FS
+	got chan string
+}
+
+func (f aclFS) InheritACL(path string) error {
+	f.got <- path
+	return nil
+}
+
+func TestInheritACL(t *testing.T) {
+	f := aclFS{got: make(chan string, 1)}
+	c := pair(t, f)
+	if err := c.InheritACL(`C:\a`); err != nil {
+		t.Fatal(err)
+	}
+	if got := <-f.got; got != `C:\a` {
+		t.Fatalf("InheritACL(%s)", got)
+	}
+	// A helper whose file system cannot.
+	c = pair(t, struct{ FS }{local.FS{}})
+	if err := c.InheritACL(`C:\a`); !errors.Is(err, errors.ErrUnsupported) {
+		t.Fatalf("InheritACL = %v, want ErrUnsupported", err)
+	}
+}

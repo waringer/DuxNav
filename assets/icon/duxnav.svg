@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="180" height="180" viewBox="0 0 180 180">
+  <title>DuxNav</title>
+  <rect width="180" height="180" rx="40" fill="#6D28D9"/>
+  <rect x="40" y="40" width="44" height="100" rx="9" fill="#FFFFFF"/>
+  <path d="M92 40 H98 a50 50 0 0 1 0 100 H92 Z" fill="#FBBF24"/>
+  <polyline points="108,72 130,90 108,108" fill="none" stroke="#6D28D9" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

@@ -1,0 +1,155 @@
+package app
+
+import (
+	"path/filepath"
+	"strings"
+
+	"github.com/waringer/DuxNav/internal/vfs"
+)
+
+// ThisPC is the virtual location listing all drives.
+const ThisPC = ""
+
+// RecycleBin is the location of the recycle bin (its shell parsing name):
+// a virtual folder whose entries are named by their path in the bin.
+const RecycleBin = "::{645FF040-5081-101B-9F08-00AA002F954E}"
+
+// RecycleBinLabel is the name shown for RecycleBin.
+const RecycleBinLabel = "Recycle Bin"
+
+// IsVirtual reports whether p is a virtual location given by a shell
+// parsing name (such as RecycleBin), not a folder of the file system.
+// ThisPC is not: it has code of its own everywhere.
+func IsVirtual(p string) bool { return strings.HasPrefix(p, "::") }
+
+// IsPseudo reports whether p is no folder of the file system: ThisPC or a
+// virtual location. Nothing can be created there, and folder sizes, free
+// space and watching do not apply.
+func IsPseudo(p string) bool { return p == ThisPC || IsVirtual(p) }
+
+// VirtualName is the name shown for the virtual location p (tab, title,
+// path bar), or "" if p is none.
+func VirtualName(p string) string {
+	switch {
+	case p == RecycleBin:
+		return RecycleBinLabel
+	case IsSearch(p):
+		return SearchLabel(p)
+	}
+	return ""
+}
+
+// The kinds of locations (VirtualKind).
+const (
+	KindNone   = iota // a folder or ThisPC
+	KindBin           // the recycle bin
+	KindSearch        // search results
+	KindOther         // another virtual location
+)
+
+// VirtualKind returns the kind of the location p.
+func VirtualKind(p string) int {
+	switch {
+	case !IsVirtual(p):
+		return KindNone
+	case p == RecycleBin:
+		return KindBin
+	case IsSearch(p):
+		return KindSearch
+	}
+	return KindOther
+}
+
+// Join returns the full path of an entry in the current location. Entries
+// of ThisPC and of virtual locations are named by their full path.
+func (l *Lister) Join(name string) string {
+	if IsPseudo(l.Path) {
+		return name
+	}
+	return filepath.Join(l.Path, name)
+}
+
+// Parent returns the parent location of path: a drive root's is This PC,
+// a share's its server.
+func Parent(path string) string {
+	parent, _ := parentOf(path)
+	return parent
+}
+
+// parentOf returns the parent location of path and the name of path in it.
+// Go treats `\\server` and `\\server\share` as volumes; the UNC hierarchy
+// is This PC > \\server > share.
+func parentOf(path string) (parent, name string) {
+	if IsSearch(path) {
+		if q, err := ParseSearchPath(path); err == nil {
+			return q.From, "" // Go UP leads back to where the search started
+		}
+	}
+	if IsVirtual(path) {
+		return ThisPC, "" // no parent; ThisPC ends the fallback of a load
+	}
+	parent, name = filepath.Dir(path), filepath.Base(path)
+	if server, share, ok := vfs.SplitUNC(path); ok {
+		switch shareRoot := `\\` + server + `\` + share; {
+		case share == "":
+			return ThisPC, ""
+		case len(path) <= len(shareRoot):
+			return `\\` + server, share
+		}
+		return normalize(parent), name
+	}
+	if parent == path {
+		return ThisPC, path
+	}
+	return parent, name
+}
+
+// normalize cleans a user supplied path. "This PC" (any case) and the empty
+// string mean ThisPC; a bare drive letter becomes its root. Only ASCII
+// blanks are trimmed: a folder may be named a no-break space (U+00A0).
+func normalize(p string) string {
+	p = strings.Trim(strings.Trim(p, `"`), " \t\r\n")
+	if p == "" || strings.EqualFold(p, "This PC") {
+		return ThisPC
+	}
+	if strings.EqualFold(p, RecycleBin) || strings.EqualFold(p, RecycleBinLabel) || strings.EqualFold(p, "shell:RecycleBinFolder") {
+		return RecycleBin
+	}
+	if IsVirtual(p) {
+		return p // unknown shell location: kept as is (filepath.Clean would mangle it)
+	}
+	if len(p) == 2 && p[1] == ':' {
+		p += string(filepath.Separator)
+	}
+	p = filepath.Clean(p)
+	if _, _, ok := vfs.SplitUNC(p); ok {
+		p = strings.TrimRight(p, `\`) // `\\server\share\` → `\\server\share`
+	}
+	return p
+}
+
+// childOf returns the name of the direct child of parent on the way to
+// path, or "" if path is not below parent.
+func childOf(parent, path string) string {
+	if IsVirtual(parent) || IsVirtual(path) {
+		return ""
+	}
+	if parent == ThisPC {
+		if vol := filepath.VolumeName(path); vol != "" {
+			return vol + string(filepath.Separator)
+		}
+		return ""
+	}
+	if server, share, ok := vfs.SplitUNC(parent); ok && share == "" {
+		if s, sh, ok := vfs.SplitUNC(path); ok && strings.EqualFold(s, server) {
+			return sh
+		}
+		return ""
+	}
+	rel, err := filepath.Rel(parent, path)
+	if err != nil || rel == "." || strings.HasPrefix(rel, "..") {
+		return ""
+	}
+	first, _, _ := strings.Cut(rel, string(filepath.Separator))
+	return first
+}

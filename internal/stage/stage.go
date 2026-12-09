@@ -1,0 +1,206 @@
+// Package stage keeps dropped files that their source deletes as soon as
+// the drop returns. Archivers such as 7-Zip extract into the temp folder,
+// offer those paths and remove them when DoDragDrop ends; DuxNav copies
+// later, in a job. Stage therefore links the files into a folder of its own
+// during the drop: the data stays until that folder is removed.
+package stage
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"runtime"
+	"strconv"
+	"strings"
+	"sync"
+	"sync/atomic"
+)
+
+// prefix starts the name of a process's staging folder in the temp
+// folder; the process ID follows.
+const prefix = "DuxNav-drop-"
+
+// tempDir is the temp folder (replaced in tests).
+var tempDir = os.TempDir
+
+var seq atomic.Int64
+
+// rootMu guards creating and removing the process's staging folder.
+var rootMu sync.Mutex
+
+// Volatile reports whether paths are worth staging: all lie below the temp
+// folder, none in a staging folder already.
+func Volatile(paths []string) bool {
+	if len(paths) == 0 {
+		return false
+	}
+	t := tempDir()
+	roots := []string{t, longPath(t)}
+	for _, p := range paths {
+		in := false
+		for _, r := range roots {
+			if rel, ok := below(longPath(p), r); ok {
+				in = !strings.HasPrefix(strings.ToLower(rel), strings.ToLower(prefix))
+				break
+			}
+		}
+		if !in {
+			return false
+		}
+	}
+	return true
+}
+
+// below reports whether p lies below dir (not dir itself) and returns its
+// path relative to dir.
+func below(p, dir string) (string, bool) {
+	dir = strings.TrimRight(dir, `\/`) + string(filepath.Separator)
+	if len(p) <= len(dir) {
+		return "", false
+	}
+	head := p[:len(dir)]
+	if runtime.GOOS == "windows" {
+		if !strings.EqualFold(head, dir) {
+			return "", false
+		}
+	} else if head != dir {
+		return "", false
+	}
+	return p[len(dir):], true
+}
+
+// Stage puts paths into a new staging folder dir and returns their staged
+// paths, in the same order and with the same names. Files are hard links
+// (copied where that fails), folders are created anew with the times of the
+// originals, links are recreated. On an error nothing stays behind.
+func Stage(paths []string) (staged []string, dir string, err error) {
+	root := filepath.Join(tempDir(), prefix+strconv.Itoa(os.Getpid()))
+	dir = filepath.Join(root, strconv.FormatInt(seq.Add(1), 10))
+	rootMu.Lock()
+	err = os.MkdirAll(dir, 0o755)
+	rootMu.Unlock()
+	if err != nil {
+		return nil, "", err
+	}
+	defer func() {
+		if err != nil {
+			Remove(dir)
+			staged, dir = nil, ""
+		}
+	}()
+	for i, p := range paths {
+		// One folder per source: sources from different folders may share
+		// a name.
+		sub := filepath.Join(dir, strconv.Itoa(i))
+		if err := os.Mkdir(sub, 0o755); err != nil {
+			return nil, dir, err
+		}
+		to := filepath.Join(sub, filepath.Base(p))
+		if err := put(p, to); err != nil {
+			return nil, dir, fmt.Errorf("stage %s: %w", p, err)
+		}
+		staged = append(staged, to)
+	}
+	return staged, dir, nil
+}
+
+// put stages the entry from at to.
+func put(from, to string) error {
+	fi, err := os.Lstat(from)
+	if err != nil {
+		return err
+	}
+	switch {
+	case fi.Mode()&(fs.ModeSymlink|fs.ModeIrregular) != 0:
+		target, err := os.Readlink(from)
+		if err != nil {
+			return err
+		}
+		return os.Symlink(target, to)
+	case fi.IsDir():
+		// Owner rwx is forced on purpose: the folder must be writable to be
+		// filled and later removed, so a read-only original (0o555) would
+		// break both. Folder permissions are not part of the staged copy.
+		if err := os.Mkdir(to, fi.Mode().Perm()|0o700); err != nil {
+			return err
+		}
+		ents, err := os.ReadDir(from)
+		if err != nil {
+			return err
+		}
+		for _, e := range ents {
+			if err := put(filepath.Join(from, e.Name()), filepath.Join(to, e.Name())); err != nil {
+				return err
+			}
+		}
+		return os.Chtimes(to, fi.ModTime(), fi.ModTime())
+	default:
+		if os.Link(from, to) == nil {
+			return nil
+		}
+		return copyFile(from, to, fi)
+	}
+}
+
+// copyFile copies the file from to the new file to, for volumes without
+// hard links.
+func copyFile(from, to string, fi fs.FileInfo) error {
+	src, err := os.Open(from)
+	if err != nil {
+		return err
+	}
+	defer src.Close()
+	dst, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, fi.Mode().Perm())
+	if err != nil {
+		return err
+	}
+	_, err = io.Copy(dst, src)
+	if cerr := dst.Close(); err == nil {
+		err = cerr
+	}
+	if err != nil {
+		return err
+	}
+	return os.Chtimes(to, fi.ModTime(), fi.ModTime())
+}
+
+// Remove removes the staging folder dir from Stage, and the process's
+// staging folder with it once empty.
+func Remove(dir string) error {
+	if dir == "" {
+		return nil
+	}
+	err := os.RemoveAll(dir)
+	rootMu.Lock()
+	os.Remove(filepath.Dir(dir)) // fails while other drops are staged
+	rootMu.Unlock()
+	return err
+}
+
+// Sweep removes the staging folders of processes that no longer run, left
+// behind by a crash.
+func Sweep() error {
+	t := tempDir()
+	ents, err := os.ReadDir(t)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, e := range ents {
+		n := e.Name()
+		if !e.IsDir() || !strings.HasPrefix(n, prefix) {
+			continue
+		}
+		pid, err := strconv.Atoi(n[len(prefix):])
+		if err != nil || pid == os.Getpid() || running(pid) {
+			continue
+		}
+		if err := os.RemoveAll(filepath.Join(t, n)); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
+}

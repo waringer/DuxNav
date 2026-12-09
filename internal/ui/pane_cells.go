@@ -1,0 +1,188 @@
+package ui
+
+import (
+	"fmt"
+	"image/color"
+
+	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/icons"
+	"github.com/waringer/DuxNav/internal/ui/widget"
+)
+
+func (u *Window) cell(l *app.Lister, cs []widget.Column, i, j int) widget.Cell {
+	th := u.th
+	e := l.Entry(i)
+	dim := th.FgDim
+	id := cs[j].ID
+	if l.Path == app.ThisPC {
+		d, _ := l.Drive(e.Name)
+		switch id {
+		case idName:
+			return widget.Cell{Text: d.DisplayName(), Color: th.FgDir}
+		case idSize:
+			if d.Ready && d.Total > 0 {
+				return widget.Cell{Text: app.FormatSize(int64(d.Total)), Color: th.Fg}
+			}
+		case idType:
+			return widget.Cell{Text: d.TypeName(), Color: dim}
+		case idModified:
+			if d.Ready && d.Total > 0 {
+				return widget.Cell{Text: app.FormatSize(int64(d.Free)) + " free", Color: dim}
+			}
+		}
+		return widget.Cell{}
+	}
+	if l.IsPlaceholder(i) { // a job has still to create it
+		switch id {
+		case idName:
+			return widget.Cell{Text: e.DisplayName(), Color: dim, Italic: true}
+		case idSize:
+			if !e.IsDir() {
+				return widget.Cell{Text: app.FormatSize(e.Size), Color: dim}
+			}
+		case idType:
+			return widget.Cell{Text: app.TypeName(e), Color: dim}
+		case idExt:
+			return widget.Cell{Text: app.Extension(e), Color: dim}
+		case idAttr:
+			return widget.Cell{Text: app.AttrString(e.Attr), Color: dim}
+		}
+		return widget.Cell{} // no times yet
+	}
+	fg, fgDir := th.Fg, th.FgDir
+	if u.jobMarks.dimmed(l.Join(e.Name)) { // copied or moved right now
+		fg, fgDir = dim, dim
+	}
+	switch id {
+	case idName:
+		c := fg
+		if e.IsDir() {
+			c = fgDir
+		}
+		if e.IsHidden() {
+			c = dim
+		}
+		return widget.Cell{Text: e.DisplayName(), Color: c}
+	case idSize:
+		switch {
+		case !e.IsDir():
+		case app.IsSearch(l.Path):
+			return widget.Cell{} // found folders have no size (yet)
+		case !app.IsVirtual(l.Path): // the bin knows folder sizes
+			return dirSizeCell(l, i, fg, dim)
+		}
+		return widget.Cell{Text: app.FormatSize(e.Size), Color: fg}
+	case idType:
+		return widget.Cell{Text: app.TypeName(e), Color: dim}
+	case idModified:
+		return widget.Cell{Text: u.formatDate(e.ModTime), Color: dim}
+	case idCreated:
+		return widget.Cell{Text: u.formatDate(e.Created), Color: dim}
+	case idExt:
+		return widget.Cell{Text: app.Extension(e), Color: dim}
+	case idAttr:
+		return widget.Cell{Text: app.AttrString(e.Attr), Color: dim}
+	case idOrigin:
+		return widget.Cell{Text: app.Origin(e), Color: dim}
+	case idFolder:
+		return widget.Cell{Text: app.Origin(e), Color: dim}
+	case idDeleted:
+		if d := app.Deleted(e); d != 0 {
+			return widget.Cell{Text: u.formatDate(d), Color: dim}
+		}
+	}
+	return widget.Cell{}
+}
+
+// locationIcon returns the icon of a lister location (tabs, path bar).
+func (u *Window) locationIcon(path string) widget.IconFunc {
+	return func(px int) widget.Icon {
+		if path == app.RecycleBin {
+			op, ok := u.binIcon(px) // full or empty
+			return widget.Icon{Op: op, Ok: ok}
+		}
+		k := icons.LocationKey(path)
+		if path != "" {
+			k = itemKey(path) // a disconnected drive
+		}
+		op, ok := u.icons.Icon(k, px)
+		return widget.Icon{Op: op, Ok: ok}
+	}
+}
+
+// rowIcon returns the icon of row i of l, or none while it loads.
+func (u *Window) rowIcon(l *app.Lister, i, px int) widget.Icon {
+	e := l.Entry(i)
+	if l.Path == app.ThisPC {
+		op, ok := u.icons.Icon(itemKey(e.Name), px) // drive root
+		return widget.Icon{Op: op, Ok: ok}
+	}
+	full := l.Join(e.Name)
+	op, ok := u.icons.Icon(icons.KeyFor(full, e), px)
+	faded := e.IsHidden() || u.cut.has(full) || u.jobMarks.dimmed(full) || l.IsPlaceholder(i)
+	return u.jobBadge(widget.Icon{Op: op, Ok: ok, Faded: faded}, full, px)
+}
+
+// dirSizeCell shows the size of the folder in row i: dim while it is
+// computed, with "≥" if parts could not be read, empty if unknown.
+func dirSizeCell(l *app.Lister, i int, fg, dim color.NRGBA) widget.Cell {
+	ds, ok := l.DirSize(i)
+	if !ok {
+		return widget.Cell{}
+	}
+	text := app.FormatSize(ds.Bytes)
+	if ds.Incomplete {
+		text = "≥ " + text
+	}
+	if !ds.Done {
+		return widget.Cell{Text: text, Color: dim}
+	}
+	return widget.Cell{Text: text, Color: fg}
+}
+
+func (u *Window) status(l *app.Lister) widget.Status {
+	th := u.th
+	s := widget.Status{LeftColor: th.Fg}
+	switch {
+	case l.Path == app.ThisPC:
+		s.Left = fmt.Sprintf("%d drives", l.Len())
+	case l.Unreachable != "":
+		s.Left = "not connected"
+	case l.Missing:
+		s.Left = "not found"
+	default:
+		sel := app.FormatSize(l.SelBytes)
+		if l.SelDirsUnsized() > 0 {
+			sel = "≥ " + sel // folders without a computed size
+		}
+		s.Left = fmt.Sprintf("%d/%d folders  ·  %d/%d files  ·  %s / %s",
+			l.SelDirs, l.Dirs, l.SelFiles, l.Files, sel, app.FormatSize(l.Bytes))
+		if n := l.FilteredOut(); n > 0 && !l.Loading && !l.Sorting {
+			s.Left += fmt.Sprintf("  ·  %d filtered out", n)
+		}
+		if l.WatchFailed {
+			s.Left += "  ·  not watched"
+			if k := shortcutIn(u.keys.list, "Go REFRESH"); k != "" { // keymap.json
+				s.Left += " (" + k + " to refresh)"
+			}
+		}
+	}
+	switch {
+	case app.IsSearch(l.LoadingPath()):
+		s.Left += fmt.Sprintf("  ·  searching… %d found", l.Dirs+l.Files)
+	case l.Loading:
+		s.Left += fmt.Sprintf("  ·  loading… %d", l.Dirs+l.Files)
+	case l.Stopped && app.IsSearch(l.Path):
+		s.Left += fmt.Sprintf("  ·  stopped, %d found", l.Dirs+l.Files)
+	case app.IsSearch(l.Path):
+		s.Left += fmt.Sprintf("  ·  %d found", l.Dirs+l.Files)
+	case l.Sorting:
+		s.Left += "  ·  sorting…"
+	}
+	if l.Total > 0 {
+		s.Right = fmt.Sprintf("%s free of %s", app.FormatSize(int64(l.Free)), app.FormatSize(int64(l.Total)))
+		s.Used = 1 - float32(l.Free)/float32(l.Total)
+		s.ShowMeter = true
+	}
+	return s
+}

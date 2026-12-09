@@ -1,0 +1,208 @@
+package ui
+
+import (
+	"slices"
+	"strings"
+
+	"gioui.org/layout"
+
+	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
+)
+
+// errToolNotDefault is the note for resetting a toolbar that is none of
+// the default toolbars.
+const errToolNotDefault toolNote = "Only the default toolbars (Files, View, Tools) can be reset."
+
+// errToolHasDefault is the note for restoring a default toolbar that is
+// there already.
+const errToolHasDefault toolNote = "There is a toolbar of this name already; reset it instead."
+
+// restoreArgs are the values of Toolbars RESTORE: the default toolbars by
+// name, in lower case.
+var restoreArgs = func() []string {
+	var names []string
+	for _, tb := range defaultToolbars() {
+		names = append(names, strings.ToLower(tb.Name))
+	}
+	return names
+}()
+
+// defaultToolbarNamed returns the default toolbar called name (any case).
+func defaultToolbarNamed(name string) (toolbarDef, bool) {
+	for _, tb := range defaultToolbars() {
+		if strings.EqualFold(tb.Name, name) {
+			return tb, true
+		}
+	}
+	return toolbarDef{}, false
+}
+
+// hasBar reports whether a toolbar called name (any case) is in s.
+func (s *toolbarsState) hasBar(name string) bool {
+	return slices.ContainsFunc(s.bars, func(tb toolbarState) bool {
+		return tb.err == nil && strings.EqualFold(tb.name, name)
+	})
+}
+
+// resetBar makes toolbar bar its default toolbar again: buttons and
+// place, shown; with apply false it only reports whether it can.
+func (s *toolbarsState) resetBar(bar int, apply bool) error {
+	if bar < 0 || bar >= len(s.bars) || s.bars[bar].err != nil {
+		return errToolOutside
+	}
+	def, ok := defaultToolbarNamed(s.bars[bar].name)
+	if !ok {
+		return errToolNotDefault
+	}
+	if apply {
+		s.bars[bar] = barsOf([]toolbarDef{def})[0]
+	}
+	return nil
+}
+
+// resetAll makes the toolbars the default toolbars, as without the file:
+// own toolbars, unknown fields and a read error go.
+func (s *toolbarsState) resetAll() {
+	s.bars = barsOf(defaultToolbars())
+	s.readErr, s.kept = nil, false
+	s.other, s.rawOther = nil, nil
+	s.key = ""
+}
+
+// restoreBar adds the default toolbar def at at (newPlace of a toolbar).
+func (s *toolbarsState) restoreBar(at toolRow, def toolbarDef) {
+	s.bars = slices.Insert(s.bars, at.bar, barsOf([]toolbarDef{def})[0])
+}
+
+// onToolPage says why a Toolbars action of what cannot be done now: the
+// page "Toolbars" must be shown and nothing be edited or added.
+func (u *Window) onToolPage(what string) error {
+	p := &u.toolPanel
+	if u.menuPage != p || !p.show || p.edit.on {
+		return notHere("Toolbars " + what)
+	}
+	return u.toolAddBlocked()
+}
+
+// resetToolbarEnabled says why the toolbar of the cursor row of the page
+// "Toolbars" cannot be reset (Toolbars RESET); nil if it can.
+func (u *Window) resetToolbarEnabled() error {
+	if err := u.onToolPage("RESET"); err != nil {
+		return err
+	}
+	bar, err := u.toolCursorBar("RESET")
+	if err != nil {
+		return err
+	}
+	return u.toolbarsState.resetBar(bar, false)
+}
+
+// resetToolbar resets the toolbar of the cursor row to its default
+// toolbar; why it cannot is said in the status row.
+func (u *Window) resetToolbar() {
+	p := &u.toolPanel
+	if err := u.resetToolbarEnabled(); err != nil {
+		p.note = err.Error()
+		return
+	}
+	bar, _ := u.toolCursorBar("RESET")
+	u.toolbarsState.resetBar(bar, true)
+	u.toolStructChanged()
+	p.cursorTo(toolRow{bar: bar, button: -1})
+}
+
+// resetAllToolbarsEnabled says why the toolbars cannot be reset (Toolbars
+// RESETALL); also a file that cannot be read can, it is overwritten.
+func (u *Window) resetAllToolbarsEnabled() error { return u.onToolPage("RESETALL") }
+
+// resetAllToolbarsAsk makes the toolbars the default toolbars after
+// asking; why it cannot is said in the status row.
+func (u *Window) resetAllToolbarsAsk() {
+	p := &u.toolPanel
+	if err := u.resetAllToolbarsEnabled(); err != nil {
+		p.note = err.Error()
+		return
+	}
+	text := "Replace all toolbars with the default toolbars (Files, View, Tools)?\nYour own toolbars and changes are lost. This cannot be undone."
+	if u.toolbarsState.readErr != nil {
+		text += "\n\n" + toolbarsFile + " cannot be read; it is overwritten."
+	}
+	u.ask(dwidget.Dialog{
+		Title:   "Reset toolbars",
+		Text:    text,
+		Buttons: []string{"Reset", "Cancel"},
+		Cancel:  1,
+	}, 1, func(r dwidget.DialogResult) {
+		if r.Button != 0 || u.resetAllToolbarsEnabled() != nil {
+			return
+		}
+		// A file read meanwhile is replaced as well.
+		u.toolbarsPending = nil
+		u.toolbarsState.resetAll()
+		u.toolStructChanged()
+		p.cursorTo(toolRow{bar: 0, button: -1})
+	})
+}
+
+// restoreToolbarPlace returns where the default toolbar called name goes
+// (with end at the end), or why it cannot (Toolbars RESTORE).
+func (u *Window) restoreToolbarPlace(name string, end bool) (toolRow, toolbarDef, error) {
+	p := &u.toolPanel
+	def, ok := defaultToolbarNamed(name)
+	if err := u.onToolPage("RESTORE"); err != nil || !ok {
+		return toolRow{}, def, notHere("Toolbars RESTORE")
+	}
+	at, err := u.toolNewPlace(p, toolNewToolbar, end)
+	if err == nil && u.toolbarsState.hasBar(def.Name) {
+		err = errToolHasDefault
+	}
+	return at, def, err
+}
+
+// restoreToolbar adds the default toolbar called name where a new toolbar
+// goes; why it cannot is said in the status row.
+func (u *Window) restoreToolbar(name string, end bool) {
+	p := &u.toolPanel
+	at, def, err := u.restoreToolbarPlace(name, end)
+	if err != nil {
+		p.note = err.Error()
+		return
+	}
+	u.toolbarsState.restoreBar(at, def)
+	u.toolStructChanged()
+	p.cursorTo(at)
+}
+
+// toolResetMenu adds the resets to b, the menu of the cursor row or (row
+// false) of the free area of the page "Toolbars".
+func (u *Window) toolResetMenu(b *menuBuilder, row bool) {
+	keyOf := func(flag string) string { return shortcutIn(u.keys.menus, "Toolbars "+flag) }
+	b.sep()
+	if row {
+		b.add(dwidget.MenuItem{Label: "Reset to default", Shortcut: keyOf("RESET"),
+			Disabled: u.resetToolbarEnabled() != nil}, func(layout.Context) { u.resetToolbar() })
+	}
+	b.add(dwidget.MenuItem{Label: "Reset all toolbars…", Shortcut: keyOf("RESETALL"),
+		Disabled: u.resetAllToolbarsEnabled() != nil}, func(layout.Context) { u.resetAllToolbarsAsk() })
+}
+
+// toolRestoreMenu adds the submenu "Default toolbar" to b, the menu New
+// of the page "Toolbars" (with end at the end of the toolbars).
+func (u *Window) toolRestoreMenu(b *menuBuilder, end bool) {
+	b.subItem(dwidget.MenuItem{Label: "Default toolbar"}, func(sb *menuBuilder) {
+		for _, tb := range defaultToolbars() {
+			_, _, err := u.restoreToolbarPlace(tb.Name, end)
+			sb.add(dwidget.MenuItem{Label: tb.Name, Disabled: err != nil},
+				func(layout.Context) { u.restoreToolbar(tb.Name, end) })
+		}
+	})
+}
+
+// wrapNotHere returns the error of command cmd that is not available if
+// err says why, else nil.
+func wrapNotHere(cmd string, err error) error {
+	if err != nil {
+		return notHere(cmd)
+	}
+	return nil
+}

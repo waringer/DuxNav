@@ -1,0 +1,547 @@
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/vfs"
+)
+
+type loadTarget struct {
+	path       string
+	selectName string
+	keepSel    bool            // move the cursor only, keep the selection
+	reselect   map[string]bool // names to select again (refresh)
+	onSwitch   func()
+	fallback   bool // on "not found" try the parent folders
+	missing    bool // on "not found" or a network error show path as Missing, not as an error
+	orThisPC   bool // on "not found" after the fallback, ThisPC (Up from Missing)
+	refresh    bool // the same location again: keep the scroll position and cursor row
+	start      time.Time
+}
+
+// inbox is written by background goroutines and drained by Update.
+type inbox struct {
+	gen         uint64
+	pending     []vfs.Entry
+	pendingKeys []NameKey // sort keys of pending
+	done        bool
+	err         error
+	errMsg      string // describeError of err, made by the loader
+	unreachable string // err is a network error: its reason (netReason)
+	brokenLink  string // err is not found for a link: its target
+	loadTime    time.Duration
+	free, total uint64
+	drives      map[string]platform.Drive
+	retarget    bool // fallback or a followed link: the loader switched to path
+	path        string
+	realPath    string // the folder listed in the case of the system, if that differs
+	view        *viewResult
+	message     string
+	follow      string // a shortcut to a folder: navigate there
+	watch       []watchUpdate
+	watchErr    error
+	gone        bool // the watcher ended because the folder is gone
+	stopped     bool // StopLoading ended the listing: what came so far stays
+	closed      bool // the loader of gen may deliver nothing more (StopLoading)
+}
+
+func (l *Lister) load(t loadTarget) {
+	if l.cancel != nil {
+		l.cancel()
+	}
+	l.stopWatch()
+	l.deferred, l.deferSelect = false, ""
+	l.gen++
+	gen := l.gen
+	ctx, cancel := context.WithCancel(context.Background())
+	l.search = nil
+	if IsSearch(t.path) {
+		l.search = &SearchReport{}
+		ctx = WithSearchReport(ctx, l.search)
+	}
+	l.cancel = cancel
+	l.loadCtx = ctx
+	t.start = time.Now()
+	l.target = t
+	l.switched = false
+	l.Loading = true
+	l.Stopped = false
+	l.Message = ""
+
+	l.mu.Lock()
+	l.inbox = inbox{gen: gen}
+	l.mu.Unlock()
+
+	p, drivesFor, diskFree, realCase := l.fs, l.drivesFor, l.diskFree, l.realCase
+	go func() {
+		kc := newNameCollator() // this goroutine computes the sort keys
+		var (
+			err         error
+			errMsg      string
+			unreachable string
+			brokenLink  string
+			drives      map[string]platform.Drive
+			free, total uint64
+			realPath    string
+		)
+		if t.path == ThisPC {
+			ds := drivesFor()
+			drives = make(map[string]platform.Drive, len(ds))
+			es := make([]vfs.Entry, 0, len(ds))
+			for _, d := range ds {
+				drives[d.Root] = d
+				es = append(es, vfs.Entry{Name: d.Root, Size: int64(d.Total), Attr: vfs.AttrDir})
+			}
+			l.push(gen, es, kc)
+		} else {
+			path := t.path
+			linkFrom, follows := "", 0 // the first link followed, and how many
+			for {
+				err = p.List(ctx, path, func(b []vfs.Entry) { l.push(gen, b, kc) })
+				if err == nil || ctx.Err() != nil {
+					break
+				}
+				// A link that may not be listed (the compatibility junctions
+				// of the profile deny it) is shown as its target.
+				if errors.Is(err, fs.ErrPermission) && follows < maxLinkFollows {
+					if target := linkTarget(path); target != "" {
+						if linkFrom == "" {
+							linkFrom = path
+						}
+						follows++
+						path = target
+						l.retarget(gen, path)
+						continue
+					}
+				}
+				// A network error is no missing folder: the parents are not
+				// reachable either (and each try may take seconds).
+				// A search whose folder is gone shows that, it does not
+				// fall back to the folder's parents.
+				if !t.fallback || !errors.Is(err, fs.ErrNotExist) || platform.IsNetworkError(err) || IsVirtual(path) {
+					break
+				}
+				parent, _ := parentOf(path)
+				if parent == ThisPC || parent == path {
+					break // finishLoad falls back to ThisPC
+				}
+				path = parent
+				l.retarget(gen, path)
+			}
+			switch {
+			case err == nil && IsVirtual(path):
+			case err == nil:
+				free, total, _ = diskFree(path)
+				// After the listing, so the entries do not wait for it.
+				if r := realCase(path); r != path && strings.EqualFold(r, path) {
+					realPath = r
+				}
+			case IsSearch(path):
+				errMsg = searchError(path, err)
+			case IsVirtual(path):
+				errMsg = fmt.Sprintf("Cannot read the %s: %v", VirtualName(path), err)
+			case platform.IsNetworkError(err):
+				unreachable = netReason(err)
+				errMsg = fmt.Sprintf("%s: %s (%s)", UnreachableTitle(path), path, unreachable)
+			default:
+				// Reads the disk: here, not in finishLoad. A followed link is
+				// named with its target.
+				from := path
+				if linkFrom != "" {
+					from = linkFrom
+				}
+				target, lerr := readLink(from)
+				if lerr != nil {
+					target = ""
+				}
+				errMsg = describeLinkError(from, target, err)
+				if errors.Is(err, fs.ErrNotExist) {
+					brokenLink = target
+				}
+			}
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		l.mu.Lock()
+		if l.inbox.gen == gen && !l.inbox.closed {
+			l.inbox.done = true
+			l.inbox.err, l.inbox.errMsg, l.inbox.unreachable, l.inbox.brokenLink = err, errMsg, unreachable, brokenLink
+			l.inbox.loadTime = time.Since(t.start)
+			l.inbox.free, l.inbox.total = free, total
+			l.inbox.drives = drives
+			l.inbox.realPath = realPath
+		}
+		l.mu.Unlock()
+		l.invalidate()
+	}()
+}
+
+// retarget tells the UI goroutine that the loader of gen switched to path.
+func (l *Lister) retarget(gen uint64, path string) {
+	l.mu.Lock()
+	if l.inbox.gen == gen && !l.inbox.closed {
+		l.inbox.retarget, l.inbox.path = true, path
+	}
+	l.mu.Unlock()
+}
+
+// maxLinkFollows limits how many links a load follows (a link may lead to
+// itself).
+const maxLinkFollows = 8
+
+// linkTarget returns the folder the symbolic link or junction path leads
+// to, or "" if path is no link. It reads the disk: not on the UI goroutine.
+func linkTarget(path string) string {
+	t, err := readLink(path)
+	if err != nil || t == "" {
+		return ""
+	}
+	if !filepath.IsAbs(t) {
+		t = filepath.Join(filepath.Dir(path), t) // relative symlink
+	}
+	return normalize(t)
+}
+
+// push hands a batch to the UI goroutine with the sort keys of its names,
+// computed here in the loading goroutine.
+func (l *Lister) push(gen uint64, b []vfs.Entry, kc *nameCollator) {
+	ks := kc.keys(b)
+	l.mu.Lock()
+	if l.inbox.gen == gen && !l.inbox.closed {
+		l.inbox.pending = append(l.inbox.pending, b...)
+		l.inbox.pendingKeys = append(l.inbox.pendingKeys, ks...)
+	}
+	l.mu.Unlock()
+	l.invalidate()
+}
+
+// Update applies background results. Call once per frame before layout.
+func (l *Lister) Update() {
+	if l.shared != nil && l.Sort != *l.shared { // another tab there sorted anew
+		l.setSortSpec(*l.shared)
+	}
+	l.applySizes()
+	l.tickFree()
+	l.mu.Lock()
+	in := l.inbox
+	fr := l.freeIn
+	l.freeIn = nil
+	l.inbox.pending, l.inbox.pendingKeys = nil, nil
+	l.inbox.done = false
+	l.inbox.view = nil
+	l.inbox.message = ""
+	l.inbox.follow = ""
+	l.inbox.watch = nil
+	l.inbox.watchErr = nil
+	l.inbox.gone = false
+	l.mu.Unlock()
+
+	if fr != nil && fr.gen == l.gen && fr.path == l.Path && !l.Loading && !IsPseudo(l.Path) {
+		l.Free, l.Total = fr.free, fr.total
+	}
+	if in.message != "" {
+		l.Message = in.message
+	}
+	if in.follow != "" && in.gen == l.gen {
+		l.Navigate(in.follow) // the rest of in belongs to the old folder
+		return
+	}
+	if in.gen != l.gen {
+		return
+	}
+	if in.retarget && !l.switched {
+		l.target.path = in.path
+		// Names of the folder that was not found (or the link) mean nothing
+		// here.
+		l.target.selectName, l.target.reselect, l.target.keepSel = "", nil, false
+	}
+	if len(in.pending) > 0 {
+		l.switchToTarget()
+		l.appendEntries(in.pending, in.pendingKeys)
+		if len(l.order) <= syncSortLimit {
+			l.recompute(true)
+		} else {
+			l.fixCursor()
+		}
+	}
+	if in.done {
+		l.finishLoad(in)
+	}
+	if in.view != nil {
+		l.applyView(in.view)
+	}
+	if in.watchErr != nil {
+		l.WatchFailed = true
+	}
+	if in.gone {
+		l.Refresh() // not found: Missing
+		return
+	}
+	for _, u := range in.watch {
+		if u.overflow {
+			l.Refresh()
+			return
+		}
+		l.applyChanges(u.items)
+	}
+	if (l.wantSelect != "" || l.wantRow >= 0) && !l.Loading && !l.Sorting {
+		pos := -1
+		if l.wantSelect != "" {
+			pos = l.findName(l.wantSelect)
+		}
+		if pos < 0 && l.wantRow >= 0 && len(l.view) > 0 {
+			pos = min(l.wantRow, len(l.view)-1)
+		}
+		if pos >= 0 {
+			if l.keepSel {
+				l.setCursorPos(pos)
+			} else {
+				l.Click(pos, false, false)
+			}
+		}
+		l.wantSelect, l.wantRow = "", -1
+	}
+	if len(l.renamed) > 0 && !l.Loading && !l.Sorting {
+		l.showRenamed()
+	}
+	if len(l.await) > 0 && !l.Loading && !l.Sorting {
+		l.selectAwaited()
+	}
+}
+
+func (l *Lister) finishLoad(in inbox) {
+	l.Loading = false
+	l.Stopped = in.stopped
+	if in.err != nil && !errors.Is(in.err, context.Canceled) {
+		notFound := errors.Is(in.err, fs.ErrNotExist) && in.unreachable == ""
+		switch {
+		case IsSearch(l.target.path):
+			// The search is shown, empty, with the reason: F5 tries again.
+			l.Message = in.errMsg
+			l.switchToTarget()
+			l.LoadTime = in.loadTime
+			l.Free, l.Total = 0, 0
+			l.recompute(true)
+			return
+		case (notFound || in.unreachable != "") && l.target.missing:
+			// Shown as gone or not reachable, with no entries and no
+			// watcher: the UI asks.
+			l.switchToTarget()
+			l.Missing, l.Unreachable, l.BrokenLink = true, in.unreachable, in.brokenLink
+			l.LoadTime = in.loadTime
+			l.Free, l.Total = 0, 0
+			l.recompute(true)
+			return
+		case (notFound || in.unreachable != "") && l.target.orThisPC && !l.switched:
+			l.load(loadTarget{path: ThisPC}) // not even the drive is there
+			return
+		}
+		msg := in.errMsg
+		if !l.switched {
+			if !l.hasPath && l.target.path != ThisPC {
+				// Nothing shown yet (failed start path): fall back to ThisPC.
+				l.load(loadTarget{path: ThisPC})
+			}
+			l.Message = msg // keep showing the previous location
+			return
+		}
+		l.Message = msg
+	}
+	l.switchToTarget() // also for empty folders
+	if in.realPath != "" && strings.EqualFold(in.realPath, l.Path) {
+		l.Path = in.realPath // as typed until now; cursor and selection stay
+	}
+	l.LoadTime = in.loadTime
+	l.Free, l.Total = in.free, in.total
+	l.drives = in.drives
+	if IsPseudo(l.Path) {
+		l.Free, l.Total = 0, 0
+	}
+	l.recompute(true)
+	l.startWatch()
+}
+
+func (l *Lister) switchToTarget() {
+	if l.switched {
+		return
+	}
+	l.switched = true
+	t := &l.target
+	if t.onSwitch != nil {
+		t.onSwitch()
+	}
+	if t.path != l.Path || !l.hasPath {
+		l.Filter = "" // the quick filter goes, the advanced one stays
+		l.filter.m = matcher{}
+	}
+	l.filter.now = filterNow()
+	l.Path = t.path
+	l.hasPath = true
+	l.Missing, l.Unreachable, l.BrokenLink = false, "", "" // finishLoad sets them again for a location not found
+	l.switchSort()
+	l.st = store{}
+	l.order, l.view = nil, nil
+	l.Content++
+	l.byName = nil
+	l.ghosts, l.ghostKey = nil, 0
+	l.Dirs, l.Files, l.Bytes = 0, 0, 0
+	l.SelDirs, l.SelFiles, l.SelBytes, l.selDirsSized = 0, 0, 0, 0
+	l.autoAll, l.autoOff = false, false
+	// After a refresh the cursor goes back to its entry; if that is gone,
+	// it stays on its row (like a removal the watcher reports).
+	l.wantRow = -1
+	if t.refresh {
+		l.wantRow = l.Cursor
+	}
+	l.Cursor, l.ScrollTo = 0, 0
+	l.cursorID, l.anchorID = -1, -1
+	l.drives = nil
+	l.Sorting = false
+	l.WatchFailed = false
+	l.viewGen++ // drop view results of the previous location
+	l.wantSelect = t.selectName
+	l.keepSel = t.keepSel
+}
+
+func (l *Lister) appendEntries(b []vfs.Entry, keys []NameKey) {
+	reselect := l.target.reselect
+	for i := range b {
+		e := &b[i]
+		var sized bool
+		*e, sized = l.dirSized(*e)
+		id := l.st.add(*e, keys[i])
+		if sized {
+			l.st.flags[id] |= FlagSized
+		}
+		l.count(e, 1)
+		if reselect[e.Name] {
+			l.setSelected(id, true)
+		}
+		if l.byName != nil {
+			l.byName[e.Name] = id
+		}
+		l.order = append(l.order, id)
+		if l.filter.keep(e) {
+			l.view = append(l.view, id)
+			l.Content++
+		}
+	}
+}
+
+func (l *Lister) count(e *vfs.Entry, sign int) {
+	switch {
+	case !e.IsDir():
+		l.Files += sign
+	case l.Path == ThisPC:
+		l.Dirs += sign
+		return // drives: Size is the capacity
+	default:
+		l.Dirs += sign // Size: computed folder size or 0
+	}
+	l.Bytes += int64(sign) * e.Size
+}
+
+// readLink is os.Readlink; a variable for tests.
+var readLink = os.Readlink
+
+// describeError is the message for a folder that cannot be listed. It may
+// read the disk (a broken link): not on the UI goroutine.
+func describeError(path string, err error) string {
+	target, lerr := readLink(path)
+	if lerr != nil {
+		target = ""
+	}
+	return describeLinkError(path, target, err)
+}
+
+// describeLinkError is describeError for path, a link to target ("": no
+// link); it reads nothing.
+func describeLinkError(path, target string, err error) string {
+	switch {
+	case errors.Is(err, fs.ErrPermission):
+		if target != "" {
+			return fmt.Sprintf("Access denied: %s (link to %s)", path, target)
+		}
+		return "Access denied: " + path
+	case errors.Is(err, fs.ErrNotExist):
+		if target != "" {
+			return fmt.Sprintf("Not found: %s (the link target %s does not exist)", path, target)
+		}
+		return "Not found: " + path
+	}
+	return fmt.Sprintf("Cannot open %s: %v", path, err)
+}
+
+// UnreachableTitle names what is not reachable for path, which failed with
+// a network error: a server for UNC paths, else the drive.
+func UnreachableTitle(path string) string {
+	if _, _, ok := vfs.SplitUNC(path); ok {
+		return "Server not reachable"
+	}
+	return "Drive not connected"
+}
+
+// netReason is the reason of a network error: the text of the OS error
+// without the operation and path, or the whole text of a failed reconnect
+// (it names the drive and a missing sign-in).
+func netReason(err error) string {
+	var pe *fs.PathError
+	if errors.As(err, &pe) {
+		err = pe.Err
+	}
+	return err.Error()
+}
+
+// StopLoading ends the listing under way, keeping what it delivered so far
+// (unlike leaving the location, which drops it): Loading ends with the
+// next Update and Stopped is set. It is meant for searches, which may run
+// long.
+func (l *Lister) StopLoading() {
+	if !l.Loading || l.cancel == nil {
+		return
+	}
+	l.cancel()
+	l.mu.Lock()
+	if !l.inbox.closed {
+		l.inbox.closed = true
+		l.inbox.done, l.inbox.stopped = true, true
+		l.inbox.err, l.inbox.errMsg, l.inbox.unreachable, l.inbox.brokenLink = nil, "", "", ""
+		l.inbox.loadTime = time.Since(l.target.start)
+	}
+	l.mu.Unlock()
+	l.invalidate()
+}
+
+// SearchSkipped returns how many folders and files the search shown could
+// not read and the first of them with the reason (see SearchReport).
+func (l *Lister) SearchSkipped() (int, []string) {
+	if !IsSearch(l.Path) {
+		return 0, nil
+	}
+	return l.search.Skipped()
+}
+
+// SearchSkippedFiles returns how many of SearchSkipped are files.
+func (l *Lister) SearchSkippedFiles() int {
+	if !IsSearch(l.Path) {
+		return 0
+	}
+	return l.search.SkippedFiles()
+}
+
+// LoadingPath is the location being loaded, "" if none is.
+func (l *Lister) LoadingPath() string {
+	if !l.Loading {
+		return ""
+	}
+	return l.target.path
+}

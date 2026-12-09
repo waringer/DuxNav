@@ -1,0 +1,130 @@
+package local
+
+import (
+	"context"
+	"errors"
+	"path/filepath"
+	"time"
+
+	"github.com/fsnotify/fsnotify"
+
+	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/vfs"
+)
+
+const (
+	// WatchDebounce collects changes before they are reported.
+	WatchDebounce = 100 * time.Millisecond
+	// watchBuffer is the ReadDirectoryChangesW buffer (Windows only); the
+	// fsnotify default of 64 KiB overflows quickly on busy local folders.
+	watchBuffer = 256 << 10
+	// netWatchBuffer is the largest buffer ReadDirectoryChangesW accepts
+	// over SMB; larger ones fail with ERROR_INVALID_PARAMETER.
+	netWatchBuffer = 64 << 10
+)
+
+var _ vfs.Watcher = FS{}
+
+// Watch reports changes in dir via fsnotify (ReadDirectoryChangesW on
+// Windows, inotify on Linux), debounced and deduplicated by name.
+func (FS) Watch(ctx context.Context, dir string, out func(vfs.Changes)) error {
+	if _, share, ok := vfs.SplitUNC(dir); ok && share == "" {
+		<-ctx.Done() // share lists of a server cannot be watched
+		return nil
+	}
+	buf := watchBuffer
+	if platform.IsNetworkPath(dir) {
+		buf = netWatchBuffer
+	}
+	err := watch(ctx, dir, buf, out)
+	if errors.Is(err, errEarly) && buf > netWatchBuffer {
+		// Unknown network file systems (e.g. via SUBST or links) reject
+		// large buffers right away; retry with the SMB limit.
+		err = watch(ctx, dir, netWatchBuffer, out)
+	}
+	if errors.Is(err, errEarly) {
+		err = errors.Unwrap(err)
+	}
+	return err
+}
+
+// errEarly wraps a watch error that arrived before any event.
+var errEarly = errors.New("watch failed before the first event")
+
+type earlyError struct{ err error }
+
+func (e earlyError) Error() string        { return e.err.Error() }
+func (e earlyError) Unwrap() error        { return e.err }
+func (e earlyError) Is(target error) bool { return target == errEarly }
+
+func watch(ctx context.Context, dir string, buf int, out func(vfs.Changes)) error {
+	w, err := fsnotify.NewWatcher()
+	if err != nil {
+		return err
+	}
+	defer w.Close()
+	if err := w.AddWith(dir, fsnotify.WithBufferSize(buf)); err != nil {
+		return err
+	}
+	seen := false // any event received yet
+
+	var (
+		names    = map[string]struct{}{}
+		overflow bool
+		timer    *time.Timer
+		fire     <-chan time.Time
+	)
+	arm := func() {
+		if timer == nil {
+			timer = time.NewTimer(WatchDebounce)
+			fire = timer.C
+		}
+	}
+	defer func() {
+		if timer != nil {
+			timer.Stop()
+		}
+	}()
+	clean := filepath.Clean(dir)
+	for {
+		select {
+		case <-ctx.Done():
+			return nil
+		case ev, ok := <-w.Events:
+			if !ok {
+				return nil
+			}
+			seen = true
+			if filepath.Clean(ev.Name) == clean {
+				overflow = true // the folder itself changed (e.g. removed)
+			} else {
+				names[filepath.Base(ev.Name)] = struct{}{}
+			}
+			arm()
+		case err, ok := <-w.Errors:
+			if !ok {
+				return nil
+			}
+			if !errors.Is(err, fsnotify.ErrEventOverflow) {
+				if !seen {
+					return earlyError{err}
+				}
+				return err
+			}
+			overflow = true
+			arm()
+		case <-fire:
+			c := vfs.Changes{Overflow: overflow}
+			if !overflow {
+				c.Names = make([]string, 0, len(names))
+				for n := range names {
+					c.Names = append(c.Names, n)
+				}
+			}
+			clear(names)
+			overflow = false
+			timer, fire = nil, nil
+			out(c)
+		}
+	}
+}

@@ -1,0 +1,161 @@
+package ui
+
+import (
+	"context"
+	"fmt"
+	"path/filepath"
+
+	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/job"
+	"github.com/waringer/DuxNav/internal/ui/widget"
+)
+
+// binItems returns the entries of the recycle bin a command of c works on,
+// as their $R paths: the entries its menu was opened for, else the
+// selection or the entry under the cursor (targets gives none inside it).
+// Elsewhere these are files without a record, which restoreItems drops.
+func binItems(c *cmdCtx) []string {
+	l := c.p.l
+	if c.tree {
+		return nil
+	}
+	if c.items != nil {
+		return c.items
+	}
+	names := l.SelectedNames()
+	if len(names) == 0 {
+		if e, ok := l.CursorEntry(); ok && !l.Busy(l.Cursor) {
+			names = []string{e.Name}
+		}
+	}
+	paths := make([]string, len(names))
+	for i, n := range names {
+		paths[i] = l.Join(n)
+	}
+	return paths
+}
+
+// restoreItems returns what Restore moves back: each of paths still
+// listed in l with its original place ($I record), to that place. Only
+// the list is read, not the disk.
+func restoreItems(l *app.Lister, paths []string) []job.Item {
+	var items []job.Item
+	for _, p := range paths {
+		i := l.IndexOf(p)
+		if i < 0 {
+			continue
+		}
+		e := l.Entry(i)
+		if e.Ext == nil || e.Ext.Origin == "" {
+			continue // no record: the original place is unknown
+		}
+		items = append(items, job.Item{Src: p, Dst: filepath.Join(e.Ext.Origin, e.DisplayName())})
+	}
+	return items
+}
+
+// restoreInto returns what a restore into folder dir moves: each of paths
+// still listed in l as an entry of the recycle bin, to dir by the name it
+// had (with dir "" the name alone). An entry without a record goes too, by
+// its $R name. Only the list is read, not the disk.
+func restoreInto(l *app.Lister, paths []string, dir string) []job.Item {
+	var items []job.Item
+	for _, p := range paths {
+		i := l.IndexOf(p)
+		if i < 0 {
+			continue
+		}
+		e := l.Entry(i)
+		if e.Ext == nil {
+			continue // not in the recycle bin
+		}
+		items = append(items, job.Item{Src: p, Dst: filepath.Join(dir, e.DisplayName())})
+	}
+	return items
+}
+
+// restoreTo restores items into folder dir; what came back is selected
+// there if a visible lister shows it, as after Copy and Move.
+func (u *Window) restoreTo(items []job.Item, dir string, from *app.Lister) {
+	if len(items) == 0 || app.IsPseudo(dir) || !filepath.IsAbs(dir) {
+		return
+	}
+	for _, it := range items {
+		if !filepath.IsAbs(it.Dst) {
+			return // never into the working directory
+		}
+	}
+	u.addJob(job.RestoreSpec(items), jobFollow{l: u.visibleAt(dir), from: from, windowAsks: from == nil, dir: dir})
+}
+
+// binDeleteItems returns the entries of the recycle bin Delete removes
+// there ($R paths, see binItems); nil outside the bin, with explicit
+// FILES, or if there are none.
+func binDeleteItems(c *cmdCtx, a command.Args) []string {
+	if len(a.Values("FILES")) > 0 || c.p.l.Path != app.RecycleBin {
+		return nil
+	}
+	if paths := binItems(c); len(paths) > 0 {
+		return paths
+	}
+	return nil
+}
+
+// removeFromBin deletes the recycle bin items paths of l permanently,
+// with their records, after asking; the question names them as shown.
+func (u *Window) removeFromBin(l *app.Lister, paths []string) {
+	what := fmt.Sprintf("%d items", len(paths))
+	if len(paths) == 1 {
+		name := filepath.Base(paths[0])
+		if i := l.IndexOf(paths[0]); i >= 0 {
+			name = l.Entry(i).DisplayName()
+		}
+		what = "\"" + name + "\""
+	}
+	u.askTab(l, widget.Dialog{
+		Title:   "Delete permanently",
+		Text:    fmt.Sprintf("Permanently delete %s?\nThis cannot be undone.", what),
+		Buttons: []string{"Delete", "Cancel"},
+		Cancel:  1,
+	}, 0, func(r widget.DialogResult) {
+		if r.Button == 0 {
+			u.addJob(job.Spec{Kind: job.Delete, Sources: paths, Bin: true}, jobFollow{l: l})
+		}
+	})
+}
+
+// emptyBin deletes everything in the recycle bin permanently, after
+// asking (Cancel is the default). It reads the bin itself, off the UI
+// thread: a filter in a tab there does not limit it. The question shows in
+// the tab of the command.
+func (u *Window) emptyBin(c *cmdCtx) error {
+	list, l := binSource(u), c.p.l
+	return c.later(func() (func() error, error) {
+		paths, err := list(context.Background())
+		if err != nil {
+			return nil, err
+		}
+		return func() error {
+			if len(paths) == 0 {
+				u.showError("Empty recycle bin", "The recycle bin is already empty.")
+				return nil
+			}
+			what := "the item"
+			if len(paths) > 1 {
+				what = fmt.Sprintf("all %d items", len(paths))
+			}
+			u.askTab(l, widget.Dialog{
+				Title:   "Empty recycle bin",
+				Text:    fmt.Sprintf("Permanently delete %s in the recycle bin?\nThis cannot be undone.", what),
+				Buttons: []string{"Delete", "Cancel"},
+				Cancel:  1,
+			}, 1, func(r widget.DialogResult) {
+				if r.Button == 0 {
+					u.addJob(job.Spec{Kind: job.Delete, Sources: paths, Bin: true}, jobFollow{from: l})
+				}
+			})
+			return nil
+		}, nil
+	})
+}

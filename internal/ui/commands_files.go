@@ -1,0 +1,798 @@
+package ui
+
+import (
+	"errors"
+	"fmt"
+	"image"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+
+	"gioui.org/op"
+
+	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/job"
+	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/rename"
+	"github.com/waringer/DuxNav/internal/ui/widget"
+)
+
+// notHere is the error of a command that has nothing to work on in its
+// context (no files, nothing to undo, a single tab). A key does nothing
+// then, the command bar says so and a menu greys the item out. Commands
+// report it from Enabled.
+func notHere(cmd string) error { return command.Disabled(cmd) }
+
+// files returns the paths given as positional values, else the items of c.
+func (c *cmdCtx) files(a command.Args) []string {
+	if p := a.Values("FILES"); len(p) > 0 {
+		return p
+	}
+	return c.Items()
+}
+
+// needFiles is the Enabled of the commands that work on files.
+func needFiles(cmd string) func(c *cmdCtx, a command.Args) error {
+	return func(c *cmdCtx, a command.Args) error {
+		if len(c.files(a)) == 0 {
+			return notHere(cmd)
+		}
+		return nil
+	}
+}
+
+// filesArg is the positional argument of the commands that take paths.
+var filesArg = command.ArgSpec{Name: "FILES", Kind: command.Path, Files: true}
+
+func registerFileCommands(r *command.Registry[*cmdCtx]) {
+	r.Register(command.Spec[*cmdCtx]{
+		Name:       "Open",
+		Args:       append(flags("NEWTAB", "OTHER", "CONTAINING"), command.ArgSpec{Name: "PATH", Kind: command.Path, Files: true}),
+		Positional: "PATH",
+		Run:        runOpen,
+		CheckArgs: func(a command.Args) error {
+			if a.Has("CONTAINING") && a.Has("PATH") {
+				return errContainingPath
+			}
+			return nil
+		},
+		Enabled: func(c *cmdCtx, a command.Args) error {
+			if a.Has("CONTAINING") { // the folder of a search hit
+				if _, ok := c.cursor(); !ok || !app.IsSearch(c.p.l.Path) {
+					return notHere("Open CONTAINING")
+				}
+				if a.Has("OTHER") && c.other() == nil {
+					return errNoOther
+				}
+				return nil
+			}
+			if a.Has("PATH") { // file or folder is known only when it runs
+				if a.Has("OTHER") && c.other() == nil {
+					return errNoOther
+				}
+				return nil
+			}
+			i, ok := c.cursor()
+			if !ok || !openable(c.p.l, i) {
+				return notHere("Open")
+			}
+			// A new tab or the other lister opens folders only.
+			if (a.Has("NEWTAB") || a.Has("OTHER")) && !c.p.l.Entry(i).IsDir() {
+				return notHere("Open")
+			}
+			if a.Has("OTHER") && c.other() == nil {
+				return errNoOther
+			}
+			return nil
+		},
+	})
+	r.Register(command.Spec[*cmdCtx]{
+		Name: "Run",
+		Each: "EACH",
+		Args: append(flags("ADMIN", "EACH", "DIRECT"),
+			command.ArgSpec{Name: "PATH", Kind: command.Path, Files: true},
+			command.ArgSpec{Name: "DIR", Kind: command.Path},
+			command.ArgSpec{Name: "ARGS", Kind: command.String}),
+		Positional: "ARGS",
+		CheckArgs: func(a command.Args) error {
+			if !a.Has("PATH") {
+				return errRunNeedsPath
+			}
+			if a.Has("ADMIN") && a.Has("DIRECT") {
+				return errRunDirectAdmin
+			}
+			return nil
+		},
+		Run: runRun,
+	})
+	r.Register(command.Spec[*cmdCtx]{
+		Name:       "Clipboard",
+		Args:       append(flags("COPY", "CUT", "PASTE", "PASTELINK", "COPYPATHS", "COPYNAMES"), filesArg, command.ArgSpec{Name: "TO", Kind: command.Path}),
+		Positional: "FILES",
+		CheckArgs:  checkArgs(clipboardArgs),
+		Run:        runClipboard,
+		Enabled:    clipboardEnabled,
+	})
+	r.Register(command.Spec[*cmdCtx]{
+		Name:       "Delete",
+		Args:       append(flags("PERMANENT", "RECYCLEBIN"), filesArg),
+		Positional: "FILES",
+		Run: func(c *cmdCtx, a command.Args) error {
+			if a.Has("RECYCLEBIN") {
+				return c.u.emptyBin(c)
+			}
+			if paths := binDeleteItems(c, a); paths != nil {
+				c.u.removeFromBin(c.p.l, paths)
+				return nil
+			}
+			c.u.remove(c.p.l, c.files(a), a.Has("PERMANENT"))
+			return nil
+		},
+		Enabled: func(c *cmdCtx, a command.Args) error {
+			switch {
+			case a.Has("RECYCLEBIN"):
+				if !hasRecycleBin {
+					return notHere("Delete")
+				}
+				return nil
+			case binDeleteItems(c, a) != nil:
+				return nil
+			}
+			return needFiles("Delete")(c, a)
+		},
+	})
+	for _, move := range []bool{false, true} {
+		name := "Copy"
+		if move {
+			name = "Move"
+		}
+		r.Register(command.Spec[*cmdCtx]{
+			Name:       name,
+			Args:       []command.ArgSpec{filesArg, {Name: "TO", Kind: command.Path}},
+			Positional: "FILES",
+			Enabled: func(c *cmdCtx, a command.Args) error {
+				if len(c.files(a)) == 0 {
+					return notHere(name)
+				}
+				if !a.Has("TO") {
+					o := c.other()
+					if o == nil {
+						return errNoOther
+					}
+					if app.IsPseudo(o.Path) {
+						return notHere(name)
+					}
+				}
+				return nil
+			},
+			Run: func(c *cmdCtx, a command.Args) error {
+				paths := c.files(a)
+				if !a.Has("TO") {
+					c.u.transferTo(paths, c.other().Path, move, c.askTab())
+					return nil
+				}
+				u, base, raw, one, from := c.u, c.p.l.Path, a.String("TO"), len(paths) == 1, c.askTab()
+				return c.later(func() (func() error, error) {
+					to, into, err := resolveTo(base, raw, one)
+					if err != nil {
+						return nil, err
+					}
+					return func() error {
+						if into {
+							u.transferTo(paths, to, move, from)
+						} else {
+							u.transferAs(paths[0], to, move, from)
+						}
+						return nil
+					}, nil
+				})
+			},
+		})
+	}
+	r.Register(command.Spec[*cmdCtx]{
+		Name: "Rename",
+		// PATTERN renames the items by a rename pattern; its placeholders are
+		// its own, not those of the line. PANEL opens the rename panel with
+		// its preview instead, PATTERN in its field. PRESET renames by the
+		// steps of a rename preset, with PANEL it loads them in the panel.
+		// RECURSIVE (with PATTERN, PRESET or PANEL) renames the files in the
+		// selected folders and their subfolders instead of the folders; the
+		// panel opens with "Include subfolders" checked.
+		Args: []command.ArgSpec{
+			{Name: "PATTERN", Kind: command.String, Raw: true, Placeholders: renameHints()},
+			{Name: "PRESET", Kind: command.String},
+			{Name: "PANEL", Kind: command.Flag},
+			{Name: "RECURSIVE", Kind: command.Flag},
+		},
+		CheckArgs: func(a command.Args) error {
+			if a.Has("PATTERN") && a.Has("PRESET") {
+				_, err := one("Rename", a, "PATTERN", "PRESET")
+				return err
+			}
+			if a.Has("RECURSIVE") && !a.Has("PANEL") && !a.Has("PATTERN") && !a.Has("PRESET") {
+				return errRenameRecursive
+			}
+			return nil
+		},
+		Run: func(c *cmdCtx, a command.Args) error {
+			var preset renamePreset
+			if a.Has("PRESET") {
+				p, ok := c.u.renamePresetNamed(a.String("PRESET"))
+				if !ok {
+					c.u.renamePresetMissing(a.String("PRESET"))
+					return nil
+				}
+				preset = p
+			}
+			if a.Has("PANEL") {
+				var steps []renameStep // the last ones
+				switch {
+				case a.Has("PATTERN"):
+					steps = []renameStep{patternStep(a.String("PATTERN"))}
+				case a.Has("PRESET"):
+					steps = preset.steps
+				}
+				c.u.openRenamePanel(c.p.l, renameItems(c.p.l), steps, "", a.Has("RECURSIVE"))
+				c.gtx.Execute(op.InvalidateCmd{})
+				return nil
+			}
+			if a.Has("RECURSIVE") {
+				var p rename.Pipeline
+				var err error
+				if a.Has("PATTERN") {
+					p, err = patternPipeline(a.String("PATTERN"))
+				} else {
+					p, err = presetPipeline(preset)
+				}
+				if err != nil {
+					return err
+				}
+				return c.renameTree(p)
+			}
+			switch {
+			case a.Has("PATTERN"):
+				return c.renameByPattern(a.String("PATTERN"))
+			case a.Has("PRESET"):
+				return c.renameBySteps(preset)
+			}
+			i, _ := c.cursor()
+			c.u.startRename(c.p, i)
+			c.gtx.Execute(op.InvalidateCmd{})
+			return nil
+		},
+		Enabled: func(c *cmdCtx, a command.Args) error {
+			// An unknown preset is not grey: Run says so (a key bound to it
+			// would do nothing without a word).
+			if a.Has("PATTERN") || a.Has("PRESET") || a.Has("PANEL") {
+				if len(targets(c.p.l)) == 0 {
+					return notHere("Rename")
+				}
+				return nil
+			}
+			if i, ok := c.cursor(); !ok || app.IsPseudo(c.p.l.Path) && !app.IsSearch(c.p.l.Path) || c.p.l.Busy(i) {
+				return notHere("Rename")
+			}
+			return nil
+		},
+	})
+	r.Register(command.Spec[*cmdCtx]{
+		Name: "CreateFolder",
+		Args: []command.ArgSpec{{Name: "NAME", Kind: command.String}},
+		Run:  runCreateFolder,
+		Enabled: func(c *cmdCtx, _ command.Args) error {
+			if app.IsPseudo(c.p.l.Path) {
+				return notHere("CreateFolder")
+			}
+			return nil
+		},
+	})
+	r.Register(command.Spec[*cmdCtx]{
+		Name: "Restore",
+		// OTHER restores into the folder of the other lister, TO into a
+		// folder (one item: as that path); else to the original places.
+		Args: append(flags("OTHER"), command.ArgSpec{Name: "TO", Kind: command.Path}),
+		CheckArgs: func(a command.Args) error {
+			if a.Has("OTHER") && a.Has("TO") {
+				_, err := one("Restore", a, "OTHER", "TO")
+				return err
+			}
+			return nil
+		},
+		Run: func(c *cmdCtx, a command.Args) error {
+			l, paths := c.p.l, binItems(c)
+			switch {
+			case a.Has("OTHER"):
+				dir := c.other().Path
+				c.u.restoreTo(restoreInto(l, paths, dir), dir, c.askTab())
+				return nil
+			case a.Has("TO"):
+				items := restoreInto(l, paths, "")
+				u, base, raw, from := c.u, app.RecycleBin, a.String("TO"), c.askTab()
+				if o := c.other(); o != nil && !app.IsPseudo(o.Path) {
+					base = o.Path // the bin itself is no folder to start from
+				}
+				return c.later(func() (func() error, error) {
+					to, into, err := resolveTo(base, raw, len(items) == 1)
+					if err != nil {
+						return nil, err
+					}
+					return func() error {
+						if !into {
+							items[0].Dst = to
+							u.restoreTo(items, filepath.Dir(to), from)
+							return nil
+						}
+						for i := range items {
+							items[i].Dst = filepath.Join(to, items[i].Dst)
+						}
+						u.restoreTo(items, to, from)
+						return nil
+					}, nil
+				})
+			}
+			items := restoreItems(l, paths)
+			if len(items) == 0 {
+				return notHere("Restore")
+			}
+			c.u.addJob(job.RestoreSpec(items), jobFollow{from: c.askTab()})
+			return nil
+		},
+		Enabled: func(c *cmdCtx, a command.Args) error {
+			if c.tree || c.p.l.Path != app.RecycleBin {
+				return notHere("Restore") // search hits have Ext too, but are no items of the bin
+			}
+			if a.Has("OTHER") {
+				o := c.other()
+				if o == nil {
+					return errNoOther
+				}
+				if app.IsPseudo(o.Path) {
+					return notHere("Restore")
+				}
+			}
+			if a.Has("OTHER") || a.Has("TO") {
+				if len(restoreInto(c.p.l, binItems(c), "")) == 0 {
+					return notHere("Restore")
+				}
+				return nil
+			}
+			if len(restoreItems(c.p.l, binItems(c))) == 0 {
+				return notHere("Restore")
+			}
+			return nil
+		},
+	})
+	r.Register(command.Spec[*cmdCtx]{
+		Name: "Undo",
+		Run: func(c *cmdCtx, _ command.Args) error {
+			c.u.undoLast(c.p.l)
+			return nil
+		},
+		Enabled: func(c *cmdCtx, _ command.Args) error {
+			if len(c.u.jobs.undo) == 0 {
+				return notHere("Undo")
+			}
+			return nil
+		},
+	})
+	r.Register(command.Spec[*cmdCtx]{
+		Name: "Favorite",
+		Args: append(flags("TOGGLE", "ADD", "REMOVE", "ICON", "MENU", "MANAGE"),
+			command.ArgSpec{Name: "MOVE", Kind: command.Enum, Values: []string{"up", "down"}},
+			command.ArgSpec{Name: "PATH", Kind: command.Path}),
+		CheckArgs: checkArgs(favoriteArgs),
+		Run:       runFavorite,
+		Enabled:   favoriteEnabled,
+	})
+	r.Register(command.Spec[*cmdCtx]{
+		Name: "ContextMenu",
+		Args: flags("TAB", "FOLDER", "EXTENDED"),
+		Run:  runContextMenu,
+	})
+}
+
+// runContextMenu opens the context menu of what the command works on: the
+// tab (TAB; the bar's menu on its free area), the tree's node (nil: its
+// free area), the entry, or the folder on the free area of the list.
+// FOLDER always takes the free area: the folder's menu, whatever is
+// selected. From a click it opens at the pointer, from a key below the
+// cursor or the tab.
+func runContextMenu(c *cmdCtx, a command.Args) error {
+	u, ext, free := c.u, a.Has("EXTENDED"), c.free || a.Has("FOLDER")
+	at := func(pos func() image.Point) image.Point {
+		if c.mouse {
+			return u.pointer
+		}
+		return pos()
+	}
+	switch {
+	case a.Has("TAB"):
+		t := -1
+		if !c.tabBar {
+			t = slices.Index(u.ws.Panes[c.p.idx].Tabs, c.p.l)
+		}
+		u.tabMenu(c.p.idx, t, at(func() image.Point { return u.tabMenuPos(c.gtx, c.p.idx, t) }))
+	case c.tree: // the tree's menu for its node (nil: free area)
+		n := c.node
+		if free {
+			n = nil
+		}
+		u.treeMenu(n, at(func() image.Point { return u.treeMenuPos(c.gtx) }), ext)
+	default:
+		p, l := c.p, c.p.l
+		row, ok := c.cursor()
+		if !ok || free || l.Busy(row) { // a busy entry: the folder's menu
+			row = -1
+		} else if !l.IsSelected(row) {
+			l.RightClick(row)
+		}
+		u.entryMenu(p, row, at(func() image.Point { return u.cursorMenuPos(c.gtx, p) }), ext)
+	}
+	return nil
+}
+
+func runOpen(c *cmdCtx, a command.Args) error {
+	l := c.p.l
+	if a.Has("PATH") {
+		return openPathCmd(c, a)
+	}
+	i, _ := c.cursor()
+	e := l.Entry(i)
+	if a.Has("CONTAINING") {
+		revealIn(c, a, l.Join(e.Name))
+		return nil
+	}
+	if !a.Has("NEWTAB") && !a.Has("OTHER") {
+		l.Activate(i)
+		return nil
+	}
+	if !e.IsDir() {
+		return errOpenNeedsFolder
+	}
+	openFolderIn(c, a, l.Join(e.Name))
+	return nil
+}
+
+var errRenameRecursive = errors.New("RECURSIVE (Rename) needs PATTERN, PRESET or PANEL")
+
+var errOpenNeedsFolder = errors.New("Open: NEWTAB and OTHER need a folder")
+
+var errContainingPath = errors.New("Open: CONTAINING takes no PATH")
+
+// openPath finds out in the background what Open PATH opens (a variable
+// for tests: the real one starts applications).
+var openPath = app.OpenPath
+
+// openPathCmd runs Open PATH: a file opens with its application, a folder
+// (or a shortcut to one) in the lister. Relative paths start at the folder
+// of the lister.
+func openPathCmd(c *cmdCtx, a command.Args) error {
+	path := expandPath(a.String("PATH"))
+	if vol := filepath.VolumeName(path); vol != "" && vol == path {
+		path += `\` // "C:" is the drive
+	}
+	if base := c.p.l.Path; !filepath.IsAbs(path) && filepath.VolumeName(path) == "" && !app.IsPseudo(base) {
+		path = filepath.Join(base, path)
+	}
+	folderOnly := a.Has("NEWTAB") || a.Has("OTHER")
+	end, ok := c.p.l.BeginOpen(path, !folderOnly)
+	if !ok {
+		return nil // being opened already
+	}
+	return c.later(func() (func() error, error) {
+		dir, err := openPath(path, !folderOnly)
+		end()
+		switch {
+		case err != nil:
+			return nil, fmt.Errorf("Open: %s: %w", path, err)
+		case dir == "" && folderOnly:
+			return nil, errOpenNeedsFolder
+		case dir == "": // a file, opened
+			return func() error { return nil }, nil
+		}
+		return func() error {
+			if a.Has("OTHER") && c.other() == nil {
+				return errNoOther
+			}
+			openFolderIn(c, a, dir)
+			return nil
+		}, nil
+	})
+}
+
+var errRunNeedsPath = errors.New("Run: PATH= names the program")
+
+var errRunDirectAdmin = errors.New("Run: DIRECT cannot be combined with ADMIN")
+
+// runProgram starts a program (a variable for tests: the real one starts
+// it): with direct as a plain process, otherwise by the shell.
+var runProgram = func(file string, args []string, dir string, admin, direct bool, owner uintptr) error {
+	if direct {
+		return platform.Start(file, args, dir)
+	}
+	return platform.Run(file, args, dir, admin, owner)
+}
+
+// runRun runs Run: PATH is the program, the positional values are its
+// parameters, DIR the working folder (default: the folder of the lister),
+// ADMIN starts it elevated, DIRECT starts it as a plain process without the
+// shell (for programs the shell silently does not start, e.g. wt.exe). Relative paths with a folder part start at the
+// folder of the lister; a bare name is searched by Windows. Declining the
+// UAC prompt is no error. With EACH it starts once per item, one after the
+// other, asking first from the number of items of the settings on; the
+// first error or declined prompt stops the rest. Unless with ADMIN (which
+// waits for the UAC prompt) a start shows as being opened (BeginOpen).
+func runRun(c *cmdCtx, a command.Args) error {
+	base := c.p.l.Path
+	if app.IsPseudo(base) {
+		base = ""
+	}
+	each := a.Has("EACH")
+	var starts []runStart
+	for _, a := range a.Each() {
+		s := runStart{path: runPath(a.String("PATH"), base, true), args: a.Values("ARGS"), dir: base}
+		if a.Has("DIR") {
+			s.dir = runPath(a.String("DIR"), base, false)
+		}
+		starts = append(starts, s)
+	}
+	admin, direct, owner, l := a.Has("ADMIN"), a.Has("DIRECT"), c.u.hwnd(), c.p.l
+	start := func() error {
+		return c.later(func() (func() error, error) {
+			for i, s := range starts {
+				end := func() {}
+				if !admin {
+					end, _ = l.BeginOpen(s.path, false)
+				}
+				err := runProgram(s.path, s.args, s.dir, admin, direct, owner)
+				end()
+				switch {
+				case errors.Is(err, platform.ErrDeclined):
+					return func() error { return nil }, nil
+				case err != nil && each:
+					return nil, fmt.Errorf("Run: %s: %w (%d of %d started)", s.path, err, i, len(starts))
+				case err != nil:
+					return nil, fmt.Errorf("Run: %s: %w", s.path, err)
+				}
+			}
+			return func() error { return nil }, nil
+		})
+	}
+	n := c.u.settings.Lister.RunEachAskFrom()
+	if !each || n == 0 || len(starts) < n {
+		return start()
+	}
+	u, seq := c.u, c.owner
+	u.askTab(l, widget.Dialog{
+		Title:   "Run",
+		Text:    fmt.Sprintf("Start %s for %d files?", filepath.Base(starts[0].path), len(starts)),
+		Buttons: []string{"Start", "Cancel"},
+		Cancel:  1,
+	}, 0, func(r widget.DialogResult) {
+		if r.Button != 0 {
+			u.endSeq(seq) // cancelled: nothing runs, nothing is reported
+			return
+		}
+		_ = start() // errPending: the outcome goes to c.done
+	})
+	return errPending
+}
+
+// runStart is one start of a program by Run.
+type runStart struct {
+	path, dir string
+	args      []string
+}
+
+// runPath expands variables and ~ in p and makes a relative path absolute
+// from base (if not empty). With bare, a name without folder part stays as
+// it is: Windows searches programs by name.
+func runPath(p, base string, bare bool) string {
+	p = expandPath(p)
+	if vol := filepath.VolumeName(p); vol != "" && vol == p {
+		return p + `\`
+	}
+	if base == "" || filepath.IsAbs(p) || filepath.VolumeName(p) != "" {
+		return p
+	}
+	if bare && !strings.ContainsAny(p, `\/`) {
+		return p
+	}
+	return filepath.Join(base, p)
+}
+
+// openFolderIn shows folder path as Open does: in the lister of c, with
+// NEWTAB in a background tab, with OTHER in the other lister.
+func openFolderIn(c *cmdCtx, a command.Args, path string) {
+	l := c.p.l
+	if !a.Has("NEWTAB") && !a.Has("OTHER") {
+		l.Navigate(path)
+		return
+	}
+	pane := c.p.idx
+	if a.Has("OTHER") {
+		o := c.other()
+		if !a.Has("NEWTAB") {
+			o.Navigate(path)
+			return
+		}
+		pane = 1 - pane
+	}
+	c.u.addTab(pane, path, c.u.ws.Panes[pane].Current, false, l) // in the background, like a middle click
+}
+
+// revealIn shows the folder of path with the cursor on path (Open
+// CONTAINING): in the lister of c, with NEWTAB in a background tab, with
+// OTHER in the other lister.
+func revealIn(c *cmdCtx, a command.Args, path string) {
+	l := c.p.l
+	pane := c.p.idx
+	switch {
+	case !a.Has("NEWTAB") && !a.Has("OTHER"):
+		l.Reveal(path)
+		return
+	case !a.Has("NEWTAB"):
+		c.other().Reveal(path)
+		return
+	case a.Has("OTHER"):
+		pane = 1 - pane
+	}
+	c.u.addTab(pane, filepath.Dir(path), c.u.ws.Panes[pane].Current, false, l).Reveal(path)
+}
+
+// clipboardEnabled: copying needs files, pasting something on the
+// clipboard (unless clipboard calls are pending: a copy may not be written
+// yet) and, without TO, a real folder.
+func clipboardEnabled(c *cmdCtx, a command.Args) error {
+	what, err := one("Clipboard", a, "COPY", "CUT", "PASTE", "PASTELINK", "COPYPATHS", "COPYNAMES")
+	if err != nil {
+		return nil // Run reports it
+	}
+	switch what {
+	case "PASTE", "PASTELINK":
+		empty := what == "PASTE" && !canPaste() || what == "PASTELINK" && !canPasteLinks()
+		if !a.Has("TO") && app.IsPseudo(c.p.l.Path) || !clipBusy() && empty {
+			return notHere("Clipboard " + what)
+		}
+	default:
+		if len(c.files(a)) == 0 {
+			return notHere("Clipboard " + what)
+		}
+	}
+	return nil
+}
+
+// clipboardArgs checks the arguments of Clipboard and returns what it does.
+func clipboardArgs(a command.Args) (string, error) {
+	what, err := one("Clipboard", a, "COPY", "CUT", "PASTE", "PASTELINK", "COPYPATHS", "COPYNAMES")
+	if err != nil {
+		return "", err
+	}
+	paste := what == "PASTE" || what == "PASTELINK"
+	if a.Has("TO") && !paste {
+		return "", errors.New("TO needs PASTE or PASTELINK")
+	}
+	if a.Has("FILES") && paste {
+		return "", errors.New("PASTE and PASTELINK take no files")
+	}
+	return what, nil
+}
+
+func runClipboard(c *cmdCtx, a command.Args) error {
+	what, err := clipboardArgs(a)
+	if err != nil {
+		return err
+	}
+	paste := what == "PASTE" || what == "PASTELINK"
+	l := c.p.l
+	if paste {
+		u := c.u
+		pasteTo := func(dest string) error {
+			// While clipboard calls are pending, a copy may not be written
+			// yet: the paste itself, queued after it, finds out.
+			if app.IsPseudo(dest) || !clipBusy() && (what == "PASTE" && !canPaste() || what == "PASTELINK" && !canPasteLinks()) {
+				return notHere("Clipboard " + what)
+			}
+			if what == "PASTE" {
+				u.paste(l, dest)
+			} else {
+				u.pasteLinks(l, dest)
+			}
+			return nil
+		}
+		if !a.Has("TO") {
+			return pasteTo(l.Path)
+		}
+		base, raw := l.Path, a.String("TO")
+		return c.later(func() (func() error, error) {
+			dest, _, err := resolveTo(base, raw, false)
+			if err != nil {
+				return nil, err
+			}
+			return func() error { return pasteTo(dest) }, nil
+		})
+	}
+	paths := c.files(a)
+	switch what {
+	case "COPY", "CUT":
+		c.u.clipPaths(paths, what == "CUT")
+	case "COPYPATHS":
+		writeClipboard(c.gtx, strings.Join(paths, "\r\n"))
+	case "COPYNAMES":
+		names := make([]string, len(paths))
+		for i, p := range paths {
+			names[i] = filepath.Base(p)
+		}
+		writeClipboard(c.gtx, strings.Join(names, "\r\n"))
+	}
+	return nil
+}
+
+// statPath is os.Stat; tests replace it to hold the check.
+var statPath = os.Stat
+
+// resolveTo checks the TO value raw of Copy, Move and Clipboard PASTE
+// before a job starts. It reads the file system: never call it on the UI
+// thread (cmdCtx.later). A relative path is taken from base, the folder of
+// the lister. An existing folder is returned with into true: the entries
+// go into it. With one (a single source) TO may also be the new path of
+// that entry, like cp and mv: an existing file (replaced, the job asks) or
+// a name that does not exist yet in an existing folder.
+func resolveTo(base, raw string, one bool) (path string, into bool, err error) {
+	path = expandPath(raw)
+	if !filepath.IsAbs(path) {
+		if filepath.VolumeName(path) != "" || strings.HasPrefix(path, `\`) || strings.HasPrefix(path, "/") || app.IsPseudo(base) {
+			return "", false, fmt.Errorf("TO: %q is not a full path", raw)
+		}
+		path = filepath.Join(base, path)
+	}
+	fi, err := statPath(path)
+	switch {
+	case err == nil && fi.IsDir():
+		return path, true, nil
+	case err == nil && one:
+		return path, false, nil
+	case err == nil:
+		return "", false, fmt.Errorf("TO: %q is not a folder", path)
+	case !errors.Is(err, fs.ErrNotExist):
+		return "", false, fmt.Errorf("TO: %w", err)
+	case !one:
+		return "", false, fmt.Errorf("TO: folder %q not found", path)
+	}
+	// A new name in an existing folder; with a trailing separator dir is
+	// path itself, which does not exist.
+	dir := filepath.Dir(path)
+	if fi, err := statPath(dir); err != nil || !fi.IsDir() {
+		return "", false, fmt.Errorf("TO: folder %q not found", dir)
+	}
+	if err := job.ValidName(filepath.Base(path)); err != nil {
+		return "", false, errors.New("TO: " + quoteName(filepath.Base(path)) + ": " + strings.TrimPrefix(err.Error(), "invalid name: "))
+	}
+	return path, false, nil
+}
+
+// runCreateFolder opens the new folders dialog, or with NAME creates that
+// folder (a\b nested) after checking the name.
+func runCreateFolder(c *cmdCtx, a command.Args) error {
+	l := c.p.l
+	if !a.Has("NAME") {
+		c.u.newFoldersDialog(l)
+		return nil
+	}
+	name := job.TrimName(a.String("NAME"))
+	if err := folderNameError(name); err != nil {
+		return errors.New(quoteName(name) + ": " + strings.TrimPrefix(err.Error(), "invalid name: "))
+	}
+	names := []string{name}
+	c.u.addJob(job.Spec{Kind: job.Mkdir, Dest: l.Path, Names: names},
+		jobFollow{l: l, dir: l.Path, folders: names})
+	return nil
+}
+
+// isDisabled reports whether err only says that a command had nothing to do.
+func isDisabled(err error) bool {
+	return errors.Is(err, command.ErrDisabled) || errors.Is(err, errNoOther)
+}

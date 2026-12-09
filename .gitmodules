@@ -1,0 +1,4 @@
+[submodule "gio"]
+	path = gio
+	url = https://github.com/waringer/gio.git
+	branch = DuxNav-Fixes

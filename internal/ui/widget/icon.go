@@ -1,0 +1,133 @@
+package widget
+
+import (
+	"image"
+	"image/color"
+
+	"gioui.org/f32"
+	"gioui.org/layout"
+	"gioui.org/op"
+	"gioui.org/op/clip"
+	"gioui.org/op/paint"
+	"gioui.org/text"
+
+	"github.com/waringer/DuxNav/internal/ui/theme"
+)
+
+// Icon is a file icon drawn before a text (list rows, tree rows, tabs, the
+// path bar).
+type Icon struct {
+	Op    paint.ImageOp
+	Ok    bool // Op is set; else the slot stays empty
+	Faded bool // drawn half transparent (hidden files, missing favorites)
+	// Badge, if set, is drawn small at the bottom right on a BadgeBg square,
+	// never faded (sources of running copies).
+	Badge   paint.ImageOp
+	BadgeBg color.NRGBA
+}
+
+// BadgeSize is the side of the badge of an icon of px×px pixels.
+func BadgeSize(px int) int { return max(px*5/8, 8) }
+
+// IconFunc returns an icon at px×px pixels; nil means no icon slot.
+type IconFunc func(px int) Icon
+
+// iconSlot is the width of an icon slot before a text: padding and icon.
+func iconSlot(gtx layout.Context, th *theme.Theme) int {
+	return gtx.Dp(th.Pad) + gtx.Dp(th.IconSize)
+}
+
+// drawIcon draws ic at x, centred vertically and clipped to the cell.
+func drawIcon(gtx layout.Context, ic Icon, x, px int) {
+	if !ic.Ok {
+		return
+	}
+	size := gtx.Constraints.Max
+	cell := clip.Rect{Max: size}.Push(gtx.Ops)
+	defer cell.Pop()
+	st := op.Offset(image.Pt(x, (size.Y-px)/2)).Push(gtx.Ops)
+	defer st.Pop()
+	drawImage(gtx, ic.Op, px, ic.Faded)
+	if b := ic.Badge.Size(); b.X > 0 && b.Y > 0 {
+		bs := BadgeSize(px)
+		o := px - bs
+		defer op.Offset(image.Pt(o, o)).Push(gtx.Ops).Pop()
+		r := clip.Rect{Min: image.Pt(-1, -1), Max: image.Pt(bs+1, bs+1)}.Push(gtx.Ops)
+		paint.ColorOp{Color: ic.BadgeBg}.Add(gtx.Ops)
+		paint.PaintOp{}.Add(gtx.Ops)
+		r.Pop()
+		drawImage(gtx, ic.Badge, bs, false)
+	}
+}
+
+// drawImage draws img scaled to px×px pixels at the origin.
+func drawImage(gtx layout.Context, img paint.ImageOp, px int, faded bool) {
+	if s := img.Size(); s.X > 0 && s.Y > 0 && (s.X != px || s.Y != px) {
+		img.Filter = paint.FilterLinear
+		sc := f32.Pt(float32(px)/float32(s.X), float32(px)/float32(s.Y))
+		defer op.Affine(f32.Affine2D{}.Scale(f32.Point{}, sc)).Push(gtx.Ops).Pop()
+	}
+	if faded {
+		defer paint.PushOpacity(gtx.Ops, 0.5).Pop()
+	}
+	defer clip.Rect{Max: img.Size()}.Push(gtx.Ops).Pop()
+	img.Add(gtx.Ops)
+	paint.PaintOp{}.Add(gtx.Ops)
+}
+
+// layoutIcon draws the icon of f in a slot at the left of gtx (exact
+// constraints) and returns the slot width; 0 without f.
+func layoutIcon(gtx layout.Context, th *theme.Theme, f IconFunc) int {
+	if f == nil {
+		return 0
+	}
+	px := gtx.Dp(th.IconSize)
+	drawIcon(gtx, f(px), gtx.Dp(th.Pad), px)
+	return iconSlot(gtx, th)
+}
+
+// LayoutIcon is layoutIcon, for windows outside this package.
+func LayoutIcon(gtx layout.Context, th *theme.Theme, f IconFunc) int {
+	return layoutIcon(gtx, th, f)
+}
+
+// uiIcon draws UI icon id of the theme in color c, centred in the exact
+// constraints of gtx. It reports false if the theme has no such icon; the
+// caller then draws its text symbol.
+func uiIcon(gtx layout.Context, th *theme.Theme, id string, c color.NRGBA) bool {
+	return UIIcon(gtx, th, id, c, gtx.Dp(th.UIIcon))
+}
+
+// UIIcon is uiIcon at px×px pixels, for windows outside this package.
+func UIIcon(gtx layout.Context, th *theme.Theme, id string, c color.NRGBA, px int) bool {
+	img, ok := th.Icons.Icon(id, px, c)
+	if !ok {
+		return false
+	}
+	size := gtx.Constraints.Max
+	defer op.Offset(image.Pt((size.X-px)/2, (size.Y-px)/2)).Push(gtx.Ops).Pop()
+	defer clip.Rect{Max: image.Pt(px, px)}.Push(gtx.Ops).Pop()
+	img.Add(gtx.Ops)
+	paint.PaintOp{}.Add(gtx.Ops)
+	return true
+}
+
+// iconOrText draws UI icon id, or the text symbol sym if the theme lacks
+// it, centred in the exact constraints of gtx.
+func iconOrText(gtx layout.Context, th *theme.Theme, id, sym string, c color.NRGBA) layout.Dimensions {
+	if !uiIcon(gtx, th, id, c) {
+		th.Text(gtx, sym, text.Middle, c)
+	}
+	return layout.Dimensions{Size: gtx.Constraints.Max}
+}
+
+// uiSlot is the width of a UI icon placed before a text: padding and icon.
+func uiSlot(gtx layout.Context, th *theme.Theme) int {
+	return gtx.Dp(th.Pad) + gtx.Dp(th.UIIcon)
+}
+
+// hasUIIcon reports whether the theme can draw icon id.
+func hasUIIcon(gtx layout.Context, th *theme.Theme, id string) bool {
+	_, ok := th.Icons.Icon(id, gtx.Dp(th.UIIcon), th.Fg)
+	return ok
+}
