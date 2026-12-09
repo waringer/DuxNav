@@ -515,6 +515,49 @@ func (h *harness) waitFor(t *testing.T, what string, cond func() bool) {
 	}
 }
 
+// waitWatching waits until the watch of the shown folder runs: it starts in
+// a goroutine after loading, and changes before it are not reported. A
+// probe file, written again until the listing shows it, has to come and go.
+func (h *harness) waitWatching(t *testing.T) {
+	t.Helper()
+	p := filepath.Join(h.l.Path, "watch-probe")
+	var last time.Time
+	h.waitFor(t, "watch probe", func() bool {
+		if h.l.IndexOf("watch-probe") >= 0 {
+			return true
+		}
+		if time.Since(last) >= 50*time.Millisecond {
+			last = time.Now()
+			if err := os.WriteFile(p, []byte(last.String()), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return false
+	})
+	if err := os.Remove(p); err != nil {
+		t.Fatal(err)
+	}
+	h.waitFor(t, "watch probe gone", func() bool { return h.l.IndexOf("watch-probe") < 0 })
+}
+
+// renameDir moves a folder that was shown or watched just before. Windows
+// refuses while a handle below it is open, and a stopped watch closes its
+// handle in its goroutine, a moment later: try again for a while.
+func renameDir(t *testing.T, from, to string) {
+	t.Helper()
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		err := os.Rename(from, to)
+		if err == nil {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatal(err)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+}
+
 func TestListerWatcher(t *testing.T) {
 	root := makeTree(t, 3)
 	h := newHarness(t)
@@ -524,7 +567,7 @@ func TestListerWatcher(t *testing.T) {
 	if l.WatchFailed {
 		t.Fatal("watching failed")
 	}
-	time.Sleep(200 * time.Millisecond) // let the watch start
+	h.waitWatching(t)
 
 	// Select file1.txt and put the cursor on it, then change it on disk.
 	pos := slices.Index(viewNames(l), "file1.txt")
@@ -553,12 +596,30 @@ func TestListerWatcher(t *testing.T) {
 	}
 }
 
+// A location that cannot be read keeps the folder shown, and it is
+// watched again (loading the location stopped its watch).
+func TestListerWatchesAfterFailedNavigate(t *testing.T) {
+	root := makeTree(t, 3)
+	h := newHarness(t)
+	l := h.l
+	l.fs = vfs.Mux{Default: l.fs, Routes: map[string]vfs.Provider{RecycleBin: errFS{}}}
+	l.Navigate(root)
+	h.settle(t)
+	h.waitWatching(t)
+	l.Navigate(RecycleBin)
+	h.settle(t)
+	if !SamePath(l.Path, root) || l.Message == "" {
+		t.Fatalf("path %q, message %q", l.Path, l.Message)
+	}
+	h.waitWatching(t)
+}
+
 func TestListerWatcherBurstRefreshes(t *testing.T) {
 	root := makeTree(t, 0)
 	h := newHarness(t)
 	h.l.Navigate(root)
 	h.settle(t)
-	time.Sleep(200 * time.Millisecond)
+	h.waitWatching(t)
 	for i := range maxWatchBatch + 200 {
 		if err := os.WriteFile(filepath.Join(root, fmt.Sprintf("burst%d", i)), nil, 0o644); err != nil {
 			t.Fatal(err)

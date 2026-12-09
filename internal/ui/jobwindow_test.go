@@ -383,15 +383,22 @@ func (d *jobViewDriver) click(p f32.Point) {
 // state waits until the job reaches want.
 func (d *jobViewDriver) state(want job.State) {
 	d.t.Helper()
+	d.stateOf(d.id, want)
+}
+
+// stateOf waits until job id is in state want: a cancel, for one, takes
+// effect in the job's goroutine.
+func (d *jobViewDriver) stateOf(id int, want job.State) {
+	d.t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
 	for {
 		for _, i := range d.q.Snapshot() {
-			if i.ID == d.id && i.State == want {
+			if i.ID == id && i.State == want {
 				return
 			}
 		}
 		if time.Now().After(deadline) {
-			d.t.Fatalf("job %d did not become %v", d.id, want)
+			d.t.Fatalf("job %d did not become %v", id, want)
 		}
 		time.Sleep(10 * time.Millisecond)
 	}

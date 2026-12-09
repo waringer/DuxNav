@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -495,6 +496,17 @@ func TestTreeAfterPaste(t *testing.T) {
 	})
 }
 
+// retryInUse answers Retry for a job of q that failed because another
+// process (the shell, a scanner) has its file open for a moment, as the
+// user would.
+func retryInUse(q *job.Queue) {
+	for _, i := range q.Snapshot() {
+		if f := i.Failure; f != nil && f.CanRetry && f.Err != nil && strings.Contains(f.Err.Error(), "used by another process") {
+			q.Answer(i.ID, job.Retry)
+		}
+	}
+}
+
 // TestTreeRenameFolder: F2 on a folder of the tree renames the folder; a
 // name that cannot be used, or that fails in the job, brings the editor back
 // with the reason; drives and the like cannot be renamed.
@@ -528,7 +540,14 @@ func TestTreeRenameFolder(t *testing.T) {
 	focus(a)
 	rename("c")
 	c := filepath.Join(root, "c")
-	d.waitFor("renamed", func() bool { return exists(filepath.Join(c, "inner")) && !exists(a) })
+	d.waitFor("renamed", func() bool {
+		// Another process (the shell asking for icons) may have the folder
+		// open for a moment: the editor is back with the reason, try again.
+		if u.tree.view.Renaming() && strings.Contains(u.tree.view.RenameError(), "used by another process") {
+			d.key(key.NameReturn, 0)
+		}
+		return exists(filepath.Join(c, "inner")) && !exists(a)
+	})
 	d.waitFor("c in the tree", func() bool { return treeNodeOf(m, c) != nil && treeNodeOf(m, a) == nil })
 
 	// A name that cannot be used: the editor stays with the reason.
@@ -586,7 +605,10 @@ func TestTreeDeleteFolder(t *testing.T) {
 
 	focus(treeNodeOf(m, a))
 	d.key(key.NameDeleteForward, 0)
-	d.waitFor("a recycled", func() bool { return !exists(a) && d.u.queue().Active() == 0 })
+	d.waitFor("a recycled", func() bool {
+		retryInUse(d.u.queue())
+		return !exists(a) && d.u.queue().Active() == 0
+	})
 	if len(rec.paths) != 1 || !app.SamePath(rec.paths[0], a) {
 		t.Fatalf("recycled %v", rec.paths)
 	}
@@ -606,7 +628,10 @@ func TestTreeDeleteFolder(t *testing.T) {
 	d.dialogIs("Delete permanently")
 	d.frame() // the dialog takes the focus
 	d.key(key.NameReturn, 0)
-	d.waitFor("b deleted", func() bool { return !exists(b) && d.u.queue().Active() == 0 })
+	d.waitFor("b deleted", func() bool {
+		retryInUse(d.u.queue())
+		return !exists(b) && d.u.queue().Active() == 0
+	})
 	if len(rec.paths) != 1 {
 		t.Fatalf("a permanent delete went to the recycle bin: %v", rec.paths)
 	}

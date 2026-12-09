@@ -102,11 +102,14 @@ func TestSequencePrompt(t *testing.T) {
 	d, root := seqDriver(t, "Go PATH={source}\\sub", "CreateFolder NAME={prompt:Name}", "CreateFolder NAME=after")
 	sub := filepath.Join(root, "sub")
 	d.click(d.toolPoint("Seq"))
+	// The prompt asks once sub is loaded: the line creates its folder there.
+	d.waitFor("prompt", func() bool { return d.tv().promptBar.Open })
 	d.settleFocus()
 	d.answerPrompt("Name", "", "p")
-	d.waitFor("after", func() bool { return isDir(filepath.Join(sub, "after")) })
-	if !isDir(filepath.Join(sub, "p")) || d.u.dlg.IsOpen() {
-		t.Fatalf("p %v, dialog %q", isDir(filepath.Join(sub, "p")), d.u.dlg.Text)
+	// The folder is there before the sequence has the end of its job.
+	d.waitFor("sequence done", func() bool { return len(d.u.seqs) == 0 })
+	if !isDir(filepath.Join(sub, "after")) || !isDir(filepath.Join(sub, "p")) || d.u.dlg.IsOpen() {
+		t.Fatalf("after %v, p %v, dialog %q", isDir(filepath.Join(sub, "after")), isDir(filepath.Join(sub, "p")), d.u.dlg.Text)
 	}
 
 	if err := os.Remove(filepath.Join(sub, "after")); err != nil {
@@ -114,10 +117,8 @@ func TestSequencePrompt(t *testing.T) {
 	}
 	d.run("Go UP")
 	d.click(d.toolPoint("Seq"))
+	d.waitFor("prompt", func() bool { return d.tv().promptBar.Open })
 	d.settleFocus()
-	if !d.tv().promptBar.Open {
-		t.Fatal("no prompt")
-	}
 	d.key(key.NameEscape, 0)
 	d.settleFocus()
 	d.settle()

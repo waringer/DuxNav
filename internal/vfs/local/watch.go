@@ -25,6 +25,12 @@ const (
 
 var _ vfs.Watcher = FS{}
 
+// WatchActive, if set, is told when a watch of dir is registered with the
+// system (on true: changes from now on are reported) and when it ends. For
+// tests, which must not change a folder before it is watched; set it
+// before any watch starts.
+var WatchActive func(dir string, on bool)
+
 // Watch reports changes in dir via fsnotify (ReadDirectoryChangesW on
 // Windows, inotify on Linux), debounced and deduplicated by name.
 func (FS) Watch(ctx context.Context, dir string, out func(vfs.Changes)) error {
@@ -65,6 +71,10 @@ func watch(ctx context.Context, dir string, buf int, out func(vfs.Changes)) erro
 	defer w.Close()
 	if err := w.AddWith(dir, fsnotify.WithBufferSize(buf)); err != nil {
 		return err
+	}
+	if h := WatchActive; h != nil {
+		h(dir, true)
+		defer h(dir, false)
 	}
 	seen := false // any event received yet
 

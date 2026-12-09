@@ -6,6 +6,7 @@ import (
 
 	"gioui.org/layout"
 
+	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -122,12 +123,23 @@ func (u *Window) stepSequences(gtx layout.Context) {
 				u.endSeq(s)
 				continue
 			}
+			if u.seqLister(s).Loading {
+				continue // a line went to a folder: the next one runs there once it is loaded
+			}
 			s.state = seqReady
 		}
 		if s.state == seqReady {
 			u.stepLine(gtx, s)
 		}
 	}
+}
+
+// seqLister returns the lister the next line of s runs on.
+func (u *Window) seqLister(s *cmdSeq) *app.Lister {
+	if s.target != nil {
+		return s.target.p.l
+	}
+	return u.lister()
 }
 
 // stepLine runs the next line of sequence s.

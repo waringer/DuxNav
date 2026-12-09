@@ -205,6 +205,7 @@ func TestListerDirSizes(t *testing.T) {
 	})
 	l.Navigate(root)
 	h.settle(t)
+	h.waitWatching(t) // the change in beta below is reported by the watcher
 	l.SetSort(BySize) // ascending: folders first, by size
 	update := func(what string, cond func() bool) {
 		t.Helper()

@@ -40,6 +40,20 @@ go build -ldflags "-H windowsgui" -o duxnav.exe ./cmd/duxnav
 
 Without `-H windowsgui` Windows opens an extra, empty console window next to DuxNav. That can be useful while debugging, because panics then show up there.
 
+For Windows on ARM, build with `GOARCH=arm64`; this works on an x64 machine as well:
+
+```powershell
+$env:GOARCH = 'arm64'
+```
+
+```powershell
+go build -ldflags "-H windowsgui" -o duxnav-arm64.exe ./cmd/duxnav
+```
+
+```powershell
+Remove-Item Env:GOARCH
+```
+
 Only one DuxNav runs per configuration folder. If one is already running, a second start hands its path to the open window and exits. To try a build next to your everyday DuxNav, use portable mode: put an empty file `duxnav.portable` next to the built EXE, and the build keeps its configuration in a folder `config` next to it (see [Getting started](../getting-started.md#portable-mode)).
 
 ### The version
@@ -57,7 +71,7 @@ go build -ldflags "-H windowsgui -X github.com/waringer/DuxNav/internal/version.
 
 ### The application icon
 
-`cmd/genicon` draws the application icon and writes `assets/icon/duxnav.ico`, the PNG files next to it and the Windows resource `cmd/duxnav/duxnav_windows_amd64.syso`, which the Go linker embeds. The generated files are in the repository; run it only after changing the icon:
+`cmd/genicon` draws the application icon and writes `assets/icon/duxnav.ico`, the PNG files next to it and the Windows resources `cmd/duxnav/duxnav_windows_amd64.syso` and `duxnav_windows_arm64.syso`, which the Go linker embeds (each in the build for its architecture). The generated files are in the repository; run it only after changing the icon:
 
 ```powershell
 go run ./cmd/genicon
@@ -166,6 +180,6 @@ git tag Alpha-2026-12-09.01
 git push origin Alpha-2026-12-09.01
 ```
 
-The workflow `.github/workflows/release.yml` then checks that the commit is on `master` and that `CHANGELOG.md` has the section, runs all the checks above, builds `duxnav.exe` with the version from the tag and publishes a pre-release with `duxnav-<tag>-windows-amd64.zip` (program, licenses, README, changelog) and `SHA256SUMS.txt`. The release text is the section from `CHANGELOG.md`. If a step fails, no release is made; after fixing it, delete the tag (locally and on GitHub) and set it again.
+The workflow `.github/workflows/release.yml` then checks that the commit is on `master` and that `CHANGELOG.md` has the section, runs all the checks above and, on a Windows on ARM runner, `go vet` and the tests once more. It builds `duxnav.exe` for x64 and ARM64 with the version from the tag and publishes a pre-release with `duxnav-<tag>-windows-amd64.zip` and `duxnav-<tag>-windows-arm64.zip` (program, licenses, README, changelog each) and `SHA256SUMS.txt`. The release text is the section from `CHANGELOG.md`, followed by a note that the ARM64 build has not been tried by hand. If a step fails, no release is made; after fixing it, delete the tag (locally and on GitHub) and set it again.
 
 More on how changes are made is in [CONTRIBUTING](../../../CONTRIBUTING.md).

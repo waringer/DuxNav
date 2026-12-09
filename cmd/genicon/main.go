@@ -3,8 +3,9 @@
 //
 //   - assets/icon/duxnav.ico         multi-size icon (PNG-compressed entries)
 //   - assets/icon/duxnav-<size>.png  single PNGs for docs and packaging
-//   - cmd/duxnav/duxnav_windows_amd64.syso  Windows resource object that
-//     the Go linker embeds; Gio loads icon group 1 for window and taskbar.
+//   - cmd/duxnav/duxnav_windows_<arch>.syso  Windows resource objects (amd64
+//     and arm64) that the Go linker embeds; Gio loads icon group 1 for
+//     window and taskbar.
 //
 // The geometry mirrors assets/icon/duxnav.svg (180x180 design grid). Run
 // from the repository root: go run ./cmd/genicon
@@ -35,7 +36,7 @@ var (
 
 func main() {
 	outDir := flag.String("out", filepath.Join("assets", "icon"), "output directory for ico and png files")
-	syso := flag.String("syso", filepath.Join("cmd", "duxnav", "duxnav_windows_amd64.syso"), "output path of the Windows resource object")
+	sysoDir := flag.String("sysodir", filepath.Join("cmd", "duxnav"), "output directory of the Windows resource objects")
 	flag.Parse()
 
 	if err := os.MkdirAll(*outDir, 0o755); err != nil {
@@ -60,8 +61,20 @@ func main() {
 	writeFile(filepath.Join(*outDir, "duxnav-512.png"), big.Bytes())
 
 	writeFile(filepath.Join(*outDir, "duxnav.ico"), buildICO(pngs))
-	writeFile(*syso, buildSyso(pngs))
-	fmt.Println("icon written to", *outDir, "and", *syso)
+	for _, a := range sysoArchs {
+		writeFile(filepath.Join(*sysoDir, "duxnav_windows_"+a.name+".syso"), buildSyso(pngs, a.machine, a.relType))
+	}
+	fmt.Println("icon written to", *outDir, "and", *sysoDir)
+}
+
+// sysoArchs are the architectures that get a resource object: the COFF
+// machine type and the relocation type for an image-relative 32-bit address.
+var sysoArchs = []struct {
+	name             string
+	machine, relType uint16
+}{
+	{"amd64", 0x8664, 3}, // IMAGE_FILE_MACHINE_AMD64, IMAGE_REL_AMD64_ADDR32NB
+	{"arm64", 0xAA64, 2}, // IMAGE_FILE_MACHINE_ARM64, IMAGE_REL_ARM64_ADDR32NB
 }
 
 func fatal(err error) {
@@ -186,10 +199,10 @@ const (
 	rtGroupIcon = 14
 )
 
-// buildSyso creates an amd64 COFF object with a .rsrc section holding one
-// RT_GROUP_ICON (id 1) and one RT_ICON per size. Each data entry's RVA is
-// fixed up by the linker through an IMAGE_REL_AMD64_ADDR32NB relocation.
-func buildSyso(pngs [][]byte) []byte {
+// buildSyso creates a COFF object for machine with a .rsrc section holding
+// one RT_GROUP_ICON (id 1) and one RT_ICON per size. Each data entry's RVA
+// is fixed up by the linker through a relocation of type relType (ADDR32NB).
+func buildSyso(pngs [][]byte, machine, relType uint16) []byte {
 	le := binary.LittleEndian
 	n := len(pngs)
 
@@ -284,9 +297,9 @@ func buildSyso(pngs [][]byte) []byte {
 	symPtr := relocPtr + 10*len(relocs)
 
 	var out bytes.Buffer
-	binary.Write(&out, le, uint16(0x8664)) // IMAGE_FILE_MACHINE_AMD64
-	binary.Write(&out, le, uint16(1))      // sections
-	binary.Write(&out, le, uint32(0))      // timestamp
+	binary.Write(&out, le, machine)
+	binary.Write(&out, le, uint16(1)) // sections
+	binary.Write(&out, le, uint32(0)) // timestamp
 	binary.Write(&out, le, uint32(symPtr))
 	binary.Write(&out, le, uint32(1)) // symbols
 	binary.Write(&out, le, uint16(0)) // optional header
@@ -307,7 +320,7 @@ func buildSyso(pngs [][]byte) []byte {
 	for _, r := range relocs {
 		binary.Write(&out, le, r)         // address within section
 		binary.Write(&out, le, uint32(0)) // symbol index of .rsrc
-		binary.Write(&out, le, uint16(3)) // IMAGE_REL_AMD64_ADDR32NB
+		binary.Write(&out, le, relType)
 	}
 
 	out.Write([]byte{'.', 'r', 's', 'r', 'c', 0, 0, 0})

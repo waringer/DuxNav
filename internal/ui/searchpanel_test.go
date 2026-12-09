@@ -270,7 +270,8 @@ func TestSearchPanelFromSuggest(t *testing.T) {
 	}
 
 	d.enterField(searchFrom0, "s")
-	d.waitFor("list again", func() bool { d.frame(); return len(fromSuggested(s)) > 0 })
+	// Not the list of the emptied field, which may come late.
+	d.waitFor("list again", func() bool { d.frame(); l := fromSuggested(s); return len(l) > 0 && l[0] == `sub\` })
 	d.key(key.NameDownArrow, 0)
 	d.key(key.NameReturn, 0) // takes sub\ and searches
 	d.waitFor("results tab", func() bool { d.frame(); return u.lister() != first && !u.lister().Loading })

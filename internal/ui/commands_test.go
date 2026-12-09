@@ -351,7 +351,8 @@ func TestClipboardCommands(t *testing.T) {
 	d, dest := dualFileDriver(t, "a.txt")
 	l := d.u.lister()
 
-	d.key("C", key.ModShortcut) // cursor on a.txt
+	d.key("C", key.ModShortcut) // cursor on a.txt; written off the UI thread
+	d.waitFor("Ctrl+C", func() bool { return fc.Available().Files })
 	if files, move, _ := fc.ReadFiles(); len(files) != 1 || files[0] != l.Join("a.txt") || move {
 		t.Fatalf("Ctrl+C: %v move %v", files, move)
 	}

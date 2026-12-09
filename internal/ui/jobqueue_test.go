@@ -201,13 +201,7 @@ func TestJobViewQueueStartAndCancel(t *testing.T) {
 		t.Fatalf("order %v", got)
 	}
 	d.rowBtn(0, 3) // × on a
-	deadline := time.Now().Add(5 * time.Second)
-	for jobInfo(d.q, a).State != job.Cancelled {
-		if time.Now().After(deadline) {
-			t.Fatalf("not cancelled: %+v", jobInfo(d.q, a))
-		}
-		time.Sleep(2 * time.Millisecond)
-	}
+	d.stateOf(a, job.Cancelled)
 	d.frame()
 	if got := d.order(); !slices.Equal(got, []int{c}) {
 		t.Fatalf("order %v", got)

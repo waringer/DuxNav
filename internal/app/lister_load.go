@@ -352,6 +352,9 @@ func (l *Lister) finishLoad(in inbox) {
 				l.load(loadTarget{path: ThisPC})
 			}
 			l.Message = msg // keep showing the previous location
+			if l.hasPath {
+				l.startWatch() // load stopped its watch
+			}
 			return
 		}
 		l.Message = msg

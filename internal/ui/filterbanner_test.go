@@ -56,7 +56,7 @@ func TestFilterBannerShown(t *testing.T) {
 	d.runOK("Filter CLEAR")
 	want("cleared", "")
 
-	u.ws.Panes[u.ws.Active].Current = 0
+	u.ws.SelectTab(u.ws.Active, 0)
 	d.settle()
 	d.runOK("Search * SHOW=files HERE")
 	want("HERE", "Filter active: EXT=go")

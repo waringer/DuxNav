@@ -1,6 +1,7 @@
 # Builds and publishes a release when a tag Alpha-<date>.<nn> is pushed.
-# The tagged commit must be on master, all checks must pass, and
-# CHANGELOG.md must have a section for the tag.
+# The tagged commit must be on master, all checks must pass (also the tests
+# on Windows on ARM), and CHANGELOG.md must have a section for the tag.
+# The release has a ZIP for x64 and one for ARM64.
 name: Release
 
 on:
@@ -15,14 +16,19 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+env:
+  TAG: ${{ github.ref_name }}
+
 jobs:
-  release:
+  # Checks on x64, builds both executables and packs them; publish takes the
+  # result once test-arm64 passed too.
+  build:
     runs-on: windows-latest
     defaults:
       run:
         shell: pwsh
-    env:
-      TAG: ${{ github.ref_name }}
+    outputs:
+      title: ${{ steps.notes.outputs.title }}
     steps:
       # Windows runners default to core.autocrlf=true; Go sources must stay LF
       # for gofmt.
@@ -48,6 +54,7 @@ jobs:
           }
 
       - name: Extract release notes from CHANGELOG.md
+        id: notes
         run: |
           $lines = Get-Content -Encoding utf8 CHANGELOG.md
           $head = '^## ' + [regex]::Escape($env:TAG) + '(:|\s|$)'
@@ -64,9 +71,10 @@ jobs:
           }
           $title = $lines[$start].Substring(3).Trim()
           $body = ($lines[($start + 1)..($end - 1)] -join "`n").Trim()
-          New-Item -ItemType Directory -Force dist | Out-Null
-          Set-Content -Encoding utf8 -Path dist/notes.md -Value $body
-          "TITLE=$title" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
+          $body += "`n`n---`n`nThe ARM64 build (``duxnav-$env:TAG-windows-arm64.zip``) passes the automated tests on Windows on ARM but has not been tried by hand yet. Feedback is welcome."
+          New-Item -ItemType Directory -Force dist/out | Out-Null
+          Set-Content -Encoding utf8 -Path dist/out/notes.md -Value $body
+          "title=$title" | Out-File -Encoding utf8 -Append $env:GITHUB_OUTPUT
 
       - name: Set up Go
         uses: actions/setup-go@v6
@@ -108,24 +116,74 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit 1 }
           staticcheck ./cmd/... ./internal/...
 
-      - name: Build
+      # The icon comes from cmd/duxnav/duxnav_windows_<arch>.syso.
+      - name: Build and package
         run: |
-          go build -trimpath -ldflags "-H windowsgui -X github.com/waringer/DuxNav/internal/version.Override=$env:TAG" -o dist/pkg/duxnav.exe ./cmd/duxnav
+          $sums = @()
+          foreach ($arch in 'amd64', 'arm64') {
+            $env:GOARCH = $arch
+            go build -trimpath -ldflags "-H windowsgui -X github.com/waringer/DuxNav/internal/version.Override=$env:TAG" -o "dist/$arch/duxnav.exe" ./cmd/duxnav
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            Copy-Item LICENSE, THIRD_PARTY_LICENSES, README.md, CHANGELOG.md "dist/$arch/"
+            $zip = "duxnav-$env:TAG-windows-$arch.zip"
+            Compress-Archive -Path "dist/$arch/*" -DestinationPath "dist/out/$zip"
+            $sums += (Get-FileHash -Algorithm SHA256 "dist/out/$zip").Hash.ToLower() + "  $zip"
+          }
+          Set-Content -Encoding ascii -Path dist/out/SHA256SUMS.txt -Value $sums
 
-      - name: Package
-        run: |
-          Copy-Item LICENSE, THIRD_PARTY_LICENSES, README.md, CHANGELOG.md dist/pkg/
-          $zip = "duxnav-$env:TAG-windows-amd64.zip"
-          Compress-Archive -Path dist/pkg/* -DestinationPath "dist/$zip"
-          $hash = (Get-FileHash -Algorithm SHA256 "dist/$zip").Hash.ToLower()
-          Set-Content -Encoding ascii -Path dist/SHA256SUMS.txt -Value "$hash  $zip"
-          "ZIP=$zip" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
+      - name: Keep the release files
+        uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: dist/out/
+          if-no-files-found: error
+
+  # The tests on real ARM hardware; the GUI itself is not tried.
+  test-arm64:
+    runs-on: windows-11-arm
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Keep line endings
+        run: git config --global core.autocrlf false
+
+      - name: Check out
+        uses: actions/checkout@v5
+        with:
+          submodules: true
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: go vet
+        run: go vet ./cmd/... ./internal/...
+
+      - name: go test
+        run: go test ./internal/...
+
+  publish:
+    needs: [build, test-arm64]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fetch the release files
+        uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: out
 
       - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: ${{ needs.build.outputs.title }}
         run: |
-          gh release create $env:TAG "dist/$env:ZIP" dist/SHA256SUMS.txt `
-            --verify-tag --prerelease `
-            --title $env:TITLE `
-            --notes-file dist/notes.md
+          gh release create "$TAG" \
+            "out/duxnav-$TAG-windows-amd64.zip" \
+            "out/duxnav-$TAG-windows-arm64.zip" \
+            out/SHA256SUMS.txt \
+            --verify-tag --prerelease \
+            --title "$TITLE" \
+            --notes-file out/notes.md

@@ -183,9 +183,7 @@ func TestJobViewQueueKeys(t *testing.T) {
 	d.key(key.NameEnd, 0)
 	check("End", c, b, a, c)
 	d.key(key.NameDeleteForward, 0)
-	if i := jobInfo(d.q, c); i.State != job.Cancelled {
-		t.Fatalf("Del: job state %v", i.State)
-	}
+	d.stateOf(c, job.Cancelled)
 	check("Del", a, b, a)
 	d.key(key.NameReturn, key.ModShortcut)
 	if !slices.Equal(d.v.started, []int{a}) {
@@ -264,8 +262,6 @@ func TestJobViewQueueRowButtons(t *testing.T) {
 	check("Space ▶", c, 3, b, c)
 	d.key(key.NameRightArrow, 0)
 	d.key(key.NameSpace, 0)
-	if i := jobInfo(d.q, c); i.State != job.Cancelled {
-		t.Fatalf("Space ×: job state %v", i.State)
-	}
+	d.stateOf(c, job.Cancelled)
 	check("Space ×", b, 4, b)
 }

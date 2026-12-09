@@ -118,7 +118,10 @@ func TestJobMarksDimRows(t *testing.T) {
 	q.Add(job.Spec{Kind: job.Move, Sources: []string{l.Join("a.txt")}, Dest: other})
 	q.Add(job.Spec{Kind: job.Copy, Sources: []string{l.Join("b.txt")}, Dest: other})
 	q.Add(job.Spec{Kind: job.Copy, Sources: []string{filepath.Join(other, "x.txt")}, Dest: l.Path, Policy: job.Overwrite})
-	d.waitFor("marks", func() bool { return rowDimmed(u, "x.txt") == "+ +" })
+	// Each job marks once its scan is done, in no fixed order.
+	d.waitFor("marks", func() bool {
+		return rowDimmed(u, "x.txt") == "+ +" && rowDimmed(u, "a.txt") == "+ +" && rowBadge(u, "b.txt")
+	})
 	for name, want := range map[string]string{"a.txt": "+ +", "b.txt": "- -", "n.txt": "- -"} {
 		if got := rowDimmed(u, name); got != want {
 			t.Errorf("%s: icon, text dimmed %q, want %q", name, got, want)

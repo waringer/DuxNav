@@ -127,19 +127,21 @@ func TestMoveQueuedOtherLane(t *testing.T) {
 	q := newQueue(t, Config{FS: fsys, Volume: byTop(root)})
 	defer close(fsys.open)
 	var ids []int
-	// Two lanes (b, c), each with one running and one waiting job.
+	// Two lanes (b, c), each with one running and one waiting job. A job
+	// enters its lane after its scan, so a later job may overtake an earlier
+	// one: add them one after another, as queuedLane does.
 	for k, d := range []string{"b", "b", "c", "c"} {
 		name := string(rune('0' + k))
 		write(t, filepath.Join(root, "a", name), "x")
 		os.MkdirAll(filepath.Join(root, d), 0o755)
 		ids = append(ids, q.Add(Spec{Kind: Copy, Sources: []string{filepath.Join(root, "a", name)}, Dest: filepath.Join(root, d)}))
-	}
-	deadline := time.Now().Add(5 * time.Second)
-	for snapshot(q, ids[1]).Queued != 1 || snapshot(q, ids[3]).Queued != 1 {
-		if time.Now().After(deadline) {
-			t.Fatalf("not queued: %v", places(q, ids))
+		deadline := time.Now().Add(5 * time.Second)
+		for i := snapshot(q, ids[k]); !(k%2 == 0 && i.State == Running) && !(k%2 == 1 && i.Queued == 1); i = snapshot(q, ids[k]) {
+			if time.Now().After(deadline) {
+				t.Fatalf("job %d: %+v, places %v", k, i, places(q, ids))
+			}
+			time.Sleep(2 * time.Millisecond)
 		}
-		time.Sleep(2 * time.Millisecond)
 	}
 	if q.MoveQueued(ids[1], ids[3]) {
 		t.Fatal("moved across lanes")

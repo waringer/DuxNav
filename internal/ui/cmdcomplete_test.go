@@ -68,7 +68,9 @@ func TestCommandBarComplete(t *testing.T) {
 		t.Fatalf("↓ ↓ ↑ in the list: selected %d", sel)
 	}
 	d.key(key.NameTab, 0)
-	d.frame()
+	// The arguments come with the paths, which are listed in a goroutine.
+	joined := func() string { l, _ := d.compLabels(); return strings.Join(l, "|") }
+	d.waitFor("go BACK: list", func() bool { return joined() != "" })
 	labels, _ := d.compLabels()
 	if tv.cmdBar.Text() != "go BACK " || !strings.Contains(strings.Join(labels, "|"), "UP") || strings.Contains(strings.Join(labels, "|"), "BACK|") {
 		t.Fatalf("after Tab: %q, %v", tv.cmdBar.Text(), labels)
@@ -86,7 +88,7 @@ func TestCommandBarComplete(t *testing.T) {
 	// Enter on a selected completion takes it and runs the line.
 	d.openBar()
 	d.typeText("go u")
-	d.frame()
+	d.waitFor("go u: list", func() bool { return strings.HasPrefix(joined(), "UP") })
 	d.key(key.NameDownArrow, 0)
 	d.key(key.NameReturn, 0)
 	d.settle()

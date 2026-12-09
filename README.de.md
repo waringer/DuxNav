@@ -4,7 +4,7 @@
 
 Ein Open-Source-Dateimanager für Windows, gedacht als Ersatz für den Explorer und inspiriert von Directory Opus. DuxNav ist in Go geschrieben, erledigt seine Arbeit parallel im Hintergrund und zeichnet seine Oberfläche vollständig selbst (keine nativen Windows-Steuerelemente). Linux und macOS folgen später.
 
-> **Stand:** Alpha. DuxNav ist im Alltag nutzbar und erscheint in diesem Repository als Alpha-Versionen (`Alpha-<Datum>.<Nummer>`, siehe [Änderungen](docs/de/changelog.md)); `duxnav.exe` gibt es unter [Releases](https://github.com/waringer/DuxNav/releases) zum Herunterladen, oder man baut es aus dem Quelltext (siehe [Bauen](#bauen)). Die Formate der Konfiguration können sich noch ändern; ältere Dateien werden automatisch umgestellt.
+> **Stand:** Alpha. DuxNav ist im Alltag nutzbar und erscheint in diesem Repository als Alpha-Versionen (`Alpha-<Datum>.<Nummer>`, siehe [Änderungen](docs/de/changelog.md)); `duxnav.exe` gibt es unter [Releases](https://github.com/waringer/DuxNav/releases) zum Herunterladen (`windows-amd64` für übliche PCs, `windows-arm64` für Windows auf ARM), oder man baut es aus dem Quelltext (siehe [Bauen](#bauen)). Die Formate der Konfiguration können sich noch ändern; ältere Dateien werden automatisch umgestellt.
 
 Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Knöpfe deshalb mit ihren englischen Namen.
 

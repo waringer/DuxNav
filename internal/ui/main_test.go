@@ -14,6 +14,7 @@ import (
 	"github.com/waringer/DuxNav/internal/fontlist"
 	"github.com/waringer/DuxNav/internal/platform/clip"
 	"github.com/waringer/DuxNav/internal/testtemp"
+	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
 // TestMain gives all tests of the package a fake clipboard and keeps them
@@ -33,6 +34,8 @@ func TestMain(m *testing.M) {
 		return nil
 	}
 	notifyBinChanged = func() { binNotified.Add(1) }
+	// settle waits until the shown folders are watched.
+	local.WatchActive = watchActive
 	// The system is in dark mode and does not change, whatever the machine.
 	systemDarkMode = func() (bool, bool) { return true, true }
 	watchSystemDarkMode = func(ctx context.Context, _ func()) error {

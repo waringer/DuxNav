@@ -322,9 +322,7 @@ func TestWorkspaceMoved(t *testing.T) {
 	h.settle(t)
 
 	na := filepath.Join(root, "b", "a")
-	if err := os.Rename(a, na); err != nil {
-		t.Fatal(err)
-	}
+	renameDir(t, a, na)
 	w.Moved(strings.ToUpper(a), na)
 	h.settle(t)
 	if l.Path != na || l.Message != "" {

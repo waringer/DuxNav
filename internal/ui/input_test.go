@@ -49,6 +49,15 @@ func newDriver(t *testing.T) *uiDriver {
 	d.u.icons = icons.New(noIcons{}, nil)
 	// Most tests click at fixed positions of the panes; tree tests show it.
 	d.u.setTreeShown(false)
+	// The window is never closed: its listers would watch on, each watch
+	// with a thread, until the process runs out of them (-count).
+	t.Cleanup(func() {
+		for _, p := range d.u.ws.Panes {
+			for _, l := range p.Tabs {
+				l.Close()
+			}
+		}
+	})
 	return d
 }
 
@@ -71,12 +80,13 @@ func (d *uiDriver) settle() {
 	deadline := time.After(10 * time.Second)
 	for {
 		d.frame()
-		if !d.busy() {
+		if !d.busy() && !d.unwatched() {
 			d.frame()
 			return
 		}
 		select {
 		case <-d.dirty:
+		case <-time.After(10 * time.Millisecond): // a watch starts without a frame
 		case <-deadline:
 			d.t.Fatal("did not settle")
 		}

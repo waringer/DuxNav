@@ -13,7 +13,7 @@ func TestSelectWhenAppears(t *testing.T) {
 	h := newHarness(t)
 	h.l.Navigate(root)
 	h.settle(t)
-	time.Sleep(200 * time.Millisecond) // let the watch start
+	h.waitWatching(t)
 	h.l.SelectWhenAppears([]string{"new1.txt", "new2.txt"})
 	if !h.l.Awaiting() {
 		t.Fatal("not waiting")
