@@ -193,16 +193,12 @@ func parseCounter(seg *segment, body, arg string) string {
 	if len(parts) > 3 {
 		return fmt.Sprintf("{%s}: at most digits:start:step", body)
 	}
-	num := func(s string, lo, hi int64) (int64, bool) {
-		n, err := strconv.ParseInt(s, 10, 64)
-		return n, err == nil && n >= lo && n <= hi
-	}
 	if parts[0] != "" {
-		n, ok := num(parts[0], 1, maxWidth)
-		if !ok {
+		n, err := strconv.Atoi(parts[0])
+		if err != nil || n < 1 || n > maxWidth {
 			return fmt.Sprintf("{%s}: digits must be a number from 1 to %d", body, maxWidth)
 		}
-		seg.width = int(n)
+		seg.width = n
 	}
 	if len(parts) > 1 && parts[1] != "" {
 		n, err := strconv.ParseInt(parts[1], 10, 64)
