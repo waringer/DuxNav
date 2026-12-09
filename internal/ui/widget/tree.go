@@ -76,8 +76,8 @@ type TreeEvent struct {
 	Button pointer.Buttons
 }
 
-// treeIndent is the indentation per level.
-const treeIndent = unit.Dp(14)
+// TreeIndent is the indentation per level.
+const TreeIndent = unit.Dp(14)
 
 // Tree is a virtualized tree view. The model lives outside: the widget
 // only draws rows and reports input.
@@ -401,7 +401,7 @@ func (t *Tree) onExpander(r TreeRow, x float32) bool {
 // Layout draws the rows.
 func (t *Tree) Layout(gtx layout.Context, th *theme.Theme, rows TreeRows) layout.Dimensions {
 	t.rowH = gtx.Dp(th.RowHeight)
-	t.indent = gtx.Dp(treeIndent)
+	t.indent = gtx.Dp(TreeIndent)
 	// As ColumnList.layout: the hover of the last layout, again after it.
 	t.hov = t.hoverAt(rows.N) + 1
 	defer func() {

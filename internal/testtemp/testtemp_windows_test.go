@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"golang.org/x/sys/windows"
 )
@@ -52,5 +53,32 @@ func TestSuitable(t *testing.T) {
 	}
 	if dir, created := suitable(short); !strings.EqualFold(dir, vis) || created {
 		t.Fatalf("short %q: %q (created %v), want %q", short, dir, created, vis)
+	}
+}
+
+// Folders of earlier runs are removed once they are a day old; younger ones
+// (a run in progress) and other folders stay.
+func TestRemoveStale(t *testing.T) {
+	base := t.TempDir()
+	now := time.Now()
+	old := now.Add(-staleAge - time.Hour)
+	for name, mod := range map[string]time.Time{
+		prefix + "old":   old,
+		prefix + "fresh": now.Add(-time.Hour),
+		"Other-old":      old,
+	} {
+		p := filepath.Join(base, name)
+		if err := os.MkdirAll(filepath.Join(p, "inner"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Chtimes(p, mod, mod); err != nil {
+			t.Fatal(err)
+		}
+	}
+	removeStale(base, now)
+	for name, want := range map[string]bool{prefix + "old": false, prefix + "fresh": true, "Other-old": true} {
+		if _, err := os.Stat(filepath.Join(base, name)); (err == nil) != want {
+			t.Errorf("%s: exists %v, want %v", name, err == nil, want)
+		}
 	}
 }

@@ -45,9 +45,14 @@ func (f *fakeRecycle) recycle(ctx context.Context, paths []string, done func(ori
 	for _, p := range paths {
 		f.paths = append(f.paths, p)
 		if f.bin == "" {
-			// Another process may have the folder open for a moment.
-			for deadline := time.Now().Add(5 * time.Second); os.RemoveAll(p) != nil && time.Now().Before(deadline); {
+			// Something outside the tests may have the folder open for a
+			// moment; after that, the failure is the job's.
+			err := os.RemoveAll(p)
+			for deadline := time.Now().Add(5 * time.Second); err != nil && time.Now().Before(deadline); err = os.RemoveAll(p) {
 				time.Sleep(10 * time.Millisecond)
+			}
+			if err != nil {
+				return err
 			}
 			done(p, "")
 			continue

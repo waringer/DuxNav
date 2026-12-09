@@ -3,6 +3,8 @@ package testtemp
 import (
 	"os"
 	"path/filepath"
+	"strings"
+	"time"
 
 	"golang.org/x/sys/windows"
 )
@@ -21,12 +23,37 @@ func suitable(temp string) (dir string, created bool) {
 	if base := os.Getenv("PUBLIC"); base != "" {
 		base = longPath(base)
 		if !hiddenOnWay(base) {
-			if d, err := os.MkdirTemp(base, "DuxNavTest-"); err == nil {
+			removeStale(base, time.Now())
+			if d, err := os.MkdirTemp(base, prefix); err == nil {
 				return longPath(d), true
 			}
 		}
 	}
 	return long, false // at least the long names
+}
+
+// prefix starts the names of the folders suitable makes.
+const prefix = "DuxNavTest-"
+
+// staleAge is when a folder of an earlier run counts as left behind; no
+// test run takes that long.
+const staleAge = 24 * time.Hour
+
+// removeStale removes the folders of earlier runs in base that are older
+// than staleAge at now.
+func removeStale(base string, now time.Time) {
+	des, err := os.ReadDir(base)
+	if err != nil {
+		return
+	}
+	for _, de := range des {
+		if !de.IsDir() || !strings.HasPrefix(de.Name(), prefix) {
+			continue
+		}
+		if fi, err := de.Info(); err == nil && now.Sub(fi.ModTime()) > staleAge {
+			os.RemoveAll(filepath.Join(base, de.Name()))
+		}
+	}
 }
 
 // longPath expands 8.3 short names in p; p if that fails.
