@@ -1,0 +1,131 @@
+English | [Deutsch](../../de/dev/architecture.md)
+
+# Architecture
+
+An overview for people who work on the code: how the packages fit together, which goroutine owns what, and where the rules in [CONTRIBUTING](../../../CONTRIBUTING.md) come from. How to build and test is in [Building and testing](building.md).
+
+## Goals that shape the code
+
+- **The interface never waits for the disk.** A slow network drive, a hanging shell extension or a folder with a million entries must not freeze the window.
+- **Everything is a command.** Keys, mouse clicks, buttons, menus and the command line all run the same commands.
+- **No native controls.** DuxNav draws its whole interface itself with [Gio](https://gioui.org), immediate mode. Lists are virtualized: only visible rows are drawn.
+- **Platform code stays at the edge.** Packages without user interface build on Linux, even though only Windows is supported today.
+
+## Packages
+
+```
+cmd/duxnav/          program start; also runs as the elevated helper process
+cmd/genicon/         draws the application icon (ICO, PNG, Windows resource)
+internal/ui/         main window, listers, tree, menus, panels, job windows, commands
+internal/ui/widget/  own widgets
+internal/ui/theme/   colors, fonts, theme files
+internal/ui/uiicons/ SVG interface icons (Tabler)
+internal/app/        application state: lister, workspace, tree, favorites, settings, search
+internal/command/    command lines: parser, registry, placeholders (no UI)
+internal/job/        job queue for file operations, undo
+internal/rename/     rename engine: patterns, steps, conflicts, order (no disk access)
+internal/config/     configuration files: JSONC, versions, migration, schemas
+internal/vfs/        file system abstraction; vfs/local, vfs/recyclebin
+internal/icons/      file icons from the system, in the background, cached
+internal/elevate/    protocol for file system calls in the elevated helper
+internal/platform/   platform code (drives, known folders, links, rights), Windows and stub
+  platform/instance    one instance per configuration folder, passing on paths
+  platform/elevation   starting and securing the helper process (UAC, named pipe)
+  platform/shell       shell context menu, Recycle Bin
+  platform/dnd         drag & drop (OLE)
+  platform/clip        clipboard
+  platform/com         COM helpers
+  platform/win         window hook
+internal/stage/      holding area for dropped files that their source deletes at once
+internal/fontlist/   installed font families
+internal/diag/       dlog (log with levels), pprofsrv (pprof server), dump (goroutine dump)
+internal/version/    version from Go's build information, platform, repository, license
+assets/              application icon
+gio/                 Gio fork (submodule), see Patches to Gio
+```
+
+The fork's patches are described in [Patches to Gio](gio-patches.md).
+
+Dependencies point down: `ui` uses `app`, `command`, `job` and the rest; `app`, `job`, `rename`, `command`, `config` and `vfs` know nothing about Gio and are tested without a window.
+
+## Goroutines and state
+
+**The state belongs to the UI goroutine.** The types in `internal/app` (lister, tabs, tree) may only be used from the goroutine that draws the frames. Background work never writes into them directly.
+
+**The UI goroutine never touches the file system.** No `os.Stat`, no reading or writing, not even for a single small file. File system work runs in its own goroutine, and the result comes back in one of two ways:
+- `Window.post(f)` queues `f` to run on the UI goroutine before the next frame and asks for a redraw. It may be called from any goroutine.
+- Background work in `app` (listing, sorting, filtering, watching) puts its results into a mutex-protected inbox, which `Update` empties once per frame.
+
+Commands that need the disk, for example to check a target folder, use `cmdCtx.later`: the check runs in a goroutine; if it succeeds, the action runs on the UI goroutine. The command line stays open until then.
+
+Some more rules follow from this:
+- **Listing** runs in one goroutine per load, can be cancelled, and streams entries in batches. The list shows them while the folder is still being read.
+- **Icons** are loaded by worker pools in `internal/icons`, visible rows first. Overlay icons have their own workers, because they ask other programs' shell extensions, which can hang; a call that hangs is replaced by another worker.
+- **Drives** are queried in parallel; a drive that does not answer within a second shows as “Not responding” until its answer arrives.
+- **Cancellation everywhere:** closing a tab, changing the folder or cancelling a job ends the goroutines that belong to it.
+- **Timers** redraw through `time.AfterFunc` and an invalidate, not through Gio's `InvalidateCmd{At}`, which replays events.
+
+### Windows-specific traps
+
+- The Gio window does not pump messages while it draws a frame. UI code must never send a synchronous message to its own window or operate another window synchronously; that deadlocks.
+- The OLE drop target runs on a thread of its own. Everything it does to the interface goes through `post`.
+
+## File system abstraction
+
+All listing goes through providers (`internal/vfs`):
+
+```go
+type Provider interface {
+	List(ctx context.Context, dir string, out func([]Entry)) error
+	Stat(dir, name string) (Entry, error)
+}
+```
+
+Optional interfaces add more: `Opener` (read files), `Watcher` (report changes) and `SubdirProber` (does a folder have subfolders, for the tree's expanders). Writing does not go through providers but through the job queue.
+
+- `vfs.Mux` routes each location to a provider: the local file system by default, plus routes such as the Recycle Bin. A provider that cannot do something answers `vfs.ErrUnsupported`.
+- **Virtual locations** have paths starting with `::`, for example the Recycle Bin (`::{645FF040-…}`, the shell's parsing name) and search results (`::search\…`). They have no parent folder; commands that write are disabled there.
+- **Search** is a provider, `app.SearchFS`: its location carries the whole search, and listing it searches. The lister loads, streams and cancels it like any folder. Hits are never stored, so refreshing searches again.
+- `vfs/local` reads folders in batches; on Windows the entries already carry size, dates and attributes, so no separate `Stat` is needed. It watches with fsnotify (`ReadDirectoryChangesW` on Windows), debounces changes for 100 ms and merges them into the list instead of reloading.
+
+## Jobs
+
+All file operations are jobs in one queue (`internal/job`): copy, move, delete, recycle, restore from the Recycle Bin, new folders, new files, shortcuts, rename, batch rename and undo.
+
+- The queue limits parallel I/O per volume. Copies to the same target volume wait in a lane behind each other; in the job window's queue a job can be started past its lane (`Queue.StartNow`).
+- A job starts while its source is still being scanned.
+- Conflicts and errors block only the entry concerned; the rest of the job goes on.
+- Each finished job leaves undo steps (`job.UndoStep`). Undo is itself a job.
+- The UI reads snapshots of the jobs and learns about changes through callbacks; `job` knows nothing about the UI.
+- “Retry as admin” runs the failed entries again through `internal/elevate`: the job's file system calls go over a named pipe to a helper process started with UAC. The pipe can only be opened by the user, and the helper must prove a random token.
+- Batch renames come from the rename engine (`internal/rename`), which computes the new names and finds conflicts without touching the disk. The job renames all or nothing: chains and swaps work, and a failure or cancel restores the old names.
+
+## Commands
+
+`internal/command` parses command lines and knows nothing about the interface:
+
+- A `Registry` holds `Spec`s, each with a name, arguments (`ArgSpec`: string, path, enum, int, flag) and a function to run. It is generic over the context a command runs in.
+- `Run` parses a line, replaces placeholders, binds the arguments and runs the command. `Check` does the same without running, and asks the command's `Enabled`: a command that has nothing to do returns `ErrDisabled` (“not available here”). Menus grey out their entries through it; keys and the command line check the same way. `Enabled` must not block or touch the disk.
+- `Validate` checks a line without a context, for example the commands in `keymap.json` and `toolbars.json`.
+
+The commands themselves are registered in `internal/ui` (`commands_*.go`), because they need focus, editors and the frame. They run on the UI goroutine.
+
+## Configuration
+
+`internal/config` reads and writes the files in the configuration folder (`%APPDATA%\DuxNav`, or `config` next to the EXE in portable mode).
+
+- Files are read as JSONC (comments and trailing commas) and written as strict, indented JSON.
+- Every file has a `"version"` field. Older versions are migrated step by step when they are read.
+- Several files are checked against JSON schemas, which DuxNav writes into `schemas/` in the configuration folder; files it writes point to them with `"$schema"`.
+- The UI watches the files and reloads them when they change on disk. A file that cannot be read keeps the last good state, and the pages that edit it are locked.
+- Tests set the folder with `config.SetDir` and never touch the real configuration.
+
+The user's side of this is in [Configuration](../configuration.md).
+
+## Diagnostics
+
+- `diag/dlog` writes `duxnav.log` with levels and rotates it at 1 MB.
+- `diag/pprofsrv` serves Go's pprof on 127.0.0.1 when the setting or the variable `DUXNAV_PPROF` asks for it.
+- `diag/dump` writes a goroutine dump into the configuration folder.
+
+How users use them is in [Troubleshooting](../troubleshooting.md).

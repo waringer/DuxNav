@@ -1,0 +1,41 @@
+[English](../en/getting-started.md) | Deutsch
+
+# Erste Schritte
+
+## DuxNav starten
+
+Ohne Argumente stellt `duxnav.exe` die letzte Sitzung wieder her: die Tabs beider Lister, das Layout, die Fensterposition und die Breite des Ordnerbaums. Beim allerersten Start zeigen beide Lister den Benutzerordner.
+
+Ein übergebener Ordner öffnet sich als neuer Tab im aktiven Lister (beim allerersten Start zeigen ihn beide Lister):
+
+```powershell
+duxnav.exe C:\Windows
+```
+
+Relative Pfade gelten ab dem aktuellen Ordner der Shell.
+
+## Nur eine Instanz
+
+Je Konfigurationsordner läuft nur ein DuxNav. Läuft es schon, übergibt ein weiterer Start seinen Pfad (falls einer angegeben ist) an das offene Fenster und holt es nach vorn. Reagiert die laufende Instanz nicht, sagt eine Meldung das.
+
+Weil die Prüfung je Konfigurationsordner gilt, läuft eine [portable Kopie](#portable-modus) neben einer installierten.
+
+## Die ersten Tasten
+
+| Taste | Öffnet |
+|---|---|
+| Strg+Shift+P | Die [Befehlszeile](commands.md#befehlszeile): einen Befehl wie `Go C:\Users` oder `Select *.txt` tippen |
+| Strg+, | Das Panel „[Settings](settings.md)“, auch mit Tasten, Maus, Toolbars, Kontextmenü und Favoriten |
+| F1 | Den Dialog „About DuxNav“ mit der Version |
+
+Die Bedienung folgt dem Explorer und Directory Opus: Doppelklick oder Enter öffnet, Rücktaste oder Alt+↑ geht eine Ebene hoch, Alt+← und Alt+→ gehen zurück und vor, F5 lädt neu, Strg+T öffnet eine Kopie des aktuellen Tabs.
+
+## Portable-Modus
+
+Eine leere Datei `duxnav.portable` neben `duxnav.exe` schaltet ihn ein. DuxNav legt seine Dateien dann in einem Ordner `config` neben dem Programm ab statt in `%APPDATA%\DuxNav`. Der Ordner entsteht beim ersten Start. Vorhandene Einstellungen werden nicht übernommen; wer sie behalten will, kopiert die Dateien aus `%APPDATA%\DuxNav` selbst hinüber.
+
+Die Dateien in diesem Ordner beschreibt die [Konfiguration](configuration.md).
+
+## Version
+
+Der Dialog „About DuxNav“ (F1) zeigt die Version. Ein Build aus einem Commit mit Tag zeigt den Tag, sonst `dev` mit Commit und Zeit, bei nicht committeten Änderungen dazu `modified`. Ein Build aus einem Ordner ohne Git zeigt nur `dev`.

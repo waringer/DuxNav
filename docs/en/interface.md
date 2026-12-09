@@ -1,0 +1,125 @@
+English | [Deutsch](../de/interface.md)
+
+# The interface
+
+DuxNav's window has, from top to bottom: the toolbars, then the folder tree on the left and one or two listers on the right, each lister with its tab bar, path bar, file list and status bar. All keys and clicks are listed in [Keys and mouse](keyboard.md).
+
+## Listers
+
+A lister shows one folder. DuxNav has two of them:
+- **F9** shows or hides the second lister, **Ctrl+F9** switches between side by side and one above the other.
+- **Tab** moves the focus to the other lister. Commands such as copy and move use the active lister as source and the other one as destination.
+- The divider between the listers can be dragged.
+
+### Tabs
+
+Each lister has its own tabs.
+- **Ctrl+T** opens a copy of the current tab, **Ctrl+W** closes it, **Ctrl+Tab** and **Ctrl+Shift+Tab** switch tabs. A double click on the free part of the tab bar opens a new tab, a middle click on a tab closes it.
+- A middle click on a folder opens it in a background tab.
+- Drag a tab to reorder it. Drag it onto the other lister's tab bar or list to move it there, with its history, view and columns; hold Ctrl to copy it instead. The last tab of a lister is always copied. Esc cancels the drag. “Move to other lister” in the tab context menu does the same.
+- The mouse wheel scrolls a tab bar that has more tabs than fit.
+- Whether a tab shows its close button ×, and whether a tab name includes the drive, can be set in the panel “Settings”.
+
+**Locking a tab** (tab context menu “Lock”):
+- **Locked:** navigating opens a new tab; the locked tab keeps its folder.
+- **Locked, changes allowed:** you can navigate, but when you leave the tab or click it again, it returns to its folder.
+
+**Tab groups** (tab context menu “Groups”) save the tabs of one or both listers under a name. Loading a group replaces the current tabs; DuxNav first offers to save the current tabs as a group. Groups can be renamed and deleted from the same menu.
+
+### Session
+
+On exit DuxNav saves the tabs, layout, window position and tree width, and restores them on the next start (see [Getting started](getting-started.md)).
+
+## The file list
+
+### Views
+
+Four views, set per tab:
+
+| View | Key | Shows |
+|---|---|---|
+| Details | Ctrl+Shift+6 | One row per entry with columns |
+| List | Ctrl+Shift+5 | Names in columns from top to bottom, scrolled sideways |
+| Medium icons | Ctrl+Shift+3 | Tiles with icon and a two-line name |
+| Large icons | Ctrl+Shift+2 | Larger tiles |
+
+Ctrl+mouse wheel steps through the views. “View” in the tab context menu or the context menu of the free area also switches them, and “Sort by” there sorts even without column headers.
+
+Entries appear while a folder is still being read, and lists with hundreds of thousands of entries scroll smoothly. Icons are loaded in the background, visible rows first. The list updates by itself when files change, also on network drives.
+
+### Columns and sorting
+
+- Click a column header to sort, click again to reverse. **Shift+click** adds a second and third sort level.
+- Folders always come first. Names are sorted by the rules of a language (by default the system language; selectable in the panel “Settings”), with numbers by value: `file2` before `file10`.
+- Right-click a header to choose columns: Name, Size, Type, Modified, Created, Extension, Attributes. “Reset columns” restores the defaults.
+- Drag a header to move the column (Name stays first), drag the edge of a header to change the width, double-click the edge to fit the content.
+- Dates can be shown as “Today”, “Yesterday” and “2 days ago” (panel “Settings”).
+
+### Selecting
+
+- As in Explorer: click, Ctrl+click, Shift+click, and the cursor keys with Shift.
+- **Rubber band:** drag outside the Name column (in the other views, next to icon and name). Shift adds, Ctrl inverts; the list scrolls at its edge.
+- **Ctrl+A** selects all, **Ctrl+I** inverts, **Ctrl+Space** toggles the cursor row.
+- **Ctrl+Plus** and **Ctrl+Minus** select and deselect by pattern: a wildcard such as `*.txt`, or `re:` followed by a regular expression.
+- **Ctrl+Shift+S** selects the same names as in the other lister.
+
+In Details view, the whole row belongs to the entry by default. With “Selection in Details view” set to “Only the icon and the name”, the area next to them is free space: a click there clears the selection, a drag starts a rubber band, a right click opens the folder's menu.
+
+### Quick filter
+
+Just start typing: a field “Filter:” opens below the list and the list shows only matching names. ↑, ↓ and Enter still work in the list, Tab returns to the list, Esc clears the filter. If you prefer jumping to the next matching name, as in Explorer, set “Typing in a list” to “Jump to the next name” in the panel “Settings”.
+
+For filters by size, date or attributes see the panel [“Filter”](filter.md) (Ctrl+Shift+F).
+
+### Hidden files, folder sizes
+
+- **Ctrl+H** shows or hides hidden files, **Ctrl+Shift+H** system files.
+- **Ctrl+Alt+S** (or “Calculate size” in the context menu) calculates the size of the selected folders in the background; the size grows while it is counted. Sizes count when sorting by size and in the totals and stay until something in the folder changes or you press F5.
+- The switch “Folder sizes” in the tab context menu makes a tab calculate all its folder sizes by itself, visible ones first. This works on local drives only; new tabs inherit the switch.
+
+### Special places
+
+- **This PC** lists all drives with label, type, size and free space.
+- **`\\server`** lists the shares of a server.
+- **Recycle Bin** shows the deleted entries with their original location and the date they were deleted. Open it from the folder tree, with `Go RECYCLEBIN`, or by typing “Recycle Bin” in the path bar. See [File operations](file-operations.md#recycle-bin).
+
+Shortcuts (`.lnk`) to folders open the folder; files open with their default program.
+
+## Status bar
+
+Below each list: the number of folders and files, the total size, and the free space of the drive. Running jobs show their progress and throughput there; a click opens the job window. An active advanced filter shows as “Filter: … ▾”, with a menu to edit, save or clear it.
+
+Errors never appear in the status bar: they come as a dialog.
+
+## Folder tree
+
+The tree on the left has the groups Favorites, User Folders, This PC and Network. It follows the active lister.
+- A click opens a folder in the active lister, a double click or a click on ▸ expands it, a middle click opens it in a background tab.
+- The header above the tree collapses everything, switches following on and off, and hides the tree. **F8** shows or hides the tree, **Ctrl+Shift+E** moves the focus into it.
+- In the panel “Settings” you choose which groups appear and in which order, whether hidden and system folders show, and where the Recycle Bin appears.
+- F2 renames a folder or favorite, Del and Shift+Del delete a folder or remove a favorite.
+
+## Path bar
+
+- Each segment of the path can be clicked. The ❯ after a segment opens a menu of its subfolders.
+- **Ctrl+L**, **F4** or a click on the free part of the path bar edits the path. Suggestions appear while you type; ↓ ↑ choose, Tab or → accept, Enter goes there, Esc closes. `%VAR%` and `~` are resolved.
+- ← → ↑ ⟳ go back, forward, up and reload. A right click on ← or → shows the history. The mouse buttons 4 and 5 also go back and forward.
+- ★ opens the favorites menu; a right click on ★ or **Ctrl+D** adds the current folder to the favorites or removes it (see [Favorites](favorites.md)).
+
+## Menus
+
+DuxNav draws its own menus. The context menu of files and folders combines DuxNav's entries with the real Windows shell menu (Send to, Open with, New, and third-party extensions). Shift+right click shows the extended shell entries. Menus have no letter keys; use the cursor keys and Enter.
+
+## Questions in a tab
+
+Confirmations and messages that come from one tab (deleting, emptying the Recycle Bin, a failed navigation, a conflict in a job without job window) appear over that tab only. The other lister and the other tabs stay usable.
+- A tab with an open question shows a yellow “?” and a yellow line. If it is scrolled out of view, the arrow on its side of the tab bar turns yellow.
+- **Ctrl+Shift+Q** jumps to the next tab with a question.
+- Enter, ←/→ and Esc work as in any dialog; the tab keys (Tab, Ctrl+Tab, Ctrl+W) still work, so you can leave the tab without the mouse.
+- Closing the tab cancels its questions. A question of a running job then moves to a window dialog, and the job continues.
+
+Questions from the folder tree, and those whose tab no longer exists, appear as a window dialog.
+
+## Rows in use
+
+While a copy or move is working on entries, their rows are faded and locked: they cannot be selected, and commands, dragging and renaming skip them. Locked folders can still be opened.

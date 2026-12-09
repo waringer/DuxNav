@@ -1,0 +1,72 @@
+[English](README.md) | Deutsch
+
+# DuxNav
+
+Ein Open-Source-Dateimanager für Windows, gedacht als Ersatz für den Explorer und inspiriert von Directory Opus. DuxNav ist in Go geschrieben, erledigt seine Arbeit parallel im Hintergrund und zeichnet seine Oberfläche vollständig selbst (keine nativen Windows-Steuerelemente). Linux und macOS folgen später.
+
+> **Stand:** Alpha. DuxNav ist im Alltag nutzbar und erscheint in diesem Repository als Alpha-Versionen (`Alpha-<Datum>.<Nummer>`, siehe [Änderungen](docs/de/changelog.md)); man baut es aus dem Quelltext (siehe [Bauen](#bauen)). Die Formate der Konfiguration können sich noch ändern; ältere Dateien werden automatisch umgestellt.
+
+Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Knöpfe deshalb mit ihren englischen Namen.
+
+## Funktionen
+
+- **Zwei Lister** nebeneinander oder übereinander, jeder mit Tabs. Tabs lassen sich sperren, in den anderen Lister ziehen und als Tab-Gruppen speichern.
+- **Schnelle Dateilisten:** Einträge erscheinen, während ein Ordner noch gelesen wird; auch Hunderttausende Einträge scrollen flüssig. Ansichten Details, List, Medium icons und Large icons; Sortierung über bis zu drei Spalten; Live-Aktualisierung, auch auf Netzlaufwerken.
+- **Ordnerbaum** mit Favoriten, Benutzerordnern, This PC und Netzwerk, der dem aktiven Lister folgt. Pfadleiste mit klickbaren Segmenten und Ordnermenüs sowie ein Pfadeditor mit Vervollständigung.
+- **Dateioperationen als Jobs im Hintergrund:** Kopieren, Verschieben, Löschen und Papierkorb laufen parallel, mit einem Job-Fenster je längerem Job (Fortschritt, Durchsatz-Graph, Pause, Überspringen, Warteschlange), Konfliktfragen, Wiederholen, **Rückgängig** für die letzten 20 Jobs und **Retry as admin** bei „Access denied“.
+- **Drag & Drop und Zwischenablage** mit dem Explorer und anderen Programmen in beide Richtungen, dazu das echte Windows-Kontextmenü.
+- **Befehle für alles:** eine Befehlszeile mit Vervollständigung, frei belegbare Tasten und Mausklicks, eigene Toolbars und Kontextmenü-Einträge.
+- **Massen-Umbenennen** mit Mustern und Presets, **Filter**, **rekursive Suche** auch im Dateiinhalt, **Ansichts-Presets**, **Themes**.
+- **Portable-Modus:** alle Einstellungen neben dem Programm.
+
+## Erste Schritte
+
+- [Erste Schritte](docs/de/getting-started.md): erster Start, Sitzung, Portable-Modus
+- [Die Oberfläche](docs/de/interface.md): Lister, Tabs, Ansichten, Ordnerbaum, Pfadleiste
+- [Dateioperationen](docs/de/file-operations.md): Jobs, Rückgängig, Papierkorb, Drag & Drop
+- [Tastatur und Maus](docs/de/keyboard.md)
+- [Befehle](docs/de/commands.md): Befehlszeile und Befehlsreferenz
+- [Eigene Tasten und Klicks](docs/de/keymap.md)
+- [Einstellungen](docs/de/settings.md)
+- [Themes und Icons](docs/de/theme.md), [Toolbars](docs/de/toolbars.md), [Kontextmenü](docs/de/contextmenu.md), [Favoriten](docs/de/favorites.md)
+- [Umbenennen](docs/de/rename.md), [Filter](docs/de/filter.md), [Suche](docs/de/search.md), [Ansichts-Presets](docs/de/presets.md)
+- [Fehlersuche](docs/de/troubleshooting.md): Log, Hänger, Fehler melden
+- [Konfiguration](docs/de/configuration.md): Konfigurationsordner und Dateien
+- [Gesamte Doku](docs/de/index.md)
+
+## Bauen
+
+Voraussetzungen: Go 1.27.1 oder neuer, Git. Getestet ist nur Windows.
+
+DuxNav nutzt einen Fork von [Gio](https://gioui.org) als Git-Submodul (`gio/`, eingebunden per `replace` in `go.mod`). Deshalb mit Submodulen klonen:
+
+```powershell
+git clone --recurse-submodules https://github.com/waringer/DuxNav.git
+```
+
+In einem bestehenden Checkout:
+
+```powershell
+git submodule update --init
+```
+
+Bauen (`-H windowsgui` verhindert, dass Windows zusätzlich ein Konsolenfenster öffnet):
+
+```powershell
+go build -ldflags "-H windowsgui" -o duxnav.exe ./cmd/duxnav
+```
+
+Tests, Prüfungen und der Aufbau des Codes stehen in [Bauen und testen](docs/de/dev/building.md) und [Architektur](docs/de/dev/architecture.md). Wer mitarbeiten möchte, findet die Regeln in [Mitarbeiten](docs/de/contributing.md).
+
+## Roadmap und Änderungen
+
+- [Roadmap](docs/de/roadmap.md): was als Nächstes kommt
+- [Änderungen](docs/de/changelog.md)
+
+## Wie DuxNav entsteht
+
+DuxNav wird mit erheblicher Hilfe von Claude entwickelt, einem KI-Assistenten von Anthropic. Große Teile des Codes und dieser Doku hat Claude geschrieben, nach den Vorgaben und unter der Prüfung des Maintainers, der zudem jede Änderung von Hand testet, bevor sie übernommen wird.
+
+## Lizenz
+
+BSD-3-Clause, siehe [LICENSE](LICENSE). Mitgelieferte Fremdkomponenten (u. a. die UI-Icons von [Tabler Icons](https://tabler.io/icons), MIT) stehen mit ihren Lizenztexten in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).

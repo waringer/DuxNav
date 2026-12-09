@@ -1,0 +1,150 @@
+English | [Deutsch](../../de/dev/building.md)
+
+# Building and testing
+
+This page is for people who build DuxNav from source or work on its code. For using DuxNav see the [documentation](../index.md).
+
+## Requirements
+
+- Go 1.27.1 or newer (the version in `go.mod`).
+- Git, for the submodule and for the version shown in the program.
+- Windows 10 or 11. Windows is the only tested platform. The packages without user interface also build for Linux (see [Checks before a pull request](#checks-before-a-pull-request)); running on Linux or macOS is not supported yet.
+
+DuxNav uses a fork of [Gio](https://gioui.org) as a Git submodule in `gio/` (repository `github.com/waringer/gio`, branch `DuxNav-Fixes`). `go.mod` points to it with `replace gioui.org => ./gio`. Without the submodule the build fails. What the fork changes is described in [Patches to Gio](gio-patches.md).
+
+## Getting the source
+
+```powershell
+git clone --recurse-submodules https://github.com/waringer/DuxNav.git
+```
+
+In an existing checkout, or after a pull that moved the submodule:
+
+```powershell
+git submodule update --init
+```
+
+## Running and building
+
+Start from the source; a path opens as a new tab, without one the last session comes back:
+
+```powershell
+go run ./cmd/duxnav C:\Windows
+```
+
+Build the program:
+
+```powershell
+go build -ldflags "-H windowsgui" -o duxnav.exe ./cmd/duxnav
+```
+
+Without `-H windowsgui` Windows opens an extra, empty console window next to DuxNav. That can be useful while debugging, because panics then show up there.
+
+Only one DuxNav runs per configuration folder. If one is already running, a second start hands its path to the open window and exits. To try a build next to your everyday DuxNav, use portable mode: put an empty file `duxnav.portable` next to the built EXE, and the build keeps its configuration in a folder `config` next to it (see [Getting started](../getting-started.md#portable-mode)).
+
+### The version
+
+The version in the dialog “About DuxNav” (F1) comes from the build information that `go build` takes from Git:
+- a build of a tagged commit shows the tag, for example `Alpha-2026-12-09.01`;
+- otherwise `dev` with the commit and its time;
+- with uncommitted changes, `modified` in addition;
+- a build from a folder without Git shows only `dev`.
+
+Nothing has to be passed with `-ldflags` for this.
+
+### The application icon
+
+`cmd/genicon` draws the application icon and writes `assets/icon/duxnav.ico`, the PNG files next to it and the Windows resource `cmd/duxnav/duxnav_windows_amd64.syso`, which the Go linker embeds. The generated files are in the repository; run it only after changing the icon:
+
+```powershell
+go run ./cmd/genicon
+```
+
+The drawing follows `assets/icon/duxnav.svg`.
+
+## Tests
+
+```powershell
+go vet ./cmd/... ./internal/...
+```
+
+```powershell
+go test ./internal/...
+```
+
+The tests do not touch your configuration, the clipboard or the Recycle Bin: they use temporary folders and fakes. A few tests that need the real system run only on request, through environment variables:
+
+| Variable | Test |
+|---|---|
+| `DUXNAV_TEST_RECYCLE=1` | Moves test files to the real Recycle Bin and back |
+| `DUXNAV_TEST_CLIPBOARD=1` | Uses the real clipboard and overwrites its content |
+| `DUXNAV_TEST_VOLUME=<path>` | Logs which volume a path belongs to, for example a network drive |
+| `DUXNAV_TEST_WATCH=<folder>` | Watches the folder for two seconds, read only; meant for network drives |
+| `DUXNAV_TEST_SERVER=<server>` | Server for the UNC test (default `localhost`); it needs at least one visible share |
+
+In PowerShell, set a variable for the session and run the tests:
+
+```powershell
+$env:DUXNAV_TEST_CLIPBOARD = '1'; go test ./internal/platform/clip
+```
+
+### Interface tests
+
+The interface tests send mouse and keyboard events through Gio's input router (`input.Router`) and look at the result; they need no window. In Gio, events only reach handlers that were registered in an earlier frame, and pointer handlers need an enclosing area; a test therefore usually draws one frame before it sends events.
+
+### Screenshots without a window
+
+For a visual check, the main window can be rendered headless into a PNG:
+
+```powershell
+$env:DUXNAV_SHOT = 'out.png'; $env:DUXNAV_SHOT_DIR = 'C:\Windows'; go test -run TestScreenshot ./internal/ui
+```
+
+More variables add to the picture:
+
+| Variable | Shows |
+|---|---|
+| `DUXNAV_SHOT_TABS=1` | more tabs, one of them locked |
+| `DUXNAV_SHOT_MENU=1` | the context menu of two entries; `single`: of one entry |
+| `DUXNAV_SHOT_FILTER=<text>` | the quick filter with this text |
+| `DUXNAV_SHOT_EDIT=1` | the path editor |
+| `DUXNAV_SHOT_PICKER=1` | the icon panel of a favorite; `file` with the icons from `imageres.dll`, `path` with suggestions in the path field, `browse` with the mini browser, `menu` with the source menu |
+| `DUXNAV_SHOT_CONFLICT=1` | the conflict question in the main window |
+
+A job window, with a paused example job:
+
+```powershell
+$env:DUXNAV_SHOT_JOBS = 'jobs.png'; go test -run TestJobWindowScreenshot ./internal/ui
+```
+
+`DUXNAV_SHOT_JOBS_QUEUE=1` shows the Queue tab, `DUXNAV_SHOT_JOBS_RUNNING=1` a running job with its graph, `DUXNAV_SHOT_JOBS_ERRORS=1` the error list of a finished job and `DUXNAV_SHOT_JOBS_CONFLICT=1` a conflict question in the job window.
+
+## Checks before a pull request
+
+All of these must pass:
+
+```powershell
+gofmt -l ./cmd ./internal
+```
+
+```powershell
+go vet ./cmd/... ./internal/...
+```
+
+```powershell
+go test ./internal/...
+```
+
+```powershell
+$env:GOOS = 'linux'; go build ./...; Remove-Item Env:GOOS
+```
+
+```powershell
+staticcheck ./cmd/... ./internal/...
+```
+
+- `gofmt -l` lists files that are not formatted; the list must be empty.
+- The Linux build keeps the packages without user interface portable. Platform code sits behind build tags (`_windows.go`, `_other.go`).
+- [staticcheck](https://staticcheck.dev) is installed with `go install honnef.co/go/tools/cmd/staticcheck@latest`.
+
+More on how changes are made is in [CONTRIBUTING](../../../CONTRIBUTING.md).

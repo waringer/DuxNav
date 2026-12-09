@@ -1,0 +1,41 @@
+English | [Deutsch](../de/getting-started.md)
+
+# Getting started
+
+## Starting DuxNav
+
+Start `duxnav.exe` without arguments to restore your last session: the tabs of both listers, the layout, the window position and the width of the folder tree. On the very first start both listers show your user folder.
+
+Pass a folder to open it as a new tab in the active lister (on the very first start, both listers show it):
+
+```powershell
+duxnav.exe C:\Windows
+```
+
+Relative paths are resolved against the current directory of the shell.
+
+## One instance at a time
+
+Only one DuxNav runs per configuration folder. If DuxNav is already running, starting it again hands the path (if any) to the open window and brings that window to the front. If the running instance does not respond, a message says so.
+
+Because the check is per configuration folder, a [portable copy](#portable-mode) runs alongside an installed one.
+
+## First steps
+
+| Key | Opens |
+|---|---|
+| Ctrl+Shift+P | The [command line](commands.md#command-line): type a command such as `Go C:\Users` or `Select *.txt` |
+| Ctrl+, | The panel “[Settings](settings.md)”, including keys, mouse, toolbars, context menu and favorites |
+| F1 | The dialog “About DuxNav” with the version |
+
+The operation follows Explorer and Directory Opus: double click or Enter opens, Backspace or Alt+↑ goes up, Alt+← and Alt+→ go back and forward, F5 reloads, Ctrl+T opens a copy of the current tab.
+
+## Portable mode
+
+Put an empty file named `duxnav.portable` next to `duxnav.exe`. DuxNav then keeps all its files in a folder `config` next to the program instead of `%APPDATA%\DuxNav`. The folder is created on the first start. Existing settings are not copied over; copy the files from `%APPDATA%\DuxNav` yourself if you want to keep them.
+
+See [Configuration](configuration.md) for the files in that folder.
+
+## Version
+
+The dialog “About DuxNav” (F1) shows the version. A build from a tagged commit shows the tag; otherwise it shows `dev` with the commit and its time, plus `modified` if the build had uncommitted changes. A build from a folder without Git shows only `dev`.

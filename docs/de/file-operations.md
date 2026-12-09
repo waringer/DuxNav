@@ -1,0 +1,118 @@
+[English](../en/file-operations.md) | Deutsch
+
+# Dateioperationen
+
+## Jobs
+
+Kopieren, Verschieben, Löschen und Papierkorb laufen als **Jobs** im Hintergrund. Mehrere Jobs können gleichzeitig laufen, und man arbeitet währenddessen weiter. Die Statusleiste zeigt Fortschritt und Durchsatz.
+
+DuxNav kopiert mit einer eigenen Engine: Lange Pfade gehen, Links werden als Links kopiert, und je nach Laufwerk (SSD, Festplatte, Netzwerk) werden mehrere Dateien parallel kopiert.
+
+Jobs, die auf dasselbe Laufwerk schreiben, warten in einer **Warteschlange** aufeinander und laufen der Reihe nach; Jobs auf verschiedene Laufwerke laufen parallel.
+
+Beim Schließen von DuxNav mit laufenden Jobs kommt eine Nachfrage.
+
+## Job-Fenster
+
+Ein Job, der länger als etwa eine Sekunde dauert, bekommt ein eigenes Fenster, wie bei Directory Opus. Ein Klick auf die Job-Anzeige in der Statusleiste öffnet es ebenfalls.
+
+- **Progress:** aktuelle Datei und Gesamtfortschritt mit Balken, verstrichene und verbleibende Zeit, ein Durchsatz-Graph.
+- **Skip** überspringt die aktuelle Datei, **Pause** hält an und setzt fort, **Cancel** bricht den Job ab.
+- **Queue** listet die Jobs, die auf dasselbe Ziel-Laufwerk warten, in der Reihenfolge, in der sie laufen. Umsortieren per Ziehen am Griff oder mit Strg+↑ / Strg+↓, mit ▶ (Strg+Enter) sofort parallel starten, mit × (Entf) abbrechen.
+- **Errors** listet nach dem Ende, was fehlgeschlagen ist. **Retry failed** wiederholt nur die fehlgeschlagenen Einträge im selben Fenster, **Close** räumt den Job weg.
+
+Das Fenster liegt immer über DuxNav. Schließen blendet es nur aus; der Job läuft weiter. Seine Position wird gespeichert. Endet ein Job, übernimmt das Fenster den nächsten wartenden.
+
+Die Tasten im Job-Fenster stehen unter [Tastatur und Maus](keyboard.md#job-fenster).
+
+## Konflikte
+
+Gibt es eine Datei am Ziel schon, fragt DuxNav: **Overwrite**, **Only if newer**, **Only if larger**, **Skip** oder **Keep both**. „Do this for all further conflicts of this job“ (Alt+A) gilt für den Rest des Jobs.
+
+Kopieren in denselben Ordner legt „Name - Copy“ an.
+
+## Fehler
+
+Scheitert ein Eintrag, fragt DuxNav sofort: **Retry**, **Skip**, **Skip all** oder **Cancel job**. Der Rest des Jobs läuft währenddessen weiter.
+
+Konflikt- und Fehlerfragen erscheinen im Job-Fenster, solange der Job eines hat. Sonst erscheinen sie über dem Tab, aus dem der Job gestartet wurde (siehe [Fragen im Tab](interface.md#fragen-im-tab)).
+
+## Retry as admin
+
+Scheitert eine Operation mit „Access denied“, bietet die Fehlerfrage **Retry as admin** an. Das geht bei jeder Dateioperation, auch beim Rückgängigmachen. Nach der Bestätigung der UAC-Abfrage von Windows läuft der Rest des Jobs über einen erhöhten Hilfsprozess, und das Job-Fenster zeigt „(admin)“.
+
+Der Hilfsprozess bleibt 10 Minuten nach dem letzten erhöhten Job bestehen; ein weiteres „Retry as admin“ in dieser Zeit fragt nicht noch einmal per UAC.
+
+## Rückgängig
+
+**Strg+Z** macht die letzten 20 Jobs rückgängig:
+
+| Job | Rückgängig |
+|---|---|
+| Umbenennen | Benennt zurück |
+| Neuer Ordner, neue Datei, neue Verknüpfung | Entfernt sie |
+| Verschieben | Verschiebt zurück an den alten Ort |
+| Kopieren | Legt die neuen Kopien in den Papierkorb |
+| Löschen in den Papierkorb | Stellt am alten Ort wieder her, mit den Rechten des Ordners, wie „Wiederherstellen“ im Explorer |
+| Wiederherstellen aus dem Papierkorb | Legt zurück in den Papierkorb |
+
+Endgültig Gelöschtes und überschriebene Dateien kommen nicht zurück.
+
+## Umbenennen und neue Ordner
+
+- **F2** benennt in der Liste um. Ein weiteres F2 markiert Name, Endung oder alles. Tab und ↓ / ↑ übernehmen und springen zum nächsten bzw. vorigen Eintrag (bei Mehrfachauswahl nur unter den ausgewählten). Enter oder ein Klick außerhalb übernimmt, Esc bricht ab.
+- Ein **langsamer Doppelklick** auf den Namen eines ausgewählten Eintrags benennt ebenfalls um, wie im Explorer. Das Zeitfenster lässt sich im Panel „Settings“ einstellen oder abschalten.
+- **Strg+N** legt einen neuen Ordner an. `a\b` legt verschachtelte Ordner an. „Multiple folders, one per line“ (Alt+M) legt mehrere auf einmal an; Shift+Enter legt sie dann an. Strg+Enter legt den Ordner an und öffnet ihn.
+- Ungültige Namen (verbotene Zeichen, Gerätenamen wie `CON`) und leere werden abgewiesen, bevor etwas passiert; der Grund steht an der Eingabe, die offen bleibt. Ein Ordner, den es schon gibt, gilt als angelegt. Scheitert das Anlegen im Job, kommt der Dialog mit dem Ordner und dem Grund zurück.
+- Viele Dateien nach Muster umbenennen: Panel „Rename“ (Shift+F2).
+
+## Löschen
+
+- **Entf** legt die Auswahl in den Papierkorb. Standardmäßig ohne Nachfrage; wer eine möchte, stellt im Panel „Settings“ „Moving to the recycle bin“ auf „Ask first“.
+- **Shift+Entf** löscht endgültig, immer mit Nachfrage.
+
+## Papierkorb
+
+Der Papierkorb ist in DuxNav ein Ort wie ein Ordner. Er zeigt Name, Original location, Date deleted, Size und Type, die zuletzt gelöschten Einträge oben. Ändern andere Programme ihn, aktualisiert er sich von selbst.
+
+- **Restore** (Kontextmenü, erster Eintrag) legt die Auswahl an ihren Ursprungsort zurück. Fehlende Ordner werden angelegt; liegt dort ein gleichnamiger Eintrag, kommt die Konfliktfrage. **Restore to other lister** legt sie stattdessen in den Ordner des anderen Listers.
+- **Ziehen** mit der linken Maustaste aus dem Papierkorb auf einen Ordner in DuxNav stellt die Einträge dort wieder her. Über einem anderen Programm losgelassen, passiert nichts.
+- **Entf** und **Shift+Entf** löschen endgültig, nach einer Frage, die den Originalnamen nennt.
+- **Empty recycle bin** steht im Kontextmenü der freien Fläche im Papierkorb und am Baum-Knoten „Recycle Bin“.
+
+## Zwischenablage
+
+Strg+C, Strg+X und Strg+V (auch Strg+Einfg und Shift+Einfg) kopieren, schneiden aus und fügen ein, in beide Richtungen mit dem Explorer. **Strg+Shift+V** fügt stattdessen Verknüpfungen ein.
+
+Text oder ein Bild aus der Zwischenablage wird beim Einfügen zu `Clipboard.txt` bzw. `Clipboard.png`.
+
+## Drag & Drop
+
+### Nach DuxNav
+
+Dateien aus dem Explorer oder anderen Programmen lassen sich auf die Liste, eine Ordnerzeile, ein Segment der Pfadleiste, einen Tab oder einen Knoten des Ordnerbaums ziehen:
+- Ohne Taste wie im Explorer: auf demselben Laufwerk verschieben, auf ein anderes kopieren.
+- **Shift** verschiebt, **Strg** kopiert, **Strg+Shift** oder **Alt** legt Verknüpfungen an.
+- Mit der **rechten Maustaste** erscheint ein Menü: kopieren, verschieben, Verknüpfungen anlegen, abbrechen.
+
+Ein Drop läuft als normaler Job, mit Konfliktfrage und Rückgängig.
+
+Beim Ziehen scrollen Liste und Baum am Rand mit. Kurzes Verweilen über einem zugeklappten Baumknoten klappt ihn auf, über einem Hintergrund-Tab wird er aktiv.
+
+### Aus DuxNav
+
+Aus der Liste (die Auswahl oder die Zeile unter dem Zeiger), dem Baum oder der Pfadleiste in den Explorer, in andere Programme oder in den anderen Lister ziehen. Ziehen mit der rechten Maustaste geht auch; wie im Explorer öffnet sich das Kontextmenü beim Loslassen.
+
+### Auf Programme
+
+Dateien auf ein Programm (`.exe`, `.com`, `.bat`, `.cmd`) oder eine Verknüpfung zu einem Programm in der Liste ziehen startet es mit den Dateien als Parameter („Open with …“). Eine Verknüpfung wirkt wie im Explorer: Ihre eigenen Parameter stehen vorn, ihr Arbeitsordner gilt, und „Als Administrator ausführen“ fragt per UAC. Mit Strg oder Shift werden die Dateien stattdessen in den Ordner kopiert bzw. verschoben.
+
+Dateien, die aus einem Archivprogramm wie 7-Zip gezogen werden, lassen sich keinem Programm übergeben; man entpackt sie zuerst.
+
+### Links aus dem Browser
+
+Einen Link oder die Adresse aus Chrome, Edge oder Firefox auf einen Ordner ziehen legt dort eine Internetverknüpfung `<Seitentitel>.url` an.
+
+## Windows-Kontextmenü
+
+„Einfügen“, „Verknüpfung einfügen“, „Löschen“ und „Umbenennen“ aus dem Windows-Kontextmenü laufen statt über Windows über die eigenen Jobs von DuxNav.

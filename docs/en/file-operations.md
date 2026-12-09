@@ -1,0 +1,118 @@
+English | [Deutsch](../de/file-operations.md)
+
+# File operations
+
+## Jobs
+
+Copy, move, delete and recycle run as **jobs** in the background. Several jobs can run at the same time, and you keep working while they run. The status bar shows their progress and throughput.
+
+DuxNav copies with its own engine: long paths work, links are copied as links, and several files are copied in parallel depending on the drive (SSD, hard disk, network).
+
+Jobs that write to the same drive wait for each other in a **queue** and run in order; jobs to different drives run in parallel.
+
+If you close DuxNav while jobs are running, it asks first.
+
+## Job window
+
+A job that takes longer than about a second gets a window of its own, as in Directory Opus. A click on the job display in the status bar opens it as well.
+
+- **Progress:** current file and overall progress with bars, elapsed and remaining time, a throughput graph.
+- **Skip** skips the current file, **Pause** pauses and resumes, **Cancel** stops the job.
+- **Queue** lists the jobs waiting for the same target drive, in the order they will run. Reorder them by dragging the handle or with Ctrl+↑ / Ctrl+↓, start one at once in parallel with ▶ (Ctrl+Enter), cancel one with × (Del).
+- **Errors** lists what failed once the job is done. **Retry failed** repeats only the failed entries in the same window, **Close** dismisses the job.
+
+The window stays on top of DuxNav. Closing it only hides it; the job continues. Its position is saved. When a job ends, the window takes over the next waiting job.
+
+Keys in the job window are listed in [Keys and mouse](keyboard.md#job-window).
+
+## Conflicts
+
+If a file already exists at the destination, DuxNav asks: **Overwrite**, **Only if newer**, **Only if larger**, **Skip** or **Keep both**. “Do this for all further conflicts of this job” (Alt+A) applies the answer to the rest of the job.
+
+Copying into the same folder creates “Name - Copy”.
+
+## Errors
+
+If an entry fails, DuxNav asks at once: **Retry**, **Skip**, **Skip all** or **Cancel job**. The rest of the job keeps running meanwhile.
+
+Conflict and error questions appear in the job window while the job has one. Otherwise they appear over the tab the job was started from (see [Questions in a tab](interface.md#questions-in-a-tab)).
+
+## Retry as admin
+
+When an operation fails with “Access denied”, the error question offers **Retry as admin**. This works for every file operation, including undo. After you confirm the Windows UAC prompt, the rest of the job runs through an elevated helper process, and the job window shows “(admin)”.
+
+The helper stays for 10 minutes after the last elevated job, so another “Retry as admin” within that time does not ask UAC again.
+
+## Undo
+
+**Ctrl+Z** undoes the last 20 jobs:
+
+| Job | Undo |
+|---|---|
+| Rename | Renames back |
+| New folder, new file, new shortcut | Removes it |
+| Move | Moves back to the old place |
+| Copy | Moves the new copies to the recycle bin |
+| Delete to the recycle bin | Restores at the old place, with the folder's permissions, as Explorer's “Restore” does |
+| Restore from the recycle bin | Moves back to the recycle bin |
+
+Entries deleted permanently and files that were overwritten cannot be restored.
+
+## Rename and new folders
+
+- **F2** renames in the list. F2 again selects name, extension or all. Tab and ↓ / ↑ accept and move to the next or previous entry (with several selected, only among the selected). Enter or a click outside accepts, Esc cancels.
+- A **slow double click** on the name of a selected entry also renames, as in Explorer. The time window can be set or switched off in the panel “Settings”.
+- **Ctrl+N** creates a new folder. `a\b` creates nested folders. “Multiple folders, one per line” (Alt+M) creates several at once; Shift+Enter then creates them. Ctrl+Enter creates the folder and opens it.
+- Invalid names (forbidden characters, device names such as `CON`) and empty names are rejected before anything happens; the reason appears at the input, which stays open. A folder that already exists counts as created. If creating a folder fails in the job, the dialog comes back with the folder and the reason.
+- For renaming many files by pattern see the panel “Rename” (Shift+F2).
+
+## Delete
+
+- **Del** moves the selection to the recycle bin. By default it does not ask; set “Moving to the recycle bin” to “Ask first” in the panel “Settings” if you want a confirmation.
+- **Shift+Del** deletes permanently, always with a confirmation.
+
+## Recycle Bin
+
+The Recycle Bin is a place in DuxNav like a folder. It shows Name, Original location, Date deleted, Size and Type, the most recently deleted entries first. It updates by itself when other programs change it.
+
+- **Restore** (context menu, first entry) puts the selection back where it came from. Missing folders are created; if an entry of the same name is there, the conflict question appears. **Restore to other lister** puts it into the folder of the other lister instead.
+- **Dragging** entries out of the Recycle Bin with the left mouse button onto a folder in DuxNav restores them there. Dropped onto another program, nothing happens.
+- **Del** and **Shift+Del** delete permanently, after a question that names the original name.
+- **Empty recycle bin** is in the context menu of the free area in the Recycle Bin and of the tree node “Recycle Bin”.
+
+## Clipboard
+
+Ctrl+C, Ctrl+X and Ctrl+V (also Ctrl+Ins and Shift+Ins) copy, cut and paste files, in both directions with Explorer. **Ctrl+Shift+V** pastes shortcuts instead.
+
+Pasting text or an image from the clipboard creates `Clipboard.txt` or `Clipboard.png`.
+
+## Drag & drop
+
+### Into DuxNav
+
+Drop files from Explorer or other programs onto the list, a folder row, a segment of the path bar, a tab or a node of the folder tree:
+- Without a key, as in Explorer: move on the same drive, copy to another drive.
+- **Shift** moves, **Ctrl** copies, **Ctrl+Shift** or **Alt** creates shortcuts.
+- With the **right mouse button** a menu appears: copy, move, create shortcuts, cancel.
+
+A drop runs as a normal job, with conflict questions and undo.
+
+While dragging, the list and the tree scroll at their edge. Resting over a collapsed tree node expands it; resting over a background tab activates it.
+
+### Out of DuxNav
+
+Drag from the list (the selection, or the row under the pointer), the tree or the path bar into Explorer, other programs, or the other lister. Dragging with the right mouse button works too; as in Explorer, the context menu opens when you release the button.
+
+### Onto programs
+
+Drop files onto a program (`.exe`, `.com`, `.bat`, `.cmd`) or a shortcut to a program in the list to start it with the files as parameters (“Open with …”). A shortcut works as in Explorer: its own parameters come first, its working folder is used, and “Run as administrator” asks for UAC. With Ctrl or Shift the files are copied or moved into the folder instead.
+
+Files dragged out of an archive program such as 7-Zip cannot be handed to a program; extract them first.
+
+### Links from a browser
+
+Drag a link or the address from Chrome, Edge or Firefox onto a folder to create an internet shortcut `<page title>.url` there.
+
+## Shell context menu
+
+“Paste”, “Paste shortcut”, “Delete” and “Rename” from the Windows context menu run through DuxNav's own jobs instead of Windows.

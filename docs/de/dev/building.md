@@ -1,0 +1,150 @@
+[English](../../en/dev/building.md) | Deutsch
+
+# Bauen und testen
+
+Diese Seite ist für alle, die DuxNav aus dem Quelltext bauen oder am Code arbeiten. Zur Bedienung siehe die [Dokumentation](../index.md).
+
+## Voraussetzungen
+
+- Go 1.27.1 oder neuer (die Version aus `go.mod`).
+- Git, für das Submodul und für die Version im Programm.
+- Windows 10 oder 11. Getestet ist nur Windows. Die Pakete ohne Oberfläche bauen auch für Linux (siehe [Prüfungen vor einem Pull Request](#prüfungen-vor-einem-pull-request)); unter Linux oder macOS läuft DuxNav noch nicht.
+
+DuxNav nutzt einen Fork von [Gio](https://gioui.org) als Git-Submodul in `gio/` (Repository `github.com/waringer/gio`, Branch `DuxNav-Fixes`). `go.mod` verweist mit `replace gioui.org => ./gio` darauf. Ohne das Submodul scheitert der Build. Was der Fork ändert, steht in [Patches an Gio](gio-patches.md).
+
+## Quelltext holen
+
+```powershell
+git clone --recurse-submodules https://github.com/waringer/DuxNav.git
+```
+
+In einem bestehenden Checkout oder nach einem Pull, der das Submodul verschoben hat:
+
+```powershell
+git submodule update --init
+```
+
+## Starten und bauen
+
+Aus dem Quelltext starten; ein Pfad öffnet sich als neuer Tab, ohne Pfad kommt die letzte Sitzung zurück:
+
+```powershell
+go run ./cmd/duxnav C:\Windows
+```
+
+Das Programm bauen:
+
+```powershell
+go build -ldflags "-H windowsgui" -o duxnav.exe ./cmd/duxnav
+```
+
+Ohne `-H windowsgui` öffnet Windows neben DuxNav ein zusätzliches, leeres Konsolenfenster. Beim Debuggen kann das nützlich sein, weil Panics dann dort erscheinen.
+
+Je Konfigurationsordner läuft nur ein DuxNav. Läuft schon eines, übergibt ein zweiter Start seinen Pfad an das offene Fenster und beendet sich. Um einen Build neben dem alltäglichen DuxNav auszuprobieren, hilft der Portable-Modus: Liegt eine leere Datei `duxnav.portable` neben der gebauten EXE, hält der Build seine Konfiguration in einem Ordner `config` daneben (siehe [Erste Schritte](../getting-started.md#portable-modus)).
+
+### Die Version
+
+Die Version im Dialog „About DuxNav“ (F1) kommt aus den Build-Informationen, die `go build` aus Git übernimmt:
+- ein Build eines Commits mit Tag zeigt den Tag, etwa `Alpha-2026-12-09.01`;
+- sonst `dev` mit dem Commit und seiner Zeit;
+- bei nicht committeten Änderungen zusätzlich `modified`;
+- ein Build aus einem Ordner ohne Git zeigt nur `dev`.
+
+Dafür muss nichts mit `-ldflags` übergeben werden.
+
+### Das Programm-Icon
+
+`cmd/genicon` zeichnet das Programm-Icon und schreibt `assets/icon/duxnav.ico`, die PNG-Dateien daneben und die Windows-Ressource `cmd/duxnav/duxnav_windows_amd64.syso`, die der Go-Linker einbindet. Die erzeugten Dateien liegen im Repository; nötig ist der Aufruf nur, wenn sich das Icon ändert:
+
+```powershell
+go run ./cmd/genicon
+```
+
+Die Zeichnung folgt `assets/icon/duxnav.svg`.
+
+## Tests
+
+```powershell
+go vet ./cmd/... ./internal/...
+```
+
+```powershell
+go test ./internal/...
+```
+
+Die Tests berühren weder die eigene Konfiguration noch die Zwischenablage oder den Papierkorb: Sie nutzen temporäre Ordner und Fakes. Einige Tests, die das echte System brauchen, laufen nur auf Wunsch, über Umgebungsvariablen:
+
+| Variable | Test |
+|---|---|
+| `DUXNAV_TEST_RECYCLE=1` | Verschiebt Testdateien in den echten Papierkorb und zurück |
+| `DUXNAV_TEST_CLIPBOARD=1` | Nutzt die echte Zwischenablage und überschreibt ihren Inhalt |
+| `DUXNAV_TEST_VOLUME=<Pfad>` | Protokolliert, zu welchem Laufwerk ein Pfad gehört, etwa zu einem Netzlaufwerk |
+| `DUXNAV_TEST_WATCH=<Ordner>` | Beobachtet den Ordner zwei Sekunden lang, nur lesend; gedacht für Netzlaufwerke |
+| `DUXNAV_TEST_SERVER=<Server>` | Server für den UNC-Test (Standard `localhost`); er braucht mindestens eine sichtbare Freigabe |
+
+In PowerShell die Variable für die Sitzung setzen und die Tests starten:
+
+```powershell
+$env:DUXNAV_TEST_CLIPBOARD = '1'; go test ./internal/platform/clip
+```
+
+### Tests der Oberfläche
+
+Die Tests der Oberfläche schicken Maus- und Tastatur-Ereignisse durch Gios Input-Router (`input.Router`) und prüfen das Ergebnis; ein Fenster brauchen sie nicht. In Gio erreichen Ereignisse nur Handler, die in einem früheren Frame registriert wurden, und Pointer-Handler brauchen eine umgebende Area; ein Test zeichnet deshalb meist erst einen Frame, bevor er Ereignisse schickt.
+
+### Screenshots ohne Fenster
+
+Zur Sichtkontrolle lässt sich das Hauptfenster ohne Bildschirm als PNG rendern:
+
+```powershell
+$env:DUXNAV_SHOT = 'out.png'; $env:DUXNAV_SHOT_DIR = 'C:\Windows'; go test -run TestScreenshot ./internal/ui
+```
+
+Weitere Variablen ergänzen das Bild:
+
+| Variable | Zeigt |
+|---|---|
+| `DUXNAV_SHOT_TABS=1` | weitere Tabs, einer davon gesperrt |
+| `DUXNAV_SHOT_MENU=1` | das Kontextmenü zweier Einträge; `single`: eines Eintrags |
+| `DUXNAV_SHOT_FILTER=<Text>` | den Schnellfilter mit diesem Text |
+| `DUXNAV_SHOT_EDIT=1` | den Pfadeditor |
+| `DUXNAV_SHOT_PICKER=1` | das Icon-Panel eines Favoriten; `file` mit den Icons aus `imageres.dll`, `path` mit Vorschlägen im Pfadfeld, `browse` mit dem Mini-Browser, `menu` mit dem Quellen-Menü |
+| `DUXNAV_SHOT_CONFLICT=1` | die Konfliktfrage im Hauptfenster |
+
+Ein Job-Fenster mit einem pausierten Beispiel-Job:
+
+```powershell
+$env:DUXNAV_SHOT_JOBS = 'jobs.png'; go test -run TestJobWindowScreenshot ./internal/ui
+```
+
+`DUXNAV_SHOT_JOBS_QUEUE=1` zeigt den Tab „Queue“, `DUXNAV_SHOT_JOBS_RUNNING=1` einen laufenden Job mit Graph, `DUXNAV_SHOT_JOBS_ERRORS=1` die Fehlerliste eines fertigen Jobs und `DUXNAV_SHOT_JOBS_CONFLICT=1` eine Konfliktfrage im Job-Fenster.
+
+## Prüfungen vor einem Pull Request
+
+Alle diese Prüfungen müssen durchlaufen:
+
+```powershell
+gofmt -l ./cmd ./internal
+```
+
+```powershell
+go vet ./cmd/... ./internal/...
+```
+
+```powershell
+go test ./internal/...
+```
+
+```powershell
+$env:GOOS = 'linux'; go build ./...; Remove-Item Env:GOOS
+```
+
+```powershell
+staticcheck ./cmd/... ./internal/...
+```
+
+- `gofmt -l` nennt Dateien, die nicht formatiert sind; die Liste muss leer sein.
+- Der Linux-Build hält die Pakete ohne Oberfläche portabel. Plattformcode liegt hinter Build-Tags (`_windows.go`, `_other.go`).
+- [staticcheck](https://staticcheck.dev) wird mit `go install honnef.co/go/tools/cmd/staticcheck@latest` installiert.
+
+Mehr dazu, wie Änderungen entstehen, steht in [Mitarbeiten](../contributing.md).

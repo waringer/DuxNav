@@ -1,0 +1,131 @@
+[English](../../en/dev/architecture.md) | Deutsch
+
+# Architektur
+
+Ein Überblick für alle, die am Code arbeiten: wie die Pakete zusammenhängen, welche Goroutine was besitzt und woher die Regeln in [Mitarbeiten](../contributing.md) kommen. Wie man baut und testet, steht in [Bauen und testen](building.md).
+
+## Ziele, die den Code prägen
+
+- **Die Oberfläche wartet nie auf die Platte.** Ein langsames Netzlaufwerk, eine hängende Shell-Erweiterung oder ein Ordner mit einer Million Einträgen dürfen das Fenster nicht einfrieren.
+- **Alles ist ein Befehl.** Tasten, Mausklicks, Buttons, Menüs und die Befehlszeile führen dieselben Befehle aus.
+- **Keine nativen Steuerelemente.** DuxNav zeichnet seine ganze Oberfläche selbst mit [Gio](https://gioui.org), im Immediate Mode. Listen sind virtualisiert: Gezeichnet werden nur sichtbare Zeilen.
+- **Plattformcode bleibt am Rand.** Pakete ohne Oberfläche bauen unter Linux, auch wenn heute nur Windows unterstützt wird.
+
+## Pakete
+
+```
+cmd/duxnav/          Programmstart; läuft auch als erhöhter Hilfsprozess
+cmd/genicon/         zeichnet das Programm-Icon (ICO, PNG, Windows-Ressource)
+internal/ui/         Hauptfenster, Lister, Baum, Menüs, Panels, Job-Fenster, Befehle
+internal/ui/widget/  eigene Widgets
+internal/ui/theme/   Farben, Schriften, Theme-Dateien
+internal/ui/uiicons/ SVG-Icons der Oberfläche (Tabler)
+internal/app/        Anwendungszustand: Lister, Workspace, Baum, Favoriten, Einstellungen, Suche
+internal/command/    Befehlszeilen: Parser, Registry, Platzhalter (ohne UI)
+internal/job/        Job-Queue für Dateioperationen, Undo
+internal/rename/     Rename-Engine: Muster, Schritte, Konflikte, Reihenfolge (ohne Plattenzugriff)
+internal/config/     Konfigurationsdateien: JSONC, Versionen, Migration, Schemas
+internal/vfs/        Dateisystem-Abstraktion; vfs/local, vfs/recyclebin
+internal/icons/      Datei-Icons vom System, im Hintergrund, mit Cache
+internal/elevate/    Protokoll für Dateisystem-Aufrufe im erhöhten Hilfsprozess
+internal/platform/   Plattformcode (Laufwerke, bekannte Ordner, Verknüpfungen, Rechte), Windows und Stub
+  platform/instance    eine Instanz je Konfigurationsordner, Pfade weiterreichen
+  platform/elevation   Start und Absicherung des Hilfsprozesses (UAC, Named Pipe)
+  platform/shell       Shell-Kontextmenü, Papierkorb
+  platform/dnd         Drag & Drop (OLE)
+  platform/clip        Zwischenablage
+  platform/com         COM-Hilfen
+  platform/win         Fenster-Hook
+internal/stage/      Zwischenlager für gedroppte Dateien, die ihre Quelle sofort löscht
+internal/fontlist/   installierte Schriftfamilien
+internal/diag/       dlog (Log mit Stufen), pprofsrv (pprof-Server), dump (Goroutine-Dump)
+internal/version/    Version aus den Build-Informationen von Go, Plattform, Repository, Lizenz
+assets/              Programm-Icon
+gio/                 Gio-Fork (Submodul), siehe Patches an Gio
+```
+
+Die Patches des Forks beschreibt [Patches an Gio](gio-patches.md).
+
+Abhängigkeiten zeigen nach unten: `ui` nutzt `app`, `command`, `job` und den Rest; `app`, `job`, `rename`, `command`, `config` und `vfs` kennen Gio nicht und werden ohne Fenster getestet.
+
+## Goroutinen und Zustand
+
+**Der Zustand gehört der UI-Goroutine.** Die Typen in `internal/app` (Lister, Tabs, Baum) dürfen nur von der Goroutine benutzt werden, die die Frames zeichnet. Hintergrundarbeit schreibt nie direkt hinein.
+
+**Die UI-Goroutine greift nie auf das Dateisystem zu.** Kein `os.Stat`, kein Lesen oder Schreiben, auch nicht für eine einzelne kleine Datei. Arbeit am Dateisystem läuft in einer eigenen Goroutine, und das Ergebnis kommt auf einem von zwei Wegen zurück:
+- `Window.post(f)` reiht `f` ein, damit es vor dem nächsten Frame auf der UI-Goroutine läuft, und fordert ein Neuzeichnen an. Es darf von jeder Goroutine aus aufgerufen werden.
+- Hintergrundarbeit in `app` (Lesen, Sortieren, Filtern, Beobachten) legt ihre Ergebnisse in einen mit Mutex geschützten Eingang, den `Update` einmal je Frame leert.
+
+Befehle, die die Platte brauchen, etwa um einen Zielordner zu prüfen, nutzen `cmdCtx.later`: Die Prüfung läuft in einer Goroutine; gelingt sie, läuft die Aktion auf der UI-Goroutine. Die Befehlszeile bleibt bis dahin offen.
+
+Daraus folgen weitere Regeln:
+- **Ordner lesen** läuft in einer Goroutine je Ladevorgang, ist abbrechbar und liefert die Einträge in Blöcken. Die Liste zeigt sie, während der Ordner noch gelesen wird.
+- **Icons** laden Worker-Pools in `internal/icons`, sichtbare Zeilen zuerst. Overlay-Icons haben eigene Worker, weil sie Shell-Erweiterungen fremder Programme fragen, und die können hängen; ein hängender Aufruf wird durch einen weiteren Worker ersetzt.
+- **Laufwerke** werden parallel abgefragt; ein Laufwerk, das nicht innerhalb einer Sekunde antwortet, erscheint als „Not responding“, bis seine Antwort kommt.
+- **Abbruch überall:** Einen Tab schließen, den Ordner wechseln oder einen Job abbrechen beendet die zugehörigen Goroutinen.
+- **Timer** zeichnen über `time.AfterFunc` und ein Invalidate neu, nicht über Gios `InvalidateCmd{At}`, das Ereignisse erneut abspielt.
+
+### Fallen unter Windows
+
+- Das Gio-Fenster pumpt keine Nachrichten, während es einen Frame zeichnet. UI-Code darf nie eine synchrone Nachricht an das eigene Fenster schicken oder ein anderes Fenster synchron bedienen; das führt zum Deadlock.
+- Das OLE-Drop-Ziel läuft auf einem eigenen Thread. Alles, was es an der Oberfläche tut, geht über `post`.
+
+## Dateisystem-Abstraktion
+
+Alles Lesen von Ordnern läuft über Provider (`internal/vfs`):
+
+```go
+type Provider interface {
+	List(ctx context.Context, dir string, out func([]Entry)) error
+	Stat(dir, name string) (Entry, error)
+}
+```
+
+Optionale Schnittstellen ergänzen das: `Opener` (Dateien lesen), `Watcher` (Änderungen melden) und `SubdirProber` (hat ein Ordner Unterordner, für die Aufklapper des Baums). Geschrieben wird nicht über Provider, sondern über die Job-Queue.
+
+- `vfs.Mux` verteilt jeden Ort an einen Provider: standardmäßig das lokale Dateisystem, dazu Routen wie der Papierkorb. Kann ein Provider etwas nicht, antwortet er mit `vfs.ErrUnsupported`.
+- **Virtuelle Orte** haben Pfade, die mit `::` beginnen, etwa der Papierkorb (`::{645FF040-…}`, der Parsing-Name der Shell) und Suchergebnisse (`::search\…`). Sie haben keinen Elternordner; schreibende Befehle sind dort gesperrt.
+- **Die Suche** ist ein Provider, `app.SearchFS`: Ihr Ort trägt die ganze Suche, und ihn zu lesen heißt zu suchen. Der Lister lädt, streamt und bricht sie ab wie jeden Ordner. Treffer werden nie gespeichert, Neuladen sucht daher neu.
+- `vfs/local` liest Ordner in Blöcken; unter Windows bringen die Einträge Größe, Zeiten und Attribute schon mit, ein eigenes `Stat` ist nicht nötig. Beobachtet wird mit fsnotify (unter Windows `ReadDirectoryChangesW`); Änderungen werden 100 ms gesammelt und in die Liste eingearbeitet, statt neu zu laden.
+
+## Jobs
+
+Alle Dateioperationen sind Jobs in einer Queue (`internal/job`): Kopieren, Verschieben, Löschen, in den Papierkorb, Wiederherstellen aus dem Papierkorb, neue Ordner, neue Dateien, Verknüpfungen, Umbenennen, Massen-Umbenennen und Undo.
+
+- Die Queue begrenzt die parallele I/O je Laufwerk. Kopien auf dasselbe Ziellaufwerk warten in einer Spur hintereinander; in der Queue des Job-Fensters lässt sich ein Job an seiner Spur vorbei starten (`Queue.StartNow`).
+- Ein Job beginnt, während seine Quelle noch gezählt wird.
+- Konflikte und Fehler halten nur den betroffenen Eintrag auf; der Rest des Jobs läuft weiter.
+- Jeder fertige Job hinterlässt Undo-Schritte (`job.UndoStep`). Undo ist selbst ein Job.
+- Die Oberfläche liest Momentaufnahmen der Jobs und erfährt über Callbacks von Änderungen; `job` weiß nichts von der Oberfläche.
+- „Retry as admin“ führt die gescheiterten Einträge über `internal/elevate` erneut aus: Die Dateisystem-Aufrufe des Jobs gehen über eine Named Pipe an einen Hilfsprozess, der mit UAC gestartet wurde. Die Pipe kann nur der Nutzer öffnen, und der Hilfsprozess muss ein zufälliges Token kennen.
+- Massen-Umbenennungen kommen aus der Rename-Engine (`internal/rename`), die die neuen Namen berechnet und Konflikte findet, ohne die Platte anzufassen. Der Job benennt alles oder nichts um: Ketten und Tausch funktionieren, ein Fehler oder Abbruch stellt die alten Namen wieder her.
+
+## Befehle
+
+`internal/command` parst Befehlszeilen und weiß nichts von der Oberfläche:
+
+- Eine `Registry` hält `Spec`s, jede mit Namen, Argumenten (`ArgSpec`: String, Pfad, Enum, Int, Flag) und einer Funktion zum Ausführen. Sie ist generisch über den Kontext, in dem ein Befehl läuft.
+- `Run` parst eine Zeile, ersetzt Platzhalter, bindet die Argumente und führt den Befehl aus. `Check` tut dasselbe ohne Ausführen und fragt das `Enabled` des Befehls: Ein Befehl, der nichts zu tun hat, liefert `ErrDisabled` („not available here“). Darüber grauen Menüs ihre Einträge aus; Tasten und die Befehlszeile prüfen genauso. `Enabled` darf nicht blockieren und nicht auf die Platte zugreifen.
+- `Validate` prüft eine Zeile ohne Kontext, etwa die Befehle in `keymap.json` und `toolbars.json`.
+
+Die Befehle selbst registriert `internal/ui` (`commands_*.go`), weil sie Fokus, Editoren und den Frame brauchen. Sie laufen auf der UI-Goroutine.
+
+## Konfiguration
+
+`internal/config` liest und schreibt die Dateien im Konfigurationsordner (`%APPDATA%\DuxNav`, im Portable-Modus `config` neben der EXE).
+
+- Gelesen wird JSONC (Kommentare und Trailing Commas), geschrieben striktes, eingerücktes JSON.
+- Jede Datei hat ein Feld `"version"`. Ältere Versionen werden beim Lesen schrittweise migriert.
+- Mehrere Dateien werden gegen JSON-Schemas geprüft, die DuxNav nach `schemas/` im Konfigurationsordner schreibt; Dateien, die DuxNav schreibt, verweisen mit `"$schema"` darauf.
+- Die Oberfläche beobachtet die Dateien und lädt sie neu, wenn sie sich auf der Platte ändern. Eine Datei, die sich nicht lesen lässt, behält den letzten guten Stand, und die Seiten, die sie bearbeiten, sind gesperrt.
+- Tests setzen den Ordner mit `config.SetDir` und berühren nie die echte Konfiguration.
+
+Die Sicht des Nutzers darauf steht in [Konfiguration](../configuration.md).
+
+## Diagnose
+
+- `diag/dlog` schreibt `duxnav.log` mit Stufen und rotiert es bei 1 MB.
+- `diag/pprofsrv` bietet Gos pprof auf 127.0.0.1 an, wenn die Einstellung oder die Variable `DUXNAV_PPROF` es verlangt.
+- `diag/dump` schreibt einen Goroutine-Dump in den Konfigurationsordner.
+
+Wie Nutzer sie einsetzen, steht in [Fehlersuche](../troubleshooting.md).

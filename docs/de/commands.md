@@ -1,0 +1,272 @@
+[English](../en/commands.md) | Deutsch
+
+# Befehle
+
+Fast alles, was DuxNav tut, ist ein **Befehl**: eine Zeile wie `Go UP` oder `Copy TO=D:\Backup`. Tasten, Mausklicks, Menüs und Toolbar-Buttons führen Befehle aus, und in der Befehlszeile tippt man sie selbst.
+
+Diese Seite ist die Referenz: Befehlszeile, Syntax, Platzhalter und alle Befehle. Welche Taste welchen Befehl ausführt, steht unter [Tastatur und Maus](keyboard.md#standardbelegung); wie man eigene Tasten belegt, unter [Eigene Tasten und Klicks](keymap.md); die Einstellungen unter [Einstellungen](settings.md).
+
+## Befehlszeile
+
+**Strg+Shift+P** öffnet unter der Liste eine Eingabeleiste.
+
+- **Enter** führt den Befehl aus. Bei Erfolg schließt die Leiste; bei einem Fehler bleibt sie offen, der Grund steht darunter.
+- Unter der Leiste steht die **Syntax** des getippten Befehls, z. B. `Favorite [TOGGLE] … [MOVE=up|down] [PATH=<path>]`.
+- **↑ / ↓** (ohne offene Vorschlagsliste) holen die letzten 20 Befehle zurück.
+- **Esc** schließt erst die Vorschlagsliste, dann die Leiste.
+
+### Vorschläge
+
+Beim Tippen schlägt eine Liste über der Leiste Befehlsnamen vor, die noch nicht genutzten Flags und `KEY=`-Argumente und nach `KEY=` die erlaubten Werte. Groß- und Kleinschreibung zählen nicht.
+
+- **↓ / ↑** wählen, **Tab** übernimmt den gewählten (bzw. ersten) Vorschlag, **→** oder ein Klick den gewählten. **Enter** auf einem gewählten Vorschlag übernimmt ihn und führt die Zeile aus.
+- **Strg+Leertaste** öffnet die Liste ohne Tippen; bei leerer Zeile zeigt sie alle Befehle.
+- **Pfade:** Bei Pfad-Argumenten (`PATH=`, `TO=`, `FILES=` und Pfaden ohne Namen wie `Go C:\Us`) zeigt die Liste die Einträge des bisher getippten Ordners. Ohne `\` beginnt sie im Ordner des Listers, danach folgen Laufwerke und bekannte Ordner. `\x\` meint das Laufwerk des Lister-Ordners. `%VAR%` und `~` werden aufgelöst. Ordner werden mit `\` am Ende eingesetzt, sodass man weitertippen kann; Pfade mit Leerzeichen kommen von selbst in Anführungszeichen.
+- Nach `{source}` oder `{dest}` zeigt die Liste die Einträge des aktiven bzw. des anderen Listers, z. B. `Go {dest}"\My Docs\"`.
+- **Platzhalter:** Ein `{` in einem Wert zeigt die [Platzhalter](#platzhalter) mit kurzer Beschreibung.
+
+## Syntax
+
+```
+Go PATH="C:\Program Files" NEWTAB
+Select PATTERN=*.go
+Set VIEW=list HIDDEN=on
+```
+
+- Das erste Wort ist der Befehl. Danach folgen in beliebiger Reihenfolge: Argumente `KEY=Wert`, Flags ohne Wert (`NEWTAB`) und Werte ohne Namen.
+- Das Haupt-Argument ohne Namen (z. B. `PATH` bei `Open`, `ARGS` bei `Run`) lässt sich auch mit Namen schreiben. Jedes andere Argument darf nur einmal vorkommen.
+- Ein Wert ohne Namen, der wie `name=wert` aussieht, braucht Anführungszeichen: `"out=foo"`.
+- Groß- und Kleinschreibung zählen weder bei Befehlen noch bei Argumenten.
+- Anführungszeichen erlauben Leerzeichen; `""` darin ist ein Anführungszeichen. Ein Backslash hat keine besondere Bedeutung.
+- Ein Flag ist ein Wort ohne Anführungszeichen; `"UP"` ist ein Wert.
+- Fehler nennen die Spalte, z. B. `unknown command "Selct" at 1`.
+
+## Platzhalter
+
+| Platzhalter | Wert |
+|---|---|
+| `{source}` | Ordner des aktiven Listers |
+| `{dest}` | Ordner des anderen Listers (Fehler, wenn nur einer offen ist) |
+| `{selpaths}` | Ausgewählte Einträge als volle Pfade; ohne Auswahl der Eintrag am Cursor |
+| `{sel}` | Dasselbe als Namen |
+| `{file}` | Voller Pfad des ersten Eintrags |
+| `{name}` | Sein Name ohne Endung |
+| `{ext}` | Seine Endung ohne Punkt |
+| `{dir}` | Sein Ordner |
+| `{prompt:Beschriftung}`, `{prompt:Beschriftung\|Vorgabe}` | Fragt beim Ausführen nach dem Wert, z. B. `CreateFolder NAME={prompt:Folder name}` oder `Move TO={prompt:New name\|{name}.{ext}}` |
+
+- Ersetzt wird nach dem Zerlegen der Zeile, je Wert. Ein Pfad mit Leerzeichen bleibt deshalb ohne weitere Anführungszeichen ein Wert.
+- `{sel}` und `{selpaths}` stehen nur allein als Wert ohne Namen; sie werden zu mehreren Werten.
+- `{{` ergibt ein wörtliches `{`.
+- Im Papierkorb scheitern `{source}` und die Platzhalter für Einträge, weil sie die internen Dateien von Windows nennen würden. In Suchergebnissen nennen die Platzhalter für Einträge die Treffer und `{dir}` den Ordner des Treffers; `{source}` scheitert dort.
+- Mit `Run … EACH` wird die Zeile je Eintrag ersetzt; `{file}`, `{name}` usw. stehen dann für diesen einen Eintrag.
+
+### Abfragen
+
+- Eine Abfrage erscheint als Leiste im Lister, an der Stelle der Befehlszeile. Enter übernimmt, Esc bricht den ganzen Befehl still ab.
+- Mehrere Abfragen einer Zeile kommen nacheinander; eine Beschriftung, die zweimal vorkommt, wird nur einmal gefragt.
+- Die Vorgabe steht markiert in der Eingabe. Platzhalter darin werden ersetzt, außer `{sel}`, `{selpaths}` und einer weiteren Abfrage.
+- Scheitert der Befehl nach der Antwort, steht der Grund unter der Eingabe, die offen bleibt.
+- Ein Menüeintrag mit Abfrage ist nie ausgegraut, denn erst die Antwort entscheidet, ob es etwas zu tun gibt.
+
+## Wenn ein Befehl nichts zu tun hat
+
+- Hat ein Befehl nichts zu tun, meldet er `not available here`, z. B. Einfügen bei leerer Zwischenablage, `Undo` ohne Verlauf oder `Tab CLOSE` beim letzten Tab. Die Befehlszeile zeigt das an; eine Taste bleibt still.
+- Menüeinträge sind ausgegraut, wenn ihr Befehl nichts zu tun hätte. Die Taste neben einem Eintrag ist seine Standardtaste.
+- Wartet ein Tab auf die Antwort auf eine [Frage](interface.md#fragen-im-tab), tun Befehle, die auf seinen Ordner oder seine Einträge wirken, für diesen Tab nichts; Befehle wie `Tab`, `Focus`, `Settings` oder `Undo` wirken weiter.
+- Scheitert ein Befehl aus Taste, Menü oder Toolbar, erscheint „Command failed“ im Tab, für den er gedacht war, bis man „OK“ drückt.
+
+## Befehle
+
+### Navigation
+
+| Befehl | Wirkung |
+|---|---|
+| `Go UP`, `Go BACK`, `Go FORWARD`, `Go REFRESH` | Übergeordneter Ordner, zurück, vor, neu laden |
+| `Go BACK COUNT=<n>`, `Go FORWARD COUNT=<n>` | n Schritte zurück bzw. vor |
+| `Go BACK MENU`, `Go FORWARD MENU` | Verlaufsmenü; mit `OTHER` der Verlauf des anderen Listers |
+| `Go PATH=<Pfad>` oder `Go <Pfad>` | Ordner öffnen; `%VAR%` und `~` werden aufgelöst |
+| `Go THISPC`, `Go RECYCLEBIN` | „This PC“ bzw. den Papierkorb öffnen |
+| … `NEWTAB` | In einem neuen Tab (mit Pfad, `THISPC` oder `RECYCLEBIN`) |
+| … `NEWTAB BACKGROUND` | In einem neuen Hintergrund-Tab |
+| … `OTHER` | Im anderen Lister (auch mit `UP`, `BACK`, `FORWARD`, `REFRESH`) |
+| `Open` | Eintrag am Cursor öffnen: Ordner betreten, Datei mit ihrem Standardprogramm öffnen |
+| `Open PATH=<Pfad>` oder `Open <Pfad>` | Datei mit ihrem Standardprogramm öffnen bzw. Ordner (oder eine Verknüpfung auf einen Ordner) im Lister zeigen. Relative Pfade gelten ab dem Ordner des Listers |
+| `Open NEWTAB`, `Open OTHER`, `Open NEWTAB OTHER` | Den Ordner am Cursor in einem Hintergrund-Tab, im anderen Lister bzw. in einem Tab dort |
+| `Open CONTAINING [NEWTAB] [OTHER]` | In Suchergebnissen: den Ordner des Treffers am Cursor zeigen, mit dem Cursor auf dem Treffer |
+| `Focus OTHER`, `TREE`, `PATH`, `LIST` | Anderer Lister, Ordnerbaum, Pfad bearbeiten, Liste |
+
+### Cursor und Auswahl
+
+| Befehl | Wirkung |
+|---|---|
+| `Cursor UP\|DOWN\|LEFT\|RIGHT\|PAGEUP\|PAGEDOWN\|HOME\|END [EXTEND] [KEEPSEL]` | Cursor bewegen. `EXTEND` wählt einen Bereich aus, `KEEPSEL` lässt die Auswahl stehen. Der Schritt hängt von der Ansicht ab; in Details scrollen `LEFT`/`RIGHT` die Spalten. Im Ordnerbaum klappen `LEFT`/`RIGHT` zu bzw. auf |
+| `Select ALL`, `INVERT`, `NONE`, `TOGGLE` | Alles auswählen, umkehren, leeren, Cursorzeile umschalten |
+| `Select SAMEASOTHER` | Die Namen auswählen, die im anderen Lister ausgewählt sind |
+| `Select PATTERN=<Muster> [DESELECT]` | Per Muster aus- bzw. abwählen (Wildcards oder `re:` für einen regulären Ausdruck) |
+| `Select PROMPT [DESELECT]` | Musterleiste öffnen |
+
+### Ansicht
+
+| Befehl | Wirkung |
+|---|---|
+| `Set VIEW=details\|list\|medium\|large` | Ansicht des Tabs |
+| `Set HIDDEN=…`, `SYSTEM=…` | Versteckte bzw. System-Dateien: `toggle`, `on` oder `off` |
+| `Set SORT=name\|size\|type\|modified\|created\|ext\|attr\|origin\|deleted\|folder` | Nach dieser Spalte sortieren; die Richtung bleibt, weitere Sortierstufen entfallen. `origin` und `deleted` nur im Papierkorb, `folder` nur in Suchergebnissen |
+| `Set SORTORDER=asc\|desc\|toggle` | Sortierrichtung |
+| `Set FOLDERSIZES=…` | Ordnergrößen automatisch berechnen (nur lokale Laufwerke): `toggle`, `on` oder `off` |
+| `Set DUAL=…`, `HORIZONTAL=…`, `TREE=…` | Zweiter Lister, übereinander, Ordnerbaum: `toggle`, `on` oder `off` |
+| `Set TOOLBAR=…` | Alle Toolbars ein- bzw. ausblenden: `toggle`, `on` oder `off` |
+| `Column SHOW=<Spalte>`, `HIDE=<Spalte>`, `TOGGLE=<Spalte>` | Spalte ein- bzw. ausblenden: `size`, `type`, `modified`, `created`, `ext`, `attr`; im Papierkorb auch `origin` und `deleted`, in Suchergebnissen `folder`. `name` bleibt immer |
+| `Column RESET` | Standardspalten |
+| `Sizes [CANCEL]` | Größen der ausgewählten Ordner berechnen bzw. abbrechen |
+
+`Set` nimmt mehrere Einstellungen zugleich: `Set VIEW=list HIDDEN=on`, `Set SORT=size SORTORDER=desc`.
+
+### Filter und Suche
+
+| Befehl | Wirkung |
+|---|---|
+| `Filter [NAME=…] [SIZE=…] [MODIFIED=…] [CREATED=…] [ATTR=…] [EXT=…] [SHOW=all\|files\|folders] [ADD]` | Filter des Tabs setzen. Er bleibt beim Ordnerwechsel, anders als der Schnellfilter. Ohne `ADD` ersetzt er den Filter, mit `ADD` ändert er nur die genannten Kriterien; ein leerer Wert (`SIZE=`) entfernt ein Kriterium. Die Werte stehen unten |
+| `Filter PRESET=<Name> [Kriterien] [ADD]` | Einen benannten Filter anwenden; Kriterien in der Zeile gehen vor |
+| `Filter CLEAR` | Filter und Schnellfilter des Tabs aufheben |
+| `Filter PANEL [CLOSE]` | [Panel „Filter“](filter.md#panel-filter) öffnen bzw. schließen |
+| `FilterPreset SAVE` | Den Filter des Tabs als benannten Filter speichern (fragt nach dem Namen) |
+| `FilterPreset RENAME=<Name>`, `DELETE=<Name>` | Benannten Filter umbenennen bzw. löschen |
+| `Search [[NAME=]<Muster>] [FROM=<Ordner>] [Kriterien] [CONTAINS=<Text> [CASE]] [NEWTAB\|HERE]` | Rekursive Suche unter `FROM` (Standard: der Ordner des Tabs). Muster und Kriterien wie bei `Filter`. `CONTAINS` findet Dateien, deren Inhalt den Text enthält; mit `CASE` zählt die Groß- und Kleinschreibung. Die Treffer kommen in einen neuen Tab oder ersetzen den aktuellen, siehe die Einstellung „Search results“; `NEWTAB` und `HERE` wählen für eine Suche |
+| `Search PANEL [CLOSE]` | [Panel „Search“](search.md#panel-search) öffnen bzw. schließen |
+| `Search STOP` | Laufende Suche beenden; die Treffer bleiben |
+
+**Werte der Filter:**
+- `NAME`: ein Muster wie bei `Select PATTERN`.
+- `SIZE`: ein Vergleich (`>1MB`, `>=1MB`, `<500KB`, `=0`) oder ein Bereich `VON..BIS`, eine Seite darf fehlen (`1MB..`, `1MB..10MB`). Einheiten B, KB, MB, GB, TB (1024); Dezimalzahlen sind erlaubt.
+- `MODIFIED`, `CREATED`: Daten `YYYY-MM-DD` (der ganze Tag, Ortszeit) oder Alter `12h`, `7d`, `2w`, `3m` (90 Tage), `1y` (365 Tage). Als Vergleich: `<7d` jünger als 7 Tage, `>30d` älter als 30 Tage, `>2026-01-01` nach diesem Tag, `=2026-01-01` dieser Tag. Als Bereich: `7d..` die letzten 7 Tage, `..30d` älter als 30 Tage, `30d..7d` dazwischen (das Ältere zuerst).
+- `ATTR=+r-h`: `r` schreibgeschützt, `h` versteckt, `s` System, `a` Archiv.
+- `EXT=jpg,png`: Endungen ohne Punkt, `*` und `?` als Platzhalter (`jp*`, `htm?`).
+- Die Kriterien gelten für Dateien; Ordner bleiben sichtbar, außer mit `SHOW=files`. `SHOW=folders` blendet Dateien aus.
+- Ein ungültiger Wert ist ein Fehler, der Filter bleibt dann, wie er war.
+
+### Dateien
+
+| Befehl | Wirkung |
+|---|---|
+| `Copy [TO=<Ziel>]`, `Move [TO=<Ziel>]` | Kopieren bzw. verschieben; ohne `TO` in den Ordner des anderen Listers (siehe unten) |
+| `Delete [PERMANENT]` | In den Papierkorb bzw. endgültig löschen (mit Nachfrage). Im Papierkorb löscht es immer endgültig |
+| `Delete RECYCLEBIN` | Papierkorb leeren, von überall aus, nach einer Nachfrage |
+| `Restore [OTHER] [TO=<Pfad>]` | Einträge aus dem Papierkorb an ihren Ursprungsort zurücklegen; `OTHER` in den Ordner des anderen Listers, `TO` in diesen Ordner (ein einzelner Eintrag: unter neuem Namen, wenn `TO` kein Ordner ist) |
+| `Rename` | Eintrag am Cursor in der Liste umbenennen |
+| `Rename PATTERN="<Muster>"`, `Rename PRESET=<Name>` | Auswahl nach einem Rename-Muster bzw. mit den Schritten eines Rename-Presets umbenennen; `RECURSIVE` benennt stattdessen die Dateien in ausgewählten Ordnern um |
+| `Rename PANEL [PATTERN=… \| PRESET=…] [RECURSIVE]` | [Panel „Rename“](rename.md#panel-rename) mit Vorschau öffnen |
+| `RenamePreset SAVE`, `RENAME=<Name>`, `DELETE=<Name>` | Schritte des Panels „Rename“ als Preset speichern, Preset umbenennen bzw. löschen |
+| `CreateFolder [NAME=<Name>]` | Ohne `NAME` der Dialog „New folders“; mit `NAME` den Ordner direkt anlegen (`a\b` verschachtelt) |
+| `Undo` | Letzten Job rückgängig machen |
+| `Clipboard COPY`, `CUT` | Dateien in die Zwischenablage kopieren bzw. ausschneiden |
+| `Clipboard PASTE [TO=<Ordner>]` | Dateien, Text (`Clipboard.txt`) oder Bild (`Clipboard.png`) einfügen; ohne `TO` in den aktuellen Ordner |
+| `Clipboard PASTELINK [TO=<Ordner>]` | Verknüpfungen auf die Dateien der Zwischenablage anlegen |
+| `Clipboard COPYPATHS`, `COPYNAMES` | Volle Pfade bzw. Namen als Text kopieren, einer je Zeile |
+
+- `Copy`, `Move`, `Delete` sowie `Clipboard COPY`, `CUT`, `COPYPATHS`, `COPYNAMES` nehmen auch Pfade als Werte ohne Namen, z. B. `Copy "C:\a.txt" "C:\b.txt" TO=D:\` oder `Delete {selpaths}`. Sonst wirken sie auf die Auswahl bzw. den Eintrag am Cursor.
+- `TO` bei `Copy` und `Move`:
+  - Ein vorhandener Ordner nimmt die Einträge auf.
+  - Bei genau einem Eintrag ist jeder andere Pfad sein neuer Pfad: ein neuer Name in einem vorhandenen Ordner oder eine vorhandene Datei, die ersetzt wird (der Job fragt vorher). `Move TO=neu.txt` benennt so den Eintrag am Cursor um.
+  - Ein relativer Pfad gilt ab dem Ordner des Listers.
+  - Ordner werden nicht angelegt. Ein fehlender Zielordner ist ein Fehler.
+  - Nur die Groß- und Kleinschreibung eines Namens ändern geht mit `Move` nicht; dafür `Rename`.
+
+### Programme
+
+| Befehl | Wirkung |
+|---|---|
+| `Run PATH=<Programm> [Parameter …] [DIR=<Ordner>] [ADMIN] [DIRECT] [EACH]` | Programm starten, ohne auf es zu warten |
+
+- `PATH` ist Pflicht. `%VAR%` und `~` werden aufgelöst; ein relativer Pfad mit Ordneranteil gilt ab dem Ordner des Listers.
+- Einen bloßen Namen wie `notepad.exe` sucht Windows, und zwar **zuerst im Arbeitsordner**: Liegt dort eine Datei dieses Namens, startet sie. Sicher ist ein voller Pfad wie `%SystemRoot%\System32\cmd.exe`. Ein Dokument öffnet sich mit seinem Programm.
+- Die Werte ohne Namen sind die Parameter, jeder einzeln gequotet; `{selpaths}` gibt einen je Datei.
+- `DIR` ist der Arbeitsordner, standardmäßig der Ordner des Listers.
+- `ADMIN` startet das Programm mit Administratorrechten (nach der UAC-Abfrage von Windows). PowerShell und Eingabeaufforderung beginnen dann in System32.
+- `DIRECT` startet das Programm als gewöhnlichen Prozess, nicht über die Windows-Shell. App-Aliase wie `wt.exe` (Windows Terminal) brauchen das. Dokumente öffnen sich damit nicht, und mit `ADMIN` geht es nicht. `wt` beachtet den Arbeitsordner nur mit dem Parameter `-d .`.
+- `EACH` startet das Programm einmal je Eintrag, nacheinander. Ab einer bestimmten Zahl von Einträgen fragt DuxNav vorher (Einstellung „Ask before starting a program for many files“, Standard 10). Der erste Fehler stoppt die übrigen Starts.
+
+Beispiele:
+
+```
+Run PATH=notepad.exe {file}
+Run EACH PATH=magick.exe {file} {dir}\{name}.png
+Run PATH="C:\Program Files\Microsoft VS Code\Code.exe" {selpaths}
+Run PATH=%SystemRoot%\System32\cmd.exe DIR={source}
+Run PATH=wt.exe DIRECT DIR={source} -d .
+Run PATH=%SystemRoot%\regedit.exe ADMIN
+```
+
+### Tabs und Layout
+
+| Befehl | Wirkung |
+|---|---|
+| `Tab NEW`, `DUPLICATE` | Neuer Tab mit dem aktuellen Ordner: hinter dem letzten bzw. direkt hinter dem aktuellen |
+| `Tab CLOSE`, `CLOSEOTHERS` | Aktuellen Tab bzw. alle anderen schließen (der letzte Tab bleibt) |
+| `Tab NEXT`, `PREV` | Nächster bzw. vorheriger Tab |
+| `Tab QUESTION` | Zum nächsten Tab mit wartender Frage |
+| `Tab SELECT` | Tab aktivieren; bei einem schon aktiven, mit erlaubten Änderungen gesperrten Tab: zurück in seinen Ordner |
+| `Tab COPYTOOTHER`, `MOVETOOTHER` | Tab im anderen Lister öffnen bzw. dorthin verschieben |
+| `Tab LOCK=off\|locked\|changes` | Sperre: aus, gesperrt, gesperrt mit erlaubten Änderungen |
+| `TabGroup SAVE [BOTH]` | Tabs dieses Listers (`BOTH`: beider Lister) als Gruppe speichern; fragt nach dem Namen |
+| `TabGroup LOAD=<Name>` | Gruppe laden; fragt vorher, ob die bisherigen Tabs gespeichert werden sollen |
+| `TabGroup RENAME=<Name>`, `DELETE=<Name>` | Gruppe umbenennen bzw. löschen |
+| `Preset APPLY=<Name>` | [Ansichts-Preset](presets.md) auf den Tab anwenden: Ansicht, Spalten und Sortierung, soweit das Preset sie enthält |
+| `Preset SAVE` | Ansicht, Spalten und Sortierung des Tabs als Preset speichern; fragt nach dem Namen und den Teilen |
+| `Preset RENAME=<Name>`, `DELETE=<Name>` | Preset umbenennen bzw. löschen |
+
+Namen von Gruppen und Presets werden ohne Rücksicht auf Groß- und Kleinschreibung verglichen. Ein unbekannter Name ergibt `not available here`.
+
+### Ordnerbaum
+
+| Befehl | Wirkung |
+|---|---|
+| `Tree OPEN [NEWTAB [BACKGROUND]] [OTHER]` | Knoten im aktiven Lister, in einem neuen Tab bzw. im anderen Lister öffnen |
+| `Tree TOGGLE`, `REFRESH` | Knoten auf-/zuklappen, neu laden |
+| `Tree RENAME` | Favorit oder Ordner umbenennen |
+| `Tree DELETE [PERMANENT]` | Favorit entfernen, besuchten Server aus „Network“ entfernen oder Ordner löschen (in den Papierkorb bzw. endgültig) |
+| `Tree CLEARSERVERS` | Alle besuchten Server aus „Network“ entfernen |
+| `Tree COLLAPSEALL` | Alles zuklappen |
+| `Tree FOLLOW=toggle\|on\|off` | Ob der Baum dem Lister folgt |
+
+Im Baum wirken die Befehle auf den Knoten am Cursor bzw. den, dessen Menü offen ist. `Clipboard CUT`, `COPY`, `COPYPATHS` und `Favorite` ohne `PATH` nehmen seinen Ordner.
+
+### Favoriten und Menüs
+
+| Befehl | Wirkung |
+|---|---|
+| `Favorite TOGGLE\|ADD\|REMOVE [PATH=<Ordner>]` | Ordner zu den Favoriten hinzufügen bzw. entfernen; ohne `PATH` der aktuelle |
+| `Favorite MOVE=up\|down [PATH=<Ordner>]` | Favoriten nach oben bzw. unten verschieben |
+| `Favorite ICON [PATH=<Ordner>]` | Icon eines Favoriten wählen |
+| `Favorite MENU` | Favoritenmenü (★) |
+| `Favorite MANAGE [PATH=<Ordner>]` | [Seite „Favorites“](favorites.md#seite-favorites) des Panels „Settings“ öffnen |
+| `ContextMenu [TAB] [FOLDER] [EXTENDED]` | Kontextmenü dessen, worauf der Befehl wirkt: Eintrag, Ordner, Baumknoten. `TAB`: das Tab-Menü. `FOLDER`: immer das Menü des aktuellen Ordners. `EXTENDED`: mit den erweiterten Einträgen von Windows |
+
+### Toolbars
+
+| Befehl | Wirkung |
+|---|---|
+| `Toolbar NAME=<Name> [SHOW=toggle\|on\|off] [POSITION=top\|bottom] [ROW=same\|new] [ALIGN=left\|right]` | Die Toolbars dieses Namens ein- bzw. ausblenden, oben oder unten ins Fenster stellen, in die Zeile der Toolbar davor bzw. in eine eigene Zeile, links bzw. rechts ausgerichtet |
+| `Toolbars […]` | [Seite „Toolbars“](toolbars.md#seite-toolbars) des Panels „Settings“ öffnen; die Flags führen die Aktionen der Seite aus (bearbeiten, anlegen, entfernen, verschieben, zurücksetzen) |
+
+### Einstellungen und Tasten
+
+| Befehl | Wirkung |
+|---|---|
+| `Settings [CLOSE] [PAGE=<Seite>] [SEARCH=<Text>]` | [Panel „Settings“](settings.md#panel-settings) öffnen, auf einer Seite (`lister`, `tabs`, `tree`, `appearance`, `diagnostics`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) oder mit einem Suchtext; `CLOSE` schließt es |
+| `Setting <Pfad>=<Wert> …` | Eine Einstellung ändern, siehe [Einstellungen per Befehl](settings.md#einstellungen-per-befehl) |
+| `Keymap [CLOSE\|CHANGE\|EDIT\|ADD\|REMOVE\|RESET\|MENU] [PAGE=keyboard\|mouse\|toggle]` | [Seiten „Keyboard“ und „Mouse“](keymap.md#seiten-keyboard-und-mouse) öffnen; die Flags führen die Aktionen der Seite auf der Cursorzeile aus |
+| `CommandLine` | Befehlszeile öffnen |
+
+### Diagnose und Information
+
+| Befehl | Wirkung |
+|---|---|
+| `Diagnostics PPROF` | Seite des laufenden Profiling-Servers im Browser öffnen |
+| `Diagnostics LOG` | `duxnav.log` mit dem Standardprogramm öffnen |
+| `Diagnostics FOLDER [SHOW=log\|dump]` | Konfigurationsordner in einem neuen Tab öffnen, der Cursor auf dem Log bzw. dem neuesten Goroutine-Dump |
+| `Diagnostics DUMP` | Einen Goroutine-Dump (wo jeder Teil des Programms gerade steht) in den Konfigurationsordner schreiben, siehe [Fehlersuche](troubleshooting.md#wenn-duxnav-hängt) |
+| `About` | Dialog „About DuxNav“: Version, Go-Version, Plattform, Link auf GitHub, Lizenz |
+
+Siehe auch die [Seite „Diagnostics“](settings.md#seite-diagnostics).

@@ -1,0 +1,70 @@
+English | [Deutsch](README.de.md)
+
+# DuxNav
+
+An open-source file manager for Windows, built as a replacement for Explorer and inspired by Directory Opus. DuxNav is written in Go, does its work in parallel in the background, and draws its whole interface itself (no native Windows controls). Linux and macOS will follow later.
+
+> **Status:** alpha. DuxNav is usable day to day and is released in this repository as alpha versions (`Alpha-<date>.<number>`, see the [changelog](CHANGELOG.md)); you build it from source (see [Building](#building)). Configuration formats may still change; older files are upgraded automatically.
+
+## Features
+
+- **Two listers** side by side or one above the other, each with tabs. Tabs can be locked, dragged to the other lister and saved as tab groups.
+- **Fast file lists:** entries appear while a folder is still being read; hundreds of thousands of entries scroll smoothly. Details, List, Medium icons and Large icons views; sorting by up to three columns; live updates, also on network drives.
+- **Folder tree** with favorites, user folders, This PC and network, following the active lister. Breadcrumb path bar with folder menus and a path editor with completion.
+- **File operations as background jobs:** copy, move, delete and recycle run in parallel, with a job window per long job (progress, throughput graph, pause, skip, queue), conflict questions, retry, **undo** of the last 20 jobs and **Retry as admin** on “Access denied”.
+- **Drag & drop and clipboard** with Explorer and other programs in both directions, plus the real Windows shell context menu.
+- **Commands for everything:** a command line with completion, freely assignable keys and mouse clicks, custom toolbars and context menu entries.
+- **Batch rename** with patterns and presets, **filters**, **recursive search** including file contents, **view presets**, **themes**.
+- **Portable mode:** all settings next to the program.
+
+## Getting started
+
+- [Getting started](docs/en/getting-started.md): first start, sessions, portable mode
+- [The interface](docs/en/interface.md): listers, tabs, views, folder tree, path bar
+- [File operations](docs/en/file-operations.md): jobs, undo, Recycle Bin, drag & drop
+- [Keys and mouse](docs/en/keyboard.md)
+- [Commands](docs/en/commands.md): command line and command reference
+- [Custom keys and clicks](docs/en/keymap.md)
+- [Settings](docs/en/settings.md)
+- [Themes and icons](docs/en/theme.md), [Toolbars](docs/en/toolbars.md), [Context menu](docs/en/contextmenu.md), [Favorites](docs/en/favorites.md)
+- [Rename](docs/en/rename.md), [Filter](docs/en/filter.md), [Search](docs/en/search.md), [View presets](docs/en/presets.md)
+- [Troubleshooting](docs/en/troubleshooting.md): log, hangs, bug reports
+- [Configuration](docs/en/configuration.md): configuration folder and files
+- [All documentation](docs/en/index.md)
+
+## Building
+
+Requirements: Go 1.27.1 or newer, Git. Windows is the only tested platform.
+
+DuxNav uses a fork of [Gio](https://gioui.org) as a Git submodule (`gio/`, wired up with `replace` in `go.mod`), so clone with submodules:
+
+```powershell
+git clone --recurse-submodules https://github.com/waringer/DuxNav.git
+```
+
+In an existing checkout:
+
+```powershell
+git submodule update --init
+```
+
+Build (`-H windowsgui` keeps Windows from opening an extra console window):
+
+```powershell
+go build -ldflags "-H windowsgui" -o duxnav.exe ./cmd/duxnav
+```
+
+Tests, checks and the structure of the code are described in [Building and testing](docs/en/dev/building.md) and [Architecture](docs/en/dev/architecture.md). If you want to contribute, see [CONTRIBUTING](CONTRIBUTING.md).
+
+## Roadmap and changes
+
+- [Roadmap](docs/en/roadmap.md): what comes next
+- [Changelog](CHANGELOG.md)
+
+## How DuxNav is made
+
+DuxNav is developed with substantial help from Claude, an AI assistant by Anthropic. Large parts of the code and of this documentation were written by Claude, under the direction and with the review of the maintainer, who also tests every change by hand before it is accepted.
+
+## License
+
+BSD-3-Clause, see [LICENSE](LICENSE). Bundled third-party components (among them the UI icons from [Tabler Icons](https://tabler.io/icons), MIT) are listed with their license texts in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES).

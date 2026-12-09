@@ -1,0 +1,203 @@
+[English](../en/toolbars.md) | Deutsch
+
+# Toolbars
+
+Die Toolbars liegen über Ordnerbaum und Listern oder am unteren Fensterrand. Man ändert sie direkt im Fenster, auf der Seite „Toolbars“ des [Panels „Settings“](settings.md#panel-settings) (Strg+Shift+B) oder in `toolbars.json`. Die Befehle `Toolbar`, `Toolbars` und `Set TOOLBAR` stehen unter [Befehle](commands.md#toolbars).
+
+## Toolbars benutzen
+
+- Ein Klick auf einen Button führt seinen Befehl im aktiven Lister aus, wie eine Taste: Fehler erscheinen als Dialog, `{prompt:…}` fragt nach.
+- Ein Button ist grau, wenn sein Befehl dort nichts zu tun hätte (Delete ohne Einträge, Undo ohne Verlauf).
+- Der Tooltip nennt die Taste, auf der der Befehl liegt, z. B. „Rename (F2)“.
+- Ein **geteilter Button** hat Befehl und Menü: Der Hauptteil führt den Befehl aus, der Pfeil öffnet das Menü. Ein **Menü-Button** öffnet sein Menü, wo man auch klickt.
+- Passen nicht alle Buttons hin, zeigt `»` am Ende die übrigen als Menü.
+- `Set TOOLBAR=off` blendet alle Toolbars aus.
+
+### Rechtsklick auf eine Toolbar
+
+Ein Rechtsklick auf einen Button, auf freie Fläche oder auf `»` öffnet ein Menü:
+- Alle Toolbars, mit Haken an den sichtbaren; ein Klick blendet eine ein bzw. aus.
+- „Position“ (Top / Bottom), „Same row“ und „Align“ (Left / Right) für die angeklickte Toolbar.
+- Auf einem Button zusätzlich „Edit...“ (öffnet die Seite „Toolbars“ und bearbeitet gleich den Button) und „Remove“ (nach Rückfrage).
+- „Toolbars...“ öffnet die [Seite „Toolbars“](#seite-toolbars).
+
+### Mit der Maus anordnen
+
+- **Button verschieben:** mit gedrückter **Alt**-Taste ziehen. Eine Linie zeigt, wo er landet, auch auf einer anderen Toolbar. Esc bricht ab. Ohne Alt bleibt Ziehen ein Klick.
+- **Ganze Toolbar verschieben:** Bei gedrückter Alt-Taste zeigt jede Toolbar am ersten Button einen Griff. Den Griff mit Alt ziehen:
+  - an den Rand einer anderen Toolbar: direkt davor bzw. dahinter;
+  - auf freie Fläche einer Zeile: Die Toolbar bleibt genau dort, wo man sie ablegt;
+  - ins obere bzw. untere Viertel einer Zeile: in eine eigene Zeile davor bzw. dahinter.
+  Das geht auch zwischen oben und unten.
+- **Datei oder Ordner als Button:** eine einzelne Datei bzw. einen einzelnen Ordner aus Explorer oder dem Lister mit gedrückter **Alt**-Taste auf eine Toolbar ziehen. Der neue Button heißt wie die Datei, zeigt ihr Icon und öffnet sie (`Open PATH=…`, bei Ordnern `Go PATH=…`).
+
+## Standard-Toolbars
+
+Ohne `toolbars.json` gibt es drei Toolbars in einer Zeile. Text haben nur Copy, Move, Rename, New Folder und Delete; die übrigen Buttons sind Icons und hier nach ihrem Tooltip benannt. `|` markiert einen Trenner.
+
+**„Files“** (links)
+
+| Button | Befehl | Menü |
+|---|---|---|
+| Copy | `Copy` | Copy to… |
+| Move | `Move` | Move to… |
+| Rename | `Rename` | Panel „Rename“, auch mit Unterordnern |
+| New Folder | `CreateFolder` | – |
+| Delete | `Delete` | Endgültig löschen, aus dem Papierkorb zurücklegen, auch in den anderen Lister, Papierkorb öffnen und leeren |
+| \| Cut | `Clipboard CUT` | – |
+| Copy to the clipboard | `Clipboard COPY` | Pfade bzw. Namen kopieren |
+| Paste | `Clipboard PASTE` | Als Verknüpfungen einfügen |
+| \| Undo | `Undo` | – |
+
+**„View“** (daneben)
+
+| Button | Befehl | Menü |
+|---|---|---|
+| Search this folder and below | `Search PANEL` | Suche beenden |
+| Filter | `Filter PANEL` | Filter aufheben, als benannten Filter speichern |
+| Select | – | Alles, nichts, umkehren, per Muster, wie im anderen Lister |
+| View | – | Ansichten, „Sort by“, „Columns“, versteckte und System-Dateien, als Preset speichern |
+| Calculate folder sizes | `Sizes` | Abbrechen, automatisch ein bzw. aus |
+| \| Folder tree | `Set TREE=toggle` | – |
+| Second lister | `Set DUAL=toggle` | Nebeneinander bzw. übereinander, dieser Ordner im anderen Lister und umgekehrt, Tab kopieren bzw. verschieben |
+| Tabs | – | Neu, duplizieren, andere schließen, „Lock“, Tab-Gruppe speichern |
+
+**„Tools“** (rechts)
+
+| Button | Befehl | Menü |
+|---|---|---|
+| Go to | – | This PC, Papierkorb, Home, AppData, Temp, ProgramData, Program Files, Windows, Favoriten |
+| PowerShell here | PowerShell im Ordner des Listers | Windows Terminal, Eingabeaufforderung, PowerShell und Eingabeaufforderung als Administrator, Explorer, Notepad |
+| Command line | `CommandLine` | – |
+| Settings | `Settings` | Seiten „Keyboard“/„Mouse“, „Toolbars“ und „Context menu“, dunkel oder hell, About |
+
+Schalter zeigen in den Toolbars und ihren Menüs keinen Zustand. Eine geänderte Standard-Toolbar lässt sich auf der Seite „Toolbars“ zurücksetzen („Reset to default“).
+
+## toolbars.json
+
+Die Toolbars stehen in `toolbars.json` im [Konfigurationsordner](configuration.md). Die Seite „Toolbars“ und die Aktionen oben schreiben die Datei; man kann sie auch selbst bearbeiten, DuxNav übernimmt Änderungen sofort. Kommentare und Kommas am Ende sind erlaubt, gehen aber verloren, wenn DuxNav die Datei speichert.
+
+```jsonc
+{
+  "$schema": "./schemas/toolbars.schema.json",
+  "version": 1,
+  "toolbars": [
+    { "name": "Main", "buttons": [
+      { "text": "Copy", "icon": "tabler:copy", "tip": "Copy to the other lister", "command": "Copy" },
+      { "separator": true },
+      { "icon": "C:\\Tools\\app.exe,0", "tip": "App", "command": "Go PATH=C:\\Tools" }
+    ] },
+    { "name": "Tools", "row": "same", "align": "right", "buttons": [ … ] }
+  ]
+}
+```
+
+**Felder einer Toolbar:**
+
+| Feld | Bedeutung |
+|---|---|
+| `name` | Name, für `Toolbar NAME=…` und im Rechtsklick-Menü |
+| `buttons` | Die Buttons |
+| `hidden` | `true` blendet die Toolbar aus; in der Datei und auf der Seite „Toolbars“ bleibt sie |
+| `position` | `"bottom"` stellt sie an den unteren Fensterrand; Standard oben |
+| `row` | `"same"` stellt sie in die Zeile der Toolbar davor in der Datei (an derselben Position); Standard eine eigene Zeile |
+| `align` | `"right"` stellt sie an den rechten Rand ihrer Zeile; Standard links |
+| `offset` | Fester Abstand in dp vom Rand ihrer Seite (0 bis 10000), gesetzt durch Ziehen am Griff. Ohne das Feld reihen sich die Toolbars aneinander |
+
+Ist eine Zeile zu schmal, schrumpfen zuerst die Abstände; dann bekommt jede Toolbar einen Anteil und zeigt den Rest in ihrem eigenen `»`. `"toolbars": []` blendet den Toolbar-Bereich ganz aus.
+
+**Felder eines Buttons:**
+
+| Feld | Bedeutung |
+|---|---|
+| `command` | Eine Befehlszeile oder eine Liste von Befehlszeilen (siehe [Befehlsfolgen](#befehlsfolgen)) |
+| `menu` | Die Einträge eines Dropdown-Menüs (siehe [Dropdown-Buttons](#dropdown-buttons)) |
+| `text` | Text auf dem Button; ohne ihn zeigt der Button nur sein Icon |
+| `icon` | `tabler:<name>` für ein mitgeliefertes [Tabler](https://tabler.io/icons)-Icon, `<Datei>,<Index>` für ein Icon aus einer `.ico`-, `.exe`- oder `.dll`-Datei (`%SystemRoot%` erlaubt) oder `shell:<Pfad>` für das Icon, das der Lister für diese Datei bzw. diesen Ordner zeigt |
+| `tip` | Tooltip; ohne ihn der Text bzw. die Befehlszeile |
+
+`command` oder `menu` ist Pflicht; beide zusammen ergeben einen geteilten Button. Ein Trenner ist `{"separator": true}`.
+
+### Befehlsfolgen
+
+Ein Button, dessen `command` eine Liste ist, führt die Zeilen nacheinander aus:
+
+```jsonc
+{ "text": "Temp tab", "icon": "tabler:folder", "command": ["Tab NEW", "Go PATH=C:\\Temp"] }
+```
+
+- Jede Zeile wartet, bis die vorige ganz fertig ist: ihre Abfragen, ein Dialog, Menü oder Eingabefeld, das sie geöffnet hat, und die Jobs, die sie gestartet hat. `["Copy", "Delete"]` löscht also erst, wenn fertig kopiert ist.
+- Jede Zeile wirkt im Lister, der in dem Moment aktiv ist: Nach `Tab NEW` arbeiten die folgenden Zeilen im neuen Tab.
+- Ein Fehler beendet die Folge mit dem Dialog „Command failed“, der die Zeile nennt. Eine Zeile ohne etwas zu tun, eine abgebrochene Abfrage, ein ohne Job geschlossener Dialog oder ein abgebrochener bzw. fehlerhafter Job beenden sie ohne Meldung.
+- Der Button ist grau, solange seine Folge läuft. Andere Buttons, Tasten und Menüs bleiben frei.
+
+### Dropdown-Buttons
+
+Ein Button mit `menu` öffnet ein Menü unter sich:
+
+```jsonc
+{ "text": "Copy", "icon": "tabler:copy", "command": "Copy", "menu": [
+    { "text": "Copy to…", "command": "Copy TO={prompt:Target}" },
+    { "text": "Copy and delete", "command": ["Copy", "Delete"] } ] },
+{ "text": "Go", "icon": "tabler:folder", "menu": [
+    { "text": "Windows", "command": "Go PATH=C:\\Windows" },
+    { "separator": true },
+    { "text": "More", "menu": [ { "text": "Temp", "command": "Go PATH=C:\\Temp NEWTAB" } ] } ] }
+```
+
+- Menüeinträge haben `text` (Pflicht), wahlweise `icon` und `tip` und genau eines von `command` (eine Zeile oder eine Liste) oder `menu` (Untermenü, beliebig tief). Ein Trenner ist `{"separator": true}`.
+- Einträge sind grau, wenn sie nichts zu tun hätten, und zeigen die Taste ihres Befehls.
+- Im Menü `»` erscheint ein Menü-Button als Untermenü, ein geteilter Button als Untermenü mit seinem eigenen Befehl zuerst.
+
+### Fehler
+
+Fehler in der Datei nennt beim Start der Dialog „Configuration“, nach einer Änderung von außen ein Dialog „Toolbars“, jeweils mit dem Weg zum Eintrag, z. B. `button 3 (Go): item 2 (More): item 1 (Temp): unknown command …`. Fehlerhafte Buttons fehlen, die übrigen erscheinen. Ist die ganze Datei nicht lesbar, gelten beim Start die Standard-Toolbars (nach einer Änderung von außen bleiben die bisherigen), Bearbeiten ist gesperrt, und die Datei bleibt unverändert.
+
+## Seite „Toolbars“
+
+**Strg+Shift+B** (Befehl `Toolbars`) öffnet die Seite „Toolbars“ des Panels „Settings“, mit dem Fokus in der Tabelle.
+
+- Die **Tabelle** zeigt die Toolbars als eingerückten Baum in der Reihenfolge der Datei: jede Toolbar, ihre Buttons, deren Menüeinträge und Untermenüs. Spalten: Name, Kind (Toolbar, Button, Menu button, Split button, Item, Submenu, Separator, Error), Command und Icon. Ausgeblendete Toolbars sind grau, fehlerhafte Einträge rot.
+- **Details** unter der Tabelle zeigen alle Felder der Cursorzeile und bei Fehlern den Grund.
+- **Tippen** filtert über Namen und Befehlszeilen; Treffer bleiben mit ihren Eltern sichtbar. Esc leert erst den Filter und schließt dann das Panel.
+- Jede Änderung wirkt sofort auf die Toolbars und wird im Hintergrund gespeichert.
+
+| Taste | Befehl | Wirkung |
+|---|---|---|
+| F2, Enter, Doppelklick | `Toolbars EDIT` | Felder der Cursorzeile bearbeiten |
+| Einfg | `Toolbars ADD` | Menü „New“: Toolbar, Button, Menu button, Separator, Item, Submenu und die Standard-Toolbars |
+| Entf | `Toolbars REMOVE` | Zeile samt allem darunter entfernen (fragt, wenn Inhalt mitgeht) |
+| Alt+↑, Alt+↓ | `Toolbars UP`, `DOWN` | Zeile unter ihren Geschwistern verschieben |
+| Shift+F10, Rechtsklick | `Toolbars MENU` | Kontextmenü |
+| Strg+L | `Toolbars COMMANDS` | [Befehlsliste](#befehlsliste) ein- bzw. ausblenden |
+
+Die Tasten liegen in der Area „Menus“ und lassen sich umbelegen (siehe [Eigene Tasten und Klicks](keymap.md)); sie gelten auch auf den Seiten „Context menu“ und „Favorites“.
+
+**Bearbeiten:**
+- Die Felder sind Name bei einer Toolbar; Text, Icon, Tip und Command bei Buttons und Menüeinträgen; Text und Icon bei Untermenüs.
+- **Command** hat eine Befehlszeile je Zeile; Enter beginnt eine neue Zeile, ein leeres Feld entfernt den Befehl. Vorschläge wie in der [Befehlszeile](commands.md#befehlszeile).
+- **Icon:** „...“ neben dem Feld oder Strg+Leertaste öffnet das Icon-Panel. Klick, Enter oder Leertaste übernehmen ein Icon sofort; „Default“ leert es, „Undo“ stellt das vorige her.
+- Enter (in Command Strg+Enter) übernimmt das Feld, Tab / Shift+Tab übernehmen und gehen zum nächsten bzw. vorigen Feld, Esc verwirft das offene Feld. Ein ungültiger Wert bleibt mit dem Grund darunter im Feld.
+
+**Neue Einträge** beginnen als Entwurf und werden gleich bearbeitet; auf die Toolbar kommen sie, sobald sie gültig sind (Enter). Esc verwirft den Entwurf. Wohin ein neuer Eintrag kommt, hängt von der Cursorzeile ab: hinein, wenn sie ihn aufnehmen kann, sonst dahinter.
+
+**Zeilen ziehen** mit der Maus verschiebt Einträge, auch in Menüs hinein und heraus. Eine Linie markiert die Stelle vor bzw. hinter einer Zeile, ein Rahmen heißt hinein. Ein Button, der in ein Menü gezogen wird, wird zum Menüeintrag und umgekehrt. Wo etwas nicht hin kann, nennt die Statuszeile den Grund.
+
+**Kontextmenü** einer Zeile: „New“, „Edit“, „Move up“, „Move down“, „Remove“, „Duplicate“, „Shown“, „Position“, „Same row“, „Align“, „Reset to default“, „Reset all toolbars…“ und „Commands“.
+
+**Zurücksetzen:**
+- „Reset to default“ (`Toolbars RESET`) setzt die Toolbar der Cursorzeile auf den ausgelieferten Stand zurück. Das geht bei „Files“, „View“ und „Tools“.
+- „Reset all toolbars…“ (`Toolbars RESETALL`) ersetzt nach Rückfrage alle Toolbars durch die drei Standard-Toolbars. Das geht auch, wenn die Datei nicht lesbar ist.
+- „New“ ▸ „Default toolbar“ (`Toolbars RESTORE=files|view|tools`) legt eine gelöschte Standard-Toolbar wieder an.
+
+Ein Rückgängig gibt es auf dieser Seite nicht: Was man entfernt, ist weg, sobald die Datei geschrieben ist.
+
+### Befehlsliste
+
+**Strg+L** blendet rechts auf der Seite die Liste aller Befehle ein. Unter jedem Befehl stehen seine Varianten, z. B. `Go BACK` oder `Set VIEW=details`.
+
+- Tippen filtert die Liste. Esc leert erst den Filter und schließt dann die Liste.
+- Enter oder Doppelklick legt die Zeile als neuen Button an der Cursorzeile der Tabelle an; der Fokus bleibt in der Liste, so kommen mehrere nacheinander hinzu.
+- Eine Zeile lässt sich in die Tabelle oder direkt auf eine Toolbar ziehen (ohne Alt).
+- Der neue Button hat den Befehl als Text und kein Icon; F2 benennt ihn um.
+- Ein Befehl, der ein Argument braucht, ist nur Überschrift; man nimmt eine der Zeilen darunter.

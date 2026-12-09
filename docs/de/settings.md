@@ -1,0 +1,127 @@
+[English](../en/settings.md) | Deutsch
+
+# Einstellungen
+
+Die Einstellungen stehen in `settings.json` im [Konfigurationsordner](configuration.md). Man ändert sie im Panel „Settings“ oder mit dem Befehl `Setting`; die Datei von Hand zu bearbeiten geht ebenfalls, DuxNav übernimmt die Änderung sofort.
+
+## Panel „Settings“
+
+**Strg+,** (Befehl `Settings`) öffnet das Panel. Es nimmt den Platz der Lister ein, bis man es schließt; die Toolbars bleiben, der Ordnerbaum ist so lange ausgeblendet.
+
+- **Kopfzeile:** „Settings“, der Pfad von `settings.json`, der Knopf ⓘ für den Dialog „About DuxNav“ und ×.
+- **Links** steht die Liste der Seiten, **rechts** die Einstellungen der gewählten Seite: je eine mit Name, einer Zeile Erklärung und ihren Optionen. Der Balken dazwischen ändert die Breite der Seitenliste.
+- **Seiten:** „Lister“, „Tabs“, „Tree“, „Appearance“, „Diagnostics“, dann [Keyboard und Mouse](keymap.md#seiten-keyboard-und-mouse), [Toolbars](toolbars.md#seite-toolbars), [Context menu](contextmenu.md#seite-context-menu) und [Favorites](favorites.md#seite-favorites).
+- **Eine Änderung gilt sofort** für alle Lister, Tab-Leisten und den Ordnerbaum und wird im Hintergrund gespeichert. In der Datei wird nur der geänderte Wert ersetzt; unbekannte Felder bleiben, Kommentare gehen verloren. Scheitert das Speichern, nennt ein Dialog den Grund.
+- Ist `settings.json` nicht lesbar, sagt das eine rote Zeile. Beim Start gelten dann die Standardwerte, nach einer Änderung von außen bleiben die bisherigen. Die Einstellungen sind grau, und nichts wird geschrieben, damit die Datei nicht überschrieben wird. Ist sie wieder lesbar, gilt sie sofort.
+
+### Suche
+
+Das Feld „Search:“ über der Seitenliste durchsucht alle Seiten: Seitennamen, Namen der Einstellungen, Erklärungen und Optionen, ohne Rücksicht auf Groß- und Kleinschreibung. „swed“ findet „Sort names by language“, „tree“ alle Einstellungen der Seite „Tree“.
+
+- Solange Text im Feld steht, zeigt die rechte Seite alle Treffer, nach Seiten gruppiert; sie wirken wie auf ihrer Seite. „No settings match.“ heißt, nichts passt.
+- Für „Keyboard“, „Mouse“, „Toolbars“, „Context menu“ und „Favorites“ erscheint ein Knopf wie „Show 7 keys“; er öffnet die Seite mit dem Suchtext als Filter.
+- Strg+F springt von überall im Panel ins Feld. Tippen in der Seitenliste schreibt dort weiter. Esc leert die Suche.
+- `Settings SEARCH=<Text>` öffnet das Panel mit einem Suchtext.
+
+### Tasten
+
+| Taste | Wirkung |
+|---|---|
+| Tab, Shift+Tab | Seitenliste → Einstellungen der Seite → Suchfeld → Seitenliste |
+| ↑ ↓ Pos1 Ende | Seite bzw. Option wählen |
+| Leertaste | Checkbox umschalten; in einer Liste wie „Groups“: Eintrag ein- oder ausblenden |
+| Alt+↑, Alt+↓ | Eintrag in „Groups“ bzw. „User folders“ verschieben |
+| Strg+Tab, Strg+Shift+Tab | Nächste / vorige Seite |
+| Strg+F | Ins Suchfeld |
+| Esc | Einen Filter leeren, dann die Suche; sonst das Panel schließen |
+
+Strg+, bei offenem Panel gibt der Seitenliste den Fokus; Strg+K und Strg+Shift+B wechseln zu ihren Seiten. Von den Tasten der Lister wirken im Panel nur die mit `Keymap`, `Toolbars` oder `Settings`.
+
+Einstellungen mit vielen Optionen (Sprache, Schrift) haben ein Filterfeld über einer Liste: Tippen filtert, ↑ ↓ Bild↑ Bild↓ Pos1 Ende bewegen sich in der Liste, Enter oder ein Klick wählt.
+
+## Lister
+
+| Einstellung | Optionen | `settings.json` |
+|---|---|---|
+| Typing in a list | **Filter the list** / Jump to the next name. Siehe [Schnellfilter](interface.md#schnellfilter) | `lister.typeAhead`: `"filter"` / `"jump"` |
+| Selection in Details view | **The whole row** / Only the icon and the name. Bei der zweiten Option ist der Platz neben dem Namen freie Fläche: Ein Klick dorthin hebt die Auswahl auf, Ziehen zieht ein Gummiband, ein Rechtsklick öffnet das Menü des Ordners | `lister.fullRowSelect`: `true` / `false` |
+| Right click in Details view | **The menu of the row's entry** / The menu of the folder (only the name is the entry). Nur bei „The whole row“ | `lister.rowRightClick`: `"row"` / `"name"` |
+| Slow double click on a name | Off / Within 1 second / Within 2.5 seconds / Within 5 seconds / **No time limit (like Explorer)**: wie lange nach dem vorigen Klick auf einen ausgewählten Eintrag ein zweiter Klick noch das Umbenennen startet | `lister.slowClick`: `0` (aus), Millisekunden oder fehlt (ohne Grenze) |
+| Ask before starting a program for many files | Never / From 2, 5, **10**, 25 oder 100 files: ab wie vielen Einträgen `Run … EACH` vorher fragt | `lister.runEachAsk`: `0` (nie) oder eine Zahl |
+| Moving to the recycle bin | **Without asking** / Ask first. Endgültiges Löschen fragt immer | `lister.confirmRecycle`: `false` / `true` |
+| Dates in lists | **Always the date** / Today, Yesterday, 2 days ago: Für die letzten drei Tage zeigen die Datumsspalten „Today 14:03“ usw. Sortiert wird weiter nach der Zeit | `lister.relativeDates`: `false` / `true` |
+| Sort names by language | **System language** / Neutral (Unicode order) / eine Sprache, auch Varianten wie „German, phone book“: entscheidet z. B., ob „ä“ bei „a“ (Deutsch) oder nach „z“ (Schwedisch) steht. Zahlen in Namen zählen immer nach ihrem Wert | `lister.sortLanguage`: ein Sprach-Tag wie `"sv"` oder `"de-u-co-phonebk"`, `"und"` (neutral) oder fehlt |
+
+## Tabs
+
+| Einstellung | Optionen | `settings.json` |
+|---|---|---|
+| Mouse wheel over the tab bar | **Show the tabs further left** / … right | `tabs.wheelDown`: `"left"` / `"right"` |
+| Drive in tab name | **Show the drive** (`F: Projects`, `share: docs`) / Only the folder name. Der Fenstertitel zeigt immer den ganzen Pfad | `tabs.showDrive`: `true` / `false` |
+| Search results | **Open in a new tab** / Replace the current tab | `tabs.searchResults`: `"newTab"` / `"current"` |
+| Content search: largest file | 1 / 16 / **64** / 256 / 1024 MB: Größere Dateien werden nicht nach Inhalt durchsucht (siehe [Inhaltssuche](search.md#inhaltssuche)) | `tabs.searchMaxFileSize`: Zahl in MB |
+| Filter banner in search results | **Show** / Do not show: ob ein Ergebnis-Tab mit Filter das Banner „Filter active“ zeigt | `tabs.filterBanner`: `true` / `false` |
+| Close button on tabs | **On hover, over the end of the name** / Always, with room of its own / Never. Mittelklick, Strg+W und „Close“ im Tab-Menü schließen immer | `tabs.closeButton`: `"hover"` / `"always"` / `"never"` |
+
+## Tree
+
+| Einstellung | Optionen | `settings.json` |
+|---|---|---|
+| Follow the lister | Checkbox, **an**; dasselbe wie der Schalter im Baumkopf und `Tree FOLLOW` | `tree.follow`: `true` / `false` |
+| Show hidden folders | Checkbox, **aus** | `tree.showHidden`: `true` / `false` |
+| Show system folders | Checkbox; ohne eigenen Wert wie „Show hidden folders“ | `tree.showSystem`: `true` / `false` |
+| Recycle Bin | **Under User Folders** / Under This PC, after the drives / Not shown. Auch wenn er nicht gezeigt wird, öffnen ihn `Go RECYCLEBIN` und die Pfadleiste | `tree.recycleBin`: `"userFolders"` / `"thisPC"` / `"none"` |
+| Groups | „Favorites“, „User Folders“, „This PC“, „Network“, je mit Checkbox, dazu „Move up“ / „Move down“: welche Gruppen der Baum zeigt und in welcher Reihenfolge | `tree.groups`: Liste aus `{"id": …, "show": …}` |
+| User folders | „Desktop“, „Documents“, „Downloads“, „Pictures“, „Music“, „Videos“, „Home“, je mit Checkbox: welche User Folders der Baum zeigt und in welcher Reihenfolge | `tree.userFolders`: Liste aus `{"id": …, "show": …}` |
+
+## Appearance
+
+| Einstellung | Optionen | `settings.json` |
+|---|---|---|
+| Theme | **System** / Dark / Light, danach die eigenen Themes. System folgt dem App-Modus von Windows, auch wenn er sich ändert | `appearance.theme`: `"system"`, `"dark"`, `"light"` oder der Ordnername eines eigenen Themes (siehe [Themes und Icons](theme.md)) |
+| Font size | 10 bis 24 pt, **13**: Text in Haupt- und Job-Fenstern. Zeilen- und Leistenhöhen wachsen mit, Icons nicht | `appearance.fontSize`: eine ganze Zahl von 8 bis 32 |
+| Font | **System default** (Segoe UI) / Go (built-in) / jede installierte Schrift. Zeichen, die der Schrift fehlen, kommen aus anderen Schriften. Neu installierte Schriften erscheinen nach einem Neustart | `appearance.font`: der Name einer Schriftfamilie wie `"Consolas"` oder fehlt |
+| Toolbar icon size | **Small** (16 px) / Large (24 px) | `appearance.toolbarIcons`: `"small"` / `"large"` |
+
+## Diagnostics
+
+| Einstellung | Optionen | `settings.json` |
+|---|---|---|
+| Profiling server (pprof) | Checkbox, **aus**. Startet einen Server auf 127.0.0.1, der zeigt, wo DuxNav gerade steht, auch wenn es hängt | `diagnostics.pprof`: `false` / `true` |
+| Port of the profiling server | Feld „Port:“, **6060**, von 1024 bis 65535 | `diagnostics.pprofPort` |
+| Log level | Errors only / **Normal** / Debug: was in `duxnav.log` landet | `diagnostics.logLevel`: `"errors"` / `"normal"` / `"debug"` |
+
+Die Standardoptionen sind **fett**. Ein Wert in der Datei, der keiner der Optionen entspricht (z. B. 17 pt), erscheint als eigene Option „… (settings.json)“. Ein unbekannter Wert gilt als Standard; bei Schrift, Sprache und Theme nennt ihn beim Start ein Dialog.
+
+### Seite „Diagnostics“
+
+Die Seite hat drei Abschnitte. Ihre Knöpfe sind keine Einstellungen:
+
+- **Profiling server:** die Checkbox mit dem Feld „Port:“, der aktuelle Stand („Running at http://127.0.0.1:6060/debug/pprof/“, „Not running.“) und die Knöpfe **Open in browser** und **Copy link**.
+- **Log:** die Stufe des Logs und die Knöpfe **Open log** (öffnet `duxnav.log`) und **Show folder** (öffnet den Konfigurationsordner in einem neuen Tab, der Cursor auf dem Log).
+- **Goroutine dump:** die Knöpfe **Write goroutine dump** (schreibt eine Datei, die zeigt, wo jeder Teil des Programms gerade steht) und **Show folder**.
+
+Die Seite hilft, wenn DuxNav sich seltsam verhält oder hängt; die Dateien helfen bei einem Fehlerbericht. Siehe [Fehlersuche](troubleshooting.md).
+
+## Einstellungen per Befehl
+
+`Setting` ändert Einstellungen von einem Toolbar-Button, einer Taste oder der Befehlszeile aus. Der Schlüssel ist der Pfad in `settings.json` (Groß- und Kleinschreibung egal); mehrere Einstellungen passen in eine Zeile:
+
+```
+Setting appearance.theme=light
+Setting appearance.theme=dark,light
+Setting appearance.fontSize=next
+Setting appearance.fontSize=16 tree.showHidden=toggle
+```
+
+- **Pfade:** alle Einstellungen oben außer den Listen `tree.groups` und `tree.userFolders`. Die Befehlszeile schlägt sie vor.
+- **Werte:**
+  - **Schalter** (`tree.follow`, `tree.showHidden`, `tree.showSystem`, `diagnostics.pprof`): `toggle`, `on` oder `off`.
+  - **Auswahl:** ein Wert, wie ihn `settings.json` schreibt, z. B. `light`, `jump`, der Ordner eines eigenen Themes oder der Name einer Schrift (`appearance.font=` für die Systemschrift). Zahlen, soweit die Datei sie erlaubt; `lister.slowClick=nolimit` heißt ohne Zeitgrenze.
+  - **Eine Liste** `a,b,c`: Ist der aktuelle Wert darin, wird der nächste gewählt, nach dem letzten wieder der erste; sonst der erste.
+  - **`next`, `prev`:** die nächste bzw. vorige Option des Panels, ohne Umlauf.
+- Die Änderung gilt sofort, wird wie im Panel gespeichert und erscheint im offenen Panel.
+- Ein ungültiger Wert ergibt einen Dialog, und keine der Einstellungen der Zeile ändert sich.
+- Der Befehl ist grau, wenn er nichts bewirken würde (z. B. `lister.rowRightClick` ohne Ganzzeilenauswahl oder `next` bei der letzten Option). Ist `settings.json` nicht lesbar, ändert er nichts und sagt das.
+
+Als Toolbar-Button schaltet `Setting appearance.theme=dark,light` zwischen dunkel und hell um.

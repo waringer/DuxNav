@@ -1,0 +1,125 @@
+[English](../en/interface.md) | Deutsch
+
+# Die Oberfläche
+
+Das Fenster von DuxNav zeigt von oben nach unten: die Toolbars, darunter links den Ordnerbaum und rechts einen oder zwei Lister, jeder mit Tab-Leiste, Pfadleiste, Dateiliste und Statusleiste. Alle Tasten und Klicks stehen unter [Tastatur und Maus](keyboard.md).
+
+## Lister
+
+Ein Lister zeigt einen Ordner. DuxNav hat zwei davon:
+- **F9** blendet den zweiten Lister ein oder aus, **Strg+F9** wechselt zwischen nebeneinander und übereinander.
+- **Tab** gibt dem anderen Lister den Fokus. Befehle wie Kopieren und Verschieben nehmen den aktiven Lister als Quelle und den anderen als Ziel.
+- Der Balken zwischen den Listern lässt sich ziehen.
+
+### Tabs
+
+Jeder Lister hat eigene Tabs.
+- **Strg+T** öffnet eine Kopie des aktuellen Tabs, **Strg+W** schließt ihn, **Strg+Tab** und **Strg+Shift+Tab** wechseln die Tabs. Ein Doppelklick auf die freie Fläche der Tab-Leiste öffnet einen neuen Tab, ein Mittelklick auf einen Tab schließt ihn.
+- Ein Mittelklick auf einen Ordner öffnet ihn in einem Hintergrund-Tab.
+- Ziehen sortiert Tabs um. Auf die Tab-Leiste oder die Liste des anderen Listers gezogen, wandert ein Tab samt Verlauf, Ansicht und Spalten dorthin; mit Strg wird er kopiert. Der letzte Tab eines Listers wird immer kopiert. Esc bricht das Ziehen ab. „Move to other lister“ im Tab-Kontextmenü tut dasselbe.
+- Das Mausrad blättert eine Tab-Leiste, in die nicht alle Tabs passen.
+- Ob ein Tab sein × zeigt und ob der Tab-Name das Laufwerk nennt, stellt man im Panel „Settings“ ein.
+
+**Tabs sperren** (Tab-Kontextmenü „Lock“):
+- **Locked:** Navigieren öffnet einen neuen Tab; der gesperrte Tab behält seinen Ordner.
+- **Locked, changes allowed:** Man kann navigieren, aber beim Verlassen des Tabs oder einem erneuten Klick darauf kehrt er in seinen Ordner zurück.
+
+**Tab-Gruppen** (Tab-Kontextmenü „Groups“) speichern die Tabs eines oder beider Lister unter einem Namen. Laden ersetzt die aktuellen Tabs; vorher bietet DuxNav an, sie als Gruppe zu speichern. Im selben Menü lassen sich Gruppen umbenennen und löschen.
+
+### Sitzung
+
+Beim Beenden speichert DuxNav Tabs, Layout, Fensterposition und Baumbreite und stellt sie beim nächsten Start wieder her (siehe [Erste Schritte](getting-started.md)).
+
+## Die Dateiliste
+
+### Ansichten
+
+Vier Ansichten, je Tab:
+
+| Ansicht | Taste | Zeigt |
+|---|---|---|
+| Details | Strg+Shift+6 | Eine Zeile je Eintrag mit Spalten |
+| List | Strg+Shift+5 | Namen spaltenweise von oben nach unten, seitlich gescrollt |
+| Medium icons | Strg+Shift+3 | Kacheln mit Icon und zweizeiligem Namen |
+| Large icons | Strg+Shift+2 | Größere Kacheln |
+
+Strg+Mausrad wechselt reihum durch die Ansichten. Auch „View“ im Tab-Kontextmenü oder im Kontextmenü der freien Fläche schaltet um, und „Sort by“ dort sortiert auch ohne Spaltenköpfe.
+
+Einträge erscheinen, während ein Ordner noch gelesen wird, und Listen mit Hunderttausenden Einträgen scrollen flüssig. Icons lädt DuxNav im Hintergrund, die sichtbaren Zeilen zuerst. Ändern sich Dateien, aktualisiert sich die Liste von selbst, auch auf Netzlaufwerken.
+
+### Spalten und Sortierung
+
+- Ein Klick auf einen Spaltenkopf sortiert, ein weiterer kehrt die Richtung um. **Shift+Klick** hängt eine zweite und dritte Sortierstufe an.
+- Ordner stehen immer vorn. Namen werden nach den Regeln einer Sprache sortiert (Standard: die Systemsprache; wählbar im Panel „Settings“), Zahlen nach ihrem Wert: `file2` vor `file10`.
+- Ein Rechtsklick auf einen Spaltenkopf wählt die Spalten: Name, Size, Type, Modified, Created, Extension, Attributes. „Reset columns“ stellt den Standard her.
+- Einen Spaltenkopf ziehen verschiebt die Spalte (Name bleibt vorn), den Rand eines Kopfes ziehen ändert die Breite, ein Doppelklick auf den Rand passt sie an den Inhalt an.
+- Datumsangaben lassen sich als „Today“, „Yesterday“ und „2 days ago“ zeigen (Panel „Settings“).
+
+### Auswählen
+
+- Wie im Explorer: Klick, Strg+Klick, Shift+Klick sowie die Cursortasten mit Shift.
+- **Gummiband:** außerhalb der Spalte Name ziehen (in den anderen Ansichten neben Icon und Name). Shift fügt hinzu, Strg kehrt um; am Rand scrollt die Liste.
+- **Strg+A** wählt alles, **Strg+I** kehrt die Auswahl um, **Strg+Leertaste** schaltet die Cursorzeile um.
+- **Strg+Plus** und **Strg+Minus** wählen per Muster aus bzw. ab: eine Wildcard wie `*.txt` oder `re:` mit einem regulären Ausdruck.
+- **Strg+Shift+S** wählt dieselben Namen wie im anderen Lister.
+
+In der Ansicht Details gehört standardmäßig die ganze Zeile zum Eintrag. Mit „Selection in Details view“ auf „Only the icon and the name“ ist die Fläche daneben frei: Ein Klick dort hebt die Auswahl auf, Ziehen zieht ein Gummiband, ein Rechtsklick öffnet das Menü des Ordners.
+
+### Schnellfilter
+
+Einfach lostippen: Unter der Liste öffnet sich ein Feld „Filter:“, und die Liste zeigt nur passende Namen. ↑, ↓ und Enter wirken weiter auf die Liste, Tab geht zurück in die Liste, Esc leert den Filter. Wer lieber wie im Explorer zum nächsten passenden Namen springt, stellt im Panel „Settings“ „Typing in a list“ auf „Jump to the next name“.
+
+Filter nach Größe, Datum oder Attributen bietet das [Panel „Filter“](filter.md) (Strg+Shift+F).
+
+### Versteckte Dateien, Ordnergrößen
+
+- **Strg+H** blendet versteckte Dateien ein oder aus, **Strg+Shift+H** System-Dateien.
+- **Strg+Alt+S** (oder „Calculate size“ im Kontextmenü) berechnet die Größe der ausgewählten Ordner im Hintergrund; die Zahl wächst, während gezählt wird. Die Größen zählen beim Sortieren nach Größe und in den Summen und gelten, bis sich im Ordner etwas ändert oder F5.
+- Mit dem Schalter „Folder sizes“ im Tab-Kontextmenü rechnet ein Tab die Größen aller Ordner selbst, die sichtbaren zuerst. Das geht nur auf lokalen Laufwerken; neue Tabs erben den Schalter.
+
+### Besondere Orte
+
+- **This PC** listet alle Laufwerke mit Bezeichnung, Typ, Größe und freiem Platz.
+- **`\\server`** listet die Freigaben eines Servers.
+- **Recycle Bin** zeigt die gelöschten Einträge mit ihrem Ursprungsort und dem Zeitpunkt des Löschens. Er öffnet sich über den Ordnerbaum, mit `Go RECYCLEBIN` oder über „Recycle Bin“ in der Pfadleiste. Siehe [Dateioperationen](file-operations.md#papierkorb).
+
+Verknüpfungen (`.lnk`) auf Ordner öffnen den Ordner; Dateien öffnen sich mit ihrem Standardprogramm.
+
+## Statusleiste
+
+Unter jeder Liste: die Zahl der Ordner und Dateien, die Gesamtgröße und der freie Platz des Laufwerks. Laufende Jobs zeigen dort Fortschritt und Durchsatz; ein Klick öffnet das Job-Fenster. Ein aktiver erweiterter Filter erscheint als „Filter: … ▾“, mit einem Menü zum Bearbeiten, Speichern oder Aufheben.
+
+Fehler erscheinen nie in der Statusleiste, sondern als Dialog.
+
+## Ordnerbaum
+
+Der Baum links hat die Gruppen Favorites, User Folders, This PC und Network. Er folgt dem aktiven Lister.
+- Ein Klick öffnet einen Ordner im aktiven Lister, ein Doppelklick oder ein Klick auf ▸ klappt ihn auf, ein Mittelklick öffnet ihn in einem Hintergrund-Tab.
+- Die Kopfzeile über dem Baum klappt alles ein, schaltet das Folgen ein und aus und blendet den Baum aus. **F8** blendet den Baum ein oder aus, **Strg+Shift+E** gibt ihm den Fokus.
+- Im Panel „Settings“ wählt man, welche Gruppen in welcher Reihenfolge erscheinen, ob versteckte und System-Ordner zu sehen sind und wo der Papierkorb steht.
+- F2 benennt einen Ordner oder Favoriten um, Entf und Shift+Entf löschen einen Ordner bzw. entfernen einen Favoriten.
+
+## Pfadleiste
+
+- Jedes Segment des Pfads ist klickbar. ❯ hinter einem Segment öffnet ein Menü seiner Unterordner.
+- **Strg+L**, **F4** oder ein Klick auf die freie Fläche der Pfadleiste bearbeitet den Pfad. Beim Tippen erscheinen Vorschläge; ↓ ↑ wählen, Tab oder → übernehmen, Enter geht hin, Esc schließt. `%VAR%` und `~` werden aufgelöst.
+- ← → ↑ ⟳ gehen zurück, vor, eine Ebene hoch und laden neu. Ein Rechtsklick auf ← oder → zeigt den Verlauf. Die Maustasten 4 und 5 gehen ebenfalls zurück und vor.
+- ★ öffnet das Favoritenmenü; ein Rechtsklick auf ★ oder **Strg+D** nimmt den aktuellen Ordner in die Favoriten auf bzw. entfernt ihn (siehe [Favoriten](favorites.md)).
+
+## Menüs
+
+DuxNav zeichnet seine Menüs selbst. Das Kontextmenü von Dateien und Ordnern verbindet die Einträge von DuxNav mit dem echten Windows-Kontextmenü (Senden an, Öffnen mit, Neu und Erweiterungen anderer Programme). Shift+Rechtsklick zeigt die erweiterten Einträge von Windows. Menüs haben keine Buchstabentasten; man bedient sie mit den Cursortasten und Enter.
+
+## Fragen im Tab
+
+Bestätigungen und Meldungen, die von einem Tab ausgehen (Löschen, Papierkorb leeren, gescheiterte Navigation, ein Konflikt in einem Job ohne Job-Fenster), erscheinen nur über diesem Tab. Der andere Lister und die anderen Tabs bleiben bedienbar.
+- Ein Tab mit offener Frage zeigt ein gelbes „?“ und eine gelbe Linie. Liegt er außerhalb des sichtbaren Bereichs, wird der Pfeil auf seiner Seite der Tab-Leiste gelb.
+- **Strg+Shift+Q** springt zum nächsten Tab mit Frage.
+- Enter, ←/→ und Esc wirken wie in jedem Dialog; die Tab-Tasten (Tab, Strg+Tab, Strg+W) gehen weiterhin, so verlässt man den Tab auch ohne Maus.
+- Schließt man den Tab, enden seine Fragen mit „Cancel“. Die Frage eines laufenden Jobs erscheint dann als Fenster-Dialog, und der Job läuft weiter.
+
+Fragen aus dem Ordnerbaum und solche, deren Tab es nicht mehr gibt, erscheinen als Fenster-Dialog.
+
+## Zeilen in Arbeit
+
+Solange ein Kopieren oder Verschieben an Einträgen arbeitet, sind ihre Zeilen blass und gesperrt: Sie lassen sich nicht auswählen, und Befehle, Ziehen und Umbenennen lassen sie aus. Gesperrte Ordner lassen sich trotzdem öffnen.

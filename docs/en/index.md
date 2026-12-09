@@ -1,0 +1,36 @@
+English | [Deutsch](../de/index.md)
+
+# DuxNav documentation
+
+## Using DuxNav
+
+- [Getting started](getting-started.md): first start, sessions, one instance, portable mode
+- [The interface](interface.md): listers, tabs, views, selection, quick filter, folder tree, path bar
+- [File operations](file-operations.md): jobs, job window, conflicts, undo, Retry as admin, Recycle Bin, clipboard, drag & drop
+- [Keys and mouse](keyboard.md): default keys and clicks, and the commands they run
+- [Commands](commands.md): command line, syntax, placeholders, all commands
+- [Custom keys and clicks](keymap.md): the Keyboard and Mouse pages, `keymap.json`
+- [Settings](settings.md): the Settings panel, all settings, the command `Setting`
+- [Themes and icons](theme.md): colors and interface icons, `theme.json`
+- [Toolbars](toolbars.md): default toolbars, arranging, the Toolbars page, `toolbars.json`
+- [Context menu](contextmenu.md): your own context menu entries, `contextmenu.json`
+- [Favorites](favorites.md): adding, the Favorites page, `favorites.json`
+- [Renaming many entries](rename.md): rename patterns, the Rename panel, `rename-presets.json`
+- [Filter](filter.md): the Filter panel, named filters, `filters.json`
+- [Search](search.md): recursive and content search, the Search panel, working with hits
+- [View presets](presets.md): view, columns and sort by name, `presets.json`
+- [Troubleshooting](troubleshooting.md): log, hangs, bug reports
+- [Configuration](configuration.md): configuration folder, files, JSON schemas, files that cannot be read
+
+## Development
+
+- [Building and testing](dev/building.md): requirements, submodule, build, tests, checks
+- [Architecture](dev/architecture.md): packages, goroutines and state, file system abstraction, jobs, commands
+- [Patches to Gio](dev/gio-patches.md): what the Gio fork changes
+- [Contributing](../../CONTRIBUTING.md): bugs, pull requests, rules for code and documentation
+
+## Project
+
+- [Roadmap](roadmap.md): what comes next
+- [Changelog](../../CHANGELOG.md)
+- [README](../../README.md)
