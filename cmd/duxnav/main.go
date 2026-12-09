@@ -77,12 +77,20 @@ func (f *helperFS) Recycle(ctx context.Context, paths []string, owner uintptr, d
 	return err
 }
 
+// logTo sends the standard log to w, each line with date and time (local,
+// with microseconds). Without a console Gio's init has taken the time off
+// (it logs to OutputDebugString, whose viewers add it).
+func logTo(w io.Writer) {
+	log.SetOutput(w)
+	log.SetFlags(log.Ldate | log.Ltime | log.Lmicroseconds)
+}
+
 func main() {
 	// The elevated helper (started by the main process with UAC) serves
 	// file system calls and nothing else: no instance check, no window.
 	if len(os.Args) > 1 && os.Args[1] == elevation.HelperFlag {
 		if f, err := config.OpenLog(helperLogFile, logLimit); err == nil {
-			log.SetOutput(f)
+			logTo(f)
 			defer f.Close()
 		}
 		if err := elevation.RunHelper(os.Args[2:], &helperFS{ops: shell.NewLane(nil)}); err != nil {
@@ -112,7 +120,8 @@ func main() {
 	// Built with -H windowsgui there is no console: log into a file too.
 	// The file first, MultiWriter stops at the first failing writer.
 	if f, err := config.OpenLog(config.LogFile, logLimit); err == nil {
-		log.SetOutput(io.MultiWriter(f, os.Stderr))
+		logTo(io.MultiWriter(f, os.Stderr))
+		f.CrashOutput() // panics too, else lost without console
 		defer f.Close()
 	}
 	var paths []string
