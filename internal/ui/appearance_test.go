@@ -49,6 +49,7 @@ func TestSettingsTheme(t *testing.T) {
 	}
 	d.click(d.optionPoint(i, 1))
 	wantTheme(t, u, "dark chosen", theme.DarkColors())
+	u.settingsSaver.wait() // see TestSettingsFontSize
 
 	writeSettings(t, file, `{"version": 1, "appearance": {"theme": "light"}}`)
 	u.reloadSettings(readSettings())
