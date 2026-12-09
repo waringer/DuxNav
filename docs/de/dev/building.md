@@ -164,6 +164,8 @@ staticcheck ./cmd/... ./internal/...
 - Der Linux-Build hält die Pakete ohne Oberfläche portabel. Plattformcode liegt hinter Build-Tags (`_windows.go`, `_other.go`). `cmd/duxnav` und `internal/ui` scheitern dabei erwartungsgemäß, weil Gio unter Linux cgo braucht; alle anderen Pakete müssen bauen.
 - [staticcheck](https://staticcheck.dev) wird mit `go install honnef.co/go/tools/cmd/staticcheck@latest` installiert.
 
+GitHub führt dieselben Prüfungen für jeden Pull Request und jeden Push auf `master` aus (`.github/workflows/ci.yml`). Dazu baut es `duxnav.exe` für x64 und ARM64 und führt auf einem Runner mit Windows auf ARM noch einmal `go vet` und die Tests aus. Ein neuer Push auf einen Pull Request bricht den Lauf ab, der für ihn noch läuft. Unter Actions lässt sich der Workflow auch von Hand starten.
+
 ## Releases
 
 Ein Release entsteht aus einem Tag `Alpha-<Datum>.<Nummer>`, etwa `Alpha-2026-12-09.01`:
@@ -180,6 +182,6 @@ git tag Alpha-2026-12-09.01
 git push origin Alpha-2026-12-09.01
 ```
 
-Der Workflow `.github/workflows/release.yml` prüft dann, dass der Commit auf `master` liegt und `CHANGELOG.md` den Abschnitt hat, führt alle Prüfungen von oben aus und auf einem Runner mit Windows auf ARM noch einmal `go vet` und die Tests. Er baut `duxnav.exe` für x64 und ARM64 mit der Version aus dem Tag und veröffentlicht ein Pre-Release mit `duxnav-<Tag>-windows-amd64.zip` und `duxnav-<Tag>-windows-arm64.zip` (jeweils Programm, Lizenzen, README, Changelog) und `SHA256SUMS.txt`. Der Text des Releases ist der Abschnitt aus `CHANGELOG.md`, gefolgt von einem Hinweis, dass der ARM64-Build nicht von Hand ausprobiert ist. Scheitert ein Schritt, entsteht kein Release; nach der Korrektur den Tag löschen (lokal und auf GitHub) und neu setzen.
+Der Workflow `.github/workflows/release.yml` prüft dann, dass der Commit auf `master` liegt und `CHANGELOG.md` den Abschnitt hat, führt alle Prüfungen von `ci.yml` aus (x64 und Windows auf ARM). Er baut `duxnav.exe` für x64 und ARM64 mit der Version aus dem Tag und veröffentlicht ein Pre-Release mit `duxnav-<Tag>-windows-amd64.zip` und `duxnav-<Tag>-windows-arm64.zip` (jeweils Programm, Lizenzen, README, Changelog) und `SHA256SUMS.txt`. Der Text des Releases ist der Abschnitt aus `CHANGELOG.md`, gefolgt von einem Hinweis, dass der ARM64-Build nicht von Hand ausprobiert ist. Scheitert ein Schritt, entsteht kein Release; nach der Korrektur den Tag löschen (lokal und auf GitHub) und neu setzen.
 
 Mehr dazu, wie Änderungen entstehen, steht in [Mitarbeiten](../contributing.md).

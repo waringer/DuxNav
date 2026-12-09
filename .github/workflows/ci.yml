@@ -1,0 +1,115 @@
+# Runs all checks and tests for pull requests and pushes to master, on x64
+# and on Windows on ARM. The release workflow runs it too before it
+# publishes anything.
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches:
+      - master
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+# A new push to a pull request replaces the run still going for it; on master
+# and in a release every run finishes.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  # All checks on x64, and both executables must build.
+  x64:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      # Windows runners default to core.autocrlf=true; Go sources must stay LF
+      # for gofmt.
+      - name: Keep line endings
+        run: git config --global core.autocrlf false
+
+      - name: Check out
+        uses: actions/checkout@v5
+        with:
+          submodules: true
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: gofmt
+        run: |
+          $out = gofmt -l ./cmd ./internal
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if ($out) { Write-Error "not formatted:`n$($out -join "`n")"; exit 1 }
+
+      - name: go vet
+        run: go vet ./cmd/... ./internal/...
+
+      - name: go test
+        run: go test ./internal/...
+
+      # The Gio backend for Linux needs cgo, so only the packages without
+      # user interface (and whose tests do not need it) are checked for Linux.
+      - name: Linux build and vet (packages without UI)
+        env:
+          GOOS: linux
+        run: |
+          $bad = go list -e -test -f '{{if or .DepsErrors .Error}}{{.ImportPath}}{{end}}' ./cmd/... ./internal/... |
+            Where-Object { $_ } |
+            ForEach-Object { ($_ -replace ' \[.*\]$', '') -replace '\.test$', '' } |
+            Sort-Object -Unique
+          $pkgs = go list -e ./cmd/... ./internal/... | Where-Object { $bad -notcontains $_ }
+          Write-Host "skipped for Linux: $($bad -join ', ')"
+          go build $pkgs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          go vet $pkgs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: staticcheck
+        run: |
+          go install honnef.co/go/tools/cmd/staticcheck@latest
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          staticcheck ./cmd/... ./internal/...
+
+      - name: Build for x64 and ARM64
+        run: |
+          foreach ($arch in 'amd64', 'arm64') {
+            $env:GOARCH = $arch
+            go build -ldflags "-H windowsgui" -o "$env:RUNNER_TEMP/$arch/duxnav.exe" ./cmd/duxnav
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+          }
+
+  # The tests on real ARM hardware; the GUI itself is not tried.
+  arm64:
+    runs-on: windows-11-arm
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - name: Keep line endings
+        run: git config --global core.autocrlf false
+
+      - name: Check out
+        uses: actions/checkout@v5
+        with:
+          submodules: true
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: go vet
+        run: go vet ./cmd/... ./internal/...
+
+      - name: go test
+        run: go test ./internal/...

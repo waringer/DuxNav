@@ -20,8 +20,12 @@ env:
   TAG: ${{ github.ref_name }}
 
 jobs:
-  # Checks on x64, builds both executables and packs them; publish takes the
-  # result once test-arm64 passed too.
+  # All checks and tests, on x64 and on Windows on ARM (ci.yml).
+  checks:
+    uses: ./.github/workflows/ci.yml
+
+  # Builds both executables and packs them; publish takes the result once
+  # the checks passed too.
   build:
     runs-on: windows-latest
     defaults:
@@ -81,41 +85,6 @@ jobs:
         with:
           go-version-file: go.mod
 
-      - name: gofmt
-        run: |
-          $out = gofmt -l ./cmd ./internal
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          if ($out) { Write-Error "not formatted:`n$($out -join "`n")"; exit 1 }
-
-      - name: go vet
-        run: go vet ./cmd/... ./internal/...
-
-      - name: go test
-        run: go test ./internal/...
-
-      # The Gio backend for Linux needs cgo, so only the packages without
-      # user interface (and whose tests do not need it) are checked for Linux.
-      - name: Linux build and vet (packages without UI)
-        env:
-          GOOS: linux
-        run: |
-          $bad = go list -e -test -f '{{if or .DepsErrors .Error}}{{.ImportPath}}{{end}}' ./cmd/... ./internal/... |
-            Where-Object { $_ } |
-            ForEach-Object { ($_ -replace ' \[.*\]$', '') -replace '\.test$', '' } |
-            Sort-Object -Unique
-          $pkgs = go list -e ./cmd/... ./internal/... | Where-Object { $bad -notcontains $_ }
-          Write-Host "skipped for Linux: $($bad -join ', ')"
-          go build $pkgs
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          go vet $pkgs
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-
-      - name: staticcheck
-        run: |
-          go install honnef.co/go/tools/cmd/staticcheck@latest
-          if ($LASTEXITCODE -ne 0) { exit 1 }
-          staticcheck ./cmd/... ./internal/...
-
       # The icon comes from cmd/duxnav/duxnav_windows_<arch>.syso.
       - name: Build and package
         run: |
@@ -138,34 +107,8 @@ jobs:
           path: dist/out/
           if-no-files-found: error
 
-  # The tests on real ARM hardware; the GUI itself is not tried.
-  test-arm64:
-    runs-on: windows-11-arm
-    defaults:
-      run:
-        shell: pwsh
-    steps:
-      - name: Keep line endings
-        run: git config --global core.autocrlf false
-
-      - name: Check out
-        uses: actions/checkout@v5
-        with:
-          submodules: true
-
-      - name: Set up Go
-        uses: actions/setup-go@v6
-        with:
-          go-version-file: go.mod
-
-      - name: go vet
-        run: go vet ./cmd/... ./internal/...
-
-      - name: go test
-        run: go test ./internal/...
-
   publish:
-    needs: [build, test-arm64]
+    needs: [checks, build]
     runs-on: ubuntu-latest
     steps:
       - name: Fetch the release files

@@ -164,6 +164,8 @@ staticcheck ./cmd/... ./internal/...
 - The Linux build keeps the packages without user interface portable. Platform code sits behind build tags (`_windows.go`, `_other.go`). `cmd/duxnav` and `internal/ui` are expected to fail there, because Gio needs cgo on Linux; all other packages must build.
 - [staticcheck](https://staticcheck.dev) is installed with `go install honnef.co/go/tools/cmd/staticcheck@latest`.
 
+GitHub runs the same checks for every pull request and every push to `master` (`.github/workflows/ci.yml`). It also builds `duxnav.exe` for x64 and ARM64, and runs `go vet` and the tests once more on a Windows on ARM runner. A new push to a pull request cancels the run still going for it. The workflow can also be started by hand under Actions.
+
 ## Releases
 
 A release is made from a tag `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01`:
@@ -180,6 +182,6 @@ git tag Alpha-2026-12-09.01
 git push origin Alpha-2026-12-09.01
 ```
 
-The workflow `.github/workflows/release.yml` then checks that the commit is on `master` and that `CHANGELOG.md` has the section, runs all the checks above and, on a Windows on ARM runner, `go vet` and the tests once more. It builds `duxnav.exe` for x64 and ARM64 with the version from the tag and publishes a pre-release with `duxnav-<tag>-windows-amd64.zip` and `duxnav-<tag>-windows-arm64.zip` (program, licenses, README, changelog each) and `SHA256SUMS.txt`. The release text is the section from `CHANGELOG.md`, followed by a note that the ARM64 build has not been tried by hand. If a step fails, no release is made; after fixing it, delete the tag (locally and on GitHub) and set it again.
+The workflow `.github/workflows/release.yml` then checks that the commit is on `master` and that `CHANGELOG.md` has the section, runs all the checks of `ci.yml` (x64 and Windows on ARM). It builds `duxnav.exe` for x64 and ARM64 with the version from the tag and publishes a pre-release with `duxnav-<tag>-windows-amd64.zip` and `duxnav-<tag>-windows-arm64.zip` (program, licenses, README, changelog each) and `SHA256SUMS.txt`. The release text is the section from `CHANGELOG.md`, followed by a note that the ARM64 build has not been tried by hand. If a step fails, no release is made; after fixing it, delete the tag (locally and on GitHub) and set it again.
 
 More on how changes are made is in [CONTRIBUTING](../../../CONTRIBUTING.md).
