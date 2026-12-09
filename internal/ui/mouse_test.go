@@ -302,7 +302,7 @@ func TestTreeExtraButton(t *testing.T) {
 		}
 	}
 	setMouse(t, u, map[string]*string{"TreeFolder Button4": ptr("Tree OPEN")})
-	d.press(d.treePoint(row, 150), pointer.ButtonQuaternary)
+	d.press(d.treeLabelPoint(row), pointer.ButtonQuaternary)
 	d.settle()
 	if !app.SamePath(u.lister().Path, sub) {
 		t.Fatalf("button 4 on a folder: %q", u.lister().Path)
@@ -354,7 +354,7 @@ func TestTreeClickNoDelay(t *testing.T) {
 	}
 	setMouse(t, u, map[string]*string{"TreeFolder DoubleClick": nil})
 	d.frame()
-	d.clickMods(d.treePoint(row, 150), 0, false)
+	d.clickMods(d.treeLabelPoint(row), 0, false)
 	d.settle() // well within the double click time
 	if !app.SamePath(u.lister().Path, sub) {
 		t.Fatalf("click without a double click binding: %q", u.lister().Path)
@@ -365,7 +365,7 @@ func TestTreeClickNoDelay(t *testing.T) {
 	d.settle()
 	setMouse(t, u, map[string]*string{"TreeFolder DoubleClick": nil, "Ctrl+TreeFolder DoubleClick": ptr("Tree TOGGLE")})
 	d.frame()
-	d.clickMods(d.treePoint(row, 150), key.ModCtrl, false)
+	d.clickMods(d.treeLabelPoint(row), key.ModCtrl, false)
 	d.settle()
 	if app.SamePath(l.Path, sub) || l.Loading {
 		t.Fatal("Ctrl+click opened before the double click time")

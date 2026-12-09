@@ -48,6 +48,13 @@ func (d *uiDriver) treePoint(i int, x float32) f32.Point {
 	return f32.Pt(x, float32(y)+h/2)
 }
 
+// treeLabelPoint is a point on row i right of its expander: a fixed x lies
+// on the expander of a deep row (a deep temp folder).
+func (d *uiDriver) treeLabelPoint(i int) f32.Point {
+	const indent = 14 // widget.treeIndent at PxPerDp 1
+	return d.treePoint(i, float32(d.u.tree.model.Node(i).Depth*indent+2*indent))
+}
+
 // treeOn reports whether the tree cursor is on path.
 func (d *uiDriver) treeOn(path string) func() bool {
 	return func() bool {
@@ -98,7 +105,7 @@ func TestTreeFollowsAndNavigates(t *testing.T) {
 	var wakes atomic.Int32
 	u.tree.view.Wake = func(dd time.Duration) { wakes.Add(1); u.wakeAfter(dd) }
 	sub := filepath.Join(root, "sub")
-	d.clickMods(d.treePoint(row+2, 150), 0, false)
+	d.clickMods(d.treeLabelPoint(row+2), 0, false)
 	d.waitFor("navigation", func() bool { return app.SamePath(u.lister().Path, sub) && !u.lister().Loading })
 	if n := wakes.Load(); n != 1 {
 		t.Fatalf("%d wakes for one click", n)
@@ -267,7 +274,7 @@ func TestTreeDoubleClick(t *testing.T) {
 	m := u.tree.model
 	row := m.Cursor
 	n := m.Node(row)
-	p := d.treePoint(row, 150)
+	p := d.treeLabelPoint(row)
 	d.now += time.Second
 	for range 2 {
 		d.now += 10 * time.Millisecond
@@ -286,7 +293,7 @@ func TestTreeDoubleClick(t *testing.T) {
 
 	sub := filepath.Join(root, "sub")
 	start := time.Now()
-	d.clickMods(d.treePoint(row+1, 150), 0, false)
+	d.clickMods(d.treeLabelPoint(row+1), 0, false)
 	if app.SamePath(u.lister().Path, sub) || u.lister().Loading {
 		t.Fatal("single click opened before the double click time")
 	}

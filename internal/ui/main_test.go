@@ -13,6 +13,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/fontlist"
 	"github.com/waringer/DuxNav/internal/platform/clip"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // TestMain gives all tests of the package a fake clipboard and keeps them
@@ -47,7 +48,12 @@ func TestMain(m *testing.M) {
 		return fps, nil
 	}
 	fontFamilies = func([]fontscan.Footprint) []string { return slices.Clone(fakeFonts) }
-	os.Exit(m.Run())
+	// The temp folder has long names and no hidden folder on its way (the
+	// tree reveals it).
+	cleanup := testtemp.Setup()
+	code := m.Run()
+	cleanup()
+	os.Exit(code)
 }
 
 // fakeFonts are the installed fonts of the tests.

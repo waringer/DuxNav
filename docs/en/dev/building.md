@@ -45,12 +45,15 @@ Only one DuxNav runs per configuration folder. If one is already running, a seco
 ### The version
 
 The version in the dialog “About DuxNav” (F1) comes from the build information that `go build` takes from Git:
-- a build of a tagged commit shows the tag, for example `Alpha-2026-12-09.01`;
-- otherwise `dev` with the commit and its time;
+- `dev` with the commit and its time;
 - with uncommitted changes, `modified` in addition;
 - a build from a folder without Git shows only `dev`.
 
-Nothing has to be passed with `-ldflags` for this.
+Go takes a tag into the build information only if it is a semantic version (`v1.2.3`); tags like `Alpha-2026-12-09.01` are not. The [release build](#releases) therefore sets the version explicitly, and so can you:
+
+```powershell
+go build -ldflags "-H windowsgui -X github.com/waringer/DuxNav/internal/version.Override=Alpha-2026-12-09.01" -o duxnav.exe ./cmd/duxnav
+```
 
 ### The application icon
 
@@ -72,7 +75,7 @@ go vet ./cmd/... ./internal/...
 go test ./internal/...
 ```
 
-The tests do not touch your configuration, the clipboard or the Recycle Bin: they use temporary folders and fakes. A few tests that need the real system run only on request, through environment variables:
+The tests do not touch your configuration, the clipboard or the Recycle Bin: they use temporary folders and fakes. If your temp folder is given with short names (`C:\Users\ABCDEF~1\…`) or lies below a hidden folder (by default `AppData`), the tests use its long form or a folder `DuxNavTest-…` in `%PUBLIC%` instead, which they remove afterwards. A few tests that need the real system run only on request, through environment variables:
 
 | Variable | Test |
 |---|---|
@@ -144,7 +147,25 @@ staticcheck ./cmd/... ./internal/...
 ```
 
 - `gofmt -l` lists files that are not formatted; the list must be empty.
-- The Linux build keeps the packages without user interface portable. Platform code sits behind build tags (`_windows.go`, `_other.go`).
+- The Linux build keeps the packages without user interface portable. Platform code sits behind build tags (`_windows.go`, `_other.go`). `cmd/duxnav` and `internal/ui` are expected to fail there, because Gio needs cgo on Linux; all other packages must build.
 - [staticcheck](https://staticcheck.dev) is installed with `go install honnef.co/go/tools/cmd/staticcheck@latest`.
+
+## Releases
+
+A release is made from a tag `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01`:
+
+1. Add a section to `CHANGELOG.md` and `docs/de/changelog.md` whose heading starts with the tag name (`## Alpha-2026-12-09.01: …`).
+2. Push the commit to `master`.
+3. Tag that commit and push the tag:
+
+```powershell
+git tag Alpha-2026-12-09.01
+```
+
+```powershell
+git push origin Alpha-2026-12-09.01
+```
+
+The workflow `.github/workflows/release.yml` then checks that the commit is on `master` and that `CHANGELOG.md` has the section, runs all the checks above, builds `duxnav.exe` with the version from the tag and publishes a pre-release with `duxnav-<tag>-windows-amd64.zip` (program, licenses, README, changelog) and `SHA256SUMS.txt`. The release text is the section from `CHANGELOG.md`. If a step fails, no release is made; after fixing it, delete the tag (locally and on GitHub) and set it again.
 
 More on how changes are made is in [CONTRIBUTING](../../../CONTRIBUTING.md).

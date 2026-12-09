@@ -93,7 +93,9 @@ func TestDropMap(t *testing.T) {
 		}
 	}
 
-	// The tree: every navigable row but This PC is a zone. More rows than
+	// The tree: every navigable row but This PC and virtual locations (the
+	// Recycle Bin, visible when the temp folder is near the top) is a
+	// zone. More rows than
 	// fit: the last one is cut off by the window, its zone is the visible
 	// part (how many rows the tree has depends on the drives and network).
 	for i := range 30 {
@@ -116,7 +118,7 @@ func TestDropMap(t *testing.T) {
 	for i := range tm.Len() {
 		n := tm.Node(i)
 		top, ok := d.u.treeRowTop(i)
-		if !ok || !n.Navigable() || n.Path == app.ThisPC || top >= winH {
+		if !ok || !n.Navigable() || app.IsPseudo(n.Path) || top >= winH {
 			continue
 		}
 		bottom := min(top+rowH, winH)

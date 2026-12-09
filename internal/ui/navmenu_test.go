@@ -67,7 +67,12 @@ func TestHistoryMenuCommand(t *testing.T) {
 	}
 	d.runBar("Go BACK MENU OTHER")
 	d.frame()
-	if !d.menuHas(tabLabelFull(back[0])) || !d.menuAt(u.navMenuPos(d.gtx(), 1, widget.NavBack)) {
+	// A menu too wide for the room beside ← (long paths) is moved left, at
+	// most to the window's edge: it stays below ←.
+	pos := u.navMenuPos(d.gtx(), 1, widget.NavBack)
+	r := u.menu.Rect(0)
+	movedLeft := r.Min.X == 0 && r.Max.X > pos.X && r.Min.Y == pos.Y
+	if !d.menuHas(tabLabelFull(back[0])) || !d.menuAt(pos) && !movedLeft {
 		t.Fatalf("Go BACK MENU OTHER: menu %v at %v", u.menu.IsOpen(), u.menu.Rect(0))
 	}
 }

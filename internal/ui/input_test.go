@@ -166,11 +166,16 @@ func TestHeaderSortAndBreadcrumbClick(t *testing.T) {
 		t.Fatalf("header click: sort key %d, want %d", d.u.lister().Sort.Key, colSize)
 	}
 
-	// "This PC" has no segment of its own: the first one is the drive, and a
-	// click on it navigates there.
-	segs := d.tv().crumb.Segments()
+	// "This PC" has no segment of its own: the first one is the drive (unless
+	// the path is too long for the bar and leading segments are hidden),
+	// and a click on it navigates there. A copy: the next layout refills the
+	// breadcrumb's slice.
+	segs := slices.Clone(d.tv().crumb.Segments())
 	if len(segs) == 0 || segs[0].Path == "" {
 		t.Fatalf("segments %v: This PC must not be drawn", segs)
+	}
+	if d.tv().crumb.BackRect().Empty() && !app.SamePath(segs[0].Path, filepath.VolumeName(root)+`\`) {
+		t.Fatalf("segments %v: the first one is not the drive", segs)
 	}
 	navW := float32(d.u.panes[0].nav.Width(layout.Context{Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}}, d.u.th))
 	r := segs[0].Rect

@@ -189,7 +189,7 @@ func TestTreeMouseMenus(t *testing.T) {
 			row = i
 		}
 	}
-	folder := d.treePoint(row, 150)
+	folder := d.treeLabelPoint(row)
 
 	d.clickMods(folder, 0, true)
 	d.frame()

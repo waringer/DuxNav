@@ -38,4 +38,4 @@ See [Configuration](configuration.md) for the files in that folder.
 
 ## Version
 
-The dialog “About DuxNav” (F1) shows the version. A build from a tagged commit shows the tag; otherwise it shows `dev` with the commit and its time, plus `modified` if the build had uncommitted changes. A build from a folder without Git shows only `dev`.
+The dialog “About DuxNav” (F1) shows the version. A download from the [releases](https://github.com/waringer/DuxNav/releases) shows its version, for example `Alpha-2026-12-09.01`. A build of your own shows `dev` with the commit and its time, plus `modified` if the build had uncommitted changes. A build from a folder without Git shows only `dev`.

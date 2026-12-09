@@ -216,7 +216,7 @@ func TestTreeClickCommands(t *testing.T) {
 			row = i
 		}
 	}
-	d.press(d.treePoint(row, 150), pointer.ButtonTertiary)
+	d.press(d.treeLabelPoint(row), pointer.ButtonTertiary)
 	d.settle()
 	if len(pane.Tabs) != 2 || pane.Current != 0 || !app.SamePath(pane.Tabs[1].Path, a) {
 		t.Fatalf("middle click: %d tabs, current %d", len(pane.Tabs), pane.Current)

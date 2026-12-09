@@ -1,0 +1,131 @@
+# Builds and publishes a release when a tag Alpha-<date>.<nn> is pushed.
+# The tagged commit must be on master, all checks must pass, and
+# CHANGELOG.md must have a section for the tag.
+name: Release
+
+on:
+  push:
+    tags:
+      - 'Alpha-*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    env:
+      TAG: ${{ github.ref_name }}
+    steps:
+      # Windows runners default to core.autocrlf=true; Go sources must stay LF
+      # for gofmt.
+      - name: Keep line endings
+        run: git config --global core.autocrlf false
+
+      - name: Check out
+        uses: actions/checkout@v5
+        with:
+          submodules: true
+          fetch-depth: 0
+
+      - name: Check tag name and branch
+        run: |
+          if ($env:TAG -notmatch '^Alpha-\d{4}-\d{2}-\d{2}\.\d{2}$') {
+            Write-Error "tag '$env:TAG' does not match Alpha-YYYY-MM-DD.NN"; exit 1
+          }
+          git fetch --no-tags origin master
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          git merge-base --is-ancestor $env:GITHUB_SHA origin/master
+          if ($LASTEXITCODE -ne 0) {
+            Write-Error "tag '$env:TAG' ($env:GITHUB_SHA) is not on master"; exit 1
+          }
+
+      - name: Extract release notes from CHANGELOG.md
+        run: |
+          $lines = Get-Content -Encoding utf8 CHANGELOG.md
+          $head = '^## ' + [regex]::Escape($env:TAG) + '(:|\s|$)'
+          $start = -1
+          for ($i = 0; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match $head) { $start = $i; break }
+          }
+          if ($start -lt 0) {
+            Write-Error "CHANGELOG.md has no section '## $env:TAG'"; exit 1
+          }
+          $end = $lines.Count
+          for ($i = $start + 1; $i -lt $lines.Count; $i++) {
+            if ($lines[$i] -match '^## ') { $end = $i; break }
+          }
+          $title = $lines[$start].Substring(3).Trim()
+          $body = ($lines[($start + 1)..($end - 1)] -join "`n").Trim()
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Set-Content -Encoding utf8 -Path dist/notes.md -Value $body
+          "TITLE=$title" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      - name: gofmt
+        run: |
+          $out = gofmt -l ./cmd ./internal
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          if ($out) { Write-Error "not formatted:`n$($out -join "`n")"; exit 1 }
+
+      - name: go vet
+        run: go vet ./cmd/... ./internal/...
+
+      - name: go test
+        run: go test ./internal/...
+
+      # The Gio backend for Linux needs cgo, so only the packages without
+      # user interface (and whose tests do not need it) are checked for Linux.
+      - name: Linux build and vet (packages without UI)
+        env:
+          GOOS: linux
+        run: |
+          $bad = go list -e -test -f '{{if or .DepsErrors .Error}}{{.ImportPath}}{{end}}' ./cmd/... ./internal/... |
+            Where-Object { $_ } |
+            ForEach-Object { ($_ -replace ' \[.*\]$', '') -replace '\.test$', '' } |
+            Sort-Object -Unique
+          $pkgs = go list -e ./cmd/... ./internal/... | Where-Object { $bad -notcontains $_ }
+          Write-Host "skipped for Linux: $($bad -join ', ')"
+          go build $pkgs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          go vet $pkgs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      - name: staticcheck
+        run: |
+          go install honnef.co/go/tools/cmd/staticcheck@latest
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+          staticcheck ./cmd/... ./internal/...
+
+      - name: Build
+        run: |
+          go build -trimpath -ldflags "-H windowsgui -X github.com/waringer/DuxNav/internal/version.Override=$env:TAG" -o dist/pkg/duxnav.exe ./cmd/duxnav
+
+      - name: Package
+        run: |
+          Copy-Item LICENSE, THIRD_PARTY_LICENSES, README.md, CHANGELOG.md dist/pkg/
+          $zip = "duxnav-$env:TAG-windows-amd64.zip"
+          Compress-Archive -Path dist/pkg/* -DestinationPath "dist/$zip"
+          $hash = (Get-FileHash -Algorithm SHA256 "dist/$zip").Hash.ToLower()
+          Set-Content -Encoding ascii -Path dist/SHA256SUMS.txt -Value "$hash  $zip"
+          "ZIP=$zip" | Out-File -Encoding utf8 -Append $env:GITHUB_ENV
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create $env:TAG "dist/$env:ZIP" dist/SHA256SUMS.txt `
+            --verify-tag --prerelease `
+            --title $env:TITLE `
+            --notes-file dist/notes.md
