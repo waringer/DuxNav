@@ -4,12 +4,16 @@ English | [Deutsch](../de/interface.md)
 
 DuxNav's window has, from top to bottom: the toolbars, then the folder tree on the left and one or two listers on the right, each lister with its tab bar, path bar, file list and status bar. All keys and clicks are listed in [Keys and mouse](keyboard.md).
 
+![Folder tree and a single lister in Details view](../images/single-lister.png)
+
 ## Listers
 
 A lister shows one folder. DuxNav has two of them:
 - **F9** shows or hides the second lister, **Ctrl+F9** switches between side by side and one above the other.
 - **Tab** moves the focus to the other lister. Commands such as copy and move use the active lister as source and the other one as destination.
 - The divider between the listers can be dragged.
+
+![Two listers one above the other](../images/layout-stacked.png)
 
 ### Tabs
 

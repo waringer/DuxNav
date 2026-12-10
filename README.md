@@ -1,8 +1,17 @@
 English | [Deutsch](README.de.md)
 
-# DuxNav
+# <img src="assets/icon/duxnav.svg" width="40" height="40" alt=""> DuxNav
+
+[![Release](https://img.shields.io/github/v/release/waringer/DuxNav?include_prereleases&sort=date)](https://github.com/waringer/DuxNav/releases)
+[![CI](https://github.com/waringer/DuxNav/actions/workflows/ci.yml/badge.svg?branch=master)](https://github.com/waringer/DuxNav/actions/workflows/ci.yml)
+[![License](https://img.shields.io/github/license/waringer/DuxNav)](LICENSE)
 
 An open-source file manager for Windows, built as a replacement for Explorer and inspired by Directory Opus. DuxNav is written in Go, does its work in parallel in the background, and draws its whole interface itself (no native Windows controls). Linux and macOS will follow later.
+
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="docs/images/main-light.png">
+  <img alt="DuxNav with folder tree and two listers side by side" src="docs/images/main-dark.png">
+</picture>
 
 > **Status:** alpha. DuxNav is usable day to day and is released in this repository as alpha versions (`Alpha-<date>.<number>`, see the [changelog](CHANGELOG.md)); download `duxnav.exe` from the [releases](https://github.com/waringer/DuxNav/releases) (`windows-amd64` for usual PCs, `windows-arm64` for Windows on ARM) or build it from source (see [Building](#building)). Configuration formats may still change; older files are upgraded automatically.
 

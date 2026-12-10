@@ -4,12 +4,16 @@
 
 Das Fenster von DuxNav zeigt von oben nach unten: die Toolbars, darunter links den Ordnerbaum und rechts einen oder zwei Lister, jeder mit Tab-Leiste, Pfadleiste, Dateiliste und Statusleiste. Alle Tasten und Klicks stehen unter [Tastatur und Maus](keyboard.md).
 
+![Ordnerbaum und ein Lister in der Ansicht Details](../images/single-lister.png)
+
 ## Lister
 
 Ein Lister zeigt einen Ordner. DuxNav hat zwei davon:
 - **F9** blendet den zweiten Lister ein oder aus, **Strg+F9** wechselt zwischen nebeneinander und übereinander.
 - **Tab** gibt dem anderen Lister den Fokus. Befehle wie Kopieren und Verschieben nehmen den aktiven Lister als Quelle und den anderen als Ziel.
 - Der Balken zwischen den Listern lässt sich ziehen.
+
+![Zwei Lister übereinander](../images/layout-stacked.png)
 
 ### Tabs
 
