@@ -81,7 +81,8 @@ func serveRelease(t *testing.T, data []byte, sums string) served {
 // those with a folder, and describes the stage.
 func TestDownload(t *testing.T) {
 	data := zipOf(t, [2]string{ExeName, "new exe"}, [2]string{"README.md", "readme"},
-		[2]string{"sub/" + ExeName, "evil"}, [2]string{"../LICENSE", "evil"}, [2]string{"other.txt", "x"})
+		[2]string{"sub/" + ExeName, "evil"}, [2]string{"../LICENSE", "evil"}, [2]string{`..\LICENSE`, "evil"},
+		[2]string{"other.txt", "x"}, [2]string{"README.md", "evil"})
 	r := serveRelease(t, data, "")
 	dir := filepath.Join(t.TempDir(), "update")
 	var last [2]int64
@@ -107,6 +108,10 @@ func TestDownload(t *testing.T) {
 	}
 	if fmt.Sprint(names) != "[README.md duxnav.exe]" {
 		t.Errorf("files %v", names)
+	}
+	// The first entry of a name counts; a later one does not overwrite it.
+	if b, _ := os.ReadFile(filepath.Join(dir, newTag, "README.md")); string(b) != "readme" {
+		t.Errorf("README.md is %q", b)
 	}
 	if _, err := os.Stat(filepath.Join(filepath.Dir(dir), "LICENSE")); err == nil {
 		t.Error("an entry with a folder was written")

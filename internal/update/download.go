@@ -15,6 +15,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 	"time"
 )
@@ -226,23 +227,25 @@ func unpack(path, dir string) (sum string, names []string, err error) {
 		return "", nil, fmt.Errorf("the download cannot be unpacked: %w", err)
 	}
 	defer z.Close()
-	known := map[string]bool{ExeName: true}
-	for _, n := range docFiles {
-		known[n] = true
-	}
+	known := append([]string{ExeName}, docFiles...)
+	done := make([]bool, len(known))
 	for _, f := range z.File {
-		if !known[f.Name] || f.FileInfo().IsDir() {
+		i := slices.Index(known, f.Name)
+		if i < 0 || done[i] || f.FileInfo().IsDir() {
 			continue
 		}
-		known[f.Name] = false // only the first of a name
-		s, err := unpackFile(f, filepath.Join(dir, f.Name))
+		done[i] = true // only the first of a name
+		// The path is built from our own name, never from the entry's:
+		// nothing in the archive decides where a file goes (Zip Slip).
+		name := known[i]
+		s, err := unpackFile(f, filepath.Join(dir, name))
 		if err != nil {
 			return "", nil, err
 		}
-		if f.Name == ExeName {
+		if name == ExeName {
 			sum = s
 		}
-		names = append(names, f.Name)
+		names = append(names, name)
 	}
 	if sum == "" {
 		return "", nil, fmt.Errorf("the download has no %s", ExeName)
