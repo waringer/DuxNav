@@ -287,8 +287,26 @@ func TestToolCmdsScroll(t *testing.T) {
 	if _, ok := p.list.RowTop(0, u.th, gtx); ok {
 		t.Fatal("the table did not scroll")
 	}
+	// Where to lies within a row after scrolling depends on how far the
+	// table scrolled: before or after a button adds one, the middle of it
+	// makes Go BACK an item of its menu (CI, x64). Either counts.
 	d.toolRelease(to)
-	if u.toolCmds.drag.on || !slices.Contains(barLabels(u, 0), "Go BACK") {
+	if u.toolCmds.drag.on || !barHasLabel(u, 0, "Go BACK") {
 		t.Fatalf("drag %v, Go BACK not added", u.toolCmds.drag.on)
 	}
+}
+
+// barHasLabel reports whether toolbar i has a button or a menu item (at
+// any depth) labelled label.
+func barHasLabel(u *Window, i int, label string) bool {
+	var has func(bs []toolButton) bool
+	has = func(bs []toolButton) bool {
+		for _, b := range bs {
+			if b.label() == label || has(b.Menu) {
+				return true
+			}
+		}
+		return false
+	}
+	return has(u.toolbars[i].def.Buttons)
 }

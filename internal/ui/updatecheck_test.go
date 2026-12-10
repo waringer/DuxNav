@@ -203,11 +203,17 @@ func TestUpdateCheckOff(t *testing.T) {
 	if d.u.upd.ask.text != "" || !d.u.upd.on {
 		t.Fatalf("question %q, on %v", d.u.upd.ask.text, d.u.upd.on)
 	}
-	select {
-	case <-asked:
-	case <-time.After(10 * time.Second):
-		t.Fatal("no check")
-	}
+	// The timer posts the check to the UI goroutine: render frames while
+	// waiting (a slow runner had finished settling before the timer fired,
+	// and the posted check never ran).
+	d.waitFor("the check", func() bool {
+		select {
+		case <-asked:
+			return true
+		default:
+			return false
+		}
+	})
 	d.runBar("Setting update.check=off")
 	select {
 	case <-cancelled:
