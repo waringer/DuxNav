@@ -175,6 +175,9 @@ type PageList struct {
 	choice
 	Off  bool
 	None bool
+	// Notices marks pages with a dot at the right: something waits there;
+	// nil for none.
+	Notices []bool
 }
 
 // Update handles the input for n pages. It reports whether Value changed
@@ -211,6 +214,9 @@ func (p *PageList) Layout(gtx layout.Context, th *theme.Theme, labels []string) 
 			fg = th.FgOff
 		}
 		th.Text(lg, l, text.Start, fg)
+		if i < len(p.Notices) && p.Notices[i] {
+			drawNotice(lg, th, w-gtx.Dp(12), rowH/2)
+		}
 		if i == p.Value && p.None && p.focused {
 			// Where ↑ ↓ start from.
 			theme.Frame(lg, th.Cursor, r.Size(), max(gtx.Dp(1), 1))

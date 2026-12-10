@@ -40,6 +40,7 @@ internal/stage/      Zwischenlager für gedroppte Dateien, die ihre Quelle sofor
 internal/fontlist/   installierte Schriftfamilien
 internal/diag/       dlog (Log mit Stufen), pprofsrv (pprof-Server), dump (Goroutine-Dump)
 internal/version/    Version aus den Build-Informationen von Go, Plattform, Repository, Lizenz
+internal/update/     Update-Prüfung auf GitHub, Download, Prüfsumme, Stufe und Tausch der EXE (ohne UI)
 assets/              Programm-Icon
 gio/                 Gio-Fork (Submodul), siehe Patches an Gio
 ```

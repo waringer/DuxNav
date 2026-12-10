@@ -24,6 +24,7 @@ const (
 	setPageTree
 	setPageAppearance
 	setPageDiagnostics
+	setPageUpdates
 	setPageKeyboard
 	setPageMouse
 	setPageToolbars
@@ -32,8 +33,8 @@ const (
 )
 
 var (
-	setPageNames = [...]string{"Lister", "Tabs", "Tree", "Appearance", "Diagnostics", "Keyboard", "Mouse", "Toolbars", "Context menu", "Favorites"}
-	setPageArgs  = [...]string{"lister", "tabs", "tree", "appearance", "diagnostics", "keyboard", "mouse", "toolbars", "contextmenu", "favorites"}
+	setPageNames = [...]string{"Lister", "Tabs", "Tree", "Appearance", "Diagnostics", "Updates", "Keyboard", "Mouse", "Toolbars", "Context menu", "Favorites"}
+	setPageArgs  = [...]string{"lister", "tabs", "tree", "appearance", "diagnostics", "updates", "keyboard", "mouse", "toolbars", "contextmenu", "favorites"}
 )
 
 // isKeySetPage reports whether page of the panel "Settings" is a page of
@@ -104,10 +105,11 @@ type setPanel struct {
 	// The buttons of setActions, and which had the focus in this frame.
 	actions       [setActionCount]dwidget.Button
 	actionFocused [setActionCount]bool
-	actionOff     [setActionCount]bool // grey: nothing to do
-	actionX       [setActionCount]int  // left edge of the button in the form, as drawn
-	focusReq      bool                 // the page list takes the focus once drawn
-	drawn         bool                 // the panel was laid out in the last frame
+	actionOff     [setActionCount]bool   // grey: nothing to do
+	actionX       [setActionCount]int    // left edge of the button in the form, as drawn
+	actionNote    [setActionCount]string // the note drawn above the row (tests)
+	focusReq      bool                   // the page list takes the focus once drawn
+	drawn         bool                   // the panel was laid out in the last frame
 	origin        image.Point
 }
 

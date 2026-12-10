@@ -74,6 +74,40 @@ type Settings struct {
 	Appearance AppearanceSettings `json:"appearance"`
 
 	Diagnostics DiagnosticsSettings `json:"diagnostics"`
+
+	Update UpdateSettings `json:"update"`
+}
+
+// UpdateSettings configure the check for new versions on GitHub.
+type UpdateSettings struct {
+	// Check turns the check on or off; missing (also null) is not asked
+	// yet: a release build asks at the start.
+	Check *bool `json:"check,omitempty"`
+	// Dismissed is the release whose line was closed with ×: it does not
+	// show again, a newer release does.
+	Dismissed string `json:"dismissed,omitempty"`
+	// Install is what happens with a newer release found: InstallAsk
+	// (also when empty or unknown) waits for the button Update,
+	// InstallAtStart downloads it at once and installs it at the next
+	// start.
+	Install string `json:"install,omitempty"`
+}
+
+// Values of UpdateSettings.Install.
+const (
+	InstallAsk     = "ask"
+	InstallAtStart = "start"
+)
+
+// CheckOn reports whether the check is on; not while it is not asked yet.
+func (s UpdateSettings) CheckOn() bool { return s.Check != nil && *s.Check }
+
+// InstallMode is Install, InstallAsk if unset or unknown.
+func (s UpdateSettings) InstallMode() string {
+	if s.Install == InstallAtStart {
+		return InstallAtStart
+	}
+	return InstallAsk
 }
 
 // DiagnosticsSettings configure the help for finding faults.

@@ -34,6 +34,7 @@ type ToolButton struct {
 	Disabled  bool     // greyed, clicks do nothing; for Split only the main part
 	Menu      bool     // shows an arrow; a click anywhere opens its menu
 	Split     bool     // has an arrow of its own that opens its menu
+	Notice    bool     // a dot at the top right of the icon (or the text): something waits
 }
 
 // hasArrow reports whether it shows the arrow of a menu.
@@ -500,6 +501,13 @@ func (b *Toolbar) Layout(gtx layout.Context, th *theme.Theme, items []ToolButton
 				ts := op.Offset(image.Pt(tx, 0)).Push(gtx.Ops)
 				th.Text(tgtx, it.Text, text.Start, c)
 				ts.Pop()
+			}
+			if it.Notice {
+				if it.Icon != nil {
+					drawNotice(gtx, th, pad+px, (h-px)/2+gtx.Dp(1))
+				} else {
+					drawNotice(gtx, th, tw-pad/2, h/4)
+				}
 			}
 			return layout.Dimensions{Size: gtx.Constraints.Max}
 		})

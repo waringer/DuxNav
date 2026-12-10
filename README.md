@@ -16,6 +16,7 @@ An open-source file manager for Windows, built as a replacement for Explorer and
 - **Commands for everything:** a command line with completion, freely assignable keys and mouse clicks, custom toolbars and context menu entries.
 - **Batch rename** with patterns and presets, **filters**, **recursive search** including file contents, **view presets**, **themes**.
 - **Portable mode:** all settings next to the program.
+- **Updates:** checks GitHub for new versions (if you agree) and installs them on request or at the next start.
 
 ## Getting started
 
@@ -28,6 +29,7 @@ An open-source file manager for Windows, built as a replacement for Explorer and
 - [Settings](docs/en/settings.md)
 - [Themes and icons](docs/en/theme.md), [Toolbars](docs/en/toolbars.md), [Context menu](docs/en/contextmenu.md), [Favorites](docs/en/favorites.md)
 - [Rename](docs/en/rename.md), [Filter](docs/en/filter.md), [Search](docs/en/search.md), [View presets](docs/en/presets.md)
+- [Updates](docs/en/updates.md): checking for new versions, installing them, privacy
 - [Troubleshooting](docs/en/troubleshooting.md): log, hangs, bug reports
 - [Configuration](docs/en/configuration.md): configuration folder and files
 - [All documentation](docs/en/index.md)

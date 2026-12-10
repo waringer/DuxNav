@@ -19,6 +19,7 @@ English | [Deutsch](../de/index.md)
 - [Filter](filter.md): the Filter panel, named filters, `filters.json`
 - [Search](search.md): recursive and content search, the Search panel, working with hits
 - [View presets](presets.md): view, columns and sort by name, `presets.json`
+- [Updates](updates.md): checking for new versions, installing them, privacy
 - [Troubleshooting](troubleshooting.md): log, hangs, bug reports
 - [Configuration](configuration.md): configuration folder, files, JSON schemas, files that cannot be read
 

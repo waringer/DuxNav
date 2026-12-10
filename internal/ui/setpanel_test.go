@@ -47,9 +47,6 @@ func setPanelDriver(t *testing.T, data string, names ...string) (*uiDriver, stri
 	// The tests click at panel coordinates: no toolbar above the panel.
 	d.u.toolbarOff = true
 	d.settle()
-	// Saved in the background: wait before the config dir goes (cleanups
-	// run last first).
-	t.Cleanup(d.u.settingsSaver.wait)
 	return d, file
 }
 
@@ -121,12 +118,12 @@ func (d *uiDriver) openSettings() {
 }
 
 // toTreePage goes from page Lister to page Tree with Ctrl+Shift+Tab: round
-// to Favorites, then Context menu, Toolbars, Mouse, Keyboard, Diagnostics,
-// Appearance and Tree.
+// to Favorites, then Context menu, Toolbars, Mouse, Keyboard, Updates,
+// Diagnostics, Appearance and Tree.
 func (d *uiDriver) toTreePage() {
 	d.t.Helper()
 	p := &d.u.setPanel
-	for _, want := range []int{setPageFavorites, setPageContextMenu, setPageToolbars, setPageMouse, setPageKeyboard, setPageDiagnostics, setPageAppearance, setPageTree} {
+	for _, want := range []int{setPageFavorites, setPageContextMenu, setPageToolbars, setPageMouse, setPageKeyboard, setPageUpdates, setPageDiagnostics, setPageAppearance, setPageTree} {
 		d.key(key.NameTab, key.ModShortcut|key.ModShift)
 		d.settleFocus()
 		if p.pages.Value != want || !p.pages.Focused() {

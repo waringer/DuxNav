@@ -254,7 +254,7 @@ In the tree, commands act on the node at the cursor or the node whose menu is op
 
 | Command | Effect |
 |---|---|
-| `Settings [CLOSE] [PAGE=<page>] [SEARCH=<text>]` | Open the [Settings panel](settings.md#the-settings-panel), on a page (`lister`, `tabs`, `tree`, `appearance`, `diagnostics`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) or with a search text; `CLOSE` closes it |
+| `Settings [CLOSE] [PAGE=<page>] [SEARCH=<text>]` | Open the [Settings panel](settings.md#the-settings-panel), on a page (`lister`, `tabs`, `tree`, `appearance`, `diagnostics`, `updates`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) or with a search text; `CLOSE` closes it |
 | `Setting <path>=<value> …` | Change a setting, see [Changing settings by command](settings.md#changing-settings-by-command) |
 | `Keymap [CLOSE\|CHANGE\|EDIT\|ADD\|REMOVE\|RESET\|MENU] [PAGE=keyboard\|mouse\|toggle]` | Open the [Keyboard and Mouse pages](keymap.md#the-keyboard-and-mouse-pages); the flags run the page's actions on the cursor row |
 | `CommandLine` | Open the command line |
@@ -267,6 +267,9 @@ In the tree, commands act on the node at the cursor or the node whose menu is op
 | `Diagnostics LOG` | Open `duxnav.log` with its default program |
 | `Diagnostics FOLDER [SHOW=log\|dump]` | Open the configuration folder in a new tab, the cursor on the log or the newest goroutine dump |
 | `Diagnostics DUMP` | Write a goroutine dump (where each part of the program currently is) into the configuration folder, see [Troubleshooting](troubleshooting.md#when-duxnav-hangs) |
-| `About` | The “About DuxNav” dialog: version, Go version, platform, link to GitHub, license |
+| `About` | The “About DuxNav” dialog: version, Go version, platform, link to GitHub, license, and the state of the [check for new versions](updates.md) |
+| `Update CHECK` | Open the dialog “About DuxNav” and check GitHub for a newer release at once, also when the check is switched off |
+| `Update PAGE` | Open the page of the newer release found in the browser; before one is found, the list of all releases |
+| `Update INSTALL` | Like the button “Update”: download the newer release, close DuxNav, install it and start again; if it is already downloaded, like “Restart now”. Running jobs ask first. An error if no newer release was found |
 
-See also the [Diagnostics page](settings.md#diagnostics-page).
+See also the [Diagnostics page](settings.md#diagnostics-page) and [Updates](updates.md). A build of your own never checks or installs.

@@ -32,6 +32,7 @@ type MenuItem struct {
 	Separator bool
 	Sub       *Menu
 	Tip       string // shown when the pointer rests on the item
+	Notice    bool   // a dot at the top right of the check column: something waits
 }
 
 // leadIcon returns the icon of the check column and its text symbol if the
@@ -647,6 +648,10 @@ func (h *MenuHost) row(gtx layout.Context, th *theme.Theme, it MenuItem, at imag
 		cg.Constraints = layout.Exact(image.Pt(checkW, rowH))
 		px := gtx.Dp(th.UIIcon)
 		drawIcon(cg, it.Image(px), (checkW-px)/2, px)
+	}
+	if it.Notice {
+		px := gtx.Dp(th.UIIcon)
+		drawNotice(gtx, th, (checkW+px)/2, (rowH-px)/2+gtx.Dp(1))
 	}
 	label := it.Label
 	weight := font.Normal

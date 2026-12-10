@@ -33,6 +33,7 @@ On every start DuxNav writes JSON schemas for its files into the subfolder `sche
 | `schemas\` | JSON schemas, rewritten on every start |
 | `duxnav.log` | Log of errors without a dialog of their own and, depending on the log level, notes and traces |
 | `duxnav-helper.log` | Log of the elevated helper process used by “Retry as admin” |
+| `update\` | A downloaded new version waiting to be installed, see [Updates](updates.md#installing-an-update); removed after installing |
 
 Each log is renamed to `….log.1` when it grows beyond 1 MB, and a new one is started, so a log takes at most about 2 MB.
 

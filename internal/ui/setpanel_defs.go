@@ -384,6 +384,23 @@ var settingDefs = []settingDef{
 		get:    func(s *app.Settings) string { return s.Tabs.CloseButtonOf() },
 		set:    func(s *app.Settings, v string) { s.Tabs.CloseButton = v },
 	},
+	{
+		page: setPageUpdates, path: "update.check", label: "Check for new versions on GitHub",
+		help:     "Asks GitHub for the releases of DuxNav 10 seconds after the start and then once a day. GitHub sees the address of this computer and the version of DuxNav, nothing else is sent.",
+		isOn:     func(s *app.Settings) bool { return s.Update.CheckOn() },
+		switchTo: func(s *app.Settings, on bool) { s.Update.Check = &on },
+		apply:    applyUpdateCheck,
+		note:     updateCheckNote,
+	},
+	{
+		page: setPageUpdates, path: "update.install", label: "When a new version is found",
+		help:   "Ask: the button Update downloads it, installs it and restarts DuxNav. Install at the next start: DuxNav downloads it at once and checks it; the next start installs it.",
+		values: []string{app.InstallAsk, app.InstallAtStart},
+		labels: []string{"Ask before installing", "Install at the next start"},
+		get:    func(s *app.Settings) string { return s.Update.InstallMode() },
+		set:    func(s *app.Settings, v string) { s.Update.Install = v },
+		apply:  applyUpdateInstall,
+	},
 }
 
 // freeInt returns a settingDef.free that takes whole numbers from lo to hi
@@ -528,12 +545,18 @@ type setAction struct {
 	label   string // "" for none
 	help    string // "" for none
 	button  string // the text of the button
-	icon    string // uiicons name
-	line    string // the command line it runs; grey while it has nothing to do
+	// buttonFor, if set, is the text of the button as things stand; button
+	// is what the search finds.
+	buttonFor func(u *Window) string
+	icon      string // uiicons name
+	line      string // the command line it runs; grey while it has nothing to do
 	// run, if set, is what the button does instead of a line; enabled
 	// tells whether it is not grey.
 	run     func(gtx layout.Context, u *Window)
 	enabled func(u *Window) bool
+	// note, if set, is a line below the help that says how things stand
+	// (red if bad); "" for none. Only the first button of a row has one.
+	note func(u *Window) (s string, bad bool)
 }
 
 // setSection is a section of a page: a name with a line below it, over the
@@ -559,7 +582,7 @@ var setSections = []setSection{
 
 // setActionCount is the number of setActions (arrays of the panel by it
 // cannot use len: setAction refers to Window).
-const setActionCount = 6
+const setActionCount = 9
 
 // setActions are the buttons of the form, shown in their section or below
 // the settings of their page.
@@ -595,5 +618,28 @@ var setActions = [setActionCount]setAction{
 		page: setPageDiagnostics, section: sectionDump,
 		button: "Show folder", icon: uiicons.MenuOpenTab,
 		line: diagnosticsCmd + " FOLDER SHOW=" + showDump,
+	},
+	{
+		page: setPageUpdates, label: "Status",
+		button: "Check now", icon: uiicons.MenuRefresh,
+		run:     func(_ layout.Context, u *Window) { u.startUpdateCheck(true) },
+		enabled: func(u *Window) bool { _, _, can, _ := u.updateStatus(); return can },
+		note: func(u *Window) (string, bool) {
+			s, bad, _, _ := u.updateStatus()
+			return s, bad
+		},
+	},
+	{
+		page:   setPageUpdates,
+		button: "Update", icon: uiicons.MenuDownload,
+		buttonFor: func(u *Window) string { s, _ := u.updateAction(); return s },
+		run:       func(_ layout.Context, u *Window) { u.runUpdateAction() },
+		enabled:   func(u *Window) bool { _, ok := u.updateAction(); return ok },
+	},
+	{
+		page:   setPageUpdates,
+		button: "What's new", icon: uiicons.MenuOpen,
+		run:     func(_ layout.Context, u *Window) { u.openReleasePage() },
+		enabled: func(u *Window) bool { return u.releaseTag() != "" },
 	},
 }

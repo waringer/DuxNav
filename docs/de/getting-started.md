@@ -39,3 +39,5 @@ Die Dateien in diesem Ordner beschreibt die [Konfiguration](configuration.md).
 ## Version
 
 Der Dialog „About DuxNav“ (F1) zeigt die Version. Ein Download unter [Releases](https://github.com/waringer/DuxNav/releases) zeigt seine Version, etwa `Alpha-2026-12-09.01`. Ein eigener Build zeigt `dev` mit Commit und Zeit, bei nicht committeten Änderungen dazu `modified`. Ein Build aus einem Ordner ohne Git zeigt nur `dev`.
+
+Beim ersten Start fragt ein Release in einer Leiste unter den Toolbars, ob es einmal am Tag auf GitHub nach neuen Versionen sehen darf; siehe [Updates](updates.md).

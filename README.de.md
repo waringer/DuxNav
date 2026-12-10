@@ -18,6 +18,7 @@ Die Oberfl채che von DuxNav ist englisch. Diese Doku nennt Men체s, Panels und Kn�
 - **Befehle f체r alles:** eine Befehlszeile mit Vervollst채ndigung, frei belegbare Tasten und Mausklicks, eigene Toolbars und Kontextmen체-Eintr채ge.
 - **Massen-Umbenennen** mit Mustern und Presets, **Filter**, **rekursive Suche** auch im Dateiinhalt, **Ansichts-Presets**, **Themes**.
 - **Portable-Modus:** alle Einstellungen neben dem Programm.
+- **Updates:** sieht auf GitHub nach neuen Versionen (wenn man zustimmt) und installiert sie auf Klick oder beim n채chsten Start.
 
 ## Erste Schritte
 
@@ -30,6 +31,7 @@ Die Oberfl채che von DuxNav ist englisch. Diese Doku nennt Men체s, Panels und Kn�
 - [Einstellungen](docs/de/settings.md)
 - [Themes und Icons](docs/de/theme.md), [Toolbars](docs/de/toolbars.md), [Kontextmen체](docs/de/contextmenu.md), [Favoriten](docs/de/favorites.md)
 - [Umbenennen](docs/de/rename.md), [Filter](docs/de/filter.md), [Suche](docs/de/search.md), [Ansichts-Presets](docs/de/presets.md)
+- [Updates](docs/de/updates.md): Pr체fung auf neue Versionen, Installieren, Datenschutz
 - [Fehlersuche](docs/de/troubleshooting.md): Log, H채nger, Fehler melden
 - [Konfiguration](docs/de/configuration.md): Konfigurationsordner und Dateien
 - [Gesamte Doku](docs/de/index.md)

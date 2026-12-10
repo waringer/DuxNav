@@ -58,7 +58,26 @@ func newDriver(t *testing.T) *uiDriver {
 			}
 		}
 	})
+	// Files saved in the background (settings.json after ×, …) are written
+	// before the configuration folder of the test goes: a slow runner
+	// wrote into it while it was removed ("directory is not empty"). This
+	// cleanup runs before those of TempDirs made before newDriver.
+	t.Cleanup(d.u.waitSavers)
 	return d
+}
+
+// waitSavers waits for all files saved in the background, as Run does on
+// closing.
+func (u *Window) waitSavers() {
+	u.saver.wait()
+	u.groupsSaver.wait()
+	u.presetsSaver.wait()
+	u.renamePresetsSaver.wait()
+	u.filterPresetsSaver.wait()
+	u.keymapSaver.wait()
+	u.toolbarsSaver.wait()
+	u.ctxMenuSaver.wait()
+	u.settingsSaver.wait()
 }
 
 func (d *uiDriver) frame() {
@@ -768,4 +787,41 @@ func TestTabLabelSetting(t *testing.T) {
 	if want := filepath.VolumeName(l.Path) + " " + base; label() != want {
 		t.Fatalf("cycled: %q, want %q", label(), want)
 	}
+}
+
+// TestDriverWaitsForSavers: when a test ends, nothing is still being saved
+// into its configuration folder, which goes right after (a slow CI runner
+// failed to remove it).
+func TestDriverWaitsForSavers(t *testing.T) {
+	// A slow disk, as on the runner: the save outlasts the test.
+	old := configSave
+	configSave = func(file string, v any) error {
+		time.Sleep(200 * time.Millisecond)
+		return old(file, v)
+	}
+	t.Cleanup(func() { configSave = old })
+	var u *Window
+	t.Run("save", func(t *testing.T) {
+		// Registered before the driver: runs after its cleanups, before
+		// the configuration folder goes.
+		t.Cleanup(func() {
+			u.settingsSaver.mu.Lock()
+			busy := u.settingsSaver.busy
+			u.settingsSaver.mu.Unlock()
+			if busy {
+				t.Error("settings.json still being saved when the test ends")
+			}
+		})
+		// As in TestUpdateNotice, which failed on the runner.
+		d := toolbarDriver(t, "", "a.txt")
+		u = d.u
+		u.upd.found.Tag = testNewer // × saves update.dismissed in the background
+		u.dismissUpdate()
+		u.settingsSaver.mu.Lock()
+		busy := u.settingsSaver.busy
+		u.settingsSaver.mu.Unlock()
+		if !busy {
+			t.Fatal("× started no save")
+		}
+	})
 }

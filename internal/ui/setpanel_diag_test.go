@@ -506,7 +506,7 @@ func (d *uiDriver) diagnosticsPage() {
 // in a row of its own and finds the buttons.
 func TestDiagnosticsLayout(t *testing.T) {
 	for k, a := range setActions {
-		if a.button == "" || a.section == "" || (a.line == "") == (a.run == nil) {
+		if a.button == "" || a.page == setPageDiagnostics && a.section == "" || (a.line == "") == (a.run == nil) {
 			t.Fatalf("button %d: %+v", k, a)
 		}
 	}

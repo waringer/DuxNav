@@ -4,6 +4,14 @@
 
 Was sich für Nutzer ändert, neueste oben. Versionen heißen `Alpha-<Datum>.<Nummer>`, etwa `Alpha-2026-12-09.01` für die erste Version dieses Tages.
 
+## Alpha-2026-12-10.02: Updates von GitHub
+
+- **Prüfung auf neue Versionen:** DuxNav kann einmal am Tag auf GitHub nachsehen, ob es ein neueres Release gibt ([Updates](updates.md)). Beim ersten Start fragt eine Leiste unter den Toolbars, ob es das tun soll; die Antwort lässt sich jederzeit auf der neuen Seite „Updates“ der [Einstellungen](settings.md#updates) ändern. GitHub sieht dabei nur die IP-Adresse und die Version von DuxNav.
+- **Neue Version gefunden:** eine Leiste „DuxNav … is available“ mit „Update“, „What's new“ und ×. × blendet sie für diese Version aus; ein Punkt am Zahnrad der Toolbar, an „About“ in dessen Menü und an der Seite „Updates“ bleibt, bis sie installiert ist. Der Dialog „About DuxNav“ (F1) und die Seite „Updates“ zeigen den Stand der Prüfung mit „Check now“.
+- **Update:** „Update“ lädt die neue Version mit Fortschritt, prüft ihre SHA256, schließt DuxNav, ersetzt `duxnav.exe` und startet neu; die Sitzung stellt sich wieder her. Laufende Jobs fragen vorher wie beim Schließen. Mit der Einstellung „Install at the next start“ lädt DuxNav eine neue Version im Hintergrund, und der nächste Start installiert sie; bis dahin bietet die Leiste „Restart now“ an. Nach einem Update sagt eine Leiste einmal, welche Version installiert wurde.
+- **Neuer Befehl** [`Update`](commands.md#diagnose-und-information): `CHECK` prüft sofort, `PAGE` öffnet die Seite des Releases, `INSTALL` wirkt wie der Knopf „Update“.
+- Ältere Versionen können sich nicht selbst aktualisieren: Diese Version einmal von Hand von den [Releases](https://github.com/waringer/DuxNav/releases) laden.
+
 ## Alpha-2026-12-10.01: Log mit Uhrzeit und Absturzberichten
 
 - **Log:** Jede Zeile in `duxnav.log` beginnt mit Datum und Uhrzeit (mit Mikrosekunden), auch im Log des Helfers mit Admin-Rechten (`duxnav-helper.log`).

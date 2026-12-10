@@ -113,6 +113,9 @@ func (u *Window) toolTip(b toolButton) string {
 			tip += " (" + k + ")"
 		}
 	}
+	if u.buttonNotice(b) {
+		tip += " – DuxNav " + u.upd.found.Tag + " is available"
+	}
 	return tip
 }
 
@@ -499,7 +502,7 @@ func (u *Window) toolbarItems(i int, x cmdTarget) []widget.ToolButton {
 		tv.greyed[k] = len(b.Command) > 0 &&
 			(u.seqRunning(seqKey{bar: i, button: k}) || u.commandDisabled(x, b.Command.first()))
 		items[k] = widget.ToolButton{Text: b.Text, Tip: u.toolTip(b), Icon: tv.icons[k], Disabled: tv.greyed[k],
-			Menu: b.Menu != nil && !b.split(), Split: b.split()}
+			Menu: b.Menu != nil && !b.split(), Split: b.split(), Notice: u.buttonNotice(b)}
 	}
 	return items
 }
@@ -528,6 +531,7 @@ func (u *Window) toolbarMore(tv *toolbarView, bar int, x cmdTarget, r image.Rect
 			continue
 		}
 		it := toolMenuItem(bt.label(), tv.icons[k])
+		it.Notice = u.buttonNotice(bt)
 		key := seqKey{bar: bar, button: k}
 		switch {
 		case bt.split(): // its own command first, then its menu
@@ -568,6 +572,7 @@ func (u *Window) toolMenuItems(b *menuBuilder, x cmdTarget, key seqKey, items []
 		}
 		it := toolMenuItem(mi.Text, u.toolIcon(mi.Icon))
 		it.Tip = mi.Tip
+		it.Notice = u.buttonNotice(mi)
 		ik := key
 		ik.item += fmt.Sprintf("/%d", j)
 		if mi.Menu != nil {

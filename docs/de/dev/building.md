@@ -69,6 +69,8 @@ Go übernimmt einen Tag nur dann in die Build-Informationen, wenn er eine semant
 go build -ldflags "-H windowsgui -X github.com/waringer/DuxNav/internal/version.Override=Alpha-2026-12-09.01" -o duxnav.exe ./cmd/duxnav
 ```
 
+Nur ein Build mit einer solchen Version sieht auf GitHub nach [Updates](../updates.md) und installiert sie; ein `dev`-Build nie. Mit einer älteren Version lässt sich ein Update von Hand ausprobieren: den Build mit `duxnav.portable` in einen leeren Ordner legen, damit weder seine Konfiguration noch das geladene Update das DuxNav des Alltags berühren.
+
 ### Das Programm-Icon
 
 `cmd/genicon` zeichnet das Programm-Icon und schreibt `assets/icon/duxnav.ico`, die PNG-Dateien daneben und die Windows-Ressourcen `cmd/duxnav/duxnav_windows_amd64.syso` und `duxnav_windows_arm64.syso`, die der Go-Linker einbindet (jeweils in den Build für ihre Architektur). Die erzeugten Dateien liegen im Repository; nötig ist der Aufruf nur, wenn sich das Icon ändert:
@@ -183,5 +185,7 @@ git push origin Alpha-2026-12-09.01
 ```
 
 Der Workflow `.github/workflows/release.yml` prüft dann, dass der Commit auf `master` liegt und `CHANGELOG.md` den Abschnitt hat, führt alle Prüfungen von `ci.yml` aus (x64 und Windows auf ARM). Er baut `duxnav.exe` für x64 und ARM64 mit der Version aus dem Tag und veröffentlicht ein Pre-Release mit `duxnav-<Tag>-windows-amd64.zip` und `duxnav-<Tag>-windows-arm64.zip` (jeweils Programm, Lizenzen, README, Changelog) und `SHA256SUMS.txt`. Der Text des Releases ist der Abschnitt aus `CHANGELOG.md`, gefolgt von einem Hinweis, dass der ARM64-Build nicht von Hand ausprobiert ist. Scheitert ein Schritt, entsteht kein Release; nach der Korrektur den Tag löschen (lokal und auf GitHub) und neu setzen.
+
+Das [Update](../updates.md) in DuxNav verlässt sich auf diese Namen: die ZIP-Datei `duxnav-<Tag>-windows-<arch>.zip` mit `duxnav.exe` auf oberster Ebene und `SHA256SUMS.txt` mit einer Zeile je ZIP-Datei. Wer sie in `release.yml` ändert, nimmt allen schon installierten Versionen das Update.
 
 Mehr dazu, wie Änderungen entstehen, steht in [Mitarbeiten](../contributing.md).

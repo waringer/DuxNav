@@ -24,6 +24,7 @@ import (
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
+	"github.com/waringer/DuxNav/internal/update"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 	"github.com/waringer/DuxNav/internal/vfs/recyclebin"
@@ -66,6 +67,7 @@ type Window struct {
 	jobs       jobsState
 	dates      dateClock               // time and midnight redraw of the date columns (datecells.go)
 	pprof      pprofCtl                // the profiling server of the settings (setpanel_diag.go)
+	upd        updateCheck             // the check for new versions (updatecheck.go)
 	jw         jobWindows              // open job windows (jobwindow.go)
 	jobWindows bool                    // real job windows may open (off in tests)
 	onShowJob  func(id int, auto bool) // tests: replaces opening a job window
@@ -84,8 +86,11 @@ type Window struct {
 	themeIssueFile string
 
 	invalidate func()
-	postMu     sync.Mutex
-	posted     []func() // run on the UI goroutine at the next frame
+	// closeWindow closes the window as its × does (running jobs ask
+	// first); nil in tests that do not set it.
+	closeWindow func()
+	postMu      sync.Mutex
+	posted      []func() // run on the UI goroutine at the next frame
 
 	pointer    image.Point // last pointer position in window coordinates
 	ptrTag     int
@@ -353,11 +358,19 @@ func (u *Window) Open(start string) {
 // Run restores the session, opens start (empty: none) and processes window
 // events until the window is closed. home is shown without a session.
 // Paths received on remote (later starts of DuxNav; may be nil) open as
-// new tabs, and the window comes to the front.
-func Run(w *gioapp.Window, start, home string, remote <-chan []string) error {
+// new tabs, and the window comes to the front. updatedFrom is the version
+// an update just replaced ("" if none): a line says so once. restart
+// reports that the window closed to install an update and start anew.
+func Run(w *gioapp.Window, start, home, updatedFrom string, remote <-chan []string) (restart bool, err error) {
 	u := New(w.Invalidate, func(t string) { w.Option(gioapp.Title(t)) })
 	u.persist = true
 	u.jobWindows = true
+	// Not synchronous from the UI goroutine: the window pumps no
+	// messages during a frame.
+	u.closeWindow = func() { go w.Perform(system.ActionClose) }
+	if update.IsRelease(updatedFrom) {
+		u.upd.inst.updatedFrom = updatedFrom
+	}
 	u.queue()
 	widget.DoubleClickTime = platform.DoubleClickTime()
 	u.Start(start, home)
@@ -392,6 +405,7 @@ func Run(w *gioapp.Window, start, home string, remote <-chan []string) error {
 	defer u.watchThemes()()
 	defer func() { u.tree.model.Close() }()
 	defer u.saveSession()
+	defer u.upd.close()
 	var ops op.Ops
 	for {
 		switch e := w.Event().(type) {
@@ -399,10 +413,11 @@ func Run(w *gioapp.Window, start, home string, remote <-chan []string) error {
 			if u.setPanel.show {
 				u.takeSettingsEdits() // saved before the savers are waited for
 			}
-			return e.Err
+			return u.upd.inst.restart && e.Err == nil, e.Err
 		case *gioapp.ClosingEvent:
 			if !u.jobs.quitOK && u.queue().Active() > 0 {
 				e.Abort()
+				u.upd.inst.restart = false // a job started meanwhile: no update unasked
 				u.post(func() { u.confirmQuit(func() { w.Perform(system.ActionClose) }) })
 			}
 		case gioapp.FrameEvent:
@@ -455,6 +470,7 @@ func (u *Window) Layout(gtx layout.Context) layout.Dimensions {
 	}
 	u.setPanelEvents(gtx)
 	u.renamePanelEvents(gtx)
+	u.updateBarEvents(gtx)
 	u.toolCmdsEvents(gtx)
 	// A focus request raised while handling input (new tab, other pane) is
 	// executed in the next frame: the router drops the focus of a tag whose
@@ -521,6 +537,7 @@ func (u *Window) Layout(gtx layout.Context) layout.Dimensions {
 	}
 	busy := u.pushBusyCursor(gtx) // around all but menus, dialogs and ptrTag
 	u.barTop, u.barBottom = u.layoutToolbars(gtx)
+	u.barTop += u.layoutUpdateBar(gtx, u.barTop) // the tree and the panes go below it
 	below := op.Offset(image.Pt(0, u.barTop)).Push(gtx.Ops)
 	bgtx := gtx
 	bgtx.Constraints.Max.Y = max(gtx.Constraints.Max.Y-u.barTop-u.barBottom, 0)

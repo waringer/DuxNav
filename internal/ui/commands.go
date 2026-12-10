@@ -361,6 +361,7 @@ func newCommands() *command.Registry[*cmdCtx] {
 	registerSettingCommand(r)
 	registerDiagnosticsCommand(r)
 	registerAboutCommand(r)
+	registerUpdateCommand(r)
 	registerPresetCommand(r)
 	registerRenamePresetCommand(r)
 	registerFilterPresetCommand(r)

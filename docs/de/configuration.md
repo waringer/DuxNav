@@ -33,6 +33,7 @@ Bei jedem Start schreibt DuxNav JSON-Schemas für seine Dateien in den Unterordn
 | `schemas\` | JSON-Schemas, bei jedem Start neu geschrieben |
 | `duxnav.log` | Protokoll der Fehler ohne eigenen Dialog und, je nach Log-Level, Hinweise und Spuren |
 | `duxnav-helper.log` | Protokoll des erhöhten Hilfsprozesses für „Retry as admin“ |
+| `update\` | Eine geladene neue Version, die auf das Installieren wartet, siehe [Updates](updates.md#update-installieren); nach dem Installieren entfernt |
 
 Wächst ein Protokoll über 1 MB, wird es zu `….log.1` umbenannt und neu begonnen; ein Protokoll belegt also höchstens etwa 2 MB.
 

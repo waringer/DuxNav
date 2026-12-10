@@ -62,6 +62,7 @@ func settingsSchema() *config.Schema {
 		"tabs":        (&config.Schema{Type: "object", Description: "The tab bars (page Tabs)."}).Closed(),
 		"appearance":  (&config.Schema{Type: "object", Description: "The look of the windows (page Appearance)."}).Closed(),
 		"diagnostics": (&config.Schema{Type: "object", Description: "Help for finding faults (page Diagnostics)."}).Closed(),
+		"update":      (&config.Schema{Type: "object", Description: "The check for new versions (page Updates)."}).Closed(),
 	}
 	for _, d := range settingDefs {
 		sec, key, _ := strings.Cut(d.path, ".")
@@ -82,6 +83,11 @@ func settingsSchema() *config.Schema {
 			"id":   {Enum: ids, Description: "The group."},
 			"show": {Type: "boolean", Description: "Whether the tree shows the group."},
 		}}).Closed(),
+	}
+	sections["update"].Properties["dismissed"] = &config.Schema{
+		Type:        "string",
+		Description: "The release whose line \"… is available\" was closed with ×: it does not show again, a newer release does.",
+		Examples:    []any{"Alpha-2026-12-10.01"},
 	}
 	folders := make([]any, 0, len(app.UserFolderIDs()))
 	for _, id := range app.UserFolderIDs() {
