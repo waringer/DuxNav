@@ -10,7 +10,7 @@ Settings live in `settings.json` in the [configuration folder](configuration.md)
 
 - **Header:** “Settings”, the path of `settings.json`, the button ⓘ for the “About DuxNav” dialog, and ×.
 - **Left** is the list of pages, **right** the settings of the chosen page: each with a name, one line of explanation and its options. Drag the bar between them to change the width of the page list.
-- **Pages:** “Lister”, “Tabs”, “Tree”, “Appearance”, “Diagnostics”, then [Keyboard and Mouse](keymap.md#the-keyboard-and-mouse-pages), [Toolbars](toolbars.md#the-toolbars-page), [Context menu](contextmenu.md#the-context-menu-page) and [Favorites](favorites.md#the-favorites-page).
+- **Pages:** “Lister”, “Tabs”, “Tree”, “Appearance”, “Diagnostics”, “Updates”, then [Keyboard and Mouse](keymap.md#the-keyboard-and-mouse-pages), [Toolbars](toolbars.md#the-toolbars-page), [Context menu](contextmenu.md#the-context-menu-page) and [Favorites](favorites.md#the-favorites-page).
 - **A change takes effect at once** for all listers, tab bars and the folder tree, and is saved in the background. Only the changed value is replaced in the file; unknown fields stay, comments are lost. If saving fails, a dialog says why.
 - If `settings.json` cannot be read, a red line says so. At start the defaults apply, after a change from outside the previous values stay. The settings are greyed out and nothing is written, so your file is not overwritten. Once the file is readable again, it applies at once.
 
@@ -103,6 +103,15 @@ The page has three sections. Its buttons are not settings:
 
 The page is useful when DuxNav misbehaves or hangs; the files help in a bug report. See [Troubleshooting](troubleshooting.md).
 
+## Updates
+
+| Setting | Options | `settings.json` |
+|---|---|---|
+| Check for new versions on GitHub | Checkbox. Asks GitHub 10 seconds after the start and then once a day for a newer release. Without a value, a release build asks on the first start in a bar below the toolbars. A build of your own never checks | `update.check`: missing (not asked yet) / `true` / `false` |
+| When a new version is found | **Ask before installing** / Install at the next start: download only on “Update”, or at once in the background and install at the next start | `update.install`: `"ask"` / `"start"` |
+
+Below them, “Status” shows the state of the check, with the buttons **Check now**, **Update** (or **Restart now**) and **What's new**. Not in the panel: `update.dismissed`, the version whose bar was closed with ×. See [Updates](updates.md).
+
 ## Changing settings by command
 
 `Setting` changes settings from a toolbar button, a key or the command line. The key is the path in `settings.json` (case does not matter); several settings fit on one line:
@@ -116,8 +125,8 @@ Setting appearance.fontSize=16 tree.showHidden=toggle
 
 - **Paths:** all settings above except the lists `tree.groups` and `tree.userFolders`. The command line suggests them.
 - **Values:**
-  - **Switches** (`tree.follow`, `tree.showHidden`, `tree.showSystem`, `diagnostics.pprof`): `toggle`, `on` or `off`.
-  - **Choices:** a value as `settings.json` writes it, for example `light`, `jump`, your theme's folder or a font name (`appearance.font=` for the system font). Numbers as far as the file allows them; `lister.slowClick=nolimit` means no time limit.
+  - **Switches** (`tree.follow`, `tree.showHidden`, `tree.showSystem`, `diagnostics.pprof`, `update.check`): `toggle`, `on` or `off`.
+  - **Choices:** a value as `settings.json` writes it, for example `light`, `jump`, `start`, your theme's folder or a font name (`appearance.font=` for the system font). Numbers as far as the file allows them; `lister.slowClick=nolimit` means no time limit.
   - **A list** `a,b,c`: if the current value is in it, the next one is chosen, after the last one the first again; otherwise the first.
   - **`next`, `prev`:** the next or previous option of the panel, without wrapping around.
 - The change takes effect at once, is saved like in the panel and shows in the open panel.

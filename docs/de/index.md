@@ -21,6 +21,7 @@ Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Kn�
 - [Filter](filter.md): Panel „Filter“, benannte Filter, `filters.json`
 - [Suche](search.md): rekursive Suche und Inhaltssuche, Panel „Search“, mit Treffern arbeiten
 - [Ansichts-Presets](presets.md): Ansicht, Spalten und Sortierung mit Namen, `presets.json`
+- [Updates](updates.md): Prüfung auf neue Versionen, Installieren, Datenschutz
 - [Fehlersuche](troubleshooting.md): Log, Hänger, Fehler melden
 - [Konfiguration](configuration.md): Konfigurationsordner, Dateien, JSON-Schemas, Dateien, die sich nicht lesen lassen
 

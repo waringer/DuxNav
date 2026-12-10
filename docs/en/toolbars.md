@@ -9,6 +9,7 @@ The toolbars sit above the folder tree and the listers, or at the bottom of the 
 - A click on a button runs its command in the active lister, like a key: errors appear as a dialog, `{prompt:…}` asks for input.
 - A button is greyed out when its command has nothing to do there (Delete without entries, Undo without history).
 - The tooltip names the key bound to the command, for example “Rename (F2)”.
+- While a [new version](updates.md#a-new-version-is-found) is waiting, a small dot marks the buttons and menu items whose command leads to it (`About`, `Update …`, `Settings PAGE=updates`), in the default toolbar the gear; the tooltip names the version.
 - A **split button** has a command and a menu: the main part runs the command, the arrow opens the menu. A **menu button** opens its menu wherever you click.
 - If the buttons do not fit, `»` at the end shows the rest as a menu.
 - `Set TOOLBAR=off` hides all toolbars.

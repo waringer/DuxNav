@@ -9,6 +9,7 @@ Die Toolbars liegen über Ordnerbaum und Listern oder am unteren Fensterrand. Ma
 - Ein Klick auf einen Button führt seinen Befehl im aktiven Lister aus, wie eine Taste: Fehler erscheinen als Dialog, `{prompt:…}` fragt nach.
 - Ein Button ist grau, wenn sein Befehl dort nichts zu tun hätte (Delete ohne Einträge, Undo ohne Verlauf).
 - Der Tooltip nennt die Taste, auf der der Befehl liegt, z. B. „Rename (F2)“.
+- Solange eine [neue Version](updates.md#eine-neue-version-ist-da) wartet, markiert ein kleiner Punkt die Buttons und Menüeinträge, deren Befehl dorthin führt (`About`, `Update …`, `Settings PAGE=updates`), in der Standard-Toolbar das Zahnrad; der Tooltip nennt die Version.
 - Ein **geteilter Button** hat Befehl und Menü: Der Hauptteil führt den Befehl aus, der Pfeil öffnet das Menü. Ein **Menü-Button** öffnet sein Menü, wo man auch klickt.
 - Passen nicht alle Buttons hin, zeigt `»` am Ende die übrigen als Menü.
 - `Set TOOLBAR=off` blendet alle Toolbars aus.

@@ -254,7 +254,7 @@ Im Baum wirken die Befehle auf den Knoten am Cursor bzw. den, dessen Menü offen
 
 | Befehl | Wirkung |
 |---|---|
-| `Settings [CLOSE] [PAGE=<Seite>] [SEARCH=<Text>]` | [Panel „Settings“](settings.md#panel-settings) öffnen, auf einer Seite (`lister`, `tabs`, `tree`, `appearance`, `diagnostics`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) oder mit einem Suchtext; `CLOSE` schließt es |
+| `Settings [CLOSE] [PAGE=<Seite>] [SEARCH=<Text>]` | [Panel „Settings“](settings.md#panel-settings) öffnen, auf einer Seite (`lister`, `tabs`, `tree`, `appearance`, `diagnostics`, `updates`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) oder mit einem Suchtext; `CLOSE` schließt es |
 | `Setting <Pfad>=<Wert> …` | Eine Einstellung ändern, siehe [Einstellungen per Befehl](settings.md#einstellungen-per-befehl) |
 | `Keymap [CLOSE\|CHANGE\|EDIT\|ADD\|REMOVE\|RESET\|MENU] [PAGE=keyboard\|mouse\|toggle]` | [Seiten „Keyboard“ und „Mouse“](keymap.md#seiten-keyboard-und-mouse) öffnen; die Flags führen die Aktionen der Seite auf der Cursorzeile aus |
 | `CommandLine` | Befehlszeile öffnen |
@@ -267,6 +267,9 @@ Im Baum wirken die Befehle auf den Knoten am Cursor bzw. den, dessen Menü offen
 | `Diagnostics LOG` | `duxnav.log` mit dem Standardprogramm öffnen |
 | `Diagnostics FOLDER [SHOW=log\|dump]` | Konfigurationsordner in einem neuen Tab öffnen, der Cursor auf dem Log bzw. dem neuesten Goroutine-Dump |
 | `Diagnostics DUMP` | Einen Goroutine-Dump (wo jeder Teil des Programms gerade steht) in den Konfigurationsordner schreiben, siehe [Fehlersuche](troubleshooting.md#wenn-duxnav-hängt) |
-| `About` | Dialog „About DuxNav“: Version, Go-Version, Plattform, Link auf GitHub, Lizenz |
+| `About` | Dialog „About DuxNav“: Version, Go-Version, Plattform, Link auf GitHub, Lizenz und der Stand der [Prüfung auf neue Versionen](updates.md) |
+| `Update CHECK` | Dialog „About DuxNav“ öffnen und sofort auf GitHub nach einem neueren Release sehen, auch bei ausgeschalteter Prüfung |
+| `Update PAGE` | Seite des gefundenen neueren Releases im Browser öffnen; vor einem Fund die Liste aller Releases |
+| `Update INSTALL` | Wie der Knopf „Update“: das neuere Release laden, DuxNav schließen, es installieren und neu starten; ist es schon geladen, wie „Restart now“. Laufende Jobs fragen vorher. Ein Fehler, wenn kein neueres Release gefunden ist |
 
-Siehe auch die [Seite „Diagnostics“](settings.md#seite-diagnostics).
+Siehe auch die [Seite „Diagnostics“](settings.md#seite-diagnostics) und [Updates](updates.md). Ein eigener Build prüft und installiert nie.

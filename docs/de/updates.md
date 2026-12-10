@@ -1,0 +1,47 @@
+[English](../en/updates.md) | Deutsch
+
+# Updates
+
+DuxNav kann auf GitHub nachsehen, ob es ein neueres Release gibt, und es selbst installieren: auf Klick auf „Update“ oder im Hintergrund geladen und beim nächsten Start installiert. Die Prüfung ist aus, bis man ihr zustimmt, und lässt sich jederzeit wieder abschalten.
+
+Nur Release-Builds prüfen und installieren (Versionen wie `Alpha-2026-12-10.02`). Ein eigener Build (Version `dev …`) fragt GitHub nie und installiert nichts; die Seite „Updates“ sagt das.
+
+## Prüfung auf neue Versionen
+
+- **Erster Start:** Eine Leiste unter den Toolbars fragt „Should DuxNav check GitHub for new versions once a day?“ mit „Yes“, „No“ und ×. „Yes“ und „No“ werden gespeichert; × schließt die Leiste bis zum nächsten Start, ohne etwas zu speichern.
+- **Einstellung:** Checkbox „Check for new versions on GitHub“ auf der Seite [Updates](settings.md#updates) des Panels „Settings“ oder `Setting update.check=on|off|toggle`. Sie wirkt sofort; Ausschalten bricht eine laufende Prüfung ab.
+- **Wann:** 10 Sekunden nach dem Start (bzw. nach dem Einschalten), danach alle 24 Stunden, solange DuxNav läuft. Die Prüfung läuft im Hintergrund; das Fenster wartet nie darauf. Das Ergebnis steht zusätzlich in `duxnav.log`.
+- **Fehler** (kein Netz, Firewall, GitHub antwortet nicht) zeigen keinen Dialog, denn die Prüfung läuft ungefragt. Der letzte Fehler steht rot im Dialog „About DuxNav“ und auf der Seite „Updates“ sowie in `duxnav.log`.
+
+## Eine neue Version ist da
+
+- **Leiste:** „DuxNav Alpha-… is available (this is Alpha-…).“ mit „Update“, „What's new“ und ×.
+  - „What's new“ öffnet die Seite des Releases auf GitHub.
+  - × blendet die Leiste für diese Version aus (gespeichert als `update.dismissed`); eine neuere Version zeigt sie wieder.
+- **Punkt:** Solange eine neue Version wartet, markiert ein kleiner Punkt in der Akzentfarbe die Toolbar-Knöpfe und Menüeinträge, die dorthin führen (`About`, `Update …`, `Settings PAGE=updates`), in der Standard-Toolbar also das Zahnrad und „About“ in dessen Menü, dazu den Eintrag „Updates“ in der Seitenliste des Panels „Settings“. Der Punkt bleibt auch nach × an der Leiste.
+- **Dialog „About DuxNav“** (F1): Unter der Version steht der Stand der Prüfung, etwa „Up to date (checked 14:03)“, „Alpha-… is available (checked 14:03)“, „Checking for updates…“ oder „Checks for updates are off“, mit den Links „Update“, „What's new“ und „Check now“. „Check now“ prüft sofort, auch bei ausgeschalteter Prüfung; der Dialog bleibt offen.
+- **Seite „Updates“** der Einstellungen: derselbe Stand unter „Status“, mit den Knöpfen „Check now“, „Update“ und „What's new“.
+
+## Update installieren
+
+- **Einstellung** „When a new version is found“ auf der Seite „Updates“ (`update.install`):
+  - **Ask before installing** (Standard): Geladen wird erst nach einem Klick auf „Update“.
+  - **Install at the next start:** DuxNav lädt eine neue Version sofort im Hintergrund und prüft sie; der nächste Start installiert sie. Bis dahin steht in der Leiste „DuxNav Alpha-… is ready and will be installed at the next start.“ mit „Restart now“. Der Wechsel zurück auf „Ask“ bricht das Laden ab und verwirft eine schon geladene Version.
+- **„Update“** (Leiste, About, Seite „Updates“ oder `Update INSTALL`) lädt die neue Version; die Leiste zeigt den Fortschritt mit „Cancel“. Danach schließt DuxNav, ersetzt `duxnav.exe` und startet neu; Tabs und Ordner stellen sich wieder her. Laufen noch Jobs, fragt DuxNav vorher wie beim Schließen. Scheitert das Laden, nennt ein Dialog den Grund, und DuxNav läuft weiter.
+- **Nach dem Update** sagt eine Leiste einmal „DuxNav Alpha-… was installed (was Alpha-…).“ mit „What's new“.
+- **Was geladen wird:** die ZIP-Datei des Releases für dieses System (`duxnav-<Version>-windows-amd64.zip` bzw. `-arm64.zip`) und `SHA256SUMS.txt`. Die ZIP-Datei muss zu ihrer Prüfsumme passen, sonst wird sie verworfen. DuxNav übernimmt daraus `duxnav.exe` und ersetzt `LICENSE`, `THIRD_PARTY_LICENSES`, `README.md` und `CHANGELOG.md` nur dort, wo sie schon neben dem Programm liegen.
+- **Wo:** Bis zum Installieren wartet die geladene Version im Ordner `update` des [Konfigurationsordners](configuration.md). Beim Installieren wird das alte Programm zu `duxnav.exe.old`; das löscht der nächste Start.
+- **Scheitert das Installieren** (etwa ohne Schreibrecht im Ordner des Programms), bleibt das alte Programm, und ein Dialog beim Start nennt den Grund. Ein neuer Versuch beginnt mit der nächsten Prüfung.
+
+## Datenschutz
+
+- DuxNav fragt `https://api.github.com/repos/waringer/DuxNav/releases`, ohne Anmeldung und ohne Cookies. Ein Update lädt zusätzlich die Dateien des Releases von `github.com`, das auf `objects.githubusercontent.com` weiterleitet.
+- GitHub sieht dabei die IP-Adresse des Rechners und im Header `User-Agent` die Version von DuxNav. Sonst wird nichts gesendet, keine Pfade und keine Einstellungen.
+- Für eine Firewall braucht `duxnav.exe` Zugang zu `api.github.com`, `github.com` und `objects.githubusercontent.com`.
+
+## Grenzen
+
+- **Schreibrecht:** Liegt `duxnav.exe` in einem Ordner ohne Schreibrecht (etwa `C:\Program Files`), scheitert das Installieren; dann die neue Version von den [Releases](https://github.com/waringer/DuxNav/releases) laden. DuxNav fragt dafür nicht nach Administratorrechten.
+- **Eine Prüfsumme ist keine Signatur:** `SHA256SUMS.txt` kommt aus demselben Release. Sie schützt gegen beschädigte oder unvollständige Downloads, nicht gegen ein manipuliertes Release.
+- **Proxy:** DuxNav nimmt einen Proxy nur aus den Umgebungsvariablen `HTTPS_PROXY` und `NO_PROXY`, nicht den in Windows eingestellten.
+- Releases gibt es nur für Windows (x64 und ARM64).

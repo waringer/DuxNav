@@ -10,7 +10,7 @@ Die Einstellungen stehen in `settings.json` im [Konfigurationsordner](configurat
 
 - **Kopfzeile:** „Settings“, der Pfad von `settings.json`, der Knopf ⓘ für den Dialog „About DuxNav“ und ×.
 - **Links** steht die Liste der Seiten, **rechts** die Einstellungen der gewählten Seite: je eine mit Name, einer Zeile Erklärung und ihren Optionen. Der Balken dazwischen ändert die Breite der Seitenliste.
-- **Seiten:** „Lister“, „Tabs“, „Tree“, „Appearance“, „Diagnostics“, dann [Keyboard und Mouse](keymap.md#seiten-keyboard-und-mouse), [Toolbars](toolbars.md#seite-toolbars), [Context menu](contextmenu.md#seite-context-menu) und [Favorites](favorites.md#seite-favorites).
+- **Seiten:** „Lister“, „Tabs“, „Tree“, „Appearance“, „Diagnostics“, „Updates“, dann [Keyboard und Mouse](keymap.md#seiten-keyboard-und-mouse), [Toolbars](toolbars.md#seite-toolbars), [Context menu](contextmenu.md#seite-context-menu) und [Favorites](favorites.md#seite-favorites).
 - **Eine Änderung gilt sofort** für alle Lister, Tab-Leisten und den Ordnerbaum und wird im Hintergrund gespeichert. In der Datei wird nur der geänderte Wert ersetzt; unbekannte Felder bleiben, Kommentare gehen verloren. Scheitert das Speichern, nennt ein Dialog den Grund.
 - Ist `settings.json` nicht lesbar, sagt das eine rote Zeile. Beim Start gelten dann die Standardwerte, nach einer Änderung von außen bleiben die bisherigen. Die Einstellungen sind grau, und nichts wird geschrieben, damit die Datei nicht überschrieben wird. Ist sie wieder lesbar, gilt sie sofort.
 
@@ -103,6 +103,15 @@ Die Seite hat drei Abschnitte. Ihre Knöpfe sind keine Einstellungen:
 
 Die Seite hilft, wenn DuxNav sich seltsam verhält oder hängt; die Dateien helfen bei einem Fehlerbericht. Siehe [Fehlersuche](troubleshooting.md).
 
+## Updates
+
+| Einstellung | Optionen | `settings.json` |
+|---|---|---|
+| Check for new versions on GitHub | Checkbox. Fragt GitHub 10 Sekunden nach dem Start und dann einmal am Tag nach einem neueren Release. Ohne Wert fragt ein Release-Build beim ersten Start in einer Leiste unter den Toolbars. Ein eigener Build prüft nie | `update.check`: fehlt (noch nicht gefragt) / `true` / `false` |
+| When a new version is found | **Ask before installing** / Install at the next start: erst bei „Update“ laden, oder sofort im Hintergrund laden und beim nächsten Start installieren | `update.install`: `"ask"` / `"start"` |
+
+Darunter zeigt „Status“ den Stand der Prüfung, mit den Knöpfen **Check now**, **Update** (bzw. **Restart now**) und **What's new**. Nicht im Panel: `update.dismissed`, die Version, deren Leiste mit × geschlossen wurde. Siehe [Updates](updates.md).
+
 ## Einstellungen per Befehl
 
 `Setting` ändert Einstellungen von einem Toolbar-Button, einer Taste oder der Befehlszeile aus. Der Schlüssel ist der Pfad in `settings.json` (Groß- und Kleinschreibung egal); mehrere Einstellungen passen in eine Zeile:
@@ -116,8 +125,8 @@ Setting appearance.fontSize=16 tree.showHidden=toggle
 
 - **Pfade:** alle Einstellungen oben außer den Listen `tree.groups` und `tree.userFolders`. Die Befehlszeile schlägt sie vor.
 - **Werte:**
-  - **Schalter** (`tree.follow`, `tree.showHidden`, `tree.showSystem`, `diagnostics.pprof`): `toggle`, `on` oder `off`.
-  - **Auswahl:** ein Wert, wie ihn `settings.json` schreibt, z. B. `light`, `jump`, der Ordner eines eigenen Themes oder der Name einer Schrift (`appearance.font=` für die Systemschrift). Zahlen, soweit die Datei sie erlaubt; `lister.slowClick=nolimit` heißt ohne Zeitgrenze.
+  - **Schalter** (`tree.follow`, `tree.showHidden`, `tree.showSystem`, `diagnostics.pprof`, `update.check`): `toggle`, `on` oder `off`.
+  - **Auswahl:** ein Wert, wie ihn `settings.json` schreibt, z. B. `light`, `jump`, `start`, der Ordner eines eigenen Themes oder der Name einer Schrift (`appearance.font=` für die Systemschrift). Zahlen, soweit die Datei sie erlaubt; `lister.slowClick=nolimit` heißt ohne Zeitgrenze.
   - **Eine Liste** `a,b,c`: Ist der aktuelle Wert darin, wird der nächste gewählt, nach dem letzten wieder der erste; sonst der erste.
   - **`next`, `prev`:** die nächste bzw. vorige Option des Panels, ohne Umlauf.
 - Die Änderung gilt sofort, wird wie im Panel gespeichert und erscheint im offenen Panel.
