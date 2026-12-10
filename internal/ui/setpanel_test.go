@@ -47,9 +47,6 @@ func setPanelDriver(t *testing.T, data string, names ...string) (*uiDriver, stri
 	// The tests click at panel coordinates: no toolbar above the panel.
 	d.u.toolbarOff = true
 	d.settle()
-	// Saved in the background: wait before the config dir goes (cleanups
-	// run last first).
-	t.Cleanup(d.u.settingsSaver.wait)
 	return d, file
 }
 
