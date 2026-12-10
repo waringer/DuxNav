@@ -551,7 +551,9 @@ func (u *Window) loadSettings() []string {
 	}
 	applyLogLevel(u)
 	dlog.Printf("DuxNav %s started (%s)", version.Version(), version.Platform())
-	u.readFonts() // at start: may read the disk
+	applyUpdateCheck(u) // on a timer; the check on its own goroutine
+	u.loadUpdateStage() // on its own goroutine
+	u.readFonts()       // at start: may read the disk
 	u.setFont()
 	if p := fontProblem(&s); p != "" {
 		dlog.Printf("settings: %s", p)

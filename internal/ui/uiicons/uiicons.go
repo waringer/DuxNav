@@ -110,6 +110,7 @@ const (
 	MenuCollapse        = "menu.collapse"
 	MenuRemove          = "menu.remove"
 	MenuReset           = "menu.reset"
+	MenuDownload        = "menu.download"
 )
 
 // All lists the IDs the widgets use; the built-in theme has each.
@@ -125,7 +126,7 @@ var All = []string{NavBack, NavForward, NavUp, NavRefresh, NavFavorite, NavFavor
 	MenuFavoriteAdd, MenuFavoriteRemove, MenuFavoriteManage, MenuFavoriteIcon, MenuMoveUp, MenuMoveDown, MenuTreeHide,
 	MenuGroupOne, MenuGroupBoth,
 	MenuView, MenuSort, MenuFilter, MenuFilterClear, MenuSearch, MenuPresets, MenuSave, MenuTabGroups,
-	MenuSize, MenuExpand, MenuCollapse, MenuRemove, MenuReset}
+	MenuSize, MenuExpand, MenuCollapse, MenuRemove, MenuReset, MenuDownload}
 
 // FavoriteIcons are the built-in Tabler icons a favorite can show (see
 // Set.Named), in the order of the picker.

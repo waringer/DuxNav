@@ -10,6 +10,8 @@ import (
 	"gioui.org/op"
 	"gioui.org/op/paint"
 	"gioui.org/unit"
+
+	"github.com/waringer/DuxNav/internal/ui/theme"
 )
 
 // solid returns an image op of px×px pixels in color c.
@@ -61,5 +63,49 @@ func TestIconBadge(t *testing.T) {
 	img = draw(Icon{Op: solid(px, red), Ok: true, Faded: true, Badge: solid(bs, green), BadgeBg: blue})
 	if is(at(img, 0, 0), red) || !is(at(img, px-1, px-1), green) {
 		t.Errorf("faded: %v at the top left (want faded), %v at the bottom right (want green)", at(img, 0, 0), at(img, px-1, px-1))
+	}
+}
+
+// TestToolButtonNotice: a button with Notice has the dot in the accent
+// colour at the top right of its icon; without, the icon is untouched
+// there.
+func TestToolButtonNotice(t *testing.T) {
+	const w = 64
+	win, err := headless.NewWindow(w, w)
+	if err != nil {
+		t.Skipf("headless rendering unavailable: %v", err)
+	}
+	defer win.Release()
+	th := theme.New("")
+	red := color.NRGBA{R: 255, A: 255}
+	var px, h, pad int
+	draw := func(notice bool) *image.RGBA {
+		var ops op.Ops
+		gtx := layout.Context{Ops: &ops, Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(w, w))}
+		var b Toolbar
+		px, pad = gtx.Dp(th.UIIcon), gtx.Dp(th.Pad)
+		h = b.Height(gtx, th)
+		icon := func(px int, _ bool) Icon { return Icon{Op: solid(px, red), Ok: true} }
+		b.Layout(gtx, th, []ToolButton{{Icon: icon, Notice: notice}})
+		if err := win.Frame(&ops); err != nil {
+			t.Fatal(err)
+		}
+		img := image.NewRGBA(image.Rectangle{Max: image.Pt(w, w)})
+		if err := win.Screenshot(img); err != nil {
+			t.Fatal(err)
+		}
+		return img
+	}
+	is := func(c color.RGBA, want color.NRGBA) bool {
+		return c.R == want.R && c.G == want.G && c.B == want.B
+	}
+	img := draw(false)
+	x, y := pad+px-1, (h-px)/2+1 // inside the icon, under the dot
+	if !is(img.RGBAAt(x, y), red) {
+		t.Fatalf("without the dot: %v", img.RGBAAt(x, y))
+	}
+	img = draw(true)
+	if !is(img.RGBAAt(x, y), th.Accent) {
+		t.Fatalf("with the dot: %v, want the accent %v", img.RGBAAt(x, y), th.Accent)
 	}
 }

@@ -40,6 +40,13 @@ const aboutTip = "About DuxNav"
 type aboutView struct {
 	link   dwidget.Button  // the link to the repository
 	linkAt image.Rectangle // where it was drawn, in the body
+
+	// The line of the check for new versions (V1b) and its links.
+	status                     string // of the last layout (tests)
+	statusBad                  bool
+	check, news, install       dwidget.Button
+	checkAt, newsAt, installAt image.Rectangle // in the body; empty without
+	installText                string          // "Update" or "Restart now"
 }
 
 func registerAboutCommand(r *command.Registry[*cmdCtx]) {
@@ -99,6 +106,15 @@ func (u *Window) aboutBody(gtx layout.Context, th *theme.Theme) layout.Dimension
 	if v.link.Clicked(gtx) {
 		u.openRepo()
 	}
+	if v.check.Clicked(gtx) {
+		u.startUpdateCheck(true)
+	}
+	if v.news.Clicked(gtx) {
+		u.openReleasePage()
+	}
+	if v.install.Clicked(gtx) {
+		u.runUpdateAction()
+	}
 	w := gtx.Constraints.Max.X
 	lines := aboutLines()
 	y := 0
@@ -135,7 +151,42 @@ func (u *Window) aboutBody(gtx layout.Context, th *theme.Theme) layout.Dimension
 	label(lines[0], th.TextSize, th.Fg, font.Normal)
 	label(lines[1], th.TextSize, th.FgDim, font.Normal)
 	gap(10)
-	v.linkAt = u.aboutLinkLayout(gtx, th, w, y)
+	status, bad, canCheck, news := u.updateStatus()
+	v.status, v.statusBad = status, bad
+	c := th.FgDim
+	if bad {
+		c = th.Error
+	}
+	label(status, th.TextSize, c, font.Normal)
+	var links []aboutLinkItem
+	v.installText = ""
+	if s, ok := u.updateAction(); ok {
+		v.installText = s
+		links = append(links, aboutLinkItem{s, &v.install})
+	}
+	if news {
+		links = append(links, aboutLinkItem{"What's new", &v.news})
+	}
+	if canCheck {
+		links = append(links, aboutLinkItem{"Check now", &v.check})
+	}
+	v.newsAt, v.checkAt, v.installAt = image.Rectangle{}, image.Rectangle{}, image.Rectangle{}
+	if len(links) > 0 {
+		rs := u.aboutLinksLayout(gtx, th, w, y, links)
+		for i, l := range links {
+			switch l.btn {
+			case &v.news:
+				v.newsAt = rs[i]
+			case &v.install:
+				v.installAt = rs[i]
+			default:
+				v.checkAt = rs[i]
+			}
+			y = max(y, rs[i].Max.Y)
+		}
+	}
+	gap(10)
+	v.linkAt = u.aboutLinksLayout(gtx, th, w, y, []aboutLinkItem{{aboutLink, &v.link}})[0]
 	y = v.linkAt.Max.Y
 	gap(16)
 	at(image.Pt(w, max(gtx.Dp(1), 1)), func(gtx layout.Context) { theme.Fill(gtx, th.Border, gtx.Constraints.Max) })
@@ -144,36 +195,58 @@ func (u *Window) aboutBody(gtx layout.Context, th *theme.Theme) layout.Dimension
 	return layout.Dimensions{Size: image.Pt(w, y)}
 }
 
-// aboutLinkLayout draws the link to the repository centred at y of a body
-// w wide: in the accent colour, underlined under the pointer, with the
-// hand cursor. It returns where it was drawn.
-func (u *Window) aboutLinkLayout(gtx layout.Context, th *theme.Theme, w, y int) image.Rectangle {
-	v := &u.about
-	l := material.Label(th.Theme, th.TextSize, aboutLink)
-	l.Color, l.MaxLines = th.Accent, 1
-	m := op.Record(gtx.Ops)
-	lgtx := gtx
-	lgtx.Constraints = layout.Constraints{Max: image.Pt(w, 1<<20)}
-	d := l.Layout(lgtx)
-	call := m.Stop()
-	r := image.Rectangle{Min: image.Pt((w-d.Size.X)/2, y)}
-	r.Max = r.Min.Add(d.Size)
-	st := op.Offset(r.Min).Push(gtx.Ops)
-	cgtx := gtx
-	cgtx.Constraints = layout.Exact(d.Size)
-	v.link.Layout(cgtx, func(gtx layout.Context) layout.Dimensions {
-		pointer.CursorPointer.Add(gtx.Ops)
-		call.Add(gtx.Ops)
-		if hot, _ := v.link.Look(true); hot {
-			uy := d.Size.Y - d.Baseline + max(gtx.Dp(2), 1)
-			ust := op.Offset(image.Pt(0, uy)).Push(gtx.Ops)
-			theme.Fill(gtx, th.Accent, image.Pt(d.Size.X, max(gtx.Dp(1), 1)))
-			ust.Pop()
-		}
-		return layout.Dimensions{Size: d.Size}
-	})
-	st.Pop()
-	return r
+// aboutLinkItem is a link of the About dialog.
+type aboutLinkItem struct {
+	text string
+	btn  *dwidget.Button
+}
+
+// aboutLinksLayout draws links side by side, centred at y of a body w
+// wide: in the accent colour, underlined under the pointer, with the hand
+// cursor. It returns where each was drawn.
+func (u *Window) aboutLinksLayout(gtx layout.Context, th *theme.Theme, w, y int, links []aboutLinkItem) []image.Rectangle {
+	type laid struct {
+		call op.CallOp
+		d    layout.Dimensions
+	}
+	ls := make([]laid, len(links))
+	gapX, total := gtx.Dp(24), 0
+	for i, k := range links {
+		l := material.Label(th.Theme, th.TextSize, k.text)
+		l.Color, l.MaxLines = th.Accent, 1
+		m := op.Record(gtx.Ops)
+		lgtx := gtx
+		lgtx.Constraints = layout.Constraints{Max: image.Pt(w, 1<<20)}
+		ls[i].d = l.Layout(lgtx)
+		ls[i].call = m.Stop()
+		total += ls[i].d.Size.X
+	}
+	total += gapX * (len(links) - 1)
+	x := (w - total) / 2
+	rs := make([]image.Rectangle, len(links))
+	for i, k := range links {
+		d, call, c := ls[i].d, ls[i].call, k.btn
+		r := image.Rectangle{Min: image.Pt(x, y)}
+		r.Max = r.Min.Add(d.Size)
+		x = r.Max.X + gapX
+		st := op.Offset(r.Min).Push(gtx.Ops)
+		cgtx := gtx
+		cgtx.Constraints = layout.Exact(d.Size)
+		c.Layout(cgtx, func(gtx layout.Context) layout.Dimensions {
+			pointer.CursorPointer.Add(gtx.Ops)
+			call.Add(gtx.Ops)
+			if hot, _ := c.Look(true); hot {
+				uy := d.Size.Y - d.Baseline + max(gtx.Dp(2), 1)
+				ust := op.Offset(image.Pt(0, uy)).Push(gtx.Ops)
+				theme.Fill(gtx, th.Accent, image.Pt(d.Size.X, max(gtx.Dp(1), 1)))
+				ust.Pop()
+			}
+			return layout.Dimensions{Size: d.Size}
+		})
+		st.Pop()
+		rs[i] = r
+	}
+	return rs
 }
 
 // The colours of the logo, as in assets/icon/duxnav.svg and cmd/genicon.

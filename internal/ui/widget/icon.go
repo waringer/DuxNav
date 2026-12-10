@@ -131,3 +131,14 @@ func hasUIIcon(gtx layout.Context, th *theme.Theme, id string) bool {
 	_, ok := th.Icons.Icon(id, gtx.Dp(th.UIIcon), th.Fg)
 	return ok
 }
+
+// drawNotice draws the notice dot (something waits, e.g. a new version)
+// centred at x, y: a small circle in the accent colour with a ring in the
+// background colour, so it stands out on an icon.
+func drawNotice(gtx layout.Context, th *theme.Theme, x, y int) {
+	d := max(gtx.Dp(7), 5)
+	w := max(gtx.Dp(1), 1)
+	r := image.Rect(x-d/2, y-d/2, x-d/2+d, y-d/2+d)
+	paint.FillShape(gtx.Ops, th.Bg, clip.Ellipse(r.Inset(-w)).Op(gtx.Ops))
+	paint.FillShape(gtx.Ops, th.Accent, clip.Ellipse(r).Op(gtx.Ops))
+}

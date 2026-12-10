@@ -121,12 +121,12 @@ func (d *uiDriver) openSettings() {
 }
 
 // toTreePage goes from page Lister to page Tree with Ctrl+Shift+Tab: round
-// to Favorites, then Context menu, Toolbars, Mouse, Keyboard, Diagnostics,
-// Appearance and Tree.
+// to Favorites, then Context menu, Toolbars, Mouse, Keyboard, Updates,
+// Diagnostics, Appearance and Tree.
 func (d *uiDriver) toTreePage() {
 	d.t.Helper()
 	p := &d.u.setPanel
-	for _, want := range []int{setPageFavorites, setPageContextMenu, setPageToolbars, setPageMouse, setPageKeyboard, setPageDiagnostics, setPageAppearance, setPageTree} {
+	for _, want := range []int{setPageFavorites, setPageContextMenu, setPageToolbars, setPageMouse, setPageKeyboard, setPageUpdates, setPageDiagnostics, setPageAppearance, setPageTree} {
 		d.key(key.NameTab, key.ModShortcut|key.ModShift)
 		d.settleFocus()
 		if p.pages.Value != want || !p.pages.Focused() {

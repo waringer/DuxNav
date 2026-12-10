@@ -103,6 +103,7 @@ func main() {
 		fmt.Fprintf(flag.CommandLine.Output(), "usage: %s [path]\n", filepath.Base(os.Args[0]))
 		flag.PrintDefaults()
 	}
+	updatedFrom := takeUpdatedFrom()
 	flag.Parse()
 
 	start := flag.Arg(0)
@@ -141,6 +142,17 @@ func main() {
 	case err != nil:
 		log.Printf("instance: %v (running without single-instance check)", err)
 	}
+	// A release downloaded to install at this start replaces the
+	// executable, which starts anew; the window has not opened yet.
+	if exe, from, ok := installUpdate(); ok {
+		if primary != nil {
+			primary.Close()
+		}
+		startUpdated(exe, from, paths)
+		dlog.Flush(logFlushTimeout)
+		os.Exit(0)
+	}
+	go cleanupUpdate()
 	go func() {
 		if err := stage.Sweep(); err != nil {
 			log.Printf("stage: %v", err)
@@ -157,12 +169,23 @@ func main() {
 			gioapp.Size(unit.Dp(1200), unit.Dp(800)),
 			gioapp.MinSize(unit.Dp(ui.MinWindowWidth), unit.Dp(ui.MinWindowHeight)),
 		)
-		err := ui.Run(w, start, home, remote)
+		restart, err := ui.Run(w, start, home, updatedFrom, remote)
 		if primary != nil {
 			primary.Close()
 		}
 		if err != nil {
 			dlog.Errorf("%v", err)
+		}
+		if restart && err == nil {
+			// Update or Restart now: install, then start the executable,
+			// the new one or, if installing failed, the old one, which
+			// reports why.
+			exe, from, ok := installUpdate()
+			if !ok {
+				exe, _ = os.Executable()
+				from = ""
+			}
+			startUpdated(exe, from, nil)
 		}
 		dlog.Printf("DuxNav exits")
 		dlog.Flush(logFlushTimeout)

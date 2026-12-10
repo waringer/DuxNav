@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"errors"
 	"os"
 	"slices"
 	"sync"
@@ -34,6 +35,10 @@ func TestMain(m *testing.M) {
 		return nil
 	}
 	notifyBinChanged = func() { binNotified.Add(1) }
+	// No update stage in the real configuration, nor the real executable:
+	// tests that need them set their own (installServer).
+	updateStageDir = func() (string, error) { return "", errors.New("no update stage in tests") }
+	updateExe = func() (string, error) { return "", errors.New("no executable in tests") }
 	// settle waits until the shown folders are watched.
 	local.WatchActive = watchActive
 	// The system is in dark mode and does not change, whatever the machine.

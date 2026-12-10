@@ -201,6 +201,10 @@ func (u *Window) layoutSettingsPanel(gtx layout.Context) layout.Dimensions {
 		lg := gtx
 		lg.Constraints = layout.Exact(image.Pt(sz.X, sz.Y-top))
 		theme.Fill(lg, th.Bg, lg.Constraints.Max)
+		p.pages.Notices = p.pages.Notices[:0]
+		for k := range setPageNames {
+			p.pages.Notices = append(p.pages.Notices, k == setPageUpdates && u.updatePending())
+		}
 		p.pages.Layout(lg, th, setPageNames[:])
 		theme.Frame(lg, th.Border, lg.Constraints.Max, gtx.Dp(1))
 		st.Pop()
@@ -636,12 +640,29 @@ func (u *Window) layoutActionRow(gtx layout.Context, row []int, inSection bool, 
 		formAt(gtx, pad+ind, y, fw-ind, lineH, func(gtx layout.Context) { th.Text(gtx, a.help, text.Start, th.FgDim) })
 		y += lineH
 	}
+	p.actionNote[row[0]] = ""
+	if a.note != nil {
+		s, bad := a.note(u)
+		c := th.FgDim
+		if bad {
+			c = th.Error
+		}
+		if s != "" {
+			formAt(gtx, pad+ind, y, fw-ind, lineH, func(gtx layout.Context) { th.Text(gtx, s, text.Start, c) })
+			y += lineH
+			p.actionNote[row[0]] = s
+		}
+	}
 	x := pad + lineH
 	for _, k := range row {
 		b := setActions[k]
-		w := min(3*pad+gtx.Dp(th.UIIcon)+th.TextWidth(gtx, b.button)+pad, max(pad+fw-x, 0))
+		label := b.button
+		if b.buttonFor != nil {
+			label = b.buttonFor(u)
+		}
+		w := min(3*pad+gtx.Dp(th.UIIcon)+th.TextWidth(gtx, label)+pad, max(pad+fw-x, 0))
 		formAt(gtx, x, y, w, btnH, func(gtx layout.Context) {
-			layoutFormButton(gtx, th, &p.actions[k], b.icon, b.button, !p.actionOff[k], p.actionFocused[k])
+			layoutFormButton(gtx, th, &p.actions[k], b.icon, label, !p.actionOff[k], p.actionFocused[k])
 		})
 		p.stopY[&p.actions[k].Clickable] = [2]int{top, y + btnH}
 		p.actionX[k] = x

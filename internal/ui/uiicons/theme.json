@@ -85,6 +85,7 @@
     "menu.expand": "tabler/chevron-right.svg",
     "menu.collapse": "tabler/chevron-down.svg",
     "menu.remove": "tabler/x.svg",
-    "menu.reset": "tabler/arrow-back-up.svg"
+    "menu.reset": "tabler/arrow-back-up.svg",
+    "menu.download": "tabler/download.svg"
   }
 }
