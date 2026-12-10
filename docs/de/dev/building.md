@@ -38,7 +38,7 @@ Das Programm bauen:
 go build -ldflags "-H windowsgui" -o duxnav.exe ./cmd/duxnav
 ```
 
-Ohne `-H windowsgui` öffnet Windows neben DuxNav ein zusätzliches, leeres Konsolenfenster. Beim Debuggen kann das nützlich sein, weil Panics dann dort erscheinen.
+Ohne `-H windowsgui` öffnet Windows neben DuxNav ein zusätzliches, leeres Konsolenfenster. Beim Debuggen kann das nützlich sein, weil Panics dann sofort dort erscheinen; in `duxnav.log` landen sie so oder so.
 
 Für Windows auf ARM baut man mit `GOARCH=arm64`; das geht auch auf einem x64-Rechner:
 

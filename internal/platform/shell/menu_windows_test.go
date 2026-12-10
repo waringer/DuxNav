@@ -493,9 +493,11 @@ func TestShellMenuProperties(t *testing.T) {
 			break
 		}
 	}
-	// Explorer may hide known extensions ("a, ... Properties"), so look
-	// for the name without one.
-	if !slices.ContainsFunc(titles, func(s string) bool { return strings.HasPrefix(s, "a.txt") || strings.HasPrefix(s, "a,") }) {
+	// The sheet of both files is titled with the first name and "..." for
+	// the rest ("a.txt, ... Properties"; other languages put words before
+	// it), without the extension if Explorer hides known ones (on the CI
+	// runners: "a, ... Properties").
+	if !slices.ContainsFunc(titles, func(s string) bool { return strings.Contains(s, "a.txt") || strings.Contains(s, "a, ") }) {
 		t.Errorf("no property sheet, windows %q", titles)
 	}
 }

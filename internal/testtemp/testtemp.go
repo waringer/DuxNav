@@ -1,14 +1,18 @@
-// Package testtemp gives tests a temp folder that behaves like the one on a
-// developer machine, whatever the machine's TEMP is.
+// Package testtemp gives tests a temp folder with long names and no hidden
+// folder on its way, whatever the machine's TEMP is.
 //
 // Tests compare paths under t.TempDir() with paths the system reports and
-// reveal them in the folder tree. Two common settings break that:
+// reveal them in the folder tree. Two settings break that, and both are
+// Windows' defaults:
 //   - TEMP given with 8.3 short names (C:\Users\RUNNER~1\..., as on GitHub
 //     runners): the system reports the long names;
 //   - TEMP below a hidden folder (%LOCALAPPDATA%\Temp, AppData being hidden
 //     by default): the tree does not list hidden folders.
 //
 // Setup, called from TestMain, points TMP and TEMP at a suitable folder.
+// If needed it makes one below %PUBLIC%; a run that is killed (a test
+// timeout panics past the cleanup) leaves it behind, so Setup removes such
+// folders once they are a day old.
 package testtemp
 
 import "os"

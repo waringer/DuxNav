@@ -106,8 +106,17 @@ func Attach(hwnd uintptr, onChange func()) *Hook {
 	hooksMu.Lock()
 	hooks[hwnd] = h
 	hooksMu.Unlock()
-	h.old, _, _ = procSetWindowLongPtr.Call(hwnd, gwlpWndProc, procCB)
-	procPostMessage.Call(hwnd, wmAppInit, 0, 0)
+	// Both calls fail only for an invalid window. Every window has a window
+	// procedure, so 0 means failure; err (GetLastError) may be stale and is
+	// only logged. Without subclassing wndProc never runs and h.old is unused.
+	var err error
+	h.old, _, err = procSetWindowLongPtr.Call(hwnd, gwlpWndProc, procCB)
+	if h.old == 0 {
+		dlog.Errorf("window %#x: subclassing failed: %v", hwnd, err)
+	}
+	if r, _, err := procPostMessage.Call(hwnd, wmAppInit, 0, 0); r == 0 {
+		dlog.Errorf("window %#x: posting the init message failed: %v", hwnd, err)
+	}
 	return h
 }
 

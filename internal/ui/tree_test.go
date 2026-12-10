@@ -52,8 +52,8 @@ func (d *uiDriver) treePoint(i int, x float32) f32.Point {
 // treeLabelPoint is a point on row i right of its expander: a fixed x lies
 // on the expander of a deep row (a deep temp folder).
 func (d *uiDriver) treeLabelPoint(i int) f32.Point {
-	const indent = 14 // widget.treeIndent at PxPerDp 1
-	return d.treePoint(i, float32(d.u.tree.model.Node(i).Depth*indent+2*indent))
+	indent := float32(d.gtx().Dp(widget.TreeIndent))
+	return d.treePoint(i, float32(d.u.tree.model.Node(i).Depth+2)*indent)
 }
 
 // treeOn reports whether the tree cursor is on path.
@@ -496,12 +496,15 @@ func TestTreeAfterPaste(t *testing.T) {
 	})
 }
 
-// retryInUse answers Retry for a job of q that failed because another
-// process (the shell, a scanner) has its file open for a moment, as the
-// user would.
+// retryInUse answers Retry for a job of q that failed because something
+// has its file open for a moment, as the user would. Seen locally and on
+// the runners for folders the test had just made; at that moment no code
+// of DuxNav had the folder open (no goroutine in a file call, the tree's
+// probe long done, only the parent watched), so it is likely a scanner or
+// indexer.
 func retryInUse(q *job.Queue) {
 	for _, i := range q.Snapshot() {
-		if f := i.Failure; f != nil && f.CanRetry && f.Err != nil && strings.Contains(f.Err.Error(), "used by another process") {
+		if f := i.Failure; f != nil && f.CanRetry && inUse(f.Err) {
 			q.Answer(i.ID, job.Retry)
 		}
 	}
@@ -533,7 +536,7 @@ func TestTreeRenameFolder(t *testing.T) {
 	}
 	focus := func(path string) {
 		t.Helper()
-		d.clickMods(d.treePoint(indexOfNode(m, treeNodeOf(m, path)), 100), 0, false)
+		d.clickMods(d.treeLabelPoint(indexOfNode(m, treeNodeOf(m, path))), 0, false)
 		d.settleFocus()
 	}
 
@@ -541,9 +544,9 @@ func TestTreeRenameFolder(t *testing.T) {
 	rename("c")
 	c := filepath.Join(root, "c")
 	d.waitFor("renamed", func() bool {
-		// Another process (the shell asking for icons) may have the folder
-		// open for a moment: the editor is back with the reason, try again.
-		if u.tree.view.Renaming() && strings.Contains(u.tree.view.RenameError(), "used by another process") {
+		// Something may have the folder open for a moment (see retryInUse):
+		// the editor is back with the reason, try again.
+		if u.tree.view.Renaming() && strings.Contains(u.tree.view.RenameError(), inUseText()) {
 			d.key(key.NameReturn, 0)
 		}
 		return exists(filepath.Join(c, "inner")) && !exists(a)
@@ -599,7 +602,7 @@ func TestTreeDeleteFolder(t *testing.T) {
 	})
 	focus := func(n *app.Node) {
 		t.Helper()
-		d.clickMods(d.treePoint(indexOfNode(m, n), 100), 0, false)
+		d.clickMods(d.treeLabelPoint(indexOfNode(m, n)), 0, false)
 		d.settleFocus()
 	}
 

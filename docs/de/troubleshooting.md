@@ -6,7 +6,7 @@ Die Seite „Diagnostics“ des [Panels „Settings“](settings.md#seite-diagno
 
 ## Das Log
 
-Fehler ohne eigenen Dialog schreibt DuxNav in `duxnav.log` im [Konfigurationsordner](configuration.md). Über 1 MB wird das Log zu `duxnav.log.1`, und ein neues beginnt; zusammen also höchstens etwa 2 MB.
+Fehler ohne eigenen Dialog schreibt DuxNav in `duxnav.log` im [Konfigurationsordner](configuration.md). Über 1 MB wird das Log zu `duxnav.log.1`, und ein neues beginnt; zusammen also höchstens etwa 2 MB. Jede Zeile beginnt mit Datum und Uhrzeit. Stürzt DuxNav ab, steht der Bericht dazu (etwa ein Panic mit Stack) ebenfalls am Ende des Logs.
 
 Die Einstellung „Log level“ bestimmt, was sonst noch hineinkommt:
 

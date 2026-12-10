@@ -38,6 +38,10 @@ func TestSettingsFontSize(t *testing.T) {
 	}
 	d.click(d.optionPoint(i, 3))
 	wantFontSize(t, u, "back to 13", 13, 22, 28)
+	// The save of 13 runs in the background: landing between the write
+	// below and its reading, it would be taken for the file (and ignored as
+	// our own), as on the slow ARM runner.
+	u.settingsSaver.wait()
 
 	writeSettings(t, file, `{"version": 1, "appearance": {"fontSize": 17}}`)
 	u.reloadSettings(readSettings())

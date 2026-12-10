@@ -3,9 +3,45 @@ package config
 import (
 	"fmt"
 	"os"
+	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
+
+// crashDirEnv tells the test binary run by TestLogCrashOutput to crash
+// into a log in that directory.
+const crashDirEnv = "DUXNAV_TEST_CRASH_DIR"
+
+// The report of a panic lands in the log, also after it moved aside, and
+// the runtime's handle does not keep it from moving.
+func TestLogCrashOutput(t *testing.T) {
+	if dir := os.Getenv(crashDirEnv); dir != "" {
+		SetDir(dir)
+		l, err := OpenLog("x.log", 12)
+		if err != nil {
+			os.Exit(3)
+		}
+		l.CrashOutput()
+		fmt.Fprint(l, "before\n")
+		fmt.Fprint(l, "moved aside\n") // rotates
+		panic("test crash")
+	}
+	dir := filepath.Join(t.TempDir(), "cfg")
+	cmd := exec.Command(os.Args[0], "-test.run=^TestLogCrashOutput$")
+	cmd.Env = append(os.Environ(), crashDirEnv+"="+dir)
+	if out, err := cmd.CombinedOutput(); err == nil || !strings.Contains(string(out), "test crash") {
+		t.Fatalf("child did not crash: %v\n%s", err, out)
+	}
+	cur, _ := os.ReadFile(filepath.Join(dir, "x.log"))
+	old, _ := os.ReadFile(filepath.Join(dir, "x.log.1"))
+	if string(old) != "before\n" {
+		t.Errorf("rotated %q, want %q", old, "before\n")
+	}
+	if !strings.HasPrefix(string(cur), "moved aside\n") || !strings.Contains(string(cur), "panic: test crash") {
+		t.Errorf("log %q lacks the crash report", cur)
+	}
+}
 
 // The log moves aside while running, not only when opened, and two files
 // stay at most.

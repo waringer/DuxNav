@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"sync"
 )
 
@@ -16,6 +17,27 @@ type Log struct {
 	limit int64
 	f     *os.File
 	size  int64
+	crash bool // the runtime writes fatal errors into f (CrashOutput)
+}
+
+// CrashOutput makes the runtime write the report of a fatal error (an
+// unrecovered panic, a crash) into the log as well (debug.SetCrashOutput):
+// a build without console has no other place for it. The report follows
+// the log when it moves aside; Close ends it.
+func (l *Log) CrashOutput() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.crash = true
+	l.setCrashOutput(l.f)
+}
+
+// setCrashOutput hands f (nil: none) to the runtime if CrashOutput is on.
+// The runtime holds its own handle of f, which keeps the file from being
+// moved aside on Windows: it is released before the file is closed.
+func (l *Log) setCrashOutput(f *os.File) {
+	if l.crash {
+		debug.SetCrashOutput(f, debug.CrashOptions{})
+	}
 }
 
 // LogFile is the name of the log of DuxNav in the configuration directory.
@@ -79,12 +101,14 @@ func (l *Log) Write(p []byte) (int, error) {
 // instance holds the file and it cannot be moved, writing goes on in it,
 // and the next try comes after another limit bytes.
 func (l *Log) rotate() {
+	l.setCrashOutput(nil)
 	l.f.Close()
 	moved := os.Rename(l.path, l.path+".1") == nil
 	if err := l.open(); err != nil {
 		l.f = nil
 		return
 	}
+	l.setCrashOutput(l.f)
 	if !moved {
 		l.size = 0
 	}
@@ -97,6 +121,8 @@ func (l *Log) Close() error {
 	if l.f == nil {
 		return nil
 	}
+	l.setCrashOutput(nil)
+	l.crash = false
 	err := l.f.Close()
 	l.f = nil
 	return err

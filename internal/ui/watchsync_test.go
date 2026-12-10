@@ -34,11 +34,14 @@ func watchActive(dir string, on bool) {
 // unwatched tells whether a shown lister of a folder is not watched yet:
 // the watch starts in a goroutine after loading, and changes before it are
 // never reported. Both panes may show the same folder, each with its watch.
+// A folder that cannot be watched is not waited for. Limit: a watch that
+// was just stopped counts until its goroutine ends, so a lister that shows
+// the same folder again may pass as watched a moment too early.
 func (d *uiDriver) unwatched() bool {
 	want := map[string]int{}
 	for i, p := range d.u.ws.Panes {
 		l := p.Lister()
-		if !d.u.ws.Visible(i) || l.Missing || app.IsPseudo(l.Path) {
+		if !d.u.ws.Visible(i) || l.Missing || l.WatchFailed || app.IsPseudo(l.Path) {
 			continue
 		}
 		if fi, err := os.Stat(l.Path); err != nil || !fi.IsDir() {
