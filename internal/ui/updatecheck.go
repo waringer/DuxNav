@@ -110,6 +110,50 @@ func applyUpdateCheck(u *Window) {
 	c.schedule(u, updateFirst)
 }
 
+// preReleases reports whether the checks count pre-releases
+// (update.channel).
+func (u *Window) preReleases() bool {
+	return u.settings.Update.ChannelFor(update.IsPreRelease(appVersion())) == app.ChannelPreRelease
+}
+
+// applyUpdateChannel follows update.channel: with releases only, a
+// pre-release found is dropped, also its download unless asked for and a
+// downloaded pre-release; then the check runs anew, with the timer on.
+func applyUpdateChannel(u *Window) {
+	c := &u.upd
+	if !u.preReleases() {
+		drop := c.found.Tag
+		if !c.found.Pre {
+			drop = ""
+		}
+		if drop != "" {
+			c.found = update.Release{}
+		}
+		if d := c.inst.dl; d != nil && !d.manual && d.tag == drop {
+			d.cancel()
+			c.inst.dl = nil
+		}
+		if s := c.inst.staged; s != "" && (s == drop || update.IsPreRelease(s)) {
+			c.inst.staged = ""
+			go func() {
+				if dir, err := updateStageDir(); err == nil {
+					if err := update.Discard(dir); err != nil {
+						dlog.Printf("update: %v", err)
+					}
+				}
+			}()
+		}
+	}
+	if c.run != nil && !c.run.manual {
+		c.run.cancel()
+		c.run = nil
+	}
+	if c.on {
+		c.seq++
+		c.schedule(u, 0)
+	}
+}
+
 // stop stops the timer and cancels a running check that was not asked
 // for.
 func (c *updateCheck) stop() {
@@ -171,9 +215,9 @@ func (u *Window) startUpdateCheck(manual bool) {
 	ctx, cancel := context.WithCancel(context.Background())
 	r := &updateRun{cancel: cancel, manual: manual}
 	c.run = r
-	current := appVersion()
+	current, pre := appVersion(), u.preReleases()
 	go func() {
-		rel, ok, err := update.Check(ctx, current)
+		rel, ok, err := update.Check(ctx, current, pre)
 		u.post(func() {
 			cancel()
 			if c.run != r {

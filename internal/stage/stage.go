@@ -194,8 +194,10 @@ func Sweep() error {
 		if !e.IsDir() || !strings.HasPrefix(n, prefix) {
 			continue
 		}
-		pid, err := strconv.Atoi(n[len(prefix):])
-		if err != nil || pid == os.Getpid() || running(pid) {
+		// A process ID as Windows has them; other names (negative, too large,
+		// 0) are not ours and stay.
+		pid, err := strconv.ParseUint(n[len(prefix):], 10, 32)
+		if err != nil || pid == 0 || pid == uint64(os.Getpid()) || running(uint32(pid)) {
 			continue
 		}
 		if err := os.RemoveAll(filepath.Join(t, n)); err != nil {

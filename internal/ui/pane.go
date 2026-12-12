@@ -268,7 +268,7 @@ func (u *Window) listEvents(gtx layout.Context, p paneParts) {
 			}
 		case widget.SortClicked:
 			if ev.Index >= 0 && ev.Index < len(p.tv.list.Columns) {
-				if d, ok := colDefOf(p.tv.list.Columns[ev.Index].ID); ok {
+				if d, ok := colDefOf(p.tv.list.Columns[ev.Index].ID); ok && !d.NoSort {
 					if ev.Mods.Contain(key.ModShift) {
 						l.AddSort(d.Sort)
 					} else {

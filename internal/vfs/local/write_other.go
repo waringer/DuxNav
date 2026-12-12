@@ -134,3 +134,15 @@ func (FS) CopyMeta(src, dst string) error {
 	os.Chmod(dst, fi.Mode().Perm())
 	return os.Chtimes(dst, fi.ModTime(), fi.ModTime())
 }
+
+// HardLink gives the file src the further name dst (os.Link).
+func (FS) HardLink(src, dst string) error { return os.Link(src, dst) }
+
+// Symlink creates the symbolic link dst to target (os.Symlink; dir does not
+// matter here).
+func (FS) Symlink(target, dst string, dir bool) error { return os.Symlink(target, dst) }
+
+// Junction: there are none outside Windows.
+func (FS) Junction(target, dst string) error {
+	return &os.LinkError{Op: "junction", Old: target, New: dst, Err: errors.ErrUnsupported}
+}

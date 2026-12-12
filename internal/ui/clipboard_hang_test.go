@@ -9,6 +9,8 @@ import (
 	"time"
 
 	"gioui.org/io/key"
+
+	"github.com/waringer/DuxNav/internal/job"
 )
 
 // impatientClip shortens the deadline of clipboard calls. At the end the
@@ -226,7 +228,7 @@ func TestPasteLinksHangs(t *testing.T) {
 	impatientClip(t, 150*time.Millisecond)
 	fc.WriteFiles([]string{d.u.lister().Join("a.txt")}, false)
 	release := fc.holdOpen()
-	d.u.pasteLinks(d.u.lister(), dest)
+	d.u.pasteLinks(d.u.lister(), dest, job.LinkShortcut, false)
 	d.waitFor("dialog", func() bool { return d.u.dlg.IsOpen() })
 	release()
 	d.waitFor("free", func() bool { return !clipBusy() })

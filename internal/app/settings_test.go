@@ -134,3 +134,24 @@ func TestTabsAndToolbarDefaults(t *testing.T) {
 		t.Fatal("unknown or missing values are not the defaults")
 	}
 }
+
+// ChannelFor: a valid saved channel wins; unset or unknown follows the
+// build.
+func TestUpdateChannelFor(t *testing.T) {
+	for _, c := range []struct {
+		saved string
+		pre   bool
+		want  string
+	}{
+		{"", true, ChannelPreRelease},
+		{"", false, ChannelRelease},
+		{"other", true, ChannelPreRelease},
+		{"other", false, ChannelRelease},
+		{ChannelRelease, true, ChannelRelease},
+		{ChannelPreRelease, false, ChannelPreRelease},
+	} {
+		if got := (UpdateSettings{Channel: c.saved}).ChannelFor(c.pre); got != c.want {
+			t.Errorf("%q, pre-release build %v: %q, want %q", c.saved, c.pre, got, c.want)
+		}
+	}
+}

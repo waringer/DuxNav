@@ -139,6 +139,9 @@ func (u *Window) entryMenu(p paneParts, row int, pos image.Point, extended bool)
 			u.cmdItem(&b, widget.MenuItem{Label: "Open in other lister", Icon: uiicons.MenuOpenOther}, x, "Open OTHER")
 		}
 	}
+	if len(paths) == 1 {
+		u.linkItems(&b, x, l, row)
+	}
 	b.sep()
 	search := app.IsSearch(l.Path)
 	if !app.IsPseudo(l.Path) || search { // hits are real files
@@ -149,6 +152,7 @@ func (u *Window) entryMenu(p paneParts, row int, pos image.Point, extended bool)
 			u.cmdItem(&b, widget.MenuItem{Label: "Paste into folder", Icon: uiicons.MenuPaste}, x, "Clipboard PASTE"+to)
 			if canPasteLinks() {
 				u.cmdItem(&b, widget.MenuItem{Label: "Paste as shortcut into folder", Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK"+to)
+				u.pasteLinkMenu(&b, x, "Paste as link into folder", to)
 			}
 		}
 		if o := u.ws.Panes[1-p.idx].Lister(); u.ws.Dual && !app.IsPseudo(o.Path) {
@@ -210,6 +214,7 @@ func (u *Window) folderMenu(b *menuBuilder, p paneParts) {
 		b.sep()
 		u.cmdItem(b, widget.MenuItem{Label: "Paste", Icon: uiicons.MenuPaste}, x, "Clipboard PASTE")
 		u.cmdItem(b, widget.MenuItem{Label: "Paste as shortcut", Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK")
+		u.pasteLinkMenu(b, x, "Paste as link", "")
 		u.cmdItem(b, widget.MenuItem{Label: "New folders…", Icon: uiicons.MenuNewFolder}, x, "CreateFolder")
 	}
 	if l.Path == app.RecycleBin {
@@ -392,4 +397,21 @@ func (u *Window) runMenuClosed() {
 		u.menuClosed = nil
 		f()
 	}
+}
+
+// pasteLinkMenu adds the submenu label with the kinds of links to the files
+// on the clipboard (Clipboard PASTELINK TYPE=…, to: " TO=…" or ""). Hard
+// links are left out when our own copy holds only folders, junctions when
+// it holds only files.
+func (u *Window) pasteLinkMenu(b *menuBuilder, x cmdTarget, label, to string) {
+	b.sub(label, uiicons.MenuPaste, func(sb *menuBuilder) {
+		u.cmdItem(sb, widget.MenuItem{Label: "Shortcut", Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK"+to)
+		if !u.clipOwn.onlyFolders() {
+			u.cmdItem(sb, widget.MenuItem{Label: "Hard link", Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK TYPE=hard"+to)
+		}
+		u.cmdItem(sb, widget.MenuItem{Label: "Symbolic link", Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK TYPE=symbolic"+to)
+		if !u.clipOwn.onlyFiles() {
+			u.cmdItem(sb, widget.MenuItem{Label: "Junction", Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK TYPE=junction"+to)
+		}
+	})
 }

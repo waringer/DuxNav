@@ -122,7 +122,9 @@ var (
 //
 // There is no unregistering: the registration lives as long as the process
 // (DuxNav registers its one window once and exits with it), so the thread,
-// the apartment and the target are never torn down.
+// the apartment and the target are never torn down. That thread also keeps
+// OLE initialized for the process while the threads of drags and shell
+// menus initialize and uninitialize it (the tests hold it likewise).
 func Register(hwnd uintptr, t Target) error {
 	errc := make(chan error, 1)
 	go func() {

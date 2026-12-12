@@ -24,10 +24,17 @@ type Icon struct {
 	// never faded (sources of running copies).
 	Badge   paint.ImageOp
 	BadgeBg color.NRGBA
+	// Mark, if set, is drawn small at the bottom left the same way (files
+	// with hard links).
+	Mark paint.ImageOp
 }
 
 // BadgeSize is the side of the badge of an icon of px×px pixels.
 func BadgeSize(px int) int { return max(px*5/8, 8) }
+
+// MarkSize is the side of the mark of an icon of px×px pixels: smaller
+// than the badge, so both fit side by side.
+func MarkSize(px int) int { return max(px/2, 7) }
 
 // IconFunc returns an icon at px×px pixels; nil means no icon slot.
 type IconFunc func(px int) Icon
@@ -48,16 +55,23 @@ func drawIcon(gtx layout.Context, ic Icon, x, px int) {
 	st := op.Offset(image.Pt(x, (size.Y-px)/2)).Push(gtx.Ops)
 	defer st.Pop()
 	drawImage(gtx, ic.Op, px, ic.Faded)
-	if b := ic.Badge.Size(); b.X > 0 && b.Y > 0 {
-		bs := BadgeSize(px)
-		o := px - bs
-		defer op.Offset(image.Pt(o, o)).Push(gtx.Ops).Pop()
-		r := clip.Rect{Min: image.Pt(-1, -1), Max: image.Pt(bs+1, bs+1)}.Push(gtx.Ops)
-		paint.ColorOp{Color: ic.BadgeBg}.Add(gtx.Ops)
-		paint.PaintOp{}.Add(gtx.Ops)
-		r.Pop()
-		drawImage(gtx, ic.Badge, bs, false)
+	bs := BadgeSize(px)
+	ms := MarkSize(px)
+	drawBadge(gtx, ic.Mark, ic.BadgeBg, image.Pt(0, px-ms), ms)
+	drawBadge(gtx, ic.Badge, ic.BadgeBg, image.Pt(px-bs, px-bs), bs)
+}
+
+// drawBadge draws img at bs×bs pixels at at on a square of bg, if set.
+func drawBadge(gtx layout.Context, img paint.ImageOp, bg color.NRGBA, at image.Point, bs int) {
+	if s := img.Size(); s.X <= 0 || s.Y <= 0 {
+		return
 	}
+	defer op.Offset(at).Push(gtx.Ops).Pop()
+	r := clip.Rect{Min: image.Pt(-1, -1), Max: image.Pt(bs+1, bs+1)}.Push(gtx.Ops)
+	paint.ColorOp{Color: bg}.Add(gtx.Ops)
+	paint.PaintOp{}.Add(gtx.Ops)
+	r.Pop()
+	drawImage(gtx, img, bs, false)
 }
 
 // drawImage draws img scaled to px×px pixels at the origin.

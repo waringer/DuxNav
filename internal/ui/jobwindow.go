@@ -409,13 +409,23 @@ func (u *Window) runJobWindow(jw *jobWindow, q *job.Queue, place *WindowPlacemen
 			r.mu.Unlock()
 			r.remove(jw)
 			var p *WindowPlacement
+			front := false
 			if h != nil {
 				p = h.placement()
+				if c, ok := h.(interface{ closedInFront() bool }); ok {
+					front = c.closedInFront()
+				}
 			}
 			u.post(func() {
 				if p != nil {
 					u.jobPlacement = p
 					u.moved.Store(true)
+				}
+				// Closed in front although the hook brought this window to
+				// the front first (win.Hook.ClosedInFront): the focus went
+				// to another program.
+				if front && u.hook != nil {
+					u.hook.activate()
 				}
 				// Closing the window of an ended job forgets it (its errors
 				// were seen); a running job goes on without a window.

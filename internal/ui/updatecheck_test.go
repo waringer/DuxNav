@@ -27,6 +27,7 @@ type updateSrv struct {
 	atomic.Int32
 	tag  atomic.Pointer[string] // the release it lists
 	fail atomic.Bool            // answers 500
+	pre  atomic.Bool            // marks the release as pre-release
 }
 
 // testPage is the page of the release the server lists with tag.
@@ -51,7 +52,11 @@ func updateServer(t *testing.T, dev bool, handler func(r *http.Request)) *update
 			return
 		}
 		tag := *n.tag.Load()
-		w.Write([]byte(`[{"tag_name": "` + tag + `", "name": "newer", "html_url": "` + testPage(tag) + `"}]`))
+		pre := "false"
+		if n.pre.Load() {
+			pre = "true"
+		}
+		w.Write([]byte(`[{"tag_name": "` + tag + `", "name": "newer", "html_url": "` + testPage(tag) + `", "prerelease": ` + pre + `}]`))
 	}))
 	oldVersion, oldAPI, oldFirst, oldEvery := appVersion, update.API, updateFirst, updateEvery
 	if !dev {
@@ -544,5 +549,40 @@ func TestUpdateNotice(t *testing.T) {
 		if got := d.u.buttonNotice(toolButton{Command: cmdLines{line}}); got != want {
 			t.Errorf("%q: dot %v, want %v", line, got, want)
 		}
+	}
+}
+
+// TestUpdateChannel: with releases only, a newer pre-release is not
+// offered; switching to pre-releases checks at once and finds it,
+// switching back drops it and checks again. Without update.channel an
+// Alpha build looks for pre-releases.
+func TestUpdateChannel(t *testing.T) {
+	n := updateServer(t, false, nil)
+	n.pre.Store(true)
+	d, file := updateDriver(t, `{"version": 1, "update": {"check": true, "channel": "release"}}`)
+	d.waitFor("the first check", func() bool { return n.Load() == 1 && d.u.upd.run == nil && !d.u.upd.checked.IsZero() })
+	if d.u.upd.found.Tag != "" {
+		t.Fatalf("releases only found %q", d.u.upd.found.Tag)
+	}
+
+	d.runBar("Setting update.channel=prerelease")
+	d.waitFor("the check with pre-releases", func() bool { return d.u.upd.found.Tag == testNewer })
+	if v := savedUpdate(t, d, file, "channel"); v != "prerelease" || n.Load() != 2 {
+		t.Fatalf("saved %v, %d requests", v, n.Load())
+	}
+
+	d.runBar("Setting update.channel=release")
+	if d.u.upd.found.Tag != "" {
+		t.Fatalf("the pre-release %q stays", d.u.upd.found.Tag)
+	}
+	d.waitFor("the check with releases only", func() bool { return n.Load() == 3 && d.u.upd.run == nil })
+	d.idle(100 * time.Millisecond)
+	if d.u.upd.found.Tag != "" {
+		t.Fatalf("found %q", d.u.upd.found.Tag)
+	}
+
+	d.u.settings.Update.Channel = ""
+	if !d.u.preReleases() {
+		t.Fatal("an Alpha build without update.channel looks for releases only")
 	}
 }

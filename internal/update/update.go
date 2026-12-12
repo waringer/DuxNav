@@ -1,6 +1,7 @@
 // Package update looks on GitHub for a newer release of DuxNav. Releases
-// are tagged Alpha-YYYY-MM-DD.NN (see release.yml of the public
-// repository); a build without such a version (a dev build) never looks.
+// are tagged Alpha-YYYY-MM-DD.NN or Beta-… (pre-releases) and
+// Release-YYYY-MM-DD.NN (see release.yml of the public repository); a
+// build without such a version (a dev build) never looks.
 package update
 
 import (
@@ -15,9 +16,9 @@ import (
 )
 
 // API lists the latest releases of DuxNav, newest first; a variable for
-// tests. /releases/latest would leave out pre-releases, which all Alpha
-// releases are.
-var API = "https://api.github.com/repos/waringer/DuxNav/releases?per_page=10"
+// tests. /releases/latest would leave out pre-releases. 30 so that a
+// release behind many pre-releases is still in the list.
+var API = "https://api.github.com/repos/waringer/DuxNav/releases?per_page=30"
 
 // Timeout bounds one check.
 const Timeout = 15 * time.Second
@@ -26,12 +27,38 @@ const Timeout = 15 * time.Second
 // few dozen KB.
 const maxAnswer = 1 << 20
 
-// tag matches the tag, and the version, of a release.
-var tag = regexp.MustCompile(`^Alpha-\d{4}-\d{2}-\d{2}\.\d{2}$`)
+// tag matches the tag, and the version, of a release: the kind and the
+// date with the number of the day.
+var tag = regexp.MustCompile(`^(Alpha|Beta|Release)-(\d{4}-\d{2}-\d{2}\.\d{2})$`)
 
 // IsRelease reports whether v is the version of a release build: only
 // those look for updates.
 func IsRelease(v string) bool { return tag.MatchString(v) }
+
+// IsPreRelease reports whether v is the version of a pre-release build
+// (Alpha-…, Beta-…): those look for pre-releases unless told otherwise.
+func IsPreRelease(v string) bool {
+	m := tag.FindStringSubmatch(v)
+	return m != nil && m[1] != "Release"
+}
+
+// key orders the tags of releases: by date and number, at the same one a
+// release after a pre-release. The parts have fixed widths, so keys
+// compare as strings. "" for no release tag.
+func key(v string) string {
+	m := tag.FindStringSubmatch(v)
+	if m == nil {
+		return ""
+	}
+	if m[1] == "Release" {
+		return m[2] + "1"
+	}
+	return m[2] + "0"
+}
+
+// Newer reports whether release tag a is newer than b; a tag that is no
+// release tag is never newer, every release tag is newer than one.
+func Newer(a, b string) bool { return key(a) > key(b) }
 
 // Release is a release of DuxNav on GitHub.
 type Release struct {
@@ -39,6 +66,7 @@ type Release struct {
 	Name   string            // the title, "Alpha-… : …" from CHANGELOG.md
 	URL    string            // the page of the release
 	Assets map[string]string // download URL by file name
+	Pre    bool              // GitHub marks it as a pre-release
 }
 
 // release is a release as API lists it.
@@ -47,6 +75,7 @@ type release struct {
 	Name   string `json:"name"`
 	URL    string `json:"html_url"`
 	Draft  bool   `json:"draft"`
+	Pre    bool   `json:"prerelease"`
 	Assets []struct {
 		Name string `json:"name"`
 		URL  string `json:"browser_download_url"`
@@ -58,9 +87,10 @@ var ErrTooLarge = errors.New("the answer of GitHub is too large")
 
 // Check asks GitHub for the releases and returns the newest one if it is
 // newer than current, the version of the running build (ok false: none
-// is, or current is no release). It may take up to Timeout; ctx cancels
-// it.
-func Check(ctx context.Context, current string) (r Release, ok bool, err error) {
+// is, or current is no release). Without preReleases it passes over the
+// releases GitHub marks as pre-releases. It may take up to Timeout; ctx
+// cancels it.
+func Check(ctx context.Context, current string, preReleases bool) (r Release, ok bool, err error) {
 	if !IsRelease(current) {
 		return Release{}, false, nil
 	}
@@ -91,27 +121,26 @@ func Check(ctx context.Context, current string) (r Release, ok bool, err error) 
 	if err := json.Unmarshal(data, &list); err != nil {
 		return Release{}, false, fmt.Errorf("the answer of GitHub cannot be read: %w", err)
 	}
-	return newest(list, current)
+	return newest(list, current, preReleases)
 }
 
-// newest returns the release of list with the highest tag if it is higher
-// than current. The tags compare as strings: their parts have fixed
-// widths.
-func newest(list []release, current string) (Release, bool, error) {
+// newest returns the release of list with the highest tag (Newer) if it
+// is higher than current; pre-releases only with preReleases.
+func newest(list []release, current string, preReleases bool) (Release, bool, error) {
 	var best *release
 	for i := range list {
 		r := &list[i]
-		if r.Draft || !IsRelease(r.Tag) {
+		if r.Draft || !IsRelease(r.Tag) || r.Pre && !preReleases {
 			continue
 		}
-		if best == nil || r.Tag > best.Tag {
+		if best == nil || Newer(r.Tag, best.Tag) {
 			best = r
 		}
 	}
-	if best == nil || best.Tag <= current {
+	if best == nil || !Newer(best.Tag, current) {
 		return Release{}, false, nil
 	}
-	out := Release{Tag: best.Tag, Name: best.Name, URL: best.URL, Assets: map[string]string{}}
+	out := Release{Tag: best.Tag, Name: best.Name, URL: best.URL, Assets: map[string]string{}, Pre: best.Pre}
 	for _, a := range best.Assets {
 		out.Assets[a.Name] = a.URL
 	}

@@ -138,9 +138,7 @@ func TestSearchOpenContaining(t *testing.T) {
 	if err := d.runOn("Open CONTAINING"); !errors.Is(err, command.ErrDisabled) {
 		t.Errorf("in a folder: %v", err)
 	}
-	if err := d.runOn("Open CONTAINING x.txt"); err == nil || !strings.Contains(err.Error(), "CONTAINING takes no PATH") {
-		t.Errorf("PATH: %v", err)
-	}
+	// With a PATH it works in folders too (H1b, TestOpenContainingPath).
 	l := searchHere(t, d, "Search")
 	search, hit, sub := l.Path, filepath.Join(root, `sub\c.go`), filepath.Join(root, "sub")
 	cursorOn(t, l, hit)

@@ -148,11 +148,7 @@ func pointl(x, y int32) uintptr { return uintptr(uint32(x)) | uintptr(uint32(y))
 func TestDropTarget(t *testing.T) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	uninit, err := com.InitOLE()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer uninit()
+	defer initOLE(t)()
 
 	dir := t.TempDir()
 	a, b := filepath.Join(dir, "Übersicht Größe.txt"), filepath.Join(dir, "sub")
@@ -230,11 +226,7 @@ func TestDropTarget(t *testing.T) {
 func TestDataObject(t *testing.T) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	uninit, err := com.InitOLE()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer uninit()
+	defer initOLE(t)()
 	dir := t.TempDir()
 	a, b := filepath.Join(dir, "Übersicht Größe.txt"), filepath.Join(dir, "sub")
 	os.WriteFile(a, []byte("x"), 0o644)
@@ -385,11 +377,7 @@ func TestRightDrag(t *testing.T) {
 func TestGiveFeedbackHiddenImage(t *testing.T) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	uninit, err := com.InitOLE()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer uninit()
+	defer initOLE(t)()
 	a := filepath.Join(t.TempDir(), "a.txt")
 	os.WriteFile(a, []byte("x"), 0o644)
 	data, free, err := dataObject(0, []string{a})

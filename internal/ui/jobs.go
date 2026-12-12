@@ -138,6 +138,9 @@ func (u *Window) addJob(s job.Spec, f jobFollow) int {
 	case job.Copy, job.Move, job.Delete, job.Recycle, job.Link, job.Undo, job.BulkRename, job.Restore:
 		s.AskErrors = true // ask at once; the rest of the job goes on meanwhile
 	}
+	if s.Kind == job.Copy || s.Kind == job.Move {
+		s.KeepHardLinks = u.settings.Jobs.KeepHardLinks
+	}
 	id := u.queue().Add(s)
 	if seq := u.seqForJob(); seq != nil {
 		seq.jobAdded(id)
@@ -409,7 +412,11 @@ func questionOf(i job.Info) (jobQuestion, bool) {
 	case i.Conflict != nil:
 		return conflictQuestion(i.ID, i.Conflict), true
 	case i.Failure != nil:
-		return failureQuestion(i.ID, i.Spec.Kind, i.Failure), true
+		q := failureQuestion(i.ID, i.Spec.Kind, i.Failure)
+		if i.Spec.Kind == job.Link && i.Spec.LinkType != job.LinkShortcut {
+			q.dlg.Title = "Cannot create the " + strings.ToLower(i.Spec.LinkType.String())
+		}
+		return q, true
 	}
 	return jobQuestion{}, false
 }

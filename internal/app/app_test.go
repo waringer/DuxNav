@@ -311,6 +311,42 @@ func TestListerNavigation(t *testing.T) {
 	}
 }
 
+// Navigating to a file opens its folder with the cursor on it, with a
+// history entry; a file not found stays Missing. Restore does not look
+// for a file.
+func TestListerNavigateFile(t *testing.T) {
+	root := makeTree(t, 5)
+	h := newHarness(t)
+	alpha := filepath.Join(root, "alpha")
+	h.l.Navigate(alpha)
+	h.settle(t)
+	file := filepath.Join(root, "file3.txt")
+	h.l.Navigate(file)
+	h.settle(t)
+	e, ok := h.l.CursorEntry()
+	if h.l.Missing || h.l.Path != root || h.l.Message != "" || !ok || e.Name != "file3.txt" {
+		t.Fatalf("missing %v, path %q, message %q, cursor %v %v", h.l.Missing, h.l.Path, h.l.Message, ok, e)
+	}
+	h.l.Back()
+	h.settle(t)
+	if h.l.Path != alpha {
+		t.Fatalf("back: path %q", h.l.Path)
+	}
+
+	gone := filepath.Join(root, "gone.txt")
+	h.l.Navigate(gone)
+	h.settle(t)
+	if !h.l.Missing || h.l.Path != gone {
+		t.Fatalf("not found: missing %v, path %q", h.l.Missing, h.l.Path)
+	}
+
+	h.l.Restore(file)
+	h.settle(t)
+	if h.l.Path == root {
+		t.Fatal("Restore opened the folder of a file")
+	}
+}
+
 // Navigating to a folder not found shows it as Missing, no dialog, with a
 // history entry: Back returns to the folder before.
 func TestListerNavigateMissing(t *testing.T) {

@@ -18,6 +18,7 @@ import (
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/rename"
 	"github.com/waringer/DuxNav/internal/ui/widget"
+	"github.com/waringer/DuxNav/internal/vfs"
 )
 
 // notHere is the error of a command that has nothing to work on in its
@@ -50,17 +51,31 @@ var filesArg = command.ArgSpec{Name: "FILES", Kind: command.Path, Files: true}
 func registerFileCommands(r *command.Registry[*cmdCtx]) {
 	r.Register(command.Spec[*cmdCtx]{
 		Name:       "Open",
-		Args:       append(flags("NEWTAB", "OTHER", "CONTAINING"), command.ArgSpec{Name: "PATH", Kind: command.Path, Files: true}),
+		Args:       append(flags("NEWTAB", "OTHER", "CONTAINING", "LINKTARGET"), command.ArgSpec{Name: "PATH", Kind: command.Path, Files: true}),
 		Positional: "PATH",
 		Run:        runOpen,
 		CheckArgs: func(a command.Args) error {
-			if a.Has("CONTAINING") && a.Has("PATH") {
-				return errContainingPath
+			if a.Has("CONTAINING") && a.Has("LINKTARGET") {
+				return errContainingLinkTarget
+			}
+			if a.Has("LINKTARGET") && a.Has("PATH") {
+				return errLinkTargetPath
 			}
 			return nil
 		},
 		Enabled: func(c *cmdCtx, a command.Args) error {
-			if a.Has("CONTAINING") { // the folder of a search hit
+			if a.Has("LINKTARGET") { // a symbolic link or junction
+				i, ok := c.cursor()
+				if !ok || !linkEntry(c.p.l, i) {
+					return notHere("Open LINKTARGET")
+				}
+				if a.Has("OTHER") && c.other() == nil {
+					return errNoOther
+				}
+				return nil
+			}
+			// CONTAINING: the folder of PATH, else of the search hit.
+			if a.Has("CONTAINING") && !a.Has("PATH") {
 				if _, ok := c.cursor(); !ok || !app.IsSearch(c.p.l.Path) {
 					return notHere("Open CONTAINING")
 				}
@@ -109,8 +124,9 @@ func registerFileCommands(r *command.Registry[*cmdCtx]) {
 		Run: runRun,
 	})
 	r.Register(command.Spec[*cmdCtx]{
-		Name:       "Clipboard",
-		Args:       append(flags("COPY", "CUT", "PASTE", "PASTELINK", "COPYPATHS", "COPYNAMES"), filesArg, command.ArgSpec{Name: "TO", Kind: command.Path}),
+		Name: "Clipboard",
+		Args: append(flags("COPY", "CUT", "PASTE", "PASTELINK", "COPYPATHS", "COPYNAMES"), filesArg, command.ArgSpec{Name: "TO", Kind: command.Path},
+			command.ArgSpec{Name: "TYPE", Kind: command.Enum, Values: []string{"shortcut", "hard", "symbolic", "junction"}}, command.ArgSpec{Name: "RELATIVE", Kind: command.Flag}),
 		Positional: "FILES",
 		CheckArgs:  checkArgs(clipboardArgs),
 		Run:        runClipboard,
@@ -436,11 +452,18 @@ func runContextMenu(c *cmdCtx, a command.Args) error {
 
 func runOpen(c *cmdCtx, a command.Args) error {
 	l := c.p.l
+	if a.Has("CONTAINING") && a.Has("PATH") {
+		revealIn(c, a, openArgPath(c, a))
+		return nil
+	}
 	if a.Has("PATH") {
 		return openPathCmd(c, a)
 	}
 	i, _ := c.cursor()
 	e := l.Entry(i)
+	if a.Has("LINKTARGET") {
+		return openLinkTarget(c, a, l.Join(e.Name))
+	}
 	if a.Has("CONTAINING") {
 		revealIn(c, a, l.Join(e.Name))
 		return nil
@@ -460,7 +483,10 @@ var errRenameRecursive = errors.New("RECURSIVE (Rename) needs PATTERN, PRESET or
 
 var errOpenNeedsFolder = errors.New("Open: NEWTAB and OTHER need a folder")
 
-var errContainingPath = errors.New("Open: CONTAINING takes no PATH")
+var (
+	errContainingLinkTarget = errors.New("Open: CONTAINING and LINKTARGET exclude each other")
+	errLinkTargetPath       = errors.New("Open: LINKTARGET takes no PATH")
+)
 
 // openPath finds out in the background what Open PATH opens (a variable
 // for tests: the real one starts applications).
@@ -470,13 +496,7 @@ var openPath = app.OpenPath
 // (or a shortcut to one) in the lister. Relative paths start at the folder
 // of the lister.
 func openPathCmd(c *cmdCtx, a command.Args) error {
-	path := expandPath(a.String("PATH"))
-	if vol := filepath.VolumeName(path); vol != "" && vol == path {
-		path += `\` // "C:" is the drive
-	}
-	if base := c.p.l.Path; !filepath.IsAbs(path) && filepath.VolumeName(path) == "" && !app.IsPseudo(base) {
-		path = filepath.Join(base, path)
-	}
+	path := openArgPath(c, a)
 	folderOnly := a.Has("NEWTAB") || a.Has("OTHER")
 	end, ok := c.p.l.BeginOpen(path, !folderOnly)
 	if !ok {
@@ -665,6 +685,10 @@ func clipboardEnabled(c *cmdCtx, a command.Args) error {
 	return nil
 }
 
+var errTypeNeedsPasteLink = errors.New("TYPE needs PASTELINK")
+
+var errRelativeNeedsSymbolic = errors.New("RELATIVE needs TYPE=symbolic")
+
 // clipboardArgs checks the arguments of Clipboard and returns what it does.
 func clipboardArgs(a command.Args) (string, error) {
 	what, err := one("Clipboard", a, "COPY", "CUT", "PASTE", "PASTELINK", "COPYPATHS", "COPYNAMES")
@@ -677,6 +701,12 @@ func clipboardArgs(a command.Args) (string, error) {
 	}
 	if a.Has("FILES") && paste {
 		return "", errors.New("PASTE and PASTELINK take no files")
+	}
+	if a.Has("TYPE") && what != "PASTELINK" {
+		return "", errTypeNeedsPasteLink
+	}
+	if a.Has("RELATIVE") && (what != "PASTELINK" || a.String("TYPE") != "symbolic") {
+		return "", errRelativeNeedsSymbolic
 	}
 	return what, nil
 }
@@ -699,7 +729,7 @@ func runClipboard(c *cmdCtx, a command.Args) error {
 			if what == "PASTE" {
 				u.paste(l, dest)
 			} else {
-				u.pasteLinks(l, dest)
+				u.pasteLinks(l, dest, linkTypeArg(a), a.Has("RELATIVE"))
 			}
 			return nil
 		}
@@ -718,7 +748,8 @@ func runClipboard(c *cmdCtx, a command.Args) error {
 	paths := c.files(a)
 	switch what {
 	case "COPY", "CUT":
-		c.u.clipPaths(paths, what == "CUT")
+		tree := c.tree && c.items == nil && len(a.Values("FILES")) == 0
+		c.u.clipPaths(paths, what == "CUT", knownKinds(c.p.l, tree, paths))
 	case "COPYPATHS":
 		writeClipboard(c.gtx, strings.Join(paths, "\r\n"))
 	case "COPYNAMES":
@@ -795,4 +826,71 @@ func runCreateFolder(c *cmdCtx, a command.Args) error {
 // isDisabled reports whether err only says that a command had nothing to do.
 func isDisabled(err error) bool {
 	return errors.Is(err, command.ErrDisabled) || errors.Is(err, errNoOther)
+}
+
+// openArgPath is PATH of Open: variables expanded, relative to the folder
+// of the lister, "C:" as the drive.
+func openArgPath(c *cmdCtx, a command.Args) string {
+	path := expandPath(a.String("PATH"))
+	if vol := filepath.VolumeName(path); vol != "" && vol == path {
+		path += `\` // "C:" is the drive
+	}
+	if base := c.p.l.Path; !filepath.IsAbs(path) && filepath.VolumeName(path) == "" && !app.IsPseudo(base) {
+		path = filepath.Join(base, path)
+	}
+	return path
+}
+
+// linkEntry reports whether row i of l is a symbolic link or junction
+// whose target Open LINKTARGET can show: in a folder or search results,
+// not in the recycle bin.
+func linkEntry(l *app.Lister, i int) bool {
+	if app.IsVirtual(l.Path) && !app.IsSearch(l.Path) || l.IsPlaceholder(i) {
+		return false
+	}
+	return l.Entry(i).Attr&vfs.AttrLink != 0
+}
+
+// openLinkTarget shows the target of the link at path (Open LINKTARGET):
+// a folder is opened, a file shown in its folder with the cursor on it.
+// The target is read in the background.
+func openLinkTarget(c *cmdCtx, a command.Args, path string) error {
+	return c.later(func() (func() error, error) {
+		target, err := os.Readlink(path)
+		if err == nil && !filepath.IsAbs(target) {
+			target = filepath.Join(filepath.Dir(path), target)
+		}
+		var fi os.FileInfo
+		if err == nil {
+			fi, err = os.Stat(target)
+		}
+		if err != nil {
+			return nil, fmt.Errorf("Open: cannot go to the target of %s: %w", path, err)
+		}
+		return func() error {
+			if a.Has("OTHER") && c.other() == nil {
+				return errNoOther
+			}
+			if fi.IsDir() {
+				openFolderIn(c, a, target)
+			} else {
+				revealIn(c, a, target)
+			}
+			return nil
+		}, nil
+	})
+}
+
+// linkTypeArg is what Clipboard PASTELINK creates: hard or symbolic links
+// or junctions by TYPE, else shortcuts.
+func linkTypeArg(a command.Args) job.LinkType {
+	switch a.String("TYPE") {
+	case "hard":
+		return job.LinkHard
+	case "symbolic":
+		return job.LinkSymbolic
+	case "junction":
+		return job.LinkJunction
+	}
+	return job.LinkShortcut
 }

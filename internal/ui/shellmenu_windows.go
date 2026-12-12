@@ -590,7 +590,7 @@ func (u *Window) ownVerb(verb string, l *app.Lister, paths []string) func(layout
 	case "paste":
 		return func(layout.Context) { u.paste(l, target) }
 	case "pastelink":
-		return func(layout.Context) { u.pasteLinks(l, target) }
+		return func(layout.Context) { u.pasteLinks(l, target, job.LinkShortcut, false) }
 	case "delete":
 		if len(paths) == 0 {
 			return nil

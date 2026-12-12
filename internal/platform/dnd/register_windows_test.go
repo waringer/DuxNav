@@ -7,8 +7,6 @@ import (
 	"syscall"
 	"testing"
 	"unsafe"
-
-	"github.com/waringer/DuxNav/internal/platform/com"
 )
 
 var (
@@ -64,11 +62,7 @@ func TestRegisterForeignWindow(t *testing.T) {
 	// Registering again, from any other OLE thread, must be refused.
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	uninit, err := com.InitOLE()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer uninit()
+	defer initOLE(t)()
 	if me, _, _ := procGetCurrentThreadID.Call(); me == winThread {
 		t.Fatal("test runs on the window's thread")
 	}

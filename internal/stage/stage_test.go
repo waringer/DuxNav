@@ -185,7 +185,12 @@ func TestSweep(t *testing.T) {
 	dead := filepath.Join(tmp, prefix+"2147483000") // no such process
 	mine := filepath.Join(tmp, prefix+strconv.Itoa(os.Getpid()))
 	foreign := filepath.Join(tmp, prefix+"x")
-	for _, d := range []string{dead, mine, foreign} {
+	// Not a process ID: negative, 0, beyond uint32 (once wrapped around
+	// to a dead process and removed).
+	negative := filepath.Join(tmp, prefix+"-1")
+	zero := filepath.Join(tmp, prefix+"0")
+	tooLarge := filepath.Join(tmp, prefix+"4294967297")
+	for _, d := range []string{dead, mine, foreign, negative, zero, tooLarge} {
 		write(t, filepath.Join(d, "1", "0", "f"), "f")
 	}
 	if err := Sweep(); err != nil {
@@ -194,7 +199,7 @@ func TestSweep(t *testing.T) {
 	if _, err := os.Stat(dead); !os.IsNotExist(err) {
 		t.Errorf("folder of a dead process stays: %v", err)
 	}
-	for _, d := range []string{mine, foreign} {
+	for _, d := range []string{mine, foreign, negative, zero, tooLarge} {
 		if _, err := os.Stat(d); err != nil {
 			t.Errorf("%s removed: %v", d, err)
 		}

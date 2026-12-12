@@ -24,7 +24,10 @@ type loadTarget struct {
 	missing    bool // on "not found" or a network error show path as Missing, not as an error
 	orThisPC   bool // on "not found" after the fallback, ThisPC (Up from Missing)
 	refresh    bool // the same location again: keep the scroll position and cursor row
-	start      time.Time
+	// fileToFolder: if path is a file, show its folder with the cursor on
+	// it (a file path typed in the path bar, Go PATH=file).
+	fileToFolder bool
+	start        time.Time
 }
 
 // inbox is written by background goroutines and drained by Update.
@@ -40,8 +43,9 @@ type inbox struct {
 	loadTime    time.Duration
 	free, total uint64
 	drives      map[string]platform.Drive
-	retarget    bool // fallback or a followed link: the loader switched to path
+	retarget    bool // fallback, a followed link or a file: the loader switched to path
 	path        string
+	selectName  string // retarget to the folder of a file: its name
 	realPath    string // the folder listed in the case of the system, if that differs
 	view        *viewResult
 	message     string
@@ -108,6 +112,16 @@ func (l *Lister) load(t loadTarget) {
 				err = p.List(ctx, path, func(b []vfs.Entry) { l.push(gen, b, kc) })
 				if err == nil || ctx.Err() != nil {
 					break
+				}
+				// A file: its folder, with the cursor on it.
+				if t.fileToFolder && path == t.path && !platform.IsNetworkError(err) && !IsVirtual(path) {
+					if dir, name := parentOf(path); dir != ThisPC && name != "" {
+						if e, serr := p.Stat(dir, name); serr == nil && !e.IsDir() {
+							path = dir
+							l.retargetSelect(gen, path, name)
+							continue
+						}
+					}
 				}
 				// A link that may not be listed (the compatibility junctions
 				// of the profile deny it) is shown as its target.
@@ -186,10 +200,13 @@ func (l *Lister) load(t loadTarget) {
 }
 
 // retarget tells the UI goroutine that the loader of gen switched to path.
-func (l *Lister) retarget(gen uint64, path string) {
+func (l *Lister) retarget(gen uint64, path string) { l.retargetSelect(gen, path, "") }
+
+// retargetSelect is retarget with the cursor on name in path ("" none).
+func (l *Lister) retargetSelect(gen uint64, path, name string) {
 	l.mu.Lock()
 	if l.inbox.gen == gen && !l.inbox.closed {
-		l.inbox.retarget, l.inbox.path = true, path
+		l.inbox.retarget, l.inbox.path, l.inbox.selectName = true, path, name
 	}
 	l.mu.Unlock()
 }
@@ -261,8 +278,8 @@ func (l *Lister) Update() {
 	if in.retarget && !l.switched {
 		l.target.path = in.path
 		// Names of the folder that was not found (or the link) mean nothing
-		// here.
-		l.target.selectName, l.target.reselect, l.target.keepSel = "", nil, false
+		// here; for a file, its name is the cursor.
+		l.target.selectName, l.target.reselect, l.target.keepSel = in.selectName, nil, false
 	}
 	if len(in.pending) > 0 {
 		l.switchToTarget()

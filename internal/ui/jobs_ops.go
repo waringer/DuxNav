@@ -35,8 +35,10 @@ func targets(l *app.Lister) []string {
 	return paths
 }
 
-// clipPaths puts paths on the clipboard as files to copy or (cut) move.
-func (u *Window) clipPaths(paths []string, cut bool) {
+// clipPaths puts paths on the clipboard as files to copy or (cut) move;
+// kinds tells whether all of them are known as folders or files (which
+// links the menus offer).
+func (u *Window) clipPaths(paths []string, cut bool, kinds clipKinds) {
 	if len(paths) == 0 {
 		return
 	}
@@ -44,10 +46,14 @@ func (u *Window) clipPaths(paths []string, cut bool) {
 		err := osClip.WriteFiles(paths, cut)
 		seq := osClip.Sequence()
 		return func(late bool) {
+			if err != nil {
+				if !late { // else reported
+					u.showError("Clipboard", err.Error())
+				}
+				return
+			}
+			u.clipOwn = clipOwn{seq: seq, set: true, kinds: kinds}
 			switch {
-			case err != nil && late: // reported
-			case err != nil:
-				u.showError("Clipboard", err.Error())
 			case cut: // also late: the clipboard holds it now
 				u.cut.set(paths, seq)
 			default:
@@ -105,8 +111,9 @@ func (u *Window) paste(l *app.Lister, dest string) {
 // canPasteLinks reports whether the clipboard holds files to link to.
 func canPasteLinks() bool { return osClip.Available().Files }
 
-// pasteLinks creates shortcuts to the files on the clipboard in dest.
-func (u *Window) pasteLinks(l *app.Lister, dest string) {
+// pasteLinks creates shortcuts (or hard links, typ) to the files on the
+// clipboard in dest.
+func (u *Window) pasteLinks(l *app.Lister, dest string, typ job.LinkType, relative bool) {
 	if app.IsPseudo(dest) {
 		return
 	}
@@ -121,7 +128,7 @@ func (u *Window) pasteLinks(l *app.Lister, dest string) {
 			case err != nil:
 				u.showError("Clipboard", err.Error())
 			default:
-				u.addJob(job.Spec{Kind: job.Link, Sources: paths, Dest: dest}, jobFollow{l: l, dir: dest})
+				u.addJob(job.Spec{Kind: job.Link, LinkType: typ, Relative: relative, Sources: paths, Dest: dest}, jobFollow{l: l, dir: dest})
 			}
 		}
 	})

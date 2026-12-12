@@ -17,11 +17,7 @@ import (
 func TestDropServer(t *testing.T) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	uninit, err := com.InitOLE()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer uninit()
+	defer initOLE(t)()
 	data, free, err := dataObject(0, []string{`\\localhost`})
 	if err != nil {
 		t.Skipf("no data object for \\\\localhost: %v", err)

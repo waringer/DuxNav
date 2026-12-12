@@ -82,6 +82,8 @@ func (u *Window) cell(l *app.Lister, cs []widget.Column, i, j int) widget.Cell {
 		return widget.Cell{Text: app.Extension(e), Color: dim}
 	case idAttr:
 		return widget.Cell{Text: app.AttrString(e.Attr), Color: dim}
+	case idLinks:
+		return u.linksCell(l, i)
 	case idOrigin:
 		return widget.Cell{Text: app.Origin(e), Color: dim}
 	case idFolder:
@@ -120,7 +122,7 @@ func (u *Window) rowIcon(l *app.Lister, i, px int) widget.Icon {
 	full := l.Join(e.Name)
 	op, ok := u.icons.Icon(icons.KeyFor(full, e), px)
 	faded := e.IsHidden() || u.cut.has(full) || u.jobMarks.dimmed(full) || l.IsPlaceholder(i)
-	return u.jobBadge(widget.Icon{Op: op, Ok: ok, Faded: faded}, full, px)
+	return u.linkMark(u.jobBadge(widget.Icon{Op: op, Ok: ok, Faded: faded}, full, px), l, i, px)
 }
 
 // dirSizeCell shows the size of the folder in row i: dim while it is

@@ -24,6 +24,7 @@ const (
 	idOrigin   = "origin"  // recycle bin only
 	idDeleted  = "deleted" // recycle bin only
 	idFolder   = "folder"  // search results only
+	idLinks    = "links"   // folders only: hard links of a file
 )
 
 // colDef describes a column the lists can show.
@@ -40,6 +41,11 @@ type colDef struct {
 	// kinds of location where it is shown by default (bits 1<<kind).
 	Only      int
 	DefaultIn uint8
+	// FoldersOnly: the column exists in folders only (Only cannot say so,
+	// app.KindNone is 0). NoSort: a click on the header does not sort (not
+	// all values are known, e.g. only those of visible rows).
+	FoldersOnly bool
+	NoSort      bool
 }
 
 // columnDefs are all columns in their standard order. Name is always the
@@ -56,6 +62,7 @@ var columnDefs = []colDef{
 	{ID: idCreated, Title: "Created", Label: "Created", Width: 130, Sort: app.ByCreated},
 	{ID: idExt, Title: "Ext", Label: "Extension", Width: 60, Sort: app.ByExt},
 	{ID: idAttr, Title: "Attr", Label: "Attributes", Width: 60, Sort: app.ByAttr, DefaultIn: inFolders},
+	{ID: idLinks, Title: "Links", Label: "Hard links", Width: 50, Align: text.End, FoldersOnly: true, NoSort: true},
 }
 
 // The kinds of location for colDef.DefaultIn.
@@ -77,7 +84,12 @@ func colKind(path string) int {
 }
 
 // in reports whether the column exists at locations of kind.
-func (d colDef) in(kind int) bool { return d.Only == 0 || d.Only == kind }
+func (d colDef) in(kind int) bool {
+	if d.FoldersOnly {
+		return kind == app.KindNone
+	}
+	return d.Only == 0 || d.Only == kind
+}
 
 // legacyColumns is the order of the widths in sessions before M5b1.
 var legacyColumns = []string{idName, idSize, idType, idModified, idAttr}
@@ -182,7 +194,7 @@ func setColumnShown(cs []widget.Column, id string, on bool) []widget.Column {
 // sortColumn returns the position of the column sorting by k, or -1.
 func sortColumn(cs []widget.Column, k app.SortKey) int {
 	for i, c := range cs {
-		if d, ok := colDefOf(c.ID); ok && d.Sort == k {
+		if d, ok := colDefOf(c.ID); ok && !d.NoSort && d.Sort == k {
 			return i
 		}
 	}
@@ -325,7 +337,7 @@ func columnIn(id string, kind int) bool {
 // sortIn reports whether k can sort at locations of kind: its column
 // exists there.
 func sortIn(k app.SortKey, kind int) bool {
-	return slices.ContainsFunc(columnDefs, func(d colDef) bool { return d.Sort == k && d.in(kind) })
+	return slices.ContainsFunc(columnDefs, func(d colDef) bool { return !d.NoSort && d.Sort == k && d.in(kind) })
 }
 
 // folderColumnIDs are the IDs of the columns folders can show.

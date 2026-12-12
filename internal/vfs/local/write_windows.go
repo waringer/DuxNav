@@ -4,7 +4,9 @@ package local
 
 import (
 	"context"
+	"encoding/binary"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -285,4 +287,102 @@ func (FS) CopyMeta(src, dst string) error {
 		}
 	}
 	return nil
+}
+
+// HardLink gives the file src the further name dst (os.Link).
+func (FS) HardLink(src, dst string) error { return os.Link(src, dst) }
+
+// symlinkUnprivileged lets CreateSymbolicLink work without the privilege
+// in developer mode.
+const symlinkUnprivileged = 0x2
+
+// errSymlinkPrivilege is the missing symlink privilege: a permission error,
+// so that "Retry as admin" is offered.
+var errSymlinkPrivilege = privilegeError{}
+
+type privilegeError struct{}
+
+func (privilegeError) Error() string {
+	return "symbolic links need developer mode or administrator rights"
+}
+func (privilegeError) Is(target error) bool { return target == fs.ErrPermission }
+func (privilegeError) Unwrap() error        { return windows.ERROR_PRIVILEGE_NOT_HELD }
+
+// symlinkErr maps the missing privilege to errSymlinkPrivilege.
+func symlinkErr(err error) error {
+	if errors.Is(err, windows.ERROR_PRIVILEGE_NOT_HELD) {
+		return errSymlinkPrivilege
+	}
+	if errors.Is(err, windows.ERROR_FILE_EXISTS) || errors.Is(err, windows.ERROR_ALREADY_EXISTS) {
+		return os.ErrExist
+	}
+	return err
+}
+
+// Symlink creates the symbolic link dst to target; dir makes it a folder
+// link (not derived from the target, which may be missing or relative).
+func (FS) Symlink(target, dst string, dir bool) error {
+	d, err := utf16(dst)
+	if err != nil {
+		return err
+	}
+	t, err := windows.UTF16PtrFromString(target)
+	if err != nil {
+		return err
+	}
+	flags := uint32(symlinkUnprivileged)
+	if dir {
+		flags |= windows.SYMBOLIC_LINK_FLAG_DIRECTORY
+	}
+	if err := windows.CreateSymbolicLink(d, t, flags); err != nil {
+		return &os.LinkError{Op: "symlink", Old: target, New: dst, Err: symlinkErr(err)}
+	}
+	return nil
+}
+
+// Junction creates the folder dst as junction to the absolute folder
+// target.
+func (FS) Junction(target, dst string) error {
+	if !filepath.IsAbs(target) {
+		return &os.LinkError{Op: "junction", Old: target, New: dst, Err: errors.New("the target is not an absolute path")}
+	}
+	d, err := utf16(dst)
+	if err != nil {
+		return err
+	}
+	if err := windows.CreateDirectory(d, nil); err != nil {
+		return &os.LinkError{Op: "junction", Old: target, New: dst, Err: symlinkErr(err)}
+	}
+	if err := writeReparse(dst, mountPointData(target)); err != nil {
+		windows.RemoveDirectory(d)
+		return &os.LinkError{Op: "junction", Old: target, New: dst, Err: err}
+	}
+	return nil
+}
+
+// mountPointData is the reparse data of a junction to target: substitute
+// name `\??\target` (as mklink /J writes it), print name target (REPARSE_DATA_BUFFER).
+func mountPointData(target string) []byte {
+	target = filepath.Clean(target)
+	sub := windows.StringToUTF16(`\??\` + target)
+	prt := windows.StringToUTF16(target)
+	subN, prtN := (len(sub)-1)*2, (len(prt)-1)*2 // bytes without the NUL
+	pathLen := subN + 2 + prtN + 2
+	b := make([]byte, 8+8+pathLen)
+	le := binary.LittleEndian
+	le.PutUint32(b[0:], windows.IO_REPARSE_TAG_MOUNT_POINT)
+	le.PutUint16(b[4:], uint16(8+pathLen)) // ReparseDataLength
+	le.PutUint16(b[8:], 0)                 // SubstituteNameOffset
+	le.PutUint16(b[10:], uint16(subN))
+	le.PutUint16(b[12:], uint16(subN+2)) // PrintNameOffset
+	le.PutUint16(b[14:], uint16(prtN))
+	p := b[16:]
+	for i, c := range sub {
+		le.PutUint16(p[2*i:], c)
+	}
+	p = p[subN+2:]
+	for i, c := range prt {
+		le.PutUint16(p[2*i:], c)
+	}
+	return b
 }

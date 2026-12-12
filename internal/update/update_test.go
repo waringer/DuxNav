@@ -40,7 +40,7 @@ const list = `[
 // is newer than the running one.
 func TestCheck(t *testing.T) {
 	agent := serve(t, http.StatusOK, list)
-	r, ok, err := Check(context.Background(), "Alpha-2026-12-09.01")
+	r, ok, err := Check(context.Background(), "Alpha-2026-12-09.01", true)
 	if err != nil || !ok {
 		t.Fatalf("ok %v, err %v", ok, err)
 	}
@@ -52,7 +52,7 @@ func TestCheck(t *testing.T) {
 		t.Errorf("User-Agent %q", *agent)
 	}
 	for _, cur := range []string{"Alpha-2026-12-20.02", "Alpha-2026-12-21.01"} {
-		if r, ok, err := Check(context.Background(), cur); ok || err != nil {
+		if r, ok, err := Check(context.Background(), cur, true); ok || err != nil {
 			t.Errorf("%s: %+v, %v, %v", cur, r, ok, err)
 		}
 	}
@@ -62,7 +62,7 @@ func TestCheck(t *testing.T) {
 func TestCheckDev(t *testing.T) {
 	agent := serve(t, http.StatusOK, list)
 	for _, cur := range []string{"dev", "dev (893a244, 2026-11-29 14:03, modified)", "v0.1.0"} {
-		if _, ok, err := Check(context.Background(), cur); ok || err != nil {
+		if _, ok, err := Check(context.Background(), cur, true); ok || err != nil {
 			t.Errorf("%s: %v, %v", cur, ok, err)
 		}
 	}
@@ -76,15 +76,15 @@ func TestCheckDev(t *testing.T) {
 func TestCheckErrors(t *testing.T) {
 	const cur = "Alpha-2026-12-09.01"
 	serve(t, http.StatusForbidden, `{"message": "rate limit"}`)
-	if _, _, err := Check(context.Background(), cur); err == nil || !strings.Contains(err.Error(), "403") {
+	if _, _, err := Check(context.Background(), cur, true); err == nil || !strings.Contains(err.Error(), "403") {
 		t.Errorf("status: %v", err)
 	}
 	serve(t, http.StatusOK, `[{"tag_name": `)
-	if _, _, err := Check(context.Background(), cur); err == nil || !strings.Contains(err.Error(), "cannot be read") {
+	if _, _, err := Check(context.Background(), cur, true); err == nil || !strings.Contains(err.Error(), "cannot be read") {
 		t.Errorf("broken: %v", err)
 	}
 	serve(t, http.StatusOK, "["+strings.Repeat(" ", maxAnswer)+"]")
-	if _, _, err := Check(context.Background(), cur); !errors.Is(err, ErrTooLarge) {
+	if _, _, err := Check(context.Background(), cur, true); !errors.Is(err, ErrTooLarge) {
 		t.Errorf("large: %v", err)
 	}
 
@@ -101,10 +101,81 @@ func TestCheckErrors(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
 	defer cancel()
 	start := time.Now()
-	if _, _, err := Check(ctx, cur); !errors.Is(err, context.DeadlineExceeded) {
+	if _, _, err := Check(ctx, cur, true); !errors.Is(err, context.DeadlineExceeded) {
 		t.Errorf("cancelled: %v", err)
 	}
 	if d := time.Since(start); d > 5*time.Second {
 		t.Errorf("cancelling took %v", d)
+	}
+}
+
+// Tags order by date and number across kinds; at the same one a release
+// comes after a pre-release. No release tag is never newer.
+func TestNewer(t *testing.T) {
+	for _, c := range []struct {
+		a, b string
+		want bool
+	}{
+		{"Release-2027-01-02.01", "Alpha-2027-01-01.03", true},
+		{"Alpha-2027-01-01.03", "Release-2027-01-02.01", false},
+		{"Alpha-2027-01-03.01", "Release-2027-01-02.01", true},
+		{"Release-2027-01-02.01", "Beta-2027-01-02.01", true},
+		{"Beta-2027-01-02.01", "Release-2027-01-02.01", false},
+		{"Alpha-2027-01-02.02", "Alpha-2027-01-02.01", true},
+		{"Alpha-2027-01-02.01", "Alpha-2027-01-02.01", false},
+		{"v9.9.9", "Alpha-2027-01-02.01", false},
+		{"Alpha-2027-01-02.01", "dev", true},
+	} {
+		if got := Newer(c.a, c.b); got != c.want {
+			t.Errorf("Newer(%s, %s) = %v", c.a, c.b, got)
+		}
+	}
+}
+
+func TestIsPreRelease(t *testing.T) {
+	for v, want := range map[string][2]bool{ // release, pre-release
+		"Alpha-2027-01-02.01":   {true, true},
+		"Beta-2027-01-02.01":    {true, true},
+		"Release-2027-01-02.01": {true, false},
+		"Gamma-2027-01-02.01":   {false, false},
+		"Release-2027-01-02":    {false, false},
+		"dev":                   {false, false},
+	} {
+		if r, p := IsRelease(v), IsPreRelease(v); r != want[0] || p != want[1] {
+			t.Errorf("%s: release %v, pre-release %v", v, r, p)
+		}
+	}
+}
+
+const mixed = `[
+	{"tag_name": "Alpha-2027-01-05.01", "name": "alpha", "prerelease": true},
+	{"tag_name": "Release-2027-01-03.01", "name": "release"},
+	{"tag_name": "Release-2027-01-02.01", "name": "older release"},
+	{"tag_name": "Beta-2027-01-04.01", "name": "marked as release"}
+]`
+
+// Without pre-releases the releases GitHub marks as such are passed over;
+// the flag counts, not the kind of the tag. Nothing older than the
+// running build is offered.
+func TestCheckChannel(t *testing.T) {
+	serve(t, http.StatusOK, mixed)
+	for _, c := range []struct {
+		current string
+		pre     bool
+		want    string
+	}{
+		{"Alpha-2027-01-01.01", true, "Alpha-2027-01-05.01"},
+		{"Alpha-2027-01-01.01", false, "Beta-2027-01-04.01"},
+		{"Release-2027-01-02.01", false, "Beta-2027-01-04.01"},
+		{"Alpha-2027-01-04.02", false, ""},
+		{"Alpha-2027-01-05.01", true, ""},
+	} {
+		r, ok, err := Check(context.Background(), c.current, c.pre)
+		if err != nil || ok != (c.want != "") || r.Tag != c.want {
+			t.Errorf("%s, pre-releases %v: %q, %v, %v; want %q", c.current, c.pre, r.Tag, ok, err, c.want)
+		}
+		if ok && r.Pre != (c.want == "Alpha-2027-01-05.01") {
+			t.Errorf("%s: Pre %v", r.Tag, r.Pre)
+		}
 	}
 }

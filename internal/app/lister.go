@@ -134,6 +134,7 @@ type Lister struct {
 
 	gen         uint64
 	viewGen     uint64
+	linkCounts  linkCounts // hard links of the entries (LinkCount)
 	cancel      context.CancelFunc
 	loadCtx     context.Context
 	watchCancel context.CancelFunc
@@ -254,12 +255,13 @@ func (l *Lister) Drive(name string) (platform.Drive, bool) {
 
 // Navigate opens path and records the current location in the history. A
 // path not found or not reachable is shown as Missing, also in the history.
+// A file opens its folder with the cursor on it.
 func (l *Lister) Navigate(path string) {
 	path = normalize(path)
 	if l.redirect(path) {
 		return
 	}
-	l.load(loadTarget{path: path, onSwitch: l.pushHistory, missing: true})
+	l.load(loadTarget{path: path, onSwitch: l.pushHistory, missing: true, fileToFolder: true})
 }
 
 // Reveal shows the folder of path with the cursor on it, as Up does (a
