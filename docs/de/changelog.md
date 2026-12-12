@@ -4,6 +4,17 @@
 
 Was sich für Nutzer ändert, neueste oben. Versionen heißen `Alpha-<Datum>.<Nummer>`, etwa `Alpha-2026-12-09.01` für die erste Version dieses Tages.
 
+## Alpha-2026-12-12.01: Hardlinks, symbolische Links und Junctions
+
+- **Hardlinks erkennen:** Dateien mit mehr als einem Namen tragen unten links am Icon eine kleine Kette. Die neue Spalte „Links“ („Hard links“ im Menü des Spaltenkopfs, `Column SHOW=links`) zeigt die Zahl der Namen; nur in Ordnern, nicht sortierbar, auf Netzlaufwerken leer ([Links](links.md#hardlinks-erkennen)).
+- **Springen:** Das Kontextmenü einer Datei mit Hardlinks hat ein Untermenü „Other hard links“ mit ihren anderen Namen; ein Klick zeigt deren Ordner mit dem Cursor auf dem Namen. An symbolischen Links und Junctions öffnet „Go to link target“ das Ziel. Neuer Befehl `Open LINKTARGET`; `Open CONTAINING` nimmt `PATH=` und geht damit überall, nicht nur in Suchergebnissen ([Befehle](commands.md#navigation)).
+- **Links anlegen:** „Paste as link ▸“ im Kontextmenü eines Ordners bzw. des Ordnerhintergrunds legt Verknüpfungen, Hardlinks, symbolische Links oder Junctions auf die Einträge der Zwischenablage an; beim Ziehen mit der rechten Maustaste bietet „Create links here ▸“ dasselbe und ersetzt „Create shortcuts here“. Einträge, die nicht gehen können, fehlen. Befehl `Clipboard PASTELINK TYPE=shortcut|hard|symbolic|junction`, mit `RELATIVE` für relative symbolische Links. Ohne Entwicklermodus bietet ein gescheiterter symbolischer Link „Retry as admin“ an. Rückgängig entfernt nur den Link ([Links anlegen](links.md#hardlinks-anlegen)).
+- **Hardlinks beim Kopieren erhalten:** neue Seite „Jobs“ in den [Einstellungen](settings.md#jobs) mit „Keep hard links when copying“ (`jobs.keepHardLinks`, Standard aus). Mehrere Namen einer Datei, die ein Job kopiert, bleiben im Ziel Hardlinks auf eine Kopie. `Settings PAGE=jobs` öffnet die Seite.
+- **Update-Kanal:** neue Auswahl „Versions to look for“ auf der Seite „Updates“: „Pre-releases and releases“ oder „Releases only“ (`update.channel`). Ohne Wert sucht ein Alpha-Build wie bisher auch Pre-Releases. Ob eine Version ein Pre-Release ist, entscheidet ihre Markierung auf GitHub ([Kanal](updates.md#kanal)).
+- **Dateipfad in der Pfadleiste:** Ein Dateipfad (auch ein Datei-Vorschlag oder `Go PATH=…`) öffnet den Ordner der Datei mit dem Cursor auf ihr, statt einen fehlenden Ordner zu zeigen. Ausgeführt wird nichts.
+- **WSL:** `\\wsl.localhost` und `\\wsl$` listen die WSL-Distributionen, statt „The network path was not found“ zu melden.
+- **Fokus:** Schließt man ein Job-Fenster, das vorn ist, bekommt das Hauptfenster den Fokus zurück statt eines anderen Programms.
+
 ## Alpha-2026-12-10.02: Updates von GitHub
 
 - **Prüfung auf neue Versionen:** DuxNav kann einmal am Tag auf GitHub nachsehen, ob es ein neueres Release gibt ([Updates](updates.md)). Beim ersten Start fragt eine Leiste unter den Toolbars, ob es das tun soll; die Antwort lässt sich jederzeit auf der neuen Seite „Updates“ der [Einstellungen](settings.md#updates) ändern. GitHub sieht dabei nur die IP-Adresse und die Version von DuxNav.

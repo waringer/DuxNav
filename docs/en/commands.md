@@ -85,7 +85,7 @@ Set VIEW=list HIDDEN=on
 | `Go UP`, `Go BACK`, `Go FORWARD`, `Go REFRESH` | Parent folder, back, forward, reload |
 | `Go BACK COUNT=<n>`, `Go FORWARD COUNT=<n>` | n steps back or forward |
 | `Go BACK MENU`, `Go FORWARD MENU` | History menu; add `OTHER` for the other lister's history |
-| `Go PATH=<path>` or `Go <path>` | Open a folder; `%VAR%` and `~` are expanded |
+| `Go PATH=<path>` or `Go <path>` | Open a folder; `%VAR%` and `~` are expanded. A file path opens its folder with the cursor on the file |
 | `Go THISPC`, `Go RECYCLEBIN` | Open “This PC” or the Recycle Bin |
 | … `NEWTAB` | In a new tab (with a path, `THISPC` or `RECYCLEBIN`) |
 | … `NEWTAB BACKGROUND` | In a new background tab |
@@ -93,7 +93,8 @@ Set VIEW=list HIDDEN=on
 | `Open` | Open the entry at the cursor: enter a folder, open a file with its default program |
 | `Open PATH=<path>` or `Open <path>` | Open a file with its default program, or show a folder (or a shortcut to a folder) in the lister. Relative paths start at the lister's folder |
 | `Open NEWTAB`, `Open OTHER`, `Open NEWTAB OTHER` | The folder at the cursor in a background tab, in the other lister, or in a tab there |
-| `Open CONTAINING [NEWTAB] [OTHER]` | In search results: show the folder of the hit at the cursor, with the cursor on the hit |
+| `Open CONTAINING [PATH=<path>] [NEWTAB] [OTHER]` | Show the folder of `<path>` (relative to the tab's folder) with the cursor on it; without `PATH`, in search results, the folder of the hit at the cursor. The entries of [“Other hard links”](links.md#jumping) use it |
+| `Open LINKTARGET [NEWTAB] [OTHER]` | Go to the target of the symbolic link or junction at the cursor: a folder is opened, a file shown in its folder with the cursor on it (“Go to link target”, see [Links](links.md#jumping)). A missing target is an error |
 | `Focus OTHER`, `TREE`, `PATH`, `LIST` | Other lister, folder tree, edit the path, file list |
 
 ### Cursor and selection
@@ -117,7 +118,7 @@ Set VIEW=list HIDDEN=on
 | `Set FOLDERSIZES=…` | Calculate folder sizes automatically (local drives only): `toggle`, `on` or `off` |
 | `Set DUAL=…`, `HORIZONTAL=…`, `TREE=…` | Second lister, stacked vertically, folder tree: `toggle`, `on` or `off` |
 | `Set TOOLBAR=…` | Show or hide all toolbars: `toggle`, `on` or `off` |
-| `Column SHOW=<col>`, `HIDE=<col>`, `TOGGLE=<col>` | Show or hide a column: `size`, `type`, `modified`, `created`, `ext`, `attr`; in the Recycle Bin also `origin` and `deleted`, in search results `folder`. `name` always stays |
+| `Column SHOW=<col>`, `HIDE=<col>`, `TOGGLE=<col>` | Show or hide a column: `size`, `type`, `modified`, `created`, `ext`, `attr`, `links` (only in folders, see [Links](links.md#recognizing-hard-links)); in the Recycle Bin also `origin` and `deleted`, in search results `folder`. `name` always stays |
 | `Column RESET` | Default columns |
 | `Sizes [CANCEL]` | Calculate the sizes of the selected folders, or cancel |
 
@@ -162,7 +163,7 @@ Set VIEW=list HIDDEN=on
 | `Undo` | Undo the last job |
 | `Clipboard COPY`, `CUT` | Copy or cut files to the clipboard |
 | `Clipboard PASTE [TO=<folder>]` | Paste files, text (`Clipboard.txt`) or an image (`Clipboard.png`); without `TO` into the current folder |
-| `Clipboard PASTELINK [TO=<folder>]` | Create shortcuts to the files on the clipboard |
+| `Clipboard PASTELINK [TYPE=shortcut\|hard\|symbolic\|junction] [RELATIVE] [TO=<folder>]` | Create shortcuts to the entries on the clipboard; with `TYPE` [hard links](links.md#creating-hard-links) (files on the same drive only), [symbolic links or junctions](links.md#creating-symbolic-links-and-junctions) (junctions to local folders only) instead. `RELATIVE`: symbolic links with a relative target where possible; only with `TYPE=symbolic` |
 | `Clipboard COPYPATHS`, `COPYNAMES` | Copy full paths or names as text, one per line |
 
 - `Copy`, `Move`, `Delete` and `Clipboard COPY`, `CUT`, `COPYPATHS`, `COPYNAMES` also take paths as plain values, for example `Copy "C:\a.txt" "C:\b.txt" TO=D:\` or `Delete {selpaths}`. Otherwise they act on the selection or the entry at the cursor.
@@ -254,7 +255,7 @@ In the tree, commands act on the node at the cursor or the node whose menu is op
 
 | Command | Effect |
 |---|---|
-| `Settings [CLOSE] [PAGE=<page>] [SEARCH=<text>]` | Open the [Settings panel](settings.md#the-settings-panel), on a page (`lister`, `tabs`, `tree`, `appearance`, `diagnostics`, `updates`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) or with a search text; `CLOSE` closes it |
+| `Settings [CLOSE] [PAGE=<page>] [SEARCH=<text>]` | Open the [Settings panel](settings.md#the-settings-panel), on a page (`lister`, `tabs`, `tree`, `jobs`, `appearance`, `diagnostics`, `updates`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) or with a search text; `CLOSE` closes it |
 | `Setting <path>=<value> …` | Change a setting, see [Changing settings by command](settings.md#changing-settings-by-command) |
 | `Keymap [CLOSE\|CHANGE\|EDIT\|ADD\|REMOVE\|RESET\|MENU] [PAGE=keyboard\|mouse\|toggle]` | Open the [Keyboard and Mouse pages](keymap.md#the-keyboard-and-mouse-pages); the flags run the page's actions on the cursor row |
 | `CommandLine` | Open the command line |

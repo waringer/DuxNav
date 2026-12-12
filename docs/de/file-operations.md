@@ -6,7 +6,7 @@
 
 Kopieren, Verschieben, Löschen und Papierkorb laufen als **Jobs** im Hintergrund. Mehrere Jobs können gleichzeitig laufen, und man arbeitet währenddessen weiter. Die Statusleiste zeigt Fortschritt und Durchsatz.
 
-DuxNav kopiert mit einer eigenen Engine: Lange Pfade gehen, Links werden als Links kopiert, und je nach Laufwerk (SSD, Festplatte, Netzwerk) werden mehrere Dateien parallel kopiert.
+DuxNav kopiert mit einer eigenen Engine: Lange Pfade gehen, Links werden als Links kopiert, Hardlinks lassen sich erhalten (siehe [Links](links.md#hardlinks-beim-kopieren-erhalten)), und je nach Laufwerk (SSD, Festplatte, Netzwerk) werden mehrere Dateien parallel kopiert.
 
 Jobs, die auf dasselbe Laufwerk schreiben, warten in einer **Warteschlange** aufeinander und laufen der Reihe nach; Jobs auf verschiedene Laufwerke laufen parallel.
 
@@ -82,7 +82,7 @@ Der Papierkorb ist in DuxNav ein Ort wie ein Ordner. Er zeigt Name, Original loc
 
 ## Zwischenablage
 
-Strg+C, Strg+X und Strg+V (auch Strg+Einfg und Shift+Einfg) kopieren, schneiden aus und fügen ein, in beide Richtungen mit dem Explorer. **Strg+Shift+V** fügt stattdessen Verknüpfungen ein.
+Strg+C, Strg+X und Strg+V (auch Strg+Einfg und Shift+Einfg) kopieren, schneiden aus und fügen ein, in beide Richtungen mit dem Explorer. **Strg+Shift+V** fügt stattdessen Verknüpfungen ein. „Paste as link ▸“ im Kontextmenü legt Verknüpfungen, Hardlinks, symbolische Links oder Junctions an (siehe [Links](links.md)).
 
 Text oder ein Bild aus der Zwischenablage wird beim Einfügen zu `Clipboard.txt` bzw. `Clipboard.png`.
 
@@ -93,7 +93,7 @@ Text oder ein Bild aus der Zwischenablage wird beim Einfügen zu `Clipboard.txt`
 Dateien aus dem Explorer oder anderen Programmen lassen sich auf die Liste, eine Ordnerzeile, ein Segment der Pfadleiste, einen Tab oder einen Knoten des Ordnerbaums ziehen:
 - Ohne Taste wie im Explorer: auf demselben Laufwerk verschieben, auf ein anderes kopieren.
 - **Shift** verschiebt, **Strg** kopiert, **Strg+Shift** oder **Alt** legt Verknüpfungen an.
-- Mit der **rechten Maustaste** erscheint ein Menü: kopieren, verschieben, Verknüpfungen anlegen, abbrechen.
+- Mit der **rechten Maustaste** erscheint ein Menü: kopieren, verschieben, „Create links here ▸“ (Verknüpfungen, Hardlinks, symbolische Links, Junctions, soweit sie passen; siehe [Links](links.md)), abbrechen.
 
 Ein Drop läuft als normaler Job, mit Konfliktfrage und Rückgängig.
 

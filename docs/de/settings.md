@@ -10,7 +10,7 @@ Die Einstellungen stehen in `settings.json` im [Konfigurationsordner](configurat
 
 - **Kopfzeile:** „Settings“, der Pfad von `settings.json`, der Knopf ⓘ für den Dialog „About DuxNav“ und ×.
 - **Links** steht die Liste der Seiten, **rechts** die Einstellungen der gewählten Seite: je eine mit Name, einer Zeile Erklärung und ihren Optionen. Der Balken dazwischen ändert die Breite der Seitenliste.
-- **Seiten:** „Lister“, „Tabs“, „Tree“, „Appearance“, „Diagnostics“, „Updates“, dann [Keyboard und Mouse](keymap.md#seiten-keyboard-und-mouse), [Toolbars](toolbars.md#seite-toolbars), [Context menu](contextmenu.md#seite-context-menu) und [Favorites](favorites.md#seite-favorites).
+- **Seiten:** „Lister“, „Tabs“, „Tree“, „Jobs“, „Appearance“, „Diagnostics“, „Updates“, dann [Keyboard und Mouse](keymap.md#seiten-keyboard-und-mouse), [Toolbars](toolbars.md#seite-toolbars), [Context menu](contextmenu.md#seite-context-menu) und [Favorites](favorites.md#seite-favorites).
 - **Eine Änderung gilt sofort** für alle Lister, Tab-Leisten und den Ordnerbaum und wird im Hintergrund gespeichert. In der Datei wird nur der geänderte Wert ersetzt; unbekannte Felder bleiben, Kommentare gehen verloren. Scheitert das Speichern, nennt ein Dialog den Grund.
 - Ist `settings.json` nicht lesbar, sagt das eine rote Zeile. Beim Start gelten dann die Standardwerte, nach einer Änderung von außen bleiben die bisherigen. Die Einstellungen sind grau, und nichts wird geschrieben, damit die Datei nicht überschrieben wird. Ist sie wieder lesbar, gilt sie sofort.
 
@@ -74,6 +74,12 @@ Einstellungen mit vielen Optionen (Sprache, Schrift) haben ein Filterfeld über 
 | Groups | „Favorites“, „User Folders“, „This PC“, „Network“, je mit Checkbox, dazu „Move up“ / „Move down“: welche Gruppen der Baum zeigt und in welcher Reihenfolge | `tree.groups`: Liste aus `{"id": …, "show": …}` |
 | User folders | „Desktop“, „Documents“, „Downloads“, „Pictures“, „Music“, „Videos“, „Home“, je mit Checkbox: welche User Folders der Baum zeigt und in welcher Reihenfolge | `tree.userFolders`: Liste aus `{"id": …, "show": …}` |
 
+## Jobs
+
+| Einstellung | Optionen | `settings.json` |
+|---|---|---|
+| Keep hard links when copying | Checkbox, **aus**. Kopiert ein Job mehrere Namen derselben Datei (Kopieren oder Verschieben auf ein anderes Laufwerk), werden der zweite und jeder weitere Name Hardlinks auf die erste Kopie statt eigener Kopien. Nur für Quellen auf lokalen Laufwerken; gilt ab dem nächsten Job. Siehe [Links](links.md#hardlinks-beim-kopieren-erhalten) | `jobs.keepHardLinks`: `true` / `false` |
+
 ## Appearance
 
 | Einstellung | Optionen | `settings.json` |
@@ -108,6 +114,7 @@ Die Seite hilft, wenn DuxNav sich seltsam verhält oder hängt; die Dateien helf
 | Einstellung | Optionen | `settings.json` |
 |---|---|---|
 | Check for new versions on GitHub | Checkbox. Fragt GitHub 10 Sekunden nach dem Start und dann einmal am Tag nach einem neueren Release. Ohne Wert fragt ein Release-Build beim ersten Start in einer Leiste unter den Toolbars. Ein eigener Build prüft nie | `update.check`: fehlt (noch nicht gefragt) / `true` / `false` |
+| Versions to look for | Pre-releases and releases / Releases only. Ohne Wert folgt sie dem laufenden Build: Ein Alpha- oder Beta-Build sucht Pre-Releases. Ein Wechsel prüft sofort neu. Siehe [Kanal](updates.md#kanal) | `update.channel`: fehlt / `"prerelease"` / `"release"` |
 | When a new version is found | **Ask before installing** / Install at the next start: erst bei „Update“ laden, oder sofort im Hintergrund laden und beim nächsten Start installieren | `update.install`: `"ask"` / `"start"` |
 
 Darunter zeigt „Status“ den Stand der Prüfung, mit den Knöpfen **Check now**, **Update** (bzw. **Restart now**) und **What's new**. Nicht im Panel: `update.dismissed`, die Version, deren Leiste mit × geschlossen wurde. Siehe [Updates](updates.md).

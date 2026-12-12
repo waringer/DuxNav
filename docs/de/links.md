@@ -1,0 +1,73 @@
+[English](../en/links.md) | Deutsch
+
+# Links
+
+Was DuxNav mit Hardlinks, symbolischen Links und Junctions macht. Verknüpfungen (`.lnk`) legen [`Clipboard PASTELINK`](commands.md#dateien) (Strg+Shift+V) oder Ziehen mit Strg+Shift bzw. Alt an.
+
+## Hardlinks erkennen
+
+Eine Datei mit Hardlinks hat mehrere Namen, in einem oder mehreren Ordnern desselben Laufwerks. Alle Namen sind gleichwertig; ein Original gibt es nicht.
+
+- **Markierung:** Eine Datei mit mehr als einem Namen trägt unten links am Icon eine kleine Kette, an jedem ihrer Namen (Icon `list.hardlink`, siehe [Themes und Icons](theme.md)).
+- **Spalte „Links“** („Hard links“ im Menü des Spaltenkopfs, `Column SHOW=links`): die Zahl der Namen der Datei, `1` bei gewöhnlichen Dateien. Leer bei Ordnern, symbolischen Links, Junctions und Cloud-Dateien, die nicht auf der Platte liegen. Die Spalte gibt es nur in Ordnern, nicht im Papierkorb und in Suchergebnissen, und sie sortiert nicht.
+- Windows nennt die Zahl nicht beim Auflisten eines Ordners; DuxNav fragt sie deshalb im Hintergrund ab, nur für die Zeilen, die zu sehen sind. Bis die Antwort da ist, fehlen Zahl und Markierung. Nach 10 Sekunden gilt eine Zahl als alt und wird beim nächsten Neuzeichnen erneut abgefragt, denn ein neuer oder gelöschter Name in einem anderen Ordner ändert an diesem nichts. F5 fragt alles neu ab.
+
+### Grenzen
+- Netzlaufwerke (Freigaben, verbundene Laufwerke) werden nicht abgefragt: Spalte leer, keine Markierung.
+- FAT- und exFAT-Laufwerke kennen keine Hardlinks: Dort steht überall `1`.
+
+## Springen
+
+Im Kontextmenü einer einzelnen Datei bzw. eines einzelnen Links:
+
+- **Other hard links ▸:** die anderen Namen der Datei als volle Pfade, höchstens 20, danach ein grauer Eintrag „… N more“. Ein Klick zeigt den Ordner dieses Namens mit dem Cursor darauf (`Open CONTAINING PATH=…`); Back führt zurück. Die Namen kommen mit der Linkzahl; solange sie fehlt, fehlt auch das Untermenü. Nur in Ordnern, nicht in Suchergebnissen und nicht auf Netzlaufwerken.
+- **Go to link target** an einem symbolischen Link oder einer Junction, auch in Suchergebnissen: öffnet den Zielordner bzw. zeigt die Zieldatei in ihrem Ordner (`Open LINKTARGET`). Fehlt das Ziel, ist das ein Fehler.
+
+## Hardlinks anlegen
+
+Ein Hardlink ist ein weiterer Name derselben Datei: Er belegt keinen Platz, und eine Änderung über einen Namen sieht man unter allen.
+
+- **Kontextmenü:** „Paste as link ▸ Hard link“ im Menü des Ordnerhintergrunds bzw. „Paste as link into folder ▸ Hard link“ im Menü eines Ordners gibt den Dateien der Zwischenablage dort einen weiteren Namen (`Clipboard PASTELINK TYPE=hard`).
+- **Ziehen mit der rechten Maustaste:** „Create links here ▸ Hard links“ im Menü nach dem Loslassen, wenn alle Einträge auf dem Laufwerk des Zielordners liegen.
+- Der neue Name ist der Name der Quelle; ist er belegt, wird ohne Rückfrage nummeriert („a (2).txt“).
+- **Rückgängig** entfernt nur den neuen Namen; die Datei bleibt unter ihren anderen Namen erhalten.
+- Fehlen Rechte im Ziel, bietet die Fehlerfrage „Retry as admin“ an wie bei anderen Jobs.
+
+### Grenzen
+- Nur Dateien: Ein Ordner scheitert mit „cannot create a hard link to a folder“.
+- Nur innerhalb eines Laufwerks, sonst „hard links only work within one drive“. FAT/exFAT und manche Freigaben kennen keine Hardlinks; Windows meldet dann einen Fehler.
+- Wurden nur Ordner kopiert bzw. gezogen, fehlt der Eintrag: beim Einfügen nur, wenn sie in DuxNav kopiert wurden (Strg+C bzw. Strg+X), beim Ziehen immer. Eine Zwischenablage aus einem anderen Programm (Explorer) verrät DuxNav nicht, was darin liegt; der Eintrag steht dann da, und der Job meldet Ordner als Fehler. Bei Dateien und Ordnern gemischt werden die Dateien verlinkt und die Ordner als Fehler gemeldet.
+- Dateien, die aus einem Archivprogramm gezogen werden, bekommen keine Hardlinks.
+
+## Symbolische Links und Junctions anlegen
+
+Ein **symbolischer Link** verweist auf eine Datei oder einen Ordner, auch auf einem anderen Laufwerk oder einer Freigabe. Eine **Junction** verweist auf einen lokalen Ordner und braucht keine besonderen Rechte.
+
+- **Kontextmenü:** „Paste as link ▸ Symbolic link“ bzw. „▸ Junction“ im Menü des Ordnerhintergrunds (bzw. „Paste as link into folder ▸ …“ im Menü eines Ordners) legt Links auf die Einträge der Zwischenablage an (`Clipboard PASTELINK TYPE=symbolic|junction`). Das Untermenü enthält auch „Shortcut“ und „Hard link“; „Paste as shortcut“ (Strg+Shift+V) steht weiter direkt im Menü.
+- **Ziehen mit der rechten Maustaste:** „Create links here ▸“ mit „Shortcuts“, „Hard links“, „Symbolic links“ und „Junctions“, soweit sie passen.
+- Wie bei Hardlinks bekommt der Link den Namen der Quelle, bei Belegung nummeriert. **Rückgängig** entfernt nur den Link; der Inhalt des Ziels bleibt.
+- Menüs legen symbolische Links mit dem vollen Pfad der Quelle an. Mit `RELATIVE` am Befehl zeigen sie relativ (`..\Daten\a.txt`), solange Quelle und Link auf einem Laufwerk liegen; sie bleiben gültig, wenn beide gemeinsam verschoben werden.
+- **Rechte:** Symbolische Links brauchen den Entwicklermodus von Windows oder Administratorrechte. Ohne beides bietet die Fehlerfrage „Retry as admin“ an.
+
+### Welche Einträge erscheinen
+- „Hard link“ fehlt, wenn nur Ordner kopiert bzw. gezogen wurden, „Junction“, wenn nur Dateien. Beim Einfügen weiß DuxNav das nur bei eigener Kopie (Strg+C bzw. Strg+X in DuxNav); sonst stehen alle Einträge da, und der Job meldet, was nicht passt.
+- Beim Ziehen fehlt „Junctions“ auch, wenn eine Quelle auf einem Netzlaufwerk liegt, „Hard links“, wenn eine auf einem anderen Laufwerk liegt.
+- Dateien aus einem Archivprogramm bekommen nur „Shortcuts“.
+
+### Grenzen
+- Junctions nur zu Ordnern und nicht zu Netzwerkordnern; sie dürfen auf ein anderes lokales Laufwerk zeigen.
+- Relative Ziele nur über den Befehl, nicht über die Menüs.
+
+## Hardlinks beim Kopieren erhalten
+
+Mit der Einstellung **„Keep hard links when copying“** (Seite „Jobs“ des [Panels „Settings“](settings.md#jobs), `jobs.keepHardLinks`, Standard aus): Kopiert ein Job mehrere Namen derselben Datei, etwa einen Ordner, in dem eine Datei zwei Namen hat, bekommt die Datei im Ziel einmal ihren Inhalt, und der zweite und jeder weitere Name werden Hardlinks auf diese Kopie. Ohne die Einstellung wird jeder Name eine eigene Kopie.
+
+- Gilt für Kopieren und für Verschieben auf ein anderes Laufwerk. Verschieben auf demselben Laufwerk benennt nur um; die Links bleiben dabei immer erhalten.
+- Konflikte im Ziel (Overwrite, Skip, Keep both) werden je Name wie sonst gelöst. Wird der erste Name übersprungen, wird der nächste kopiert, und die anderen werden Links darauf.
+- **Rückgängig** entfernt alle angelegten Namen.
+
+### Grenzen
+- Nur Namen, die derselbe Job kopiert: Ein Name außerhalb der Auswahl wird nicht mitverlinkt, und getrennte Jobs wissen nichts voneinander.
+- Nur Quellen auf lokalen Laufwerken; von Netzlaufwerken kopiert DuxNav normal.
+- Kennt das Ziel keine Hardlinks (FAT/exFAT, manche Freigaben), kopiert DuxNav normal, ohne Meldung.
+- Mit der Einstellung wird jede Datei der Quelle einmal zusätzlich geöffnet (ohne ihren Inhalt zu lesen), um Linkzahl und Identität zu erfahren.

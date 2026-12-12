@@ -9,6 +9,7 @@ Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Kn�
 - [Erste Schritte](getting-started.md): erster Start, Sitzung, eine Instanz, Portable-Modus
 - [Die Oberfläche](interface.md): Lister, Tabs, Ansichten, Auswahl, Schnellfilter, Ordnerbaum, Pfadleiste
 - [Dateioperationen](file-operations.md): Jobs, Job-Fenster, Konflikte, Rückgängig, Retry as admin, Papierkorb, Zwischenablage, Drag & Drop
+- [Links](links.md): Hardlinks, symbolische Links und Junctions: erkennen, springen, anlegen, beim Kopieren erhalten
 - [Tastatur und Maus](keyboard.md): Standardbelegung von Tasten und Klicks und die Befehle dahinter
 - [Befehle](commands.md): Befehlszeile, Syntax, Platzhalter, alle Befehle
 - [Eigene Tasten und Klicks](keymap.md): Seiten „Keyboard“ und „Mouse“, `keymap.json`

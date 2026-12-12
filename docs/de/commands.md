@@ -85,7 +85,7 @@ Set VIEW=list HIDDEN=on
 | `Go UP`, `Go BACK`, `Go FORWARD`, `Go REFRESH` | Übergeordneter Ordner, zurück, vor, neu laden |
 | `Go BACK COUNT=<n>`, `Go FORWARD COUNT=<n>` | n Schritte zurück bzw. vor |
 | `Go BACK MENU`, `Go FORWARD MENU` | Verlaufsmenü; mit `OTHER` der Verlauf des anderen Listers |
-| `Go PATH=<Pfad>` oder `Go <Pfad>` | Ordner öffnen; `%VAR%` und `~` werden aufgelöst |
+| `Go PATH=<Pfad>` oder `Go <Pfad>` | Ordner öffnen; `%VAR%` und `~` werden aufgelöst. Ein Dateipfad öffnet ihren Ordner mit dem Cursor auf der Datei |
 | `Go THISPC`, `Go RECYCLEBIN` | „This PC“ bzw. den Papierkorb öffnen |
 | … `NEWTAB` | In einem neuen Tab (mit Pfad, `THISPC` oder `RECYCLEBIN`) |
 | … `NEWTAB BACKGROUND` | In einem neuen Hintergrund-Tab |
@@ -93,7 +93,8 @@ Set VIEW=list HIDDEN=on
 | `Open` | Eintrag am Cursor öffnen: Ordner betreten, Datei mit ihrem Standardprogramm öffnen |
 | `Open PATH=<Pfad>` oder `Open <Pfad>` | Datei mit ihrem Standardprogramm öffnen bzw. Ordner (oder eine Verknüpfung auf einen Ordner) im Lister zeigen. Relative Pfade gelten ab dem Ordner des Listers |
 | `Open NEWTAB`, `Open OTHER`, `Open NEWTAB OTHER` | Den Ordner am Cursor in einem Hintergrund-Tab, im anderen Lister bzw. in einem Tab dort |
-| `Open CONTAINING [NEWTAB] [OTHER]` | In Suchergebnissen: den Ordner des Treffers am Cursor zeigen, mit dem Cursor auf dem Treffer |
+| `Open CONTAINING [PATH=<Pfad>] [NEWTAB] [OTHER]` | Den Ordner von `<Pfad>` (relativ zum Ordner des Tabs) zeigen, mit dem Cursor darauf; ohne `PATH` in Suchergebnissen den Ordner des Treffers am Cursor. So springen die Einträge von [„Other hard links“](links.md#springen) |
+| `Open LINKTARGET [NEWTAB] [OTHER]` | Zum Ziel des symbolischen Links bzw. der Junction am Cursor: Ein Ordner wird geöffnet, eine Datei in ihrem Ordner mit dem Cursor darauf gezeigt („Go to link target“, siehe [Links](links.md#springen)). Fehlt das Ziel, ist das ein Fehler |
 | `Focus OTHER`, `TREE`, `PATH`, `LIST` | Anderer Lister, Ordnerbaum, Pfad bearbeiten, Liste |
 
 ### Cursor und Auswahl
@@ -117,7 +118,7 @@ Set VIEW=list HIDDEN=on
 | `Set FOLDERSIZES=…` | Ordnergrößen automatisch berechnen (nur lokale Laufwerke): `toggle`, `on` oder `off` |
 | `Set DUAL=…`, `HORIZONTAL=…`, `TREE=…` | Zweiter Lister, übereinander, Ordnerbaum: `toggle`, `on` oder `off` |
 | `Set TOOLBAR=…` | Alle Toolbars ein- bzw. ausblenden: `toggle`, `on` oder `off` |
-| `Column SHOW=<Spalte>`, `HIDE=<Spalte>`, `TOGGLE=<Spalte>` | Spalte ein- bzw. ausblenden: `size`, `type`, `modified`, `created`, `ext`, `attr`; im Papierkorb auch `origin` und `deleted`, in Suchergebnissen `folder`. `name` bleibt immer |
+| `Column SHOW=<Spalte>`, `HIDE=<Spalte>`, `TOGGLE=<Spalte>` | Spalte ein- bzw. ausblenden: `size`, `type`, `modified`, `created`, `ext`, `attr`, `links` (nur in Ordnern, siehe [Links](links.md#hardlinks-erkennen)); im Papierkorb auch `origin` und `deleted`, in Suchergebnissen `folder`. `name` bleibt immer |
 | `Column RESET` | Standardspalten |
 | `Sizes [CANCEL]` | Größen der ausgewählten Ordner berechnen bzw. abbrechen |
 
@@ -162,7 +163,7 @@ Set VIEW=list HIDDEN=on
 | `Undo` | Letzten Job rückgängig machen |
 | `Clipboard COPY`, `CUT` | Dateien in die Zwischenablage kopieren bzw. ausschneiden |
 | `Clipboard PASTE [TO=<Ordner>]` | Dateien, Text (`Clipboard.txt`) oder Bild (`Clipboard.png`) einfügen; ohne `TO` in den aktuellen Ordner |
-| `Clipboard PASTELINK [TO=<Ordner>]` | Verknüpfungen auf die Dateien der Zwischenablage anlegen |
+| `Clipboard PASTELINK [TYPE=shortcut\|hard\|symbolic\|junction] [RELATIVE] [TO=<Ordner>]` | Verknüpfungen auf die Einträge der Zwischenablage anlegen; mit `TYPE` stattdessen [Hardlinks](links.md#hardlinks-anlegen) (nur Dateien auf demselben Laufwerk), [symbolische Links oder Junctions](links.md#symbolische-links-und-junctions-anlegen) (Junctions nur zu lokalen Ordnern). `RELATIVE`: symbolische Links mit relativem Ziel, wo möglich; nur mit `TYPE=symbolic` |
 | `Clipboard COPYPATHS`, `COPYNAMES` | Volle Pfade bzw. Namen als Text kopieren, einer je Zeile |
 
 - `Copy`, `Move`, `Delete` sowie `Clipboard COPY`, `CUT`, `COPYPATHS`, `COPYNAMES` nehmen auch Pfade als Werte ohne Namen, z. B. `Copy "C:\a.txt" "C:\b.txt" TO=D:\` oder `Delete {selpaths}`. Sonst wirken sie auf die Auswahl bzw. den Eintrag am Cursor.
@@ -254,7 +255,7 @@ Im Baum wirken die Befehle auf den Knoten am Cursor bzw. den, dessen Menü offen
 
 | Befehl | Wirkung |
 |---|---|
-| `Settings [CLOSE] [PAGE=<Seite>] [SEARCH=<Text>]` | [Panel „Settings“](settings.md#panel-settings) öffnen, auf einer Seite (`lister`, `tabs`, `tree`, `appearance`, `diagnostics`, `updates`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) oder mit einem Suchtext; `CLOSE` schließt es |
+| `Settings [CLOSE] [PAGE=<Seite>] [SEARCH=<Text>]` | [Panel „Settings“](settings.md#panel-settings) öffnen, auf einer Seite (`lister`, `tabs`, `tree`, `jobs`, `appearance`, `diagnostics`, `updates`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) oder mit einem Suchtext; `CLOSE` schließt es |
 | `Setting <Pfad>=<Wert> …` | Eine Einstellung ändern, siehe [Einstellungen per Befehl](settings.md#einstellungen-per-befehl) |
 | `Keymap [CLOSE\|CHANGE\|EDIT\|ADD\|REMOVE\|RESET\|MENU] [PAGE=keyboard\|mouse\|toggle]` | [Seiten „Keyboard“ und „Mouse“](keymap.md#seiten-keyboard-und-mouse) öffnen; die Flags führen die Aktionen der Seite auf der Cursorzeile aus |
 | `CommandLine` | Befehlszeile öffnen |

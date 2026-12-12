@@ -4,6 +4,18 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
+## Alpha-2026-12-12.01: hard links, symbolic links and junctions
+
+- **Hard links recognized:** files with more than one name carry a small chain at the bottom left of their icon. The new column “Links” (“Hard links” in the column header menu, `Column SHOW=links`) shows the number of names; only in folders, not sortable, empty on network drives.
+- **Jumping:** the context menu of a file with hard links has a submenu “Other hard links” with its other names; a click shows that folder with the cursor on the name. On symbolic links and junctions, “Go to link target” opens the target. New command `Open LINKTARGET`; `Open CONTAINING` takes `PATH=` and then works anywhere, not only in search results.
+- **Creating links:** “Paste as link ▸” in the context menu of a folder or of the folder background creates shortcuts, hard links, symbolic links or junctions to the entries on the clipboard; when dragging with the right mouse button, “Create links here ▸” offers the same and replaces “Create shortcuts here”. Entries that cannot work are left out. Command `Clipboard PASTELINK TYPE=shortcut|hard|symbolic|junction`, with `RELATIVE` for relative symbolic links. Without the developer mode, a failed symbolic link offers “Retry as admin”. Undo removes only the link.
+- **Keeping hard links when copying:** new page “Jobs” in the settings with “Keep hard links when copying” (`jobs.keepHardLinks`, off by default). Several names of one file copied by a job stay hard links to one copy in the target. `Settings PAGE=jobs` opens the page.
+- **Update channel:** new choice “Versions to look for” on the page “Updates”: “Pre-releases and releases” or “Releases only” (`update.channel`). Without a value, an Alpha build looks for pre-releases as before. Whether a version is a pre-release is decided by its mark on GitHub.
+- **File path in the path bar:** a file path (also a file suggestion or `Go PATH=…`) opens the file's folder with the cursor on the file instead of showing a missing folder. Nothing is run.
+- **WSL:** `\\wsl.localhost` and `\\wsl$` list the WSL distributions instead of reporting “The network path was not found”.
+- **Focus:** closing a job window that is in front gives the focus back to the main window instead of another program.
+- See `docs/en/links.md` for details.
+
 ## Alpha-2026-12-10.02: updates from GitHub
 
 - **Check for new versions:** DuxNav can look on GitHub once a day for a newer release. On the first start a bar below the toolbars asks whether it should; the answer can be changed any time on the new page “Updates” of the settings. GitHub sees only the IP address and the version of DuxNav.

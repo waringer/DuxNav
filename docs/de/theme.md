@@ -94,6 +94,7 @@ Die IDs nennen das Element, zu dem das Icon gehört; das Schema schlägt sie mit
 | `list.sort.asc`, `list.sort.desc` | `tabler:chevron-up`, `chevron-down` |
 | `list.missing` | `tabler:folder-x` |
 | `list.filter` | `tabler:alert-triangle` |
+| `list.hardlink` | `tabler:link` |
 | `job.up`, `job.down` | `tabler:arrow-up`, `arrow-down` |
 | `job.start`, `job.cancel` | `tabler:player-play`, `x` |
 | `job.grip` | `tabler:grip-vertical` |

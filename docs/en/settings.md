@@ -10,7 +10,7 @@ Settings live in `settings.json` in the [configuration folder](configuration.md)
 
 - **Header:** “Settings”, the path of `settings.json`, the button ⓘ for the “About DuxNav” dialog, and ×.
 - **Left** is the list of pages, **right** the settings of the chosen page: each with a name, one line of explanation and its options. Drag the bar between them to change the width of the page list.
-- **Pages:** “Lister”, “Tabs”, “Tree”, “Appearance”, “Diagnostics”, “Updates”, then [Keyboard and Mouse](keymap.md#the-keyboard-and-mouse-pages), [Toolbars](toolbars.md#the-toolbars-page), [Context menu](contextmenu.md#the-context-menu-page) and [Favorites](favorites.md#the-favorites-page).
+- **Pages:** “Lister”, “Tabs”, “Tree”, “Jobs”, “Appearance”, “Diagnostics”, “Updates”, then [Keyboard and Mouse](keymap.md#the-keyboard-and-mouse-pages), [Toolbars](toolbars.md#the-toolbars-page), [Context menu](contextmenu.md#the-context-menu-page) and [Favorites](favorites.md#the-favorites-page).
 - **A change takes effect at once** for all listers, tab bars and the folder tree, and is saved in the background. Only the changed value is replaced in the file; unknown fields stay, comments are lost. If saving fails, a dialog says why.
 - If `settings.json` cannot be read, a red line says so. At start the defaults apply, after a change from outside the previous values stay. The settings are greyed out and nothing is written, so your file is not overwritten. Once the file is readable again, it applies at once.
 
@@ -74,6 +74,12 @@ Settings with many options (language, font) have a filter field above a list: ty
 | Groups | “Favorites”, “User Folders”, “This PC”, “Network”, each with a checkbox, with “Move up” / “Move down”: which groups the tree shows, and in which order | `tree.groups`: list of `{"id": …, "show": …}` |
 | User folders | “Desktop”, “Documents”, “Downloads”, “Pictures”, “Music”, “Videos”, “Home”, each with a checkbox: which user folders the tree shows, and in which order | `tree.userFolders`: list of `{"id": …, "show": …}` |
 
+## Jobs
+
+| Setting | Options | `settings.json` |
+|---|---|---|
+| Keep hard links when copying | Checkbox, **off**. If a job copies several names of the same file (copying, or moving to another drive), the second and every further name become hard links to the first copy instead of copies of their own. Only for sources on local drives; applies from the next job. See [Links](links.md#keeping-hard-links-when-copying) | `jobs.keepHardLinks`: `true` / `false` |
+
 ## Appearance
 
 | Setting | Options | `settings.json` |
@@ -108,6 +114,7 @@ The page is useful when DuxNav misbehaves or hangs; the files help in a bug repo
 | Setting | Options | `settings.json` |
 |---|---|---|
 | Check for new versions on GitHub | Checkbox. Asks GitHub 10 seconds after the start and then once a day for a newer release. Without a value, a release build asks on the first start in a bar below the toolbars. A build of your own never checks | `update.check`: missing (not asked yet) / `true` / `false` |
+| Versions to look for | Pre-releases and releases / Releases only. Without a value it follows the running build: an Alpha or Beta build looks for pre-releases. A change checks again at once. See [Channel](updates.md#channel) | `update.channel`: missing / `"prerelease"` / `"release"` |
 | When a new version is found | **Ask before installing** / Install at the next start: download only on “Update”, or at once in the background and install at the next start | `update.install`: `"ask"` / `"start"` |
 
 Below them, “Status” shows the state of the check, with the buttons **Check now**, **Update** (or **Restart now**) and **What's new**. Not in the panel: `update.dismissed`, the version whose bar was closed with ×. See [Updates](updates.md).

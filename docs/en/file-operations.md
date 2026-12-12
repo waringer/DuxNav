@@ -6,7 +6,7 @@ English | [Deutsch](../de/file-operations.md)
 
 Copy, move, delete and recycle run as **jobs** in the background. Several jobs can run at the same time, and you keep working while they run. The status bar shows their progress and throughput.
 
-DuxNav copies with its own engine: long paths work, links are copied as links, and several files are copied in parallel depending on the drive (SSD, hard disk, network).
+DuxNav copies with its own engine: long paths work, links are copied as links, hard links can be kept (see [Links](links.md#keeping-hard-links-when-copying)), and several files are copied in parallel depending on the drive (SSD, hard disk, network).
 
 Jobs that write to the same drive wait for each other in a **queue** and run in order; jobs to different drives run in parallel.
 
@@ -82,7 +82,7 @@ The Recycle Bin is a place in DuxNav like a folder. It shows Name, Original loca
 
 ## Clipboard
 
-Ctrl+C, Ctrl+X and Ctrl+V (also Ctrl+Ins and Shift+Ins) copy, cut and paste files, in both directions with Explorer. **Ctrl+Shift+V** pastes shortcuts instead.
+Ctrl+C, Ctrl+X and Ctrl+V (also Ctrl+Ins and Shift+Ins) copy, cut and paste files, in both directions with Explorer. **Ctrl+Shift+V** pastes shortcuts instead. “Paste as link ▸” in the context menu creates shortcuts, hard links, symbolic links or junctions (see [Links](links.md)).
 
 Pasting text or an image from the clipboard creates `Clipboard.txt` or `Clipboard.png`.
 
@@ -93,7 +93,7 @@ Pasting text or an image from the clipboard creates `Clipboard.txt` or `Clipboar
 Drop files from Explorer or other programs onto the list, a folder row, a segment of the path bar, a tab or a node of the folder tree:
 - Without a key, as in Explorer: move on the same drive, copy to another drive.
 - **Shift** moves, **Ctrl** copies, **Ctrl+Shift** or **Alt** creates shortcuts.
-- With the **right mouse button** a menu appears: copy, move, create shortcuts, cancel.
+- With the **right mouse button** a menu appears: copy, move, “Create links here ▸” (shortcuts, hard links, symbolic links, junctions, as far as they fit; see [Links](links.md)), cancel.
 
 A drop runs as a normal job, with conflict questions and undo.
 

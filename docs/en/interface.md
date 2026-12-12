@@ -55,7 +55,7 @@ Entries appear while a folder is still being read, and lists with hundreds of th
 
 - Click a column header to sort, click again to reverse. **Shift+click** adds a second and third sort level.
 - Folders always come first. Names are sorted by the rules of a language (by default the system language; selectable in the panel “Settings”), with numbers by value: `file2` before `file10`.
-- Right-click a header to choose columns: Name, Size, Type, Modified, Created, Extension, Attributes. “Reset columns” restores the defaults.
+- Right-click a header to choose columns: Name, Size, Type, Modified, Created, Extension, Attributes, Hard links (column “Links”, see [Links](links.md#recognizing-hard-links)). “Reset columns” restores the defaults.
 - Drag a header to move the column (Name stays first), drag the edge of a header to change the width, double-click the edge to fit the content.
 - Dates can be shown as “Today”, “Yesterday” and “2 days ago” (panel “Settings”).
 
@@ -84,7 +84,7 @@ For filters by size, date or attributes see the panel [“Filter”](filter.md) 
 ### Special places
 
 - **This PC** lists all drives with label, type, size and free space.
-- **`\\server`** lists the shares of a server.
+- **`\\server`** lists the shares of a server; `\\wsl.localhost` and `\\wsl$` list the WSL distributions.
 - **Recycle Bin** shows the deleted entries with their original location and the date they were deleted. Open it from the folder tree, with `Go RECYCLEBIN`, or by typing “Recycle Bin” in the path bar. See [File operations](file-operations.md#recycle-bin).
 
 Shortcuts (`.lnk`) to folders open the folder; files open with their default program.
@@ -106,7 +106,7 @@ The tree on the left has the groups Favorites, User Folders, This PC and Network
 ## Path bar
 
 - Each segment of the path can be clicked. The ❯ after a segment opens a menu of its subfolders.
-- **Ctrl+L**, **F4** or a click on the free part of the path bar edits the path. Suggestions appear while you type; ↓ ↑ choose, Tab or → accept, Enter goes there, Esc closes. `%VAR%` and `~` are resolved.
+- **Ctrl+L**, **F4** or a click on the free part of the path bar edits the path. Suggestions appear while you type; ↓ ↑ choose, Tab or → accept, Enter goes there, Esc closes. `%VAR%` and `~` are resolved. A file path opens the file's folder with the cursor on the file; nothing is run.
 - ← → ↑ ⟳ go back, forward, up and reload. A right click on ← or → shows the history. The mouse buttons 4 and 5 also go back and forward.
 - ★ opens the favorites menu; a right click on ★ or **Ctrl+D** adds the current folder to the favorites or removes it (see [Favorites](favorites.md)).
 

@@ -55,7 +55,7 @@ Einträge erscheinen, während ein Ordner noch gelesen wird, und Listen mit Hund
 
 - Ein Klick auf einen Spaltenkopf sortiert, ein weiterer kehrt die Richtung um. **Shift+Klick** hängt eine zweite und dritte Sortierstufe an.
 - Ordner stehen immer vorn. Namen werden nach den Regeln einer Sprache sortiert (Standard: die Systemsprache; wählbar im Panel „Settings“), Zahlen nach ihrem Wert: `file2` vor `file10`.
-- Ein Rechtsklick auf einen Spaltenkopf wählt die Spalten: Name, Size, Type, Modified, Created, Extension, Attributes. „Reset columns“ stellt den Standard her.
+- Ein Rechtsklick auf einen Spaltenkopf wählt die Spalten: Name, Size, Type, Modified, Created, Extension, Attributes, Hard links (Spalte „Links“, siehe [Links](links.md#hardlinks-erkennen)). „Reset columns“ stellt den Standard her.
 - Einen Spaltenkopf ziehen verschiebt die Spalte (Name bleibt vorn), den Rand eines Kopfes ziehen ändert die Breite, ein Doppelklick auf den Rand passt sie an den Inhalt an.
 - Datumsangaben lassen sich als „Today“, „Yesterday“ und „2 days ago“ zeigen (Panel „Settings“).
 
@@ -84,7 +84,7 @@ Filter nach Größe, Datum oder Attributen bietet das [Panel „Filter“](filte
 ### Besondere Orte
 
 - **This PC** listet alle Laufwerke mit Bezeichnung, Typ, Größe und freiem Platz.
-- **`\\server`** listet die Freigaben eines Servers.
+- **`\\server`** listet die Freigaben eines Servers; `\\wsl.localhost` und `\\wsl$` listen die WSL-Distributionen.
 - **Recycle Bin** zeigt die gelöschten Einträge mit ihrem Ursprungsort und dem Zeitpunkt des Löschens. Er öffnet sich über den Ordnerbaum, mit `Go RECYCLEBIN` oder über „Recycle Bin“ in der Pfadleiste. Siehe [Dateioperationen](file-operations.md#papierkorb).
 
 Verknüpfungen (`.lnk`) auf Ordner öffnen den Ordner; Dateien öffnen sich mit ihrem Standardprogramm.
@@ -106,7 +106,7 @@ Der Baum links hat die Gruppen Favorites, User Folders, This PC und Network. Er 
 ## Pfadleiste
 
 - Jedes Segment des Pfads ist klickbar. ❯ hinter einem Segment öffnet ein Menü seiner Unterordner.
-- **Strg+L**, **F4** oder ein Klick auf die freie Fläche der Pfadleiste bearbeitet den Pfad. Beim Tippen erscheinen Vorschläge; ↓ ↑ wählen, Tab oder → übernehmen, Enter geht hin, Esc schließt. `%VAR%` und `~` werden aufgelöst.
+- **Strg+L**, **F4** oder ein Klick auf die freie Fläche der Pfadleiste bearbeitet den Pfad. Beim Tippen erscheinen Vorschläge; ↓ ↑ wählen, Tab oder → übernehmen, Enter geht hin, Esc schließt. `%VAR%` und `~` werden aufgelöst. Ein Dateipfad öffnet den Ordner der Datei mit dem Cursor auf ihr; ausgeführt wird nichts.
 - ← → ↑ ⟳ gehen zurück, vor, eine Ebene hoch und laden neu. Ein Rechtsklick auf ← oder → zeigt den Verlauf. Die Maustasten 4 und 5 gehen ebenfalls zurück und vor.
 - ★ öffnet das Favoritenmenü; ein Rechtsklick auf ★ oder **Strg+D** nimmt den aktuellen Ordner in die Favoriten auf bzw. entfernt ihn (siehe [Favoriten](favorites.md)).
 

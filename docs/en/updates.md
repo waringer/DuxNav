@@ -4,7 +4,7 @@ English | [Deutsch](../de/updates.md)
 
 DuxNav can look on GitHub for a newer release and install it itself: when you click “Update”, or downloaded in the background and installed at the next start. The check is off until you agree to it, and you can switch it off any time.
 
-Only release builds check and install (versions such as `Alpha-2026-12-10.02`). A build of your own (version `dev …`) never asks GitHub and never installs anything; the page “Updates” says so.
+Only release builds check and install (versions such as `Alpha-2026-12-12.01`; `Beta-…` and `Release-…` are recognized too). A build of your own (version `dev …`) never asks GitHub and never installs anything; the page “Updates” says so.
 
 ## Checking for new versions
 
@@ -12,6 +12,17 @@ Only release builds check and install (versions such as `Alpha-2026-12-10.02`). 
 - **Setting:** checkbox “Check for new versions on GitHub” on the page [Updates](settings.md#updates) of the Settings panel, or `Setting update.check=on|off|toggle`. It takes effect at once; switching it off cancels a check that is running.
 - **When:** 10 seconds after the start (or after switching it on), then every 24 hours while DuxNav runs. The check runs in the background; the window never waits for it. The result is also written to `duxnav.log`.
 - **Errors** (no network, firewall, GitHub does not answer) show no dialog, since the check runs without being asked. The last error appears in red in the dialog “About DuxNav” and on the page “Updates”, and in `duxnav.log`.
+
+## Channel
+
+- **Pre-release or release** is decided only by the mark on GitHub, not by the tag. Every new build appears as a pre-release first; once tested it is switched to a release on GitHub and keeps its tag `Alpha-…`.
+- **Setting** “Versions to look for” on the page “Updates” (`update.channel`, also `Setting update.channel=prerelease|release`):
+  - **Pre-releases and releases:** the newest version, whether pre-release or not.
+  - **Releases only:** full releases only.
+  - Without a value it follows the running build: `Alpha-…` and `Beta-…` look for pre-releases, `Release-…` for releases only. Since builds are named `Alpha-…`, also those switched to a release, that means “Pre-releases and releases” for now.
+- **Order:** the later date and the higher number of the day are newer, across `Alpha-`, `Beta-` and `Release-`; with the same date and number, `Release-` is newer.
+- **Switching** checks again at once if the check is on. With “Releases only”, a pre-release already found disappears with its bar and dot, and one downloaded in the background is discarded. A download started with “Update” finishes.
+- **No downgrade:** only versions newer than the running one are offered. After switching an Alpha to “Releases only”, the next update comes with a release newer than that Alpha.
 
 ## A new version is found
 
@@ -45,3 +56,4 @@ Only release builds check and install (versions such as `Alpha-2026-12-10.02`). 
 - **A checksum is no signature:** `SHA256SUMS.txt` comes from the same release. It protects against damaged or incomplete downloads, not against a tampered release.
 - **Proxy:** DuxNav takes a proxy only from the environment variables `HTTPS_PROXY` and `NO_PROXY`, not the proxy set in Windows.
 - Releases exist only for Windows (x64 and ARM64).
+- Only the 30 newest releases are seen; with “Releases only”, a release behind more than 29 newer pre-releases is not found.
