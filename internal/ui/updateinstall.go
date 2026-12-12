@@ -81,7 +81,7 @@ func (u *Window) loadUpdateStage() {
 			})
 			return
 		}
-		if st.Tag <= cur {
+		if !update.Newer(st.Tag, cur) {
 			return
 		}
 		u.post(func() {

@@ -24,12 +24,15 @@ var (
 	procSetForeground      = user32.NewProc("SetForegroundWindow")
 	procGetForeground      = user32.NewProc("GetForegroundWindow")
 	procSetWindowText      = user32.NewProc("SetWindowTextW")
+	procGetWindow          = user32.NewProc("GetWindow")
 )
 
 const (
 	gwlpWndProc    = ^uintptr(3) // -4
 	gwlpHwndParent = ^uintptr(7) // -8: the owner of a top-level window
 
+	wmDestroy          = 0x0002
+	wmClose            = 0x0010
 	wmWindowPosChanged = 0x0047
 	wmNCDestroy        = 0x0082
 	wmDeviceChange     = 0x0219
@@ -43,6 +46,7 @@ const (
 	wmAppOwner         = wmApp + 0x104
 	wmAppTitle         = wmApp + 0x105
 	wmAppRun           = wmApp + 0x106
+	wmAppCloseWait     = wmApp + 0x108 // caption_windows.go has 0x107
 
 	swShowNormal      = 1
 	swShowMinimized   = 2
@@ -82,6 +86,8 @@ type Hook struct {
 	cur        atomic.Pointer[Placement]
 	device     atomic.Pointer[func()]
 	endSession atomic.Pointer[func()]
+	inFront    atomic.Bool // the window was the foreground when destroyed
+	closeStep  int         // of a close in two steps (deferClose); on the window thread
 	mu         sync.Mutex
 	pending    *Placement
 	title      *string  // set by SetTitle, applied on the window thread
@@ -284,6 +290,16 @@ func wndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 		if f := h.endSession.Load(); f != nil && wparam != 0 {
 			(*f)() // the process ends when this returns
 		}
+	case wmClose:
+		if h.deferClose() {
+			return 0
+		}
+		h.closing()
+	case wmAppCloseWait:
+		h.closeWait(wparam, lparam)
+		return 0
+	case wmDestroy:
+		h.destroyed()
 	case wmNCDestroy:
 		hooksMu.Lock()
 		delete(hooks, hwnd)
@@ -337,4 +353,89 @@ func (h *Hook) apply(p Placement) {
 		wp.showCmd = swShowMaximized
 	}
 	procSetWindowPlacement.Call(h.hwnd, uintptr(unsafe.Pointer(&wp)))
+}
+
+// closing notes, on the window thread, whether the window is the foreground
+// when it is asked to close (ClosedInFront): DestroyWindow hides it first,
+// which deactivates it, so at WM_DESTROY the foreground is gone already
+// (0 in the log of H1-Fix).
+func (h *Hook) closing() {
+	fg := foreground()
+	h.inFront.Store(fg == h.hwnd)
+	h.logFocus("closing", fg)
+}
+
+// destroyed logs the foreground while the window is destroyed.
+func (h *Hook) destroyed() {
+	fg := foreground()
+	if fg == h.hwnd { // destroyed without WM_CLOSE
+		h.inFront.Store(true)
+	}
+	h.logFocus("destroyed", fg)
+}
+
+func (h *Hook) logFocus(what string, fg uintptr) {
+	if dlog.Enabled(dlog.Debug) {
+		const gwOwner = 4
+		owner, _, _ := procGetWindow.Call(h.hwnd, gwOwner)
+		dlog.Debugf("window %#x %s: foreground %#x, owner %#x", h.hwnd, what, fg, owner)
+	}
+}
+
+// ClosedInFront reports whether the window was the foreground window when
+// it was closed (or destroyed without closing). Normally deferClose brought
+// the owner to the front first; true means that did not work, and the
+// focus went to another program: the owner has to take it back.
+func (h *Hook) ClosedInFront() bool { return h.inFront.Load() }
+
+// Steps of a close in two steps (deferClose).
+const (
+	closeAtOnce = iota
+	closeWaiting
+	closeNow
+)
+
+// Waiting for the owner to come to the front before closing.
+var (
+	closeWaitEvery = 20 * time.Millisecond
+	closeWaitTries = 25 // then it closes anyway (ClosedInFront)
+)
+
+// deferClose holds back WM_CLOSE of a window in front that has an owner,
+// and brings the owner to the front first. Destroying the window hides it
+// before, which deactivates it, and Windows then activates another
+// program, not the owner (H1-Fix): the owner flickered when it took the
+// focus back. Once the owner is in front (closeWait), the window closes
+// without the focus. It reports whether WM_CLOSE was held back.
+func (h *Hook) deferClose() bool {
+	switch h.closeStep {
+	case closeWaiting:
+		return true // a second click meanwhile
+	case closeNow:
+		return false
+	}
+	if foreground() != h.hwnd {
+		return false
+	}
+	const gwOwner = 4
+	owner, _, _ := procGetWindow.Call(h.hwnd, gwOwner)
+	if owner == 0 {
+		return false
+	}
+	h.closeStep = closeWaiting
+	postActivate(owner, uintptr(activateGen.Add(1)), 0) // as Hook.Activate of the owner
+	procPostMessage.Call(h.hwnd, wmAppCloseWait, owner, 0)
+	return true
+}
+
+// closeWait is attempt (0 first) of waiting for owner to be in front; then
+// (or after closeWaitTries) the window closes.
+func (h *Hook) closeWait(owner, attempt uintptr) {
+	if foreground() != owner && int(attempt) < closeWaitTries {
+		afterFunc(closeWaitEvery, func() { procPostMessage.Call(h.hwnd, wmAppCloseWait, owner, attempt+1) })
+		return
+	}
+	dlog.Debugf("window %#x: closing after %d waits for its owner %#x", h.hwnd, attempt, owner)
+	h.closeStep = closeNow
+	procPostMessage.Call(h.hwnd, wmClose, 0, 0)
 }

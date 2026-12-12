@@ -190,3 +190,58 @@ func StockIconIndex(id int) (IconID, error) {
 	}
 	return IconID(uint32(info.sysImage)), nil
 }
+
+const (
+	resourceGlobalnet      = 2 // RESOURCE_GLOBALNET
+	resourceusageContainer = 2 // RESOURCEUSAGE_CONTAINER
+)
+
+// providerShares lists the disk shares of server through the network
+// providers (WNetOpenEnum), as Explorer does: \\wsl.localhost and \\wsl$
+// belong to the Plan 9 provider (P9NP), which SMB does not know.
+func providerShares(server string) ([]string, error) {
+	remote, err := windows.UTF16PtrFromString(`\\` + server)
+	if err != nil {
+		return nil, err
+	}
+	nr := netResource{scope: resourceGlobalnet, typ: resourcetypeDisk, usage: resourceusageContainer, remoteName: remote}
+	var h windows.Handle
+	if r, _, _ := procWNetOpenEnumW.Call(resourceGlobalnet, resourcetypeDisk, 0,
+		uintptr(unsafe.Pointer(&nr)), uintptr(unsafe.Pointer(&h))); r != 0 {
+		return nil, windows.Errno(r)
+	}
+	defer procWNetCloseEnum.Call(uintptr(h))
+	var out []string
+	buf := make([]byte, 16<<10)
+	for {
+		count := ^uint32(0) // as many as fit
+		size := uint32(len(buf))
+		r, _, _ := procWNetEnumResourceW.Call(uintptr(h), uintptr(unsafe.Pointer(&count)),
+			uintptr(unsafe.Pointer(&buf[0])), uintptr(unsafe.Pointer(&size)))
+		switch windows.Errno(r) {
+		case 0:
+		case windows.ERROR_MORE_DATA: // one entry is larger than buf
+			buf = make([]byte, size)
+			continue
+		case windows.ERROR_NO_MORE_ITEMS:
+			return out, nil
+		default:
+			return nil, windows.Errno(r)
+		}
+		for _, e := range unsafe.Slice((*netResource)(unsafe.Pointer(&buf[0])), count) {
+			if name, ok := shareName(windows.UTF16PtrToString(e.remoteName)); ok {
+				out = append(out, name)
+			}
+		}
+	}
+}
+
+// shareName is the share of the remote name `\\server\share` of a network
+// resource, unless it is hidden (a name ending in "$").
+func shareName(remote string) (string, bool) {
+	_, name, ok := strings.Cut(strings.TrimPrefix(remote, `\\`), `\`)
+	if !ok || name == "" || strings.Contains(name, `\`) || strings.HasSuffix(name, "$") {
+		return "", false
+	}
+	return name, true
+}

@@ -94,6 +94,11 @@ func (f elevatedFS) RenameReplace(from, to string) error { return mark(f.FS.Rena
 func (f elevatedFS) Remove(path string) error            { return mark(f.FS.Remove(path)) }
 func (f elevatedFS) CopyDirLink(src, dst string) error   { return mark(f.FS.CopyDirLink(src, dst)) }
 func (f elevatedFS) CopyMeta(src, dst string) error      { return mark(f.FS.CopyMeta(src, dst)) }
+func (f elevatedFS) HardLink(src, dst string) error      { return mark(f.FS.HardLink(src, dst)) }
+func (f elevatedFS) Symlink(target, dst string, dir bool) error {
+	return mark(f.FS.Symlink(target, dst, dir))
+}
+func (f elevatedFS) Junction(target, dst string) error { return mark(f.FS.Junction(target, dst)) }
 func (f elevatedFS) Create(path string, data []byte) error {
 	return mark(f.FS.Create(path, data))
 }

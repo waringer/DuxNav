@@ -103,8 +103,31 @@ const (
 // Shares lists the visible disk shares of server (`\\server` or `server`),
 // like Explorer does: no printers, no admin shares, no names ending in "$".
 // The call can block for a long time on unreachable servers.
+//
+// It asks SMB (NetShareEnum) first, then the network providers
+// (WNetOpenEnum): servers like \\wsl.localhost belong to another provider
+// (P9NP) and are unknown to SMB. If both fail, the error is SMB's.
 func Shares(server string) ([]string, error) {
-	srv, err := windows.UTF16PtrFromString(`\\` + strings.TrimLeft(server, `\`))
+	server = strings.TrimLeft(server, `\`)
+	names, err := netShareList(server)
+	if err == nil {
+		return names, nil
+	}
+	if p, perr := providerShareList(server); perr == nil {
+		return p, nil
+	}
+	return nil, err
+}
+
+// The two ways of Shares; tests replace them.
+var (
+	netShareList      = netShares
+	providerShareList = providerShares
+)
+
+// netShares lists the disk shares of server through SMB (NetShareEnum).
+func netShares(server string) ([]string, error) {
+	srv, err := windows.UTF16PtrFromString(`\\` + server)
 	if err != nil {
 		return nil, err
 	}

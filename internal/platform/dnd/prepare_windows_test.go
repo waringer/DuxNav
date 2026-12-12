@@ -114,14 +114,27 @@ func (f *fakeDrag) start(t *testing.T) chan dragResult {
 		e, err := DragFiles(0, []string{`C:\x`}, Copy, false)
 		c <- dragResult{e, err}
 	}()
-	waitFor(t, "not asked", func() bool { a, _, _ := f.counts(); return a == n+1 })
-	return c
+	for t0 := time.Now(); ; time.Sleep(2 * time.Millisecond) {
+		if a, _, _ := f.counts(); a == n+1 {
+			return c
+		}
+		select {
+		case r := <-c: // OleInitialize failed, say
+			oleFailed(t, r.err)
+			t.Fatalf("ended before the data object was asked for: %v %v", r.e, r.err)
+		default:
+		}
+		if time.Since(t0) > 5*time.Second {
+			t.Fatal("not asked")
+		}
+	}
 }
 
 func result(t *testing.T, c chan dragResult) dragResult {
 	t.Helper()
 	select {
 	case r := <-c:
+		oleFailed(t, r.err)
 		return r
 	case <-time.After(3 * time.Second):
 		t.Fatal("the drag does not end")

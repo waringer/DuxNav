@@ -123,7 +123,7 @@ func (d *uiDriver) openSettings() {
 func (d *uiDriver) toTreePage() {
 	d.t.Helper()
 	p := &d.u.setPanel
-	for _, want := range []int{setPageFavorites, setPageContextMenu, setPageToolbars, setPageMouse, setPageKeyboard, setPageUpdates, setPageDiagnostics, setPageAppearance, setPageTree} {
+	for _, want := range []int{setPageFavorites, setPageContextMenu, setPageToolbars, setPageMouse, setPageKeyboard, setPageUpdates, setPageDiagnostics, setPageAppearance, setPageJobs, setPageTree} {
 		d.key(key.NameTab, key.ModShortcut|key.ModShift)
 		d.settleFocus()
 		if p.pages.Value != want || !p.pages.Focused() {

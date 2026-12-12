@@ -99,6 +99,7 @@ type Window struct {
 	drop       dropState  // drag & drop onto the window
 	links      linkDirs   // folders of the shortcuts under a drag (linkdirs.go)
 	cut        cutSet     // paths cut to the clipboard: faded icons (cut.go)
+	clipOwn    clipOwn    // what our own last copy or cut put on the clipboard (cut.go)
 	jobMarks   jobMarkSet // sources and targets of running copies and moves (jobmarks.go)
 	tabDrag    tabDrag    // a tab dragged to the other lister
 	// The last tab group saved or loaded per pane, and of both: the

@@ -22,6 +22,7 @@ const (
 	setPageLister = iota
 	setPageTabs
 	setPageTree
+	setPageJobs
 	setPageAppearance
 	setPageDiagnostics
 	setPageUpdates
@@ -33,8 +34,8 @@ const (
 )
 
 var (
-	setPageNames = [...]string{"Lister", "Tabs", "Tree", "Appearance", "Diagnostics", "Updates", "Keyboard", "Mouse", "Toolbars", "Context menu", "Favorites"}
-	setPageArgs  = [...]string{"lister", "tabs", "tree", "appearance", "diagnostics", "updates", "keyboard", "mouse", "toolbars", "contextmenu", "favorites"}
+	setPageNames = [...]string{"Lister", "Tabs", "Tree", "Jobs", "Appearance", "Diagnostics", "Updates", "Keyboard", "Mouse", "Toolbars", "Context menu", "Favorites"}
+	setPageArgs  = [...]string{"lister", "tabs", "tree", "jobs", "appearance", "diagnostics", "updates", "keyboard", "mouse", "toolbars", "contextmenu", "favorites"}
 )
 
 // isKeySetPage reports whether page of the panel "Settings" is a page of

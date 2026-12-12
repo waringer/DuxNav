@@ -21,11 +21,15 @@ import (
 const bigFile = 1 << 20
 
 var (
-	errIntoItself  = errors.New("cannot copy or move a folder into itself")
-	errDriveRoot   = errors.New("cannot copy, move or delete a whole drive")
-	errUnsupported = errors.New("not supported on this system")
-	errTypeClash   = errors.New("a file and a folder of the same name")
-	errNotInBin    = errors.New("no longer in the recycle bin")
+	errIntoItself   = errors.New("cannot copy or move a folder into itself")
+	errDriveRoot    = errors.New("cannot copy, move or delete a whole drive")
+	errUnsupported  = errors.New("not supported on this system")
+	errTypeClash    = errors.New("a file and a folder of the same name")
+	errNotInBin     = errors.New("no longer in the recycle bin")
+	errHardLinkDir  = errors.New("cannot create a hard link to a folder")
+	errHardLinkVol  = errors.New("hard links only work within one drive")
+	errJunctionFile = errors.New("junctions only point to folders")
+	errJunctionNet  = errors.New("junctions cannot point to a network folder")
 )
 
 // item is one entry of a scanned source tree.
@@ -504,6 +508,15 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 			overwrite = true
 		}
 	}
+	shared := "" // the copy, for further names of a file with more
+	if f, first := j.sharedFile(it); first {
+		defer func() { f.finish(shared) }() // after a panic too: no one waits for ever
+	} else if f != nil && j.linkShared(f, dst, overwrite) {
+		j.bytesDone.Add(it.e.Size)
+		j.filesDone.Add(1)
+		j.copied(it, dst, overwrite, move, kept)
+		return
+	}
 	if it.e.Size >= bigFile {
 		j.big.Lock() // before the slots, or two workers could wait for each other
 		defer j.big.Unlock()
@@ -569,6 +582,13 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 		kept.add(it.src)
 		return
 	}
+	shared = dst
+	j.copied(it, dst, overwrite, move, kept)
+}
+
+// copied completes a copy of it to dst: the result, the source removed
+// by a move, the step of Undo; overwrite: dst was there before.
+func (j *job) copied(it item, dst string, overwrite, move bool, kept *keeper) {
 	if it.top {
 		j.addResult(dst)
 	}
@@ -913,6 +933,10 @@ func linkName(src string) string {
 func (j *job) link() {
 	j.setState(Running)
 	j.touch(j.spec.Dest)
+	if j.spec.LinkType != LinkShortcut {
+		j.fsLinks()
+		return
+	}
 	for _, src := range j.spec.Sources {
 		if j.linker() == nil {
 			j.fail(src, errUnsupported, Item{})
@@ -934,6 +958,42 @@ func (j *job) link() {
 		if err == nil {
 			j.addUndo(UndoStep{Op: UndoRecycle, To: lnk})
 			j.addResult(lnk)
+		}
+	}
+}
+
+// fsLinks creates a hard link, symbolic link or junction (LinkType) to each
+// source in Dest under the source's name, numbered if taken ("a (2).txt").
+// Sources the type does not fit fail (linkCheck); other errors can be
+// retried (elevated, too).
+func (j *job) fsLinks() {
+	dest := j.volume(j.spec.Dest).ID
+	for _, src := range j.spec.Sources {
+		if j.ctx.Err() != nil {
+			return
+		}
+		e, err := j.stat(src)
+		if err != nil {
+			j.fail(src, err, Item{Src: src})
+			continue
+		}
+		if err := j.linkCheck(src, e.IsDir(), dest); err != nil {
+			j.fail(src, err, Item{})
+			continue
+		}
+		dst := j.freeName(j.spec.Dest, numberedFrom2(filepath.Base(src), false))
+		call := func() error {
+			j.alive()
+			defer j.sysSince.Store(0)
+			return j.makeLink(src, dst, e.IsDir()) // elevated after "Retry as admin"
+		}
+		err = call()
+		for err != nil && j.retry(src, err, Item{Src: src}) {
+			err = call()
+		}
+		if err == nil {
+			j.addUndo(UndoStep{Op: UndoRecycle, To: dst})
+			j.addResult(dst)
 		}
 	}
 }
@@ -969,4 +1029,50 @@ func (j *job) claim(dst string) (unclaim func(), ok bool) {
 			return nil, false
 		}
 	}
+}
+
+// linkCheck tells why src cannot get a link of the job's LinkType in Dest
+// (on volume dest), nil if it can.
+func (j *job) linkCheck(src string, dir bool, dest string) error {
+	switch j.spec.LinkType {
+	case LinkHard:
+		if dir {
+			return errHardLinkDir
+		}
+		if j.volume(src).ID != dest {
+			return errHardLinkVol
+		}
+	case LinkJunction:
+		if !dir {
+			return errJunctionFile
+		}
+		if platform.IsNetworkPath(src) || j.volume(src).Kind == platform.VolumeNetwork {
+			return errJunctionNet
+		}
+	}
+	return nil
+}
+
+// makeLink creates the link dst to src of the job's LinkType; dir: src is
+// a folder.
+func (j *job) makeLink(src, dst string, dir bool) error {
+	switch j.spec.LinkType {
+	case LinkSymbolic:
+		return j.fsys().Symlink(linkTarget(src, filepath.Dir(dst), j.spec.Relative), dst, dir)
+	case LinkJunction:
+		return j.fsys().Junction(src, dst)
+	}
+	return j.fsys().HardLink(src, dst)
+}
+
+// linkTarget is what a symbolic link in folder dir points to for src: its
+// full path, or with relative the path from dir where there is one.
+func linkTarget(src, dir string, relative bool) string {
+	if !relative {
+		return src
+	}
+	if r, err := filepath.Rel(dir, src); err == nil { // fails across drives
+		return r
+	}
+	return src
 }

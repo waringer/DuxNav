@@ -40,6 +40,29 @@ func (k Kind) String() string {
 	return "Job"
 }
 
+// LinkType is what a Link job creates.
+type LinkType uint8
+
+const (
+	LinkShortcut LinkType = iota // a .lnk file "<name> - Shortcut.lnk"
+	LinkHard                     // a further name of the file, same name as the source
+	LinkSymbolic                 // a symbolic link to a file or folder, same name
+	LinkJunction                 // a junction to a local folder, same name
+)
+
+// String names what a Link of type t creates, for the job window.
+func (t LinkType) String() string {
+	switch t {
+	case LinkHard:
+		return "Hard link"
+	case LinkSymbolic:
+		return "Symbolic link"
+	case LinkJunction:
+		return "Junction"
+	}
+	return "Shortcut"
+}
+
 // Policy decides what happens when a target already exists.
 type Policy uint8
 
@@ -84,6 +107,15 @@ type Spec struct {
 	// Bin marks a Delete of recycle bin items ($R…): the record ($I…) of
 	// each item that is gone goes too.
 	Bin bool
+	// LinkType is what a Link creates: shortcuts (the default), hard or
+	// symbolic links, junctions.
+	LinkType LinkType
+	// Relative: symbolic links point to their source by a relative path
+	// where one exists (same drive).
+	Relative bool
+	// KeepHardLinks (Copy, Move): further names of a file copied by the
+	// job become hard links to its first copy (local sources only).
+	KeepHardLinks bool
 }
 
 // State is the state of a job.

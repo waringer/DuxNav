@@ -348,8 +348,11 @@ func TestDropMenuAllowed(t *testing.T) {
 		t.Fatal("no menu")
 	}
 	items := m.Menu(0).Items
-	if len(items) != 3 || items[0].Label != "Create shortcuts here" || !items[0].Default {
+	if len(items) != 3 || items[0].Label != "Create links here" || !items[0].Default {
 		t.Fatalf("items %+v", items)
+	}
+	if sub := items[0].Sub.Items; len(sub) != 1 || sub[0].Label != "Shortcuts" || !sub[0].Default {
+		t.Fatalf("links %+v", sub) // staged: no other links
 	}
 }
 
@@ -388,8 +391,11 @@ func TestDropIntoOwnFolder(t *testing.T) {
 			labels = append(labels, it.Label)
 		}
 	}
-	if want := []string{"Copy here", "Create shortcuts here", "Cancel"}; !slices.Equal(labels, want) {
+	if want := []string{"Copy here", "Create links here", "Cancel"}; !slices.Equal(labels, want) {
 		t.Fatalf("menu %v, want %v", labels, want)
+	}
+	if got, want := dropLinkLabels(d), []string{"Shortcuts", "Hard links", "Symbolic links"}; !slices.Equal(got, want) {
+		t.Fatalf("links %v, want %v", got, want)
 	}
 }
 

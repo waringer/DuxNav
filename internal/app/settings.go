@@ -73,6 +73,8 @@ type Settings struct {
 
 	Appearance AppearanceSettings `json:"appearance"`
 
+	Jobs JobsSettings `json:"jobs"`
+
 	Diagnostics DiagnosticsSettings `json:"diagnostics"`
 
 	Update UpdateSettings `json:"update"`
@@ -91,6 +93,28 @@ type UpdateSettings struct {
 	// InstallAtStart downloads it at once and installs it at the next
 	// start.
 	Install string `json:"install,omitempty"`
+	// Channel is which releases count: ChannelPreRelease also the
+	// pre-releases, ChannelRelease only releases. Empty or unknown follows
+	// the running build (ChannelFor).
+	Channel string `json:"channel,omitempty"`
+}
+
+// Values of UpdateSettings.Channel.
+const (
+	ChannelPreRelease = "prerelease"
+	ChannelRelease    = "release"
+)
+
+// ChannelFor is Channel; if unset or unknown, ChannelPreRelease for a
+// pre-release build (preBuild) and ChannelRelease otherwise.
+func (s UpdateSettings) ChannelFor(preBuild bool) string {
+	switch {
+	case s.Channel == ChannelPreRelease || s.Channel == ChannelRelease:
+		return s.Channel
+	case preBuild:
+		return ChannelPreRelease
+	}
+	return ChannelRelease
 }
 
 // Values of UpdateSettings.Install.
@@ -108,6 +132,13 @@ func (s UpdateSettings) InstallMode() string {
 		return InstallAtStart
 	}
 	return InstallAsk
+}
+
+// JobsSettings configure the jobs (copy, move, delete …).
+type JobsSettings struct {
+	// KeepHardLinks: further names of a file that one copy or move copies
+	// become hard links to its first copy (sources on local drives only).
+	KeepHardLinks bool `json:"keepHardLinks,omitempty"`
 }
 
 // DiagnosticsSettings configure the help for finding faults.

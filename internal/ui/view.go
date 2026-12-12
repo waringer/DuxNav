@@ -55,7 +55,7 @@ func (u *Window) sortMenu(b *menuBuilder, x cmdTarget) {
 	l := x.p.l
 	kind := colKind(l.Path)
 	for _, d := range columnDefs {
-		if !d.in(kind) {
+		if !d.in(kind) || d.NoSort {
 			continue
 		}
 		u.cmdItem(b, widget.MenuItem{Label: d.Label, Checked: l.Sort.Key == d.Sort}, x, "Set SORT="+sortNames[d.Sort])

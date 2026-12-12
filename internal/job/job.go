@@ -298,7 +298,7 @@ func (q *Queue) RetryFailed(id int) (int, bool) {
 	if len(items) == 0 {
 		return 0, false
 	}
-	s := Spec{Kind: i.Spec.Kind, Dest: i.Spec.Dest, Policy: i.Spec.Policy, AskErrors: i.Spec.AskErrors, Staged: i.Spec.Staged, Bin: i.Spec.Bin}
+	s := Spec{Kind: i.Spec.Kind, Dest: i.Spec.Dest, Policy: i.Spec.Policy, AskErrors: i.Spec.AskErrors, Staged: i.Spec.Staged, Bin: i.Spec.Bin, LinkType: i.Spec.LinkType, Relative: i.Spec.Relative, KeepHardLinks: i.Spec.KeepHardLinks}
 	if s.Kind == Restore {
 		r := RestoreSpec(items)
 		r.Policy, r.AskErrors = s.Policy, s.AskErrors
@@ -462,7 +462,8 @@ type job struct {
 	askMu     sync.Mutex // one question (conflict or failure) at a time
 	errAnswer chan ErrorAction
 	answer    chan Resolution
-	big       sync.Mutex // large files one after another
+	big       sync.Mutex  // large files one after another
+	shared    sharedFiles // Spec.KeepHardLinks: files with more names, by identity
 	claimMu   sync.Mutex
 	claimed   map[string]chan struct{} // targets a worker is writing, closed when done
 

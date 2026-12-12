@@ -91,7 +91,7 @@ func Pending(dir, exe, current string) (Stage, bool) {
 		return Stage{}, false
 	case !SamePath(st.Exe, exe) || st.Failed != "":
 		return Stage{}, false
-	case st.Tag <= current:
+	case !Newer(st.Tag, current):
 		Discard(dir)
 		return Stage{}, false
 	}

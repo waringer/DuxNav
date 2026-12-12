@@ -60,6 +60,7 @@ func settingsSchema() *config.Schema {
 		"tree":        (&config.Schema{Type: "object", Description: "The folder tree (page Tree)."}).Closed(),
 		"lister":      (&config.Schema{Type: "object", Description: "The file lists (page Lister)."}).Closed(),
 		"tabs":        (&config.Schema{Type: "object", Description: "The tab bars (page Tabs)."}).Closed(),
+		"jobs":        (&config.Schema{Type: "object", Description: "Copying, moving and deleting (page Jobs)."}).Closed(),
 		"appearance":  (&config.Schema{Type: "object", Description: "The look of the windows (page Appearance)."}).Closed(),
 		"diagnostics": (&config.Schema{Type: "object", Description: "Help for finding faults (page Diagnostics)."}).Closed(),
 		"update":      (&config.Schema{Type: "object", Description: "The check for new versions (page Updates)."}).Closed(),

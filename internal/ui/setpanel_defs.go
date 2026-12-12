@@ -10,6 +10,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
+	"github.com/waringer/DuxNav/internal/update"
 )
 
 // settingDef is a setting of settings.json shown in the panel "Settings":
@@ -393,6 +394,15 @@ var settingDefs = []settingDef{
 		note:     updateCheckNote,
 	},
 	{
+		page: setPageUpdates, path: "update.channel", label: "Versions to look for",
+		help:   "Pre-releases (Alpha, Beta) come first and more often; releases only waits for the next release. Not set, a pre-release build looks for pre-releases. An older version than the running one is never offered.",
+		values: []string{app.ChannelPreRelease, app.ChannelRelease},
+		labels: []string{"Pre-releases and releases", "Releases only"},
+		get:    func(s *app.Settings) string { return s.Update.ChannelFor(update.IsPreRelease(appVersion())) },
+		set:    func(s *app.Settings, v string) { s.Update.Channel = v },
+		apply:  applyUpdateChannel,
+	},
+	{
 		page: setPageUpdates, path: "update.install", label: "When a new version is found",
 		help:   "Ask: the button Update downloads it, installs it and restarts DuxNav. Install at the next start: DuxNav downloads it at once and checks it; the next start installs it.",
 		values: []string{app.InstallAsk, app.InstallAtStart},
@@ -400,6 +410,12 @@ var settingDefs = []settingDef{
 		get:    func(s *app.Settings) string { return s.Update.InstallMode() },
 		set:    func(s *app.Settings, v string) { s.Update.Install = v },
 		apply:  applyUpdateInstall,
+	},
+	{
+		page: setPageJobs, path: "jobs.keepHardLinks", label: "Keep hard links when copying",
+		help:     "Further names of a file copied in the same job become hard links to its first copy; only from local drives.",
+		isOn:     func(s *app.Settings) bool { return s.Jobs.KeepHardLinks },
+		switchTo: func(s *app.Settings, on bool) { s.Jobs.KeepHardLinks = on },
 	},
 }
 

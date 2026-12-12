@@ -162,7 +162,7 @@ func TestDropOnProgramMenu(t *testing.T) {
 		t.Fatal("no menu")
 	}
 	labels, def := dropMenuItems(d)
-	want := []string{"Open with app.exe", "Copy here", "Move here", "Create shortcuts here", "Cancel"}
+	want := []string{"Open with app.exe", "Copy here", "Move here", "Create links here", "Cancel"}
 	if !slices.Equal(labels, want) || def != want[0] {
 		t.Fatalf("menu %v (default %q), want %v", labels, def, want)
 	}
@@ -397,4 +397,24 @@ func TestDropOnProgramShortcut(t *testing.T) {
 	if n := len(calls()); n != 2 {
 		t.Fatalf("Ctrl started the program (%d starts)", n)
 	}
+}
+
+// dropLinkItems returns the items of the submenu "Create links here" of the
+// open drop menu, nil if there is none.
+func dropLinkItems(d *uiDriver) []widget.MenuItem {
+	for _, it := range d.u.menu.Menu(0).Items {
+		if it.Label == "Create links here" && it.Sub != nil {
+			return it.Sub.Items
+		}
+	}
+	return nil
+}
+
+// dropLinkLabels returns the labels of dropLinkItems.
+func dropLinkLabels(d *uiDriver) []string {
+	var labels []string
+	for _, it := range dropLinkItems(d) {
+		labels = append(labels, it.Label)
+	}
+	return labels
 }

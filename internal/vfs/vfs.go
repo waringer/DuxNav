@@ -143,4 +143,13 @@ type Writer interface {
 	CopyMeta(src, dst string) error
 	// Create writes a new file with data; it fails if path exists.
 	Create(path string, data []byte) error
+	// HardLink gives the file src the further name dst on the same volume;
+	// it fails if dst exists.
+	HardLink(src, dst string) error
+	// Symlink creates the symbolic link dst to target (absolute or relative
+	// to the folder of dst, as given); dir makes it a folder link.
+	Symlink(target, dst string, dir bool) error
+	// Junction creates the junction dst to the absolute local folder
+	// target; ErrUnsupported where there are none.
+	Junction(target, dst string) error
 }

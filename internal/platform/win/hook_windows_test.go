@@ -12,6 +12,7 @@ import (
 
 var (
 	procCreateWindowEx   = user32.NewProc("CreateWindowExW")
+	procIsWindowVisible  = user32.NewProc("IsWindowVisible")
 	procDestroyWindow    = user32.NewProc("DestroyWindow")
 	procPeekMessage      = user32.NewProc("PeekMessageW")
 	procTranslateMessage = user32.NewProc("TranslateMessage")
@@ -204,5 +205,111 @@ func TestActivateLatestWins(t *testing.T) {
 	later()
 	if *tries != 1 {
 		t.Fatalf("%d tries, want 1: the earlier Activate went on", *tries)
+	}
+}
+
+// TestClosedInFront: a window knows after its end whether it was the
+// foreground window when it was closed. DestroyWindow hides it before
+// WM_DESTROY, which deactivates it: then the foreground is gone already.
+func TestClosedInFront(t *testing.T) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	old := foreground
+	t.Cleanup(func() { foreground = old })
+	class, _ := syscall.UTF16PtrFromString("STATIC")
+	for _, c := range []struct {
+		name         string
+		close, front bool
+	}{
+		{"closed in front", true, true},
+		{"closed behind", true, false},
+		{"destroyed in front", false, true},
+		{"destroyed behind", false, false},
+	} {
+		// Visible (off screen, not activated): DestroyWindow hides it first.
+		const wsVisible, wsExNoActivate = 0x10000000, 0x08000000
+		off := uintptr(^uint32(31999)) // int32 -32000
+		hwnd, _, err := procCreateWindowEx.Call(wsExNoActivate, uintptr(unsafe.Pointer(class)), 0, 0x00CF0000|wsVisible,
+			off, off, 400, 300, 0, 0, 0, 0)
+		if hwnd == 0 {
+			t.Fatalf("CreateWindowEx: %v", err)
+		}
+		h := Attach(hwnd, nil)
+		fg := hwnd + 4 // another window
+		if c.front {
+			fg = hwnd
+		}
+		// Closed: hiding deactivates the window, the foreground is gone at
+		// WM_DESTROY (0 in the log of H1-Fix). Destroyed directly: it stays.
+		foreground = func() uintptr {
+			if fg == hwnd && c.close {
+				if r, _, _ := procIsWindowVisible.Call(hwnd); r == 0 {
+					return 0
+				}
+			}
+			return fg
+		}
+		if c.close {
+			procSendMessage.Call(hwnd, wmClose, 0, 0) // DefWindowProc destroys it
+		} else {
+			procDestroyWindow.Call(hwnd)
+		}
+		if h.ClosedInFront() != c.front {
+			t.Fatalf("%s: ClosedInFront %v", c.name, !c.front)
+		}
+	}
+}
+
+// TestCloseOwnerFirst: a window in front that is closed brings its owner
+// to the front first and closes only then, so the focus never goes to
+// another program (H1-Fix). If the owner does not come, it closes anyway.
+func TestCloseOwnerFirst(t *testing.T) {
+	runtime.LockOSThread()
+	defer runtime.UnlockOSThread()
+	oldSet, oldFg, oldAfter, oldEvery := setForeground, foreground, afterFunc, closeWaitEvery
+	t.Cleanup(func() { setForeground, foreground, afterFunc, closeWaitEvery = oldSet, oldFg, oldAfter, oldEvery })
+	waits := 0 // retries of Activate and of closeWait
+	afterFunc = func(_ time.Duration, f func()) { waits++; f() }
+	isWindow := user32.NewProc("IsWindow")
+	getWindow := user32.NewProc("GetWindow")
+	class, _ := syscall.UTF16PtrFromString("STATIC")
+	create := func() uintptr {
+		hwnd, _, err := procCreateWindowEx.Call(0, uintptr(unsafe.Pointer(class)), 0, 0x00CF0000,
+			100, 100, 400, 300, 0, 0, 0, 0)
+		if hwnd == 0 {
+			t.Fatalf("CreateWindowEx: %v", err)
+		}
+		return hwnd
+	}
+	for _, refuse := range []bool{false, true} {
+		owner, owned := create(), create()
+		Attach(owner, nil)
+		h := Attach(owned, nil)
+		h.SetOwner(owner)
+		pump(t, func() bool { r, _, _ := getWindow.Call(owned, 4); return r == owner })
+		fg := owned
+		waits = 0
+		setForeground = func(hwnd uintptr) {
+			if !refuse {
+				fg = hwnd
+			}
+		}
+		foreground = func() uintptr { return fg }
+		procSendMessage.Call(owned, wmClose, 0, 0)
+		procSendMessage.Call(owned, wmClose, 0, 0) // a second click meanwhile
+		if r, _, _ := isWindow.Call(owned); r == 0 {
+			t.Fatalf("refuse %v: closed before its owner was asked to the front", refuse)
+		}
+		pump(t, func() bool { r, _, _ := isWindow.Call(owned); return r == 0 })
+		if got := h.ClosedInFront(); got != refuse { // closed without the focus, or the fallback
+			t.Fatalf("refuse %v: ClosedInFront %v", refuse, got)
+		}
+		if !refuse && (fg != owner || waits != 0) {
+			t.Fatalf("foreground %#x after %d waits, want the owner %#x at once", fg, waits, owner)
+		}
+		if refuse && waits < closeWaitTries {
+			t.Fatalf("closed after %d waits, want %d", waits, closeWaitTries)
+		}
+		procDestroyWindow.Call(owner)
 	}
 }

@@ -145,3 +145,25 @@ func TestRenameReplace(t *testing.T) {
 		t.Fatal("crossVolume does not match")
 	}
 }
+
+// TestHardLink: HardLink gives a file a second name with the same content
+// and fails on an existing target.
+func TestHardLink(t *testing.T) {
+	dir := t.TempDir()
+	src, dst := filepath.Join(dir, "a.txt"), filepath.Join(dir, "b.txt")
+	if err := os.WriteFile(src, []byte("data"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var f FS
+	if err := f.HardLink(src, dst); err != nil {
+		t.Fatal(err)
+	}
+	a, _ := os.Stat(src)
+	b, err := os.Stat(dst)
+	if err != nil || !os.SameFile(a, b) {
+		t.Fatalf("b.txt is no second name of a.txt: %v", err)
+	}
+	if err := f.HardLink(src, dst); err == nil {
+		t.Fatal("existing target replaced")
+	}
+}

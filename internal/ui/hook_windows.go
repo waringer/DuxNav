@@ -34,6 +34,9 @@ func (n nativeHook) activate() { n.h.Activate() }
 // setOwner makes the window owned by the window owner.
 func (n nativeHook) setOwner(owner uintptr) { n.h.SetOwner(owner) }
 
+// closedInFront reports whether the destroyed window was the foreground.
+func (n nativeHook) closedInFront() bool { return n.h.ClosedInFront() }
+
 // setTitle sets the window title without Gio's Configure (see win.Hook.SetTitle).
 func (n nativeHook) setTitle(s string) { n.h.SetTitle(s) }
 

@@ -232,7 +232,7 @@ func (v *jobView) layoutQueue(gtx layout.Context, th *theme.Theme, q *job.Queue,
 		}
 		layoutGrip(gtx, th, g, !v.dragging)
 		from, to := jobFromTo(i.Spec)
-		rows := [][2]string{{i.Spec.Kind.String() + ":", jobCount(i.Spec)}, {"From:", from}}
+		rows := [][2]string{{jobKindName(i.Spec) + ":", jobCount(i.Spec)}, {"From:", from}}
 		if to != "" {
 			rows = append(rows, [2]string{"To:", to})
 		}
@@ -418,4 +418,13 @@ func moveQueued(queue []job.Info, id, target int) []job.Info {
 	i := queue[from]
 	queue = slices.Delete(queue, from, from+1)
 	return slices.Insert(queue, to, i)
+}
+
+// jobKindName names the kind of job s in the queue: a Link says what it
+// creates.
+func jobKindName(s job.Spec) string {
+	if s.Kind == job.Link {
+		return s.LinkType.String()
+	}
+	return s.Kind.String()
 }

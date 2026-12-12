@@ -188,6 +188,11 @@ func (f *recordFS) Rename(a, b string) error        { return f.add("rename " + a
 func (f *recordFS) RenameReplace(a, b string) error { return f.add("replace " + a + " " + b) }
 func (f *recordFS) CopyDirLink(a, b string) error   { return f.add("link " + a + " " + b) }
 func (f *recordFS) CopyMeta(a, b string) error      { return f.add("meta " + a + " " + b) }
+func (f *recordFS) HardLink(a, b string) error      { return f.add("hardlink " + a + " " + b) }
+func (f *recordFS) Symlink(a, b string, dir bool) error {
+	return f.add(fmt.Sprintf("symlink %s %s %v", a, b, dir))
+}
+func (f *recordFS) Junction(a, b string) error { return f.add("junction " + a + " " + b) }
 func (f *recordFS) Create(p string, data []byte) error {
 	return f.add("create " + p + " " + string(data))
 }
@@ -197,13 +202,13 @@ func TestWriterCalls(t *testing.T) {
 	c := pair(t, f)
 	for _, err := range []error{
 		c.Mkdir("a"), c.Rename("a", "b"), c.RenameReplace("c", "d"),
-		c.CopyDirLink("e", "f"), c.CopyMeta("g", "h"), c.Create("i", []byte("data")),
+		c.CopyDirLink("e", "f"), c.CopyMeta("g", "h"), c.Create("i", []byte("data")), c.HardLink("j", "k"), c.Symlink("l", "m", true), c.Junction("n", "o"),
 	} {
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	want := "[mkdir a rename a b replace c d link e f meta g h create i data]"
+	want := "[mkdir a rename a b replace c d link e f meta g h create i data hardlink j k symlink l m true junction n o]"
 	if got := fmt.Sprint(f.calls); got != want {
 		t.Fatalf("calls %s, want %s", got, want)
 	}

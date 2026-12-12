@@ -32,11 +32,7 @@ func linkData(t *testing.T, d *dropTarget, formats map[string][]byte) unsafe.Poi
 func TestDropTargetURL(t *testing.T) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	uninit, err := com.InitOLE()
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer uninit()
+	defer initOLE(t)()
 
 	const addr = "https://example.com/a"
 	for _, c := range []struct {

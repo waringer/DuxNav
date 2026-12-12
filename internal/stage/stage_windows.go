@@ -23,8 +23,8 @@ func longPath(p string) string {
 }
 
 // running reports whether a process with the ID pid runs.
-func running(pid int) bool {
-	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, uint32(pid))
+func running(pid uint32) bool {
+	h, err := windows.OpenProcess(windows.PROCESS_QUERY_LIMITED_INFORMATION, false, pid)
 	if err != nil {
 		// Access denied: it exists (another user's process).
 		return err == windows.ERROR_ACCESS_DENIED

@@ -227,7 +227,7 @@ func TestUpdateStageAtStart(t *testing.T) {
 		if other {
 			exe += "2"
 		}
-		rel, ok, err := update.Check(t.Context(), testRelease)
+		rel, ok, err := update.Check(t.Context(), testRelease, true)
 		if err != nil || !ok {
 			t.Fatal(ok, err)
 		}

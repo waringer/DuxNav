@@ -73,6 +73,9 @@ const (
 	opLink
 	opRecycle
 	opInheritACL
+	opHardLink
+	opSymlink
+	opJunction
 )
 
 type request struct {
@@ -80,7 +83,7 @@ type request struct {
 	Op          opCode
 	Path, Path2 string
 	Data        []byte   // Create
-	Flag        bool     // CopyFile: overwrite
+	Flag        bool     // CopyFile: overwrite; Symlink: folder link
 	Paths       []string // Recycle
 	Owner       uint64   // Recycle: the owner window
 }
@@ -346,6 +349,15 @@ func (c *Client) CopyMeta(src, dst string) error {
 func (c *Client) Create(path string, data []byte) error {
 	return c.simple(request{Op: opCreate, Path: path, Data: data})
 }
+func (c *Client) HardLink(src, dst string) error {
+	return c.simple(request{Op: opHardLink, Path: src, Path2: dst})
+}
+func (c *Client) Symlink(target, dst string, dir bool) error {
+	return c.simple(request{Op: opSymlink, Path: target, Path2: dst, Flag: dir})
+}
+func (c *Client) Junction(target, dst string) error {
+	return c.simple(request{Op: opJunction, Path: target, Path2: dst})
+}
 
 // Link creates the shortcut lnk to target in the helper; ErrUnsupported if
 // the helper's file system cannot.
@@ -489,6 +501,12 @@ func handle(ctx context.Context, fsys FS, r request, ack <-chan struct{}, reply 
 		err = fsys.CopyMeta(r.Path, r.Path2)
 	case opCreate:
 		err = fsys.Create(r.Path, r.Data)
+	case opHardLink:
+		err = fsys.HardLink(r.Path, r.Path2)
+	case opSymlink:
+		err = fsys.Symlink(r.Path, r.Path2, r.Flag)
+	case opJunction:
+		err = fsys.Junction(r.Path, r.Path2)
 	case opLink:
 		if l, ok := fsys.(Linker); ok {
 			err = l.Link(ctx, r.Path, r.Path2)

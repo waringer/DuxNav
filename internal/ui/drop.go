@@ -2,6 +2,7 @@ package ui
 
 import (
 	"image"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -359,7 +360,7 @@ func dropEffect(paths []string, k dnd.Keys, dir string, sameVolume func(a, b str
 	case k&dnd.Alt != 0, k&(dnd.Ctrl|dnd.Shift) == dnd.Ctrl|dnd.Shift:
 		return dnd.Link
 	case own:
-		// A right drag shows the menu (Copy here, Create shortcuts here).
+		// A right drag shows the menu (Copy here, Create links here).
 		if k&dnd.Right != 0 || k&dnd.Ctrl != 0 && k&dnd.Shift == 0 {
 			return dnd.Copy
 		}
@@ -407,9 +408,12 @@ type dropTarget struct {
 	u     *Window
 	vol   func(path string) (platform.Volume, error)
 	final func(path string) (string, error)
+	isDir func(path string) (bool, error)
+	isNet func(path string) bool
 
 	vols   lookups // volume ID per path
 	finals lookups // resolved target folder per folder
+	dirs   lookups // "dir" or "file" per path (links of a right drag)
 
 	// Drop thread only.
 	hover      image.Rectangle // last posted hover zone
@@ -419,7 +423,7 @@ type dropTarget struct {
 }
 
 func newDropTarget(u *Window) *dropTarget {
-	return &dropTarget{u: u, vol: platform.VolumeOf, final: platform.FinalPath}
+	return &dropTarget{u: u, vol: platform.VolumeOf, final: platform.FinalPath, isDir: lstatDir, isNet: platform.IsNetworkPath}
 }
 
 // volume returns the volume ID of p; ok is false while it is not known.
@@ -599,8 +603,9 @@ func (t *dropTarget) Drop(paths []string, k dnd.Keys, pt image.Point, e, allowed
 	}
 	if k&dnd.Right != 0 {
 		if z.opens(k) {
-			e = dnd.None // "Open with" is the default, not "Create shortcuts here"
+			e = dnd.None // "Open with" is the default, not "Create links here"
 		}
+		d.links = t.links(paths, z.dir, d.staged != "")
 		u.post(func() { u.dropMenu(z, d, e, allowed, pt) })
 		return
 	}
@@ -615,6 +620,9 @@ type dropped struct {
 	paths, orig []string
 	staged      string
 	err         error
+	// links: which links the menu of a right drag offers besides shortcuts
+	// (filled on the drop thread).
+	links dropLinks
 }
 
 // stageFiles is stage.Stage; tests replace it.
@@ -688,13 +696,35 @@ func (u *Window) dropMenu(z dropZone, d dropped, def, allowed dnd.Effect, pos im
 	for _, it := range []struct {
 		label string
 		e     dnd.Effect
-	}{{"Copy here", dnd.Copy}, {"Move here", dnd.Move}, {"Create shortcuts here", dnd.Link}} {
+	}{{"Copy here", dnd.Copy}, {"Move here", dnd.Move}} {
 		if z.dir == "" || it.e&allowed == 0 || it.e == dnd.Move && inOwnFolder(paths, z.dir) {
 			continue // moving into the own folder changes nothing
 		}
 		b.add(widget.MenuItem{Label: it.label, Default: it.e == def}, func(layout.Context) {
 			taken = true
 			u.dropFiles(z, d, it.e)
+		})
+	}
+	if z.dir != "" && allowed&dnd.Link != 0 {
+		b.subItem(widget.MenuItem{Label: "Create links here", Default: def == dnd.Link}, func(sb *menuBuilder) {
+			sb.add(widget.MenuItem{Label: "Shortcuts", Default: def == dnd.Link}, func(layout.Context) {
+				taken = true
+				u.dropFiles(z, d, dnd.Link)
+			})
+			for _, it := range []struct {
+				label string
+				on    bool
+				typ   job.LinkType
+			}{{"Hard links", d.links.hard, job.LinkHard}, {"Symbolic links", d.links.symbolic, job.LinkSymbolic}, {"Junctions", d.links.junction, job.LinkJunction}} {
+				if !it.on {
+					continue
+				}
+				sb.add(widget.MenuItem{Label: it.label}, func(layout.Context) {
+					taken = true
+					u.addJob(job.Spec{Kind: job.Link, LinkType: it.typ, Sources: d.orig, Dest: z.dir}, jobFollow{l: z.l, dir: z.dir})
+					d.discard()
+				})
+			}
 		})
 	}
 	b.sep()
@@ -705,4 +735,59 @@ func (u *Window) dropMenu(z dropZone, d dropped, def, allowed dnd.Effect, pos im
 			d.discard()
 		}
 	}
+}
+
+// allOnVolume reports whether all paths lie on the volume of dir.
+func allOnVolume(paths []string, dir string, same func(a, b string) bool) bool {
+	for _, p := range paths {
+		if !same(p, dir) {
+			return false
+		}
+	}
+	return len(paths) > 0
+}
+
+// lstatDir reports whether path is a folder (not following a link, as the
+// job does).
+func lstatDir(path string) (bool, error) {
+	fi, err := os.Lstat(path)
+	return err == nil && fi.IsDir(), err
+}
+
+// dropLinks are the links a right drag offers besides shortcuts.
+type dropLinks struct{ hard, symbolic, junction bool }
+
+// links tells which links to paths the menu of a right drag into dir
+// offers: none for staged copies (the originals go away). Hard links need
+// a file on the volume of dir, junctions a local folder.
+func (t *dropTarget) links(paths []string, dir string, staged bool) dropLinks {
+	if dir == "" || staged || len(paths) == 0 {
+		return dropLinks{}
+	}
+	file, folder := t.kinds(paths)
+	return dropLinks{
+		hard:     file && allOnVolume(paths, dir, t.sameVolume),
+		symbolic: true,
+		junction: folder && !slices.ContainsFunc(paths, t.isNet),
+	}
+}
+
+// kinds reports whether one of paths may be a file and whether one may be
+// a folder: a path not answered in time may be either.
+func (t *dropTarget) kinds(paths []string) (file, folder bool) {
+	for _, p := range paths {
+		v, ok, err := t.dirs.get(p, func() (string, error) {
+			d, err := t.isDir(p)
+			if d {
+				return "dir", err
+			}
+			return "file", err
+		})
+		if !ok || err != nil {
+			return true, true
+		}
+		file = file || v == "file"
+		folder = folder || v == "dir"
+	}
+	return file, folder
 }
