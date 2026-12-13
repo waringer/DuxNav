@@ -66,9 +66,13 @@ func FileVersion(v string) (n [4]uint16, pre, ok bool) {
 	if m == nil {
 		return n, false, false
 	}
-	// The pattern makes all parts digits of a fitting size.
+	// The pattern allows at most 4 digits per part; ParseUint bounds
+	// them to 16 bits all the same.
 	for i, s := range strings.FieldsFunc(m[2], func(r rune) bool { return r == '-' || r == '.' }) {
-		x, _ := strconv.Atoi(s)
+		x, err := strconv.ParseUint(s, 10, 16)
+		if err != nil {
+			return [4]uint16{}, false, false
+		}
 		n[i] = uint16(x)
 	}
 	return n, m[1] != "Release", true
