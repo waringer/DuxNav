@@ -191,11 +191,15 @@ func TestOpenPathLate(t *testing.T) {
 	if got := r.opened(); len(got) != 0 {
 		t.Fatalf("opened %q", got)
 	}
+	// In time: the answer comes at once, but the Stat before it may take a
+	// while on a slow runner (ARM64 CI), so not with the short patience.
+	openPatience = 10 * time.Second
 	go func() { answer <- "" }()
 	if dir, err := OpenPath(lnk, true); dir != "" || err != nil || !slices.Equal(r.opened(), []string{lnk}) {
 		t.Fatalf("in time: %q, %v, opened %q", dir, err, r.opened())
 	}
 	// The call of the system itself has no limit.
+	openPatience = 100 * time.Millisecond
 	openFile = func(string) error { time.Sleep(3 * openPatience); return nil }
 	if _, err := OpenPath(filepath.Join(root, "file0.txt"), true); err != nil {
 		t.Fatal(err)
