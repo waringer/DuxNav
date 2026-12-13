@@ -113,13 +113,15 @@ Set VIEW=list HIDDEN=on
 |---|---|
 | `Set VIEW=details\|list\|medium\|large` | Ansicht des Tabs |
 | `Set HIDDEN=…`, `SYSTEM=…` | Versteckte bzw. System-Dateien: `toggle`, `on` oder `off` |
-| `Set SORT=name\|size\|type\|modified\|created\|ext\|attr\|origin\|deleted\|folder` | Nach dieser Spalte sortieren; die Richtung bleibt, weitere Sortierstufen entfallen. `origin` und `deleted` nur im Papierkorb, `folder` nur in Suchergebnissen |
+| `Set SORT=name\|size\|type\|modified\|created\|ext\|attr\|origin\|deleted\|folder\|free\|used\|fs` | Nach dieser Spalte sortieren; die Richtung bleibt, weitere Sortierstufen entfallen. `origin` und `deleted` nur im Papierkorb, `folder` nur in Suchergebnissen, `free`, `used` und `fs` nur in This PC (dort sortiert `size` nach der Gesamtgröße) |
 | `Set SORTORDER=asc\|desc\|toggle` | Sortierrichtung |
 | `Set FOLDERSIZES=…` | Ordnergrößen automatisch berechnen (nur lokale Laufwerke): `toggle`, `on` oder `off` |
 | `Set DUAL=…`, `HORIZONTAL=…`, `TREE=…` | Zweiter Lister, übereinander, Ordnerbaum: `toggle`, `on` oder `off` |
 | `Set TOOLBAR=…` | Alle Toolbars ein- bzw. ausblenden: `toggle`, `on` oder `off` |
-| `Column SHOW=<Spalte>`, `HIDE=<Spalte>`, `TOGGLE=<Spalte>` | Spalte ein- bzw. ausblenden: `size`, `type`, `modified`, `created`, `ext`, `attr`, `links` (nur in Ordnern, siehe [Links](links.md#hardlinks-erkennen)); im Papierkorb auch `origin` und `deleted`, in Suchergebnissen `folder`. `name` bleibt immer |
-| `Column RESET` | Standardspalten |
+| `Column SHOW=<Spalte>`, `HIDE=<Spalte>`, `TOGGLE=<Spalte>` | Spalte ein- bzw. ausblenden: `size`, `type`, `modified`, `created`, `ext`, `attr`, `links` (nur in Ordnern, siehe [Links](links.md#hardlinks-erkennen)); im Papierkorb auch `origin` und `deleted`, in Suchergebnissen `folder`. In This PC nur `type`, `total`, `free`, `used` und `fs`. `name` bleibt immer |
+| `Column FIT=<Spalte>`, `FIT=ALL` | Eine Spalte bzw. alle Spalten an den Inhalt anpassen (wie ein Doppelklick bzw. Strg+Doppelklick auf den Rand eines Kopfes) |
+| `Column FILL=<Spalte>`, `FILL=NONE` | Diese Spalte füllt die Breite der Liste: Sie wächst und schrumpft mit der Liste, aber nie unter ihre eigene Breite. `NONE`: Keine Spalte füllt. Standard ist `name`; wird die Füllspalte ausgeblendet, füllt `name` |
+| `Column RESET` | Standardspalten; Name füllt die Breite |
 | `Sizes [CANCEL]` | Größen der ausgewählten Ordner berechnen bzw. abbrechen |
 
 `Set` nimmt mehrere Einstellungen zugleich: `Set VIEW=list HIDDEN=on`, `Set SORT=size SORTORDER=desc`.
@@ -213,8 +215,8 @@ Run PATH=%SystemRoot%\regedit.exe ADMIN
 | `TabGroup SAVE [BOTH]` | Tabs dieses Listers (`BOTH`: beider Lister) als Gruppe speichern; fragt nach dem Namen |
 | `TabGroup LOAD=<Name>` | Gruppe laden; fragt vorher, ob die bisherigen Tabs gespeichert werden sollen |
 | `TabGroup RENAME=<Name>`, `DELETE=<Name>` | Gruppe umbenennen bzw. löschen |
-| `Preset APPLY=<Name>` | [Ansichts-Preset](presets.md) auf den Tab anwenden: Ansicht, Spalten und Sortierung, soweit das Preset sie enthält |
-| `Preset SAVE` | Ansicht, Spalten und Sortierung des Tabs als Preset speichern; fragt nach dem Namen und den Teilen |
+| `Preset APPLY=<Name>` | [Ansichts-Preset](presets.md) auf den Tab anwenden: Ansicht, Spalten, Füllspalte und Sortierung, soweit das Preset sie enthält. Nur ein Preset für diese Art von Ort; sonst sagt eine Meldung, für welchen Ort es ist |
+| `Preset SAVE` | Ansicht, Spalten und Sortierung des Tabs als Preset für diese Art von Ort speichern; fragt nach dem Namen und den Teilen |
 | `Preset RENAME=<Name>`, `DELETE=<Name>` | Preset umbenennen bzw. löschen |
 
 Namen von Gruppen und Presets werden ohne Rücksicht auf Groß- und Kleinschreibung verglichen. Ein unbekannter Name ergibt `not available here`.

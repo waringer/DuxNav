@@ -55,8 +55,9 @@ Einträge erscheinen, während ein Ordner noch gelesen wird, und Listen mit Hund
 
 - Ein Klick auf einen Spaltenkopf sortiert, ein weiterer kehrt die Richtung um. **Shift+Klick** hängt eine zweite und dritte Sortierstufe an.
 - Ordner stehen immer vorn. Namen werden nach den Regeln einer Sprache sortiert (Standard: die Systemsprache; wählbar im Panel „Settings“), Zahlen nach ihrem Wert: `file2` vor `file10`.
-- Ein Rechtsklick auf einen Spaltenkopf wählt die Spalten: Name, Size, Type, Modified, Created, Extension, Attributes, Hard links (Spalte „Links“, siehe [Links](links.md#hardlinks-erkennen)). „Reset columns“ stellt den Standard her.
-- Einen Spaltenkopf ziehen verschiebt die Spalte (Name bleibt vorn), den Rand eines Kopfes ziehen ändert die Breite, ein Doppelklick auf den Rand passt sie an den Inhalt an.
+- Ein Rechtsklick auf einen Spaltenkopf wählt die Spalten: Name, Size, Type, Modified, Created, Extension, Attributes, Hard links (Spalte „Links“, siehe [Links](links.md#hardlinks-erkennen)). „Reset columns“ stellt den Standard her. Papierkorb, Suchergebnisse und This PC haben eigene Spalten, geteilt von allen Tabs dort.
+- Einen Spaltenkopf ziehen verschiebt die Spalte (Name bleibt vorn), den Rand eines Kopfes ziehen ändert die Breite. Ein Doppelklick auf den Rand passt diese Spalte an den Inhalt an, Strg+Doppelklick alle Spalten (auch „Size all columns to fit“ im Kopfmenü).
+- **Füllspalte:** Eine Spalte füllt die Breite der Liste, standardmäßig Name. Sie wächst und schrumpft mit dem Fenster, aber nie unter ihre eigene Breite; danach scrollt die Liste waagrecht. „Fill width“ im Kopfmenü wählt die Spalte; erneut gewählt füllt keine.
 - Datumsangaben lassen sich als „Today“, „Yesterday“ und „2 days ago“ zeigen (Panel „Settings“).
 
 ### Auswählen
@@ -83,7 +84,7 @@ Filter nach Größe, Datum oder Attributen bietet das [Panel „Filter“](filte
 
 ### Besondere Orte
 
-- **This PC** listet alle Laufwerke mit Bezeichnung, Typ, Größe und freiem Platz.
+- **This PC** listet alle Laufwerke mit Bezeichnung und Typ sowie den Spalten Total size, Free space, Used (mit Prozent) und File system. Laufwerke, die nicht bereit sind, haben leere Zellen.
 - **`\\server`** listet die Freigaben eines Servers; `\\wsl.localhost` und `\\wsl$` listen die WSL-Distributionen.
 - **Recycle Bin** zeigt die gelöschten Einträge mit ihrem Ursprungsort und dem Zeitpunkt des Löschens. Er öffnet sich über den Ordnerbaum, mit `Go RECYCLEBIN` oder über „Recycle Bin“ in der Pfadleiste. Siehe [Dateioperationen](file-operations.md#papierkorb).
 

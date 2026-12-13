@@ -13,7 +13,7 @@ The setting “Log level” decides what else goes in:
 | Level | Content |
 |---|---|
 | Errors only | Only errors |
-| **Normal** | Errors, notes, start and end |
+| **Normal** | Errors, notes, start and end, and after the first frame how long the start took in which step (`startup: …`) |
 | Debug | Also the trace of drag & drop (`dnd: …`), every command line with its source (`command: … (key)`), and start and end of every job |
 
 The level applies at once. Debug helps with problems that cannot be reproduced easily, for example drag & drop with other programs. “Open log” opens the file, “Show folder” opens the configuration folder in a new tab with the cursor on the log.

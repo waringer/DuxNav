@@ -6,7 +6,6 @@ Was geplant ist, ungefähr in dieser Reihenfolge. Pläne können sich ändern; n
 
 ## Lister: Spalten und Gruppieren
 
-- This PC: Spalten für belegten und freien Platz und für das Dateisystem.
 - Gruppieren wie im Explorer: nach einer Spalte wie Typ, Datum in Stufen („Today“, „Yesterday“, …) oder Größe in Stufen; Gruppen mit Kopfzeile, auf- und zuklappbar; je Tab einstellbar.
 - Weitere Spalten: Datei-Metadaten, Bilder und Medien, Dokumente, Prüfsummen.
 

@@ -49,10 +49,11 @@ Die Tasten innerhalb der Panels (Settings, Rename, Filter, Search, Toolbars) ste
 |---|---|
 | Klick auf einen Spaltenkopf | Sortieren; erneuter Klick kehrt die Richtung um |
 | Shift+Klick auf einen Spaltenkopf | Sortierstufe anhängen (bis zu drei) bzw. umkehren |
-| Rechtsklick auf einen Spaltenkopf | Spalten wählen, „Reset columns“ |
+| Rechtsklick auf einen Spaltenkopf | Spalten wählen, „Fill width“, „Size column to fit“, „Size all columns to fit“, „Reset columns“ |
 | Spaltenkopf ziehen | Spalte verschieben (Name bleibt vorn) |
 | Rand eines Kopfes ziehen | Breite ändern |
-| Doppelklick auf den Rand eines Kopfes | Breite an den Inhalt anpassen |
+| Doppelklick auf den Rand eines Kopfes | Diese Spalte an den Inhalt anpassen (`Column FIT=<Spalte>`) |
+| Strg+Doppelklick auf den Rand eines Kopfes | Alle Spalten an den Inhalt anpassen (`Column FIT=ALL`) |
 | Außerhalb der Spalte Name ziehen | Auswahl per Gummiband; Shift fügt hinzu, Strg kehrt um |
 
 ## Tabs und Layout
@@ -134,6 +135,18 @@ Gilt für alle Menüs, auch das Kontextmenü mit den Einträgen von Windows. Men
 | Enter | Eintrag ausführen bzw. sein Untermenü öffnen |
 | → | Untermenü öffnen |
 | ←, Esc | Untermenü schließen; Esc im obersten Menü schließt das Menü |
+
+## Eingabefelder
+
+Gilt in allen Eingabefeldern: Pfadleiste, Filterfeld, Befehlszeile, Dialoge, Umbenennen in Liste und Baum, Tabellen der Einstellungen. Ein Text besteht dabei aus Teilen: Folgen von Buchstaben und Ziffern bzw. Folgen anderer Zeichen; Leerzeichen trennen nur. In `my-file_v2.txt` stoppt der Cursor vor `-`, `file`, `_`, `v2`, `.` und `txt`, in der Pfadleiste an `\`.
+
+| Taste / Maus | Aktion |
+|---|---|
+| Strg+← / Strg+→ | An den Anfang des aktuellen bzw. vorigen / des nächsten Teils; mit Shift markieren |
+| Strg+Rück / Strg+Entf | Bis zum vorigen / nächsten Stopp löschen; eine Markierung allein |
+| Ende (beim Umbenennen) | Zuerst vor die Endung, ein zweites Ende ans Ende; mit Shift markieren |
+| Pos1 (beim Umbenennen) | In der Endung zuerst an deren Anfang, ein zweites Pos1 an den Anfang des Namens; mit Shift markieren |
+| Doppelklick (beim Umbenennen in der Liste) | Den Teil des Namens unter dem Mauszeiger wählen |
 
 ## Checkboxen in Dialogen
 

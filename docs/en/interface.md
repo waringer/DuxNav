@@ -55,8 +55,9 @@ Entries appear while a folder is still being read, and lists with hundreds of th
 
 - Click a column header to sort, click again to reverse. **Shift+click** adds a second and third sort level.
 - Folders always come first. Names are sorted by the rules of a language (by default the system language; selectable in the panel “Settings”), with numbers by value: `file2` before `file10`.
-- Right-click a header to choose columns: Name, Size, Type, Modified, Created, Extension, Attributes, Hard links (column “Links”, see [Links](links.md#recognizing-hard-links)). “Reset columns” restores the defaults.
-- Drag a header to move the column (Name stays first), drag the edge of a header to change the width, double-click the edge to fit the content.
+- Right-click a header to choose columns: Name, Size, Type, Modified, Created, Extension, Attributes, Hard links (column “Links”, see [Links](links.md#recognizing-hard-links)). “Reset columns” restores the defaults. The Recycle Bin, search results and This PC have columns of their own, shared by all tabs there.
+- Drag a header to move the column (Name stays first), drag the edge of a header to change the width. A double click on the edge fits that column to its content, Ctrl+double click fits all columns (also “Size all columns to fit” in the header menu).
+- **Fill column:** one column fills the width of the list, Name by default. It grows and shrinks with the window, but never below its own width; below that the list scrolls sideways. “Fill width” in the header menu chooses the column; chosen again, no column fills.
 - Dates can be shown as “Today”, “Yesterday” and “2 days ago” (panel “Settings”).
 
 ### Selecting
@@ -83,7 +84,7 @@ For filters by size, date or attributes see the panel [“Filter”](filter.md) 
 
 ### Special places
 
-- **This PC** lists all drives with label, type, size and free space.
+- **This PC** lists all drives with label and type, and the columns Total size, Free space, Used (with percent) and File system. Drives that are not ready have empty cells.
 - **`\\server`** lists the shares of a server; `\\wsl.localhost` and `\\wsl$` list the WSL distributions.
 - **Recycle Bin** shows the deleted entries with their original location and the date they were deleted. Open it from the folder tree, with `Go RECYCLEBIN`, or by typing “Recycle Bin” in the path bar. See [File operations](file-operations.md#recycle-bin).
 

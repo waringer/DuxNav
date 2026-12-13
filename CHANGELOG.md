@@ -4,6 +4,18 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
+## Alpha-2026-12-13.01: columns of This PC, fill column, presets everywhere
+
+- **Columns of This PC:** This PC has its own columns: Name, Type, Total size, Free space, Used (with percent, for example `412 GB (82 %)`) and File system. The free space no longer stands under “Modified”; the folder columns (Size, Modified, Created, Extension, Attributes, Links) are not offered there. Every column sorts correctly, Type by the type name of the drive; new values `Set SORT=free|used|fs`. Columns and sort apply to all tabs in This PC and stay after a restart, as in the Recycle Bin and in search results.
+- **Fill column:** one column fills the width of the list, Name by default. It grows and shrinks with the window, but never below its own width; below that the list scrolls sideways. Right-click a column header → “Fill width” chooses the column; chosen again, no column fills. Command `Column FILL=<column>|NONE`.
+- **Fitting columns:** a double click on the edge of a header now only fits that column and no longer gives it the remaining space. Ctrl+double click fits all columns, as do “Size all columns to fit” in the header menu and `Column FIT=ALL`; “Size column to fit” and `Column FIT=<column>` fit one.
+- **View presets everywhere:** presets can now also be saved and applied in the Recycle Bin, in search results and in This PC, with the columns and sorts of those places; there they act on all tabs of the place. A preset applies only to the kind of place where it was saved, and the submenu “Presets” lists only those. A preset also remembers which column fills the width. In `presets.json` these are the new fields `location` and `fill`; existing presets work in folders as before ([View presets](docs/en/presets.md)).
+- **Fixed:** in This PC, folder presets could be applied and mixed up the columns of the drives.
+- **Word keys in text fields:** Ctrl+← / Ctrl+→ also stop at punctuation and symbols, not only at spaces: in `my-file_v2.txt` before `-`, `file`, `_`, `v2`, `.` and `txt`, in the path bar at `\`. With Shift they select; Ctrl+Backspace and Ctrl+Del delete up to there ([Text fields](docs/en/keyboard.md#text-fields)).
+- **Renaming:** End first jumps before the extension, a second End to the end; Home inside the extension first to its start, a second Home to the start (with Shift, both select). A double click selects the part of the name under the mouse pointer, not only the part between dots.
+- **Focus:** a click into a field of the panel “Search” or “Filter”, or into the filter field, of the other lister puts the cursor into the field at once. Until now the list got the focus, and only a second click reached the field.
+- **Log:** after the first frame, `duxnav.log` says how long the start took in which step (`startup: …`). Two rare failures of drag & drop that went unnoticed are now logged.
+
 ## Alpha-2026-12-12.01: hard links, symbolic links and junctions
 
 - **Hard links recognized:** files with more than one name carry a small chain at the bottom left of their icon. The new column “Links” (“Hard links” in the column header menu, `Column SHOW=links`) shows the number of names; only in folders, not sortable, empty on network drives.
