@@ -1,0 +1,27 @@
+name: Feature request
+description: An idea for a new feature or a change.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please check the [roadmap](https://github.com/waringer/DuxNav/blob/master/docs/en/roadmap.md) first: what is listed there is already planned and may have a design.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Use case
+      description: What do you want to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: Proposal
+      description: How DuxNav could solve it, for example a command, a setting or a key.
+    validations:
+      required: true
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Other file managers that do it well, alternatives you considered.

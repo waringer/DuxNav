@@ -1,0 +1,50 @@
+name: Bug report
+description: Something does not work as described.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for the report. [Reporting a bug](https://github.com/waringer/DuxNav/blob/master/docs/en/troubleshooting.md#reporting-a-bug) explains where to find the version, the log and a goroutine dump.
+        For a security problem, do not open an issue: see the [security policy](https://github.com/waringer/DuxNav/security/policy).
+  - type: input
+    id: version
+    attributes:
+      label: DuxNav version
+      description: Dialog “About DuxNav” (F1, or ⓘ in the Settings panel). If DuxNav does not start, Properties → Details of `duxnav.exe`.
+    validations:
+      required: true
+  - type: input
+    id: os
+    attributes:
+      label: Windows version
+      placeholder: Windows 11 24H2, x64
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open …
+        2. Press …
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual behavior
+      description: What should happen, and what happens instead.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: The relevant part of `duxnav.log` from the configuration folder, ideally with log level Debug. For a hang, attach the goroutine dump or the pprof page.
+      render: text
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else
+      description: Screenshots, configuration files, the file system or drive type involved (network share, cloud folder, …).

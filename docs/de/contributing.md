@@ -8,6 +8,8 @@ Danke für die Hilfe. DuxNav ist in der Alpha-Phase und wird von einer Person ge
 
 Ein Issue auf GitHub öffnen. [Fehler melden](troubleshooting.md#fehler-melden) nennt, was hilft: die Version aus dem Dialog „About DuxNav“ (F1), die Schritte und, wenn DuxNav hängt, das Log oder einen Goroutine-Dump.
 
+Sicherheitsprobleme gehören nicht in ein öffentliches Issue: siehe die [Sicherheitsrichtlinie](../../SECURITY.md) (Englisch).
+
 ## Ideen und größere Änderungen
 
 Vor einer neuen Funktion oder einer größeren Änderung bitte erst ein Issue öffnen. Die [Roadmap](roadmap.md) zeigt, was geplant ist; für manches davon gibt es schon einen Entwurf, dem ein Pull Request folgen sollte.

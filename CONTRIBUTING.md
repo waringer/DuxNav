@@ -8,6 +8,8 @@ Thank you for helping. DuxNav is in its alpha phase and is maintained by one per
 
 Open an issue on GitHub. [Reporting a bug](docs/en/troubleshooting.md#reporting-a-bug) lists what helps: the version from the dialog “About DuxNav” (F1), the steps, and the log or a goroutine dump if DuxNav hangs.
 
+Security problems do not belong in a public issue: see the [security policy](SECURITY.md).
+
 ## Ideas and larger changes
 
 Open an issue before you start on a new feature or a larger change. The [roadmap](docs/en/roadmap.md) shows what is planned; something listed there may already have a design that a pull request should follow.
