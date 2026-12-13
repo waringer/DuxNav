@@ -163,6 +163,7 @@ func (f *PathField) Layout(gtx layout.Context, th *theme.Theme) (ev PathEvent, o
 		// → takes a highlighted suggestion; otherwise it moves the caret.
 		filters = append(filters, key.Filter{Focus: &f.editor, Name: key.NameRightArrow})
 	}
+	filters = append(filters, WordFilters(&f.editor)...)
 	for {
 		e, has := gtx.Event(filters...)
 		if !has {
@@ -171,6 +172,9 @@ func (f *PathField) Layout(gtx layout.Context, th *theme.Theme) (ev PathEvent, o
 		ke, isKey := e.(key.Event)
 		if !isKey || ke.State != key.Press {
 			continue
+		}
+		if ok, _ := WordKey(&f.editor, ke); ok {
+			continue // a change is noted below (lastText)
 		}
 		n := len(f.suggest)
 		switch ke.Name {

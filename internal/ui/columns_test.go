@@ -36,12 +36,12 @@ func colIDs(cs []widget.Column) []string {
 // first pane.
 func (d *uiDriver) headerPoint(j int) f32.Point {
 	x := float32(0)
-	cs := d.tv().list.Columns
-	for _, c := range cs[:j] {
-		x += float32(c.Width)
+	list := d.tv().list
+	for k := range j {
+		x += float32(list.ShownWidth(k))
 	}
 	y := markerHeight + float32(d.u.th.BarHeight) + 1 + (float32(d.u.th.RowHeight)+4)/2
-	return f32.Pt(x+float32(cs[j].Width)/2, y)
+	return f32.Pt(x+float32(list.ShownWidth(j))/2, y)
 }
 
 // headerMenu right-clicks the header of column j and clicks the menu item
@@ -78,7 +78,7 @@ func TestColumnChoice(t *testing.T) {
 	d.frame()
 	items := d.u.menu.Menu(0).Items
 	// Without the columns of the recycle bin.
-	if len(items) != len(folderColumnIDs())+2 || !items[0].Checked || !items[0].Disabled || items[4].Checked || !items[3].Checked {
+	if len(items) != len(columnIDsIn(app.KindNone))+5 || !items[0].Checked || !items[0].Disabled || items[4].Checked || !items[3].Checked {
 		t.Fatalf("menu %+v", items)
 	}
 	d.key(key.NameEscape, 0)
@@ -141,7 +141,7 @@ func TestColumnChoice(t *testing.T) {
 
 func TestColumnSession(t *testing.T) {
 	// By ID, with widths; unknown IDs dropped, Name first.
-	cs := tabColumns(TabState{Cols: []ColState{{idCreated, 111}, {"bogus", 50}, {idName, 222}}})
+	cs := tabColumns(TabState{Cols: []ColState{{ID: idCreated, Width: 111}, {ID: "bogus", Width: 50}, {ID: idName, Width: 222}}})
 	if got := colIDs(cs); !slices.Equal(got, []string{idName, idCreated}) || cs[0].Width != 222 || cs[1].Width != 111 {
 		t.Fatalf("cols %v %+v", got, cs)
 	}
@@ -215,7 +215,7 @@ func TestColumnReorder(t *testing.T) {
 			t.Fatalf("columns %v, want %v", got, want)
 		}
 	}
-	left := func(j int) float32 { return d.headerPoint(j).X - float32(list.Columns[j].Width)/2 }
+	left := func(j int) float32 { return d.headerPoint(j).X - float32(list.ShownWidth(j))/2 }
 
 	// Type in front of Size; widths and cells go along, the order stays.
 	list.Columns[2].Width = 70

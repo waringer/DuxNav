@@ -110,13 +110,13 @@ func TestColumnFitOnBorderDoubleClick(t *testing.T) {
 	list.Columns[colName].Width = 600
 	d.frame()
 	headerY := markerHeight + float32(d.u.th.BarHeight) + 1 + (float32(d.u.th.RowHeight)+4)/2
-	border := f32.Pt(600, headerY)
+	border := f32.Pt(float32(list.ShownWidth(colName)), headerY)
 
 	// A single press on the border only starts resizing.
 	d.click(border)
 	d.frame()
 	if list.Columns[colName].Width != 600 {
-		t.Fatal("single click changed the width")
+		t.Fatalf("single click changed the width to %v", list.Columns[colName].Width)
 	}
 	d.click(border)
 	d.frame()
@@ -129,8 +129,8 @@ func TestColumnFitOnBorderDoubleClick(t *testing.T) {
 	}
 	sum := func() int {
 		n := 0
-		for _, c := range list.Columns {
-			n += int(c.Width)
+		for j := range list.Columns {
+			n += int(list.ShownWidth(j))
 		}
 		return n
 	}
@@ -139,25 +139,25 @@ func TestColumnFitOnBorderDoubleClick(t *testing.T) {
 		t.Fatal("fitting the name column produced a horizontal scrollbar")
 	}
 
-	// If all columns are narrower than the list, the fitted column (left
-	// of the double clicked border) takes the rest; the others stay.
+	// A double click fits the column left of the border only (L1d); the
+	// rest of the list goes to the fill column (Name), not to it.
 	list.Columns[colName].Width = 300
+	list.Columns[colSize].Width = 200
 	d.frame()
-	nameW := list.Columns[colName].Width
-	sizeBorder := f32.Pt(float32(nameW)+float32(list.Columns[colSize].Width), headerY)
+	sizeBorder := f32.Pt(float32(list.ShownWidth(colName)+list.ShownWidth(colSize)), headerY)
 	d.click(sizeBorder)
 	d.click(sizeBorder)
 	d.frame()
-	if list.Columns[colName].Width != nameW {
-		t.Fatalf("name column changed to %v (was %v)", list.Columns[colName].Width, nameW)
+	if list.Columns[colName].Width != 300 || list.ShownWidth(colName) <= 300 {
+		t.Fatalf("name column %v, shows %v", list.Columns[colName].Width, list.ShownWidth(colName))
+	}
+	if w := list.Columns[colSize].Width; w >= 200 || list.ShownWidth(colSize) != w {
+		t.Fatalf("size column %v (shows %v) not fitted", w, list.ShownWidth(colSize))
 	}
 	if !list.HBar().Empty() {
-		t.Fatal("filling produced a horizontal scrollbar")
+		t.Fatal("fitting produced a horizontal scrollbar")
 	}
-	if listW, viewW := sum(), list.ViewWidth(); listW < viewW-8 || listW > viewW {
+	if listW, viewW := sum(), list.ViewWidth(); listW < viewW-24 || listW > viewW {
 		t.Fatalf("columns %d wide, list %d", listW, viewW)
-	}
-	if list.Columns[colSize].Width < 90 {
-		t.Fatalf("size column %v did not take the free space", list.Columns[colSize].Width)
 	}
 }

@@ -25,6 +25,10 @@ const (
 	idDeleted  = "deleted" // recycle bin only
 	idFolder   = "folder"  // search results only
 	idLinks    = "links"   // folders only: hard links of a file
+	idTotal    = "total"   // drives (ThisPC) only, as the next three
+	idFree     = "free"
+	idUsed     = "used"
+	idFS       = "fs"
 )
 
 // colDef describes a column the lists can show.
@@ -46,18 +50,25 @@ type colDef struct {
 	// all values are known, e.g. only those of visible rows).
 	FoldersOnly bool
 	NoSort      bool
+	// Drives: the column exists among the drives too (app.KindDrives
+	// has only its own columns and these).
+	Drives bool
 }
 
 // columnDefs are all columns in their standard order. Name is always the
 // first column: the icon slot, the rename editor and the rubber band's
 // start zone belong to it.
 var columnDefs = []colDef{
-	{ID: idName, Title: "Name", Label: "Name", Width: 360, MinWidth: 80, Sort: app.ByName, DefaultIn: inAll},
+	{ID: idName, Title: "Name", Label: "Name", Width: 360, MinWidth: 80, Sort: app.ByName, DefaultIn: inAll | inDrives, Drives: true},
 	{ID: idOrigin, Title: "Original location", Label: "Original location", Width: 260, Sort: app.ByOrigin, Only: app.KindBin, DefaultIn: inBin},
 	{ID: idDeleted, Title: "Date deleted", Label: "Date deleted", Width: 130, Sort: app.ByDeleted, Only: app.KindBin, DefaultIn: inBin},
 	{ID: idFolder, Title: "Folder", Label: "Folder", Width: 260, Sort: app.ByFolder, Only: app.KindSearch, DefaultIn: inSearch},
 	{ID: idSize, Title: "Size", Label: "Size", Width: 90, Align: text.End, Sort: app.BySize, DefaultIn: inAll},
-	{ID: idType, Title: "Type", Label: "Type", Width: 150, Sort: app.ByType, DefaultIn: inAll},
+	{ID: idType, Title: "Type", Label: "Type", Width: 150, Sort: app.ByType, DefaultIn: inAll | inDrives, Drives: true},
+	{ID: idTotal, Title: "Total size", Label: "Total size", Width: 90, Align: text.End, Sort: app.BySize, Only: app.KindDrives, DefaultIn: inDrives},
+	{ID: idFree, Title: "Free space", Label: "Free space", Width: 90, Align: text.End, Sort: app.ByFree, Only: app.KindDrives, DefaultIn: inDrives},
+	{ID: idUsed, Title: "Used", Label: "Used space", Width: 120, Align: text.End, Sort: app.ByUsed, Only: app.KindDrives, DefaultIn: inDrives},
+	{ID: idFS, Title: "File system", Label: "File system", Width: 90, Sort: app.ByFS, Only: app.KindDrives, DefaultIn: inDrives},
 	{ID: idModified, Title: "Modified", Label: "Modified", Width: 130, Sort: app.ByModified, DefaultIn: inFolders | inSearch},
 	{ID: idCreated, Title: "Created", Label: "Created", Width: 130, Sort: app.ByCreated},
 	{ID: idExt, Title: "Ext", Label: "Extension", Width: 60, Sort: app.ByExt},
@@ -70,14 +81,15 @@ const (
 	inFolders = 1 << app.KindNone
 	inBin     = 1 << app.KindBin
 	inSearch  = 1 << app.KindSearch
-	inAll     = inFolders | inBin | inSearch
+	inDrives  = 1 << app.KindDrives
+	inAll     = inFolders | inBin | inSearch // not the drives: few columns fit
 )
 
 // colKind is the kind of location of path for the columns: folders,
-// the recycle bin or search results (other virtual locations count as
-// folders).
+// the recycle bin, search results or the drives (other virtual locations
+// count as folders).
 func colKind(path string) int {
-	if k := app.VirtualKind(path); k == app.KindBin || k == app.KindSearch {
+	if k := app.LocationKind(path); k == app.KindBin || k == app.KindSearch || k == app.KindDrives {
 		return k
 	}
 	return app.KindNone
@@ -85,6 +97,9 @@ func colKind(path string) int {
 
 // in reports whether the column exists at locations of kind.
 func (d colDef) in(kind int) bool {
+	if kind == app.KindDrives {
+		return d.Drives || d.Only == kind
+	}
 	if d.FoldersOnly {
 		return kind == app.KindNone
 	}
@@ -120,7 +135,27 @@ func defaultColumnsIn(kind int) []widget.Column {
 			cs = append(cs, d.column())
 		}
 	}
+	return fillColumn(cs, idName)
+}
+
+// fillColumn makes column id of cs the one that fills the list width;
+// "" or an id not in cs leaves none.
+func fillColumn(cs []widget.Column, id string) []widget.Column {
+	for i := range cs {
+		cs[i].Fill = id != "" && cs[i].ID == id
+	}
 	return cs
+}
+
+// fillOf returns the ID of the column of cs that fills the list width, ""
+// if none.
+func fillOf(cs []widget.Column) string {
+	for _, c := range cs {
+		if c.Fill {
+			return c.ID
+		}
+	}
+	return ""
 }
 
 // columnsOf builds columns of folders from saved IDs and widths: unknown
@@ -131,7 +166,7 @@ func columnsOf(ids []string, widths []float32) []widget.Column {
 }
 
 // columnsIn is columnsOf for locations of kind; columns that do not exist
-// there are skipped.
+// there are skipped. Name fills the list width.
 func columnsIn(kind int, ids []string, widths []float32) []widget.Column {
 	var cs []widget.Column
 	for i, id := range ids {
@@ -156,7 +191,7 @@ func columnsIn(kind int, ids []string, widths []float32) []widget.Column {
 		d, _ := colDefOf(idName)
 		cs = slices.Insert(cs, 0, d.column())
 	}
-	return cs
+	return fillColumn(cs, idName)
 }
 
 // columnIndex returns the position of column id in cs, or -1.
@@ -172,6 +207,9 @@ func setColumnShown(cs []widget.Column, id string, on bool) []widget.Column {
 	switch {
 	case id == idName || on == (i >= 0):
 		return cs
+	case !on && cs[i].Fill:
+		// Hiding the fill column: Name fills.
+		return fillColumn(slices.Delete(cs, i, i+1), idName)
 	case !on:
 		return slices.Delete(cs, i, i+1)
 	}
@@ -217,9 +255,10 @@ func sortMarks(cs []widget.Column, s app.SortSpec, buf []widget.SortMark) []widg
 	return buf
 }
 
-// columnMenu opens the menu of the list header: a check per column and a
-// reset to the default columns.
-func (u *Window) columnMenu(p paneParts, _ int) {
+// columnMenu opens the menu of the list header: a check per column, the
+// widths (of column at, the one right clicked, -1 if none, and of all) and
+// a reset to the default columns.
+func (u *Window) columnMenu(p paneParts, at int) {
 	list := p.tv.list
 	x := cmdTarget{p: p}
 	var b menuBuilder
@@ -232,6 +271,16 @@ func (u *Window) columnMenu(p paneParts, _ int) {
 		u.cmdItem(&b, widget.MenuItem{Label: d.Label, Checked: shown}, x, "Column TOGGLE="+d.ID)
 	}
 	b.sep()
+	if at >= 0 && at < len(list.Columns) {
+		c := list.Columns[at]
+		fill := "Column FILL=" + c.ID
+		if c.Fill {
+			fill = "Column FILL=NONE"
+		}
+		u.cmdItem(&b, widget.MenuItem{Label: "Fill width", Checked: c.Fill}, x, fill)
+		u.cmdItem(&b, widget.MenuItem{Label: "Size column to fit", Icon: uiicons.MenuColumnFit}, x, "Column FIT="+c.ID)
+	}
+	u.cmdItem(&b, widget.MenuItem{Label: "Size all columns to fit", Icon: uiicons.MenuColumnFit}, x, "Column FIT=ALL")
 	u.cmdItem(&b, widget.MenuItem{Label: "Reset columns", Icon: uiicons.MenuReset}, x, "Column RESET")
 	u.openMenu(&b, u.pointer)
 }
@@ -245,10 +294,21 @@ func columnIDs() []string {
 	return ids
 }
 
+// fillArg is the column of FILL=v: NONE is "".
+func fillArg(v string) string {
+	if v == "NONE" {
+		return ""
+	}
+	return v
+}
+
+// columnArgs are the arguments of Column, one of which it takes.
+var columnArgs = []string{"SHOW", "HIDE", "TOGGLE", "FIT", "FILL", "RESET"}
+
 // columnTarget returns what Column a does, the column and whether it is
-// to be shown afterwards (RESET: id "").
+// to be shown afterwards (RESET: id ""; FIT and FILL: show false).
 func columnTarget(c *cmdCtx, a command.Args) (what, id string, show bool, err error) {
-	if what, err = one("Column", a, "SHOW", "HIDE", "TOGGLE", "RESET"); err != nil || what == "RESET" {
+	if what, err = one("Column", a, columnArgs...); err != nil || what == "RESET" {
 		return what, "", false, err
 	}
 	id = a.String(what)
@@ -262,14 +322,26 @@ func columnTarget(c *cmdCtx, a command.Args) (what, id string, show bool, err er
 }
 
 // columnEnabled: Name always stays; a column already shown or hidden has
-// nothing to do.
+// nothing to do. FIT and FILL take shown columns; FILL of the column
+// already filling (NONE: with none filling) has nothing to do.
 func columnEnabled(c *cmdCtx, a command.Args) error {
 	what, id, show, err := columnTarget(c, a)
+	cs := c.p.tv.list.Columns
 	switch {
 	case err != nil || what == "RESET":
 		return nil
+	case what == "FIT":
+		if id != "ALL" && columnIndex(cs, id) < 0 {
+			return notHere("Column FIT")
+		}
+		return nil
+	case what == "FILL":
+		if fid := fillArg(id); fid != "" && columnIndex(cs, fid) < 0 || fillOf(cs) == fid {
+			return notHere("Column FILL")
+		}
+		return nil
 	case id == idName && !show,
-		show == (columnIndex(c.p.tv.list.Columns, id) >= 0),
+		show == (columnIndex(cs, id) >= 0),
 		show && !columnIn(id, colKind(c.p.l.Path)):
 		return notHere("Column " + what)
 	}
@@ -282,9 +354,18 @@ func runColumn(c *cmdCtx, a command.Args) error {
 		return err
 	}
 	list := c.p.tv.list
-	if what == "RESET" {
+	switch what {
+	case "RESET":
 		list.Columns = defaultColumnsIn(colKind(c.p.l.Path))
-	} else {
+	case "FIT":
+		if id == "ALL" {
+			list.FitColumns()
+		} else {
+			list.FitColumns(id)
+		}
+	case "FILL":
+		list.Columns = fillColumn(list.Columns, fillArg(id))
+	default:
 		list.Columns = setColumnShown(list.Columns, id, show)
 	}
 	return nil
@@ -340,16 +421,17 @@ func sortIn(k app.SortKey, kind int) bool {
 	return slices.ContainsFunc(columnDefs, func(d colDef) bool { return !d.NoSort && d.Sort == k && d.in(kind) })
 }
 
-// folderColumnIDs are the IDs of the columns folders can show.
-func folderColumnIDs() []string {
-	return slices.DeleteFunc(columnIDs(), func(id string) bool { return !columnIn(id, app.KindNone) })
+// columnIDsIn are the IDs of the columns locations of kind (colKind) can
+// show.
+func columnIDsIn(kind int) []string {
+	return slices.DeleteFunc(columnIDs(), func(id string) bool { return !columnIn(id, kind) })
 }
 
-// folderSortNames are the sort names usable in folders.
-func folderSortNames() []string {
+// sortNamesIn are the sort names usable at locations of kind.
+func sortNamesIn(kind int) []string {
 	var ns []string
 	for k, n := range sortNames {
-		if sortIn(app.SortKey(k), app.KindNone) {
+		if sortIn(app.SortKey(k), kind) {
 			ns = append(ns, n)
 		}
 	}

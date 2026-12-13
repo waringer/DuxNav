@@ -30,6 +30,7 @@ import (
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/diag/pprofsrv"
+	"github.com/waringer/DuxNav/internal/diag/startup"
 	"github.com/waringer/DuxNav/internal/elevate"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/elevation"
@@ -99,6 +100,7 @@ func main() {
 		dlog.Flush(logFlushTimeout) // lines of the platform code it ran
 		return
 	}
+	startup.Mark("main") // loading the executable, a virus scan, the runtime
 	flag.Usage = func() {
 		fmt.Fprintf(flag.CommandLine.Output(), "usage: %s [path]\n", filepath.Base(os.Args[0]))
 		flag.PrintDefaults()
@@ -125,6 +127,7 @@ func main() {
 		f.CrashOutput() // panics too, else lost without console
 		defer f.Close()
 	}
+	startup.Mark("log")
 	var paths []string
 	if start != "" {
 		paths = []string{start}
@@ -142,6 +145,7 @@ func main() {
 	case err != nil:
 		log.Printf("instance: %v (running without single-instance check)", err)
 	}
+	startup.Mark("instance")
 	// A release downloaded to install at this start replaces the
 	// executable, which starts anew; the window has not opened yet.
 	if exe, from, ok := installUpdate(); ok {
@@ -152,6 +156,7 @@ func main() {
 		dlog.Flush(logFlushTimeout)
 		os.Exit(0)
 	}
+	startup.Mark("update")
 	go cleanupUpdate()
 	go func() {
 		if err := stage.Sweep(); err != nil {

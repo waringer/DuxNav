@@ -361,12 +361,18 @@ func TestRecycleBinColumns(t *testing.T) {
 	if err := u.runCommandOn(d.gtx(), cmdTarget{p: u.pane(u.ws.Active)}, "Set SORT=deleted", nil); !errors.Is(err, command.ErrDisabled) {
 		t.Errorf("sort by date deleted in a folder: %v", err)
 	}
-	// Presets are for folders: they know no columns of the bin.
+	// Presets for folders know no columns of the bin, those for the bin do.
 	if err := checkPreset(viewPreset{Columns: []presetColumn{{ID: idOrigin}}}); err == nil {
-		t.Error("preset with the origin column accepted")
+		t.Error("folder preset with the origin column accepted")
 	}
 	if err := checkPreset(viewPreset{Sort: []presetSort{{By: "deleted"}}}); err == nil {
-		t.Error("preset sorted by date deleted accepted")
+		t.Error("folder preset sorted by date deleted accepted")
+	}
+	if err := checkPreset(viewPreset{Location: "recycleBin", Columns: []presetColumn{{ID: idOrigin}}, Sort: []presetSort{{By: "deleted"}}}); err != nil {
+		t.Errorf("bin preset: %v", err)
+	}
+	if err := checkPreset(viewPreset{Location: "recycleBin", Columns: []presetColumn{{ID: idLinks}}}); err == nil {
+		t.Error("bin preset with the links column accepted")
 	}
 
 	// Another tab in the bin takes the changed columns and sort.

@@ -6,7 +6,6 @@ What is planned, roughly in this order. Plans can change; nothing here is a prom
 
 ## Lister: columns and grouping
 
-- This PC: columns for used and free space and for the file system.
 - Grouping as in Explorer: by a column such as type, date in steps (“Today”, “Yesterday”, …) or size in steps; groups with a header that can be collapsed; set per tab.
 - More columns: file metadata, images and media, documents, checksums.
 

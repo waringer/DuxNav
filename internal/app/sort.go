@@ -25,6 +25,9 @@ const (
 	ByOrigin  // original location of a recycle bin item
 	ByDeleted // deletion time of a recycle bin item
 	ByFolder  // folder of a search hit, relative to where the search started
+	ByFree    // free space of a drive (ThisPC)
+	ByUsed    // used space of a drive
+	ByFS      // file system of a drive
 )
 
 // maxSortLevels is the number of sort levels a SortSpec can hold.
@@ -139,6 +142,10 @@ func compareKey(a, b *vfs.Entry, ka, kb NameKey, k SortKey, desc bool) int {
 	case BySize:
 		c = cmp.Compare(a.Size, b.Size)
 	case ByType:
+		if a.Ext != nil && a.Ext.Kind != "" || b.Ext != nil && b.Ext.Kind != "" { // drives
+			c = NaturalCompare(DriveKind(a), DriveKind(b))
+			break
+		}
 		c = NaturalCompare(filepath.Ext(a.DisplayName()), filepath.Ext(b.DisplayName()))
 	case ByModified:
 		c = cmp.Compare(a.ModTime, b.ModTime)
@@ -154,6 +161,12 @@ func compareKey(a, b *vfs.Entry, ka, kb NameKey, k SortKey, desc bool) int {
 		c = cmp.Compare(Deleted(a), Deleted(b))
 	case ByFolder:
 		c = NaturalCompare(Origin(a), Origin(b))
+	case ByFree:
+		c = cmp.Compare(DriveFree(a), DriveFree(b))
+	case ByUsed:
+		c = cmp.Compare(a.Size-DriveFree(a), b.Size-DriveFree(b))
+	case ByFS:
+		c = NaturalCompare(DriveFS(a), DriveFS(b))
 	}
 	if desc {
 		c = -c
@@ -280,4 +293,28 @@ func Deleted(e *vfs.Entry) int64 {
 		return 0
 	}
 	return e.Ext.Deleted
+}
+
+// DriveFree is the free space of a drive in ThisPC, 0 for others.
+func DriveFree(e *vfs.Entry) int64 {
+	if e.Ext == nil {
+		return 0
+	}
+	return e.Ext.Free
+}
+
+// DriveFS is the file system of a drive in ThisPC, "" for others.
+func DriveFS(e *vfs.Entry) string {
+	if e.Ext == nil {
+		return ""
+	}
+	return e.Ext.FS
+}
+
+// DriveKind is the type name of a drive in ThisPC, "" for others.
+func DriveKind(e *vfs.Entry) string {
+	if e.Ext == nil {
+		return ""
+	}
+	return e.Ext.Kind
 }

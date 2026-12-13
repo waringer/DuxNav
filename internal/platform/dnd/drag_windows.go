@@ -287,7 +287,11 @@ func waitAsync(data unsafe.Pointer) {
 		}
 		seen = seen || in != 0
 		el := time.Since(start)
-		if in == 0 && el >= grace || el >= time.Hour {
+		if in == 0 && el >= grace {
+			break
+		}
+		if el >= time.Hour {
+			dlog.Errorf("dnd: drop target did not end its asynchronous operation within %v; gave up", time.Hour)
 			break
 		}
 		pumpMessages(100 * time.Millisecond)

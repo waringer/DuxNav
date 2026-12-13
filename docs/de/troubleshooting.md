@@ -13,7 +13,7 @@ Die Einstellung „Log level“ bestimmt, was sonst noch hineinkommt:
 | Stufe | Inhalt |
 |---|---|
 | Errors only | Nur Fehler |
-| **Normal** | Fehler, Hinweise, Start und Ende |
+| **Normal** | Fehler, Hinweise, Start und Ende, nach dem ersten Bild auch, wie lange der Start in welchem Schritt gedauert hat (`startup: …`) |
 | Debug | Dazu die Spur von Drag & Drop (`dnd: …`), jede Befehlszeile mit ihrer Quelle (`command: … (key)`) sowie Start und Ende jedes Jobs |
 
 Die Stufe gilt sofort. Debug hilft bei Problemen, die sich schwer nachstellen lassen, z. B. Drag & Drop mit anderen Programmen. „Open log“ öffnet die Datei, „Show folder“ öffnet den Konfigurationsordner in einem neuen Tab mit dem Cursor auf dem Log.

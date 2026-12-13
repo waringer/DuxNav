@@ -141,6 +141,7 @@ func (f *FilterField) Update(gtx layout.Context) []FilterEvent {
 		k(key.NameEscape, 0, 0),
 		k(key.NameTab, 0, 0),
 	}
+	filters = append(filters, WordFilters(&f.editor)...)
 	own := len(filters)
 	for _, p := range f.Pass {
 		p.Focus = &f.editor
@@ -159,6 +160,9 @@ func (f *FilterField) Update(gtx layout.Context) []FilterEvent {
 		if !matchesAny(filters[:own], e) {
 			evs = append(evs, FilterEvent{Kind: FilterPass, Key: e})
 			continue
+		}
+		if ok, _ := WordKey(&f.editor, e); ok {
+			continue // a change is reported below, with the editor's
 		}
 		switch e.Name {
 		case key.NameEscape:

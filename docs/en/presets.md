@@ -9,7 +9,8 @@ A view preset is a named combination of view, columns (order and widths) and sor
 - **Apply:** “Presets” in the tab menu or the menu of the free space applies a preset to that tab. A toolbar button, a key or the command line (`Preset APPLY=<name>`) apply it to the current tab.
 - **Save:** “Presets” ▸ “Save as preset…” (`Preset SAVE`) saves view, columns and sort of the tab under a name. The checkboxes “View”, “Columns” and “Sort” (Alt+V, Alt+C, Alt+S) choose which parts the preset contains; at least one is needed. Parts that are missing stay as they are when the preset is applied. If a preset of that name exists, a note says so; “Save” again replaces it.
 - **Rename and delete:** the submenus “Rename” and “Delete” in “Presets” (`Preset RENAME=<name>`, `Preset DELETE=<name>`, with a question).
-- Presets apply to folders only. They are not available in the Recycle Bin, which has its own columns and sort.
+- **Places:** a preset applies to the kind of place where it was saved: folders, Recycle Bin, search results or This PC, each with the columns and sorts of that place. The submenu “Presets” lists only the matching presets; another one applied with `Preset APPLY` says which place it is for. In the Recycle Bin, in search results and in This PC a preset acts on all tabs there, because they share columns and sort.
+- With the columns, a preset also remembers the [fill column](interface.md#columns-and-sorting): which column fills the width, or that none does.
 
 ## presets.json
 
@@ -23,7 +24,10 @@ The presets are stored in `presets.json` in the [configuration folder](configura
     { "name": "Photos", "view": "large",
       "columns": [{"id": "name", "width": 320}, {"id": "modified"}],
       "sort": [{"by": "modified", "desc": true}, {"by": "name"}] },
-    { "name": "By size", "sort": [{"by": "size", "desc": true}] }
+    { "name": "By size", "sort": [{"by": "size", "desc": true}] },
+    { "name": "Drives", "location": "thisPC", "fill": "used",
+      "columns": [{"id": "name"}, {"id": "free"}, {"id": "used"}],
+      "sort": [{"by": "free", "desc": true}] }
   ]
 }
 ```
@@ -31,10 +35,13 @@ The presets are stored in `presets.json` in the [configuration folder](configura
 | Field | Values |
 |---|---|
 | `name` | Name of the preset, required and unique (case does not matter) |
+| `location` | Where the preset applies: `folders` (also when missing), `recycleBin`, `search`, `thisPC` |
 | `view` | `details`, `list`, `medium`, `large` (as for `Set VIEW`) |
-| `columns` | Columns in their order: `id` as for `Column` (`name`, `size`, `type`, `modified`, `created`, `ext`, `attr`), `width` in dp, default width without it. `name` always comes first |
-| `sort` | Up to three levels: `by` as for `Set SORT`, `desc` for descending |
+| `columns` | Columns in their order: `id` as for `Column`, only columns of the place (folders: `name`, `size`, `type`, `modified`, `created`, `ext`, `attr`, `links`), `width` in dp, default width without it. `name` always comes first |
+| `fill` | The column that fills the width (as for `Column FILL`): a column from `columns` or `name`, `none` for none. Only together with `columns`. Without it (older presets), the tab keeps its fill column if the preset shows it |
+| `sort` | Up to three levels: `by` as for `Set SORT`, only sorts of the place, `desc` for descending |
 
 - At least one of `view`, `columns` and `sort` must be present.
+- Presets without `location` apply to folders. Names are unique across all places.
 - Changes to the file apply at once. DuxNav rewrites the file when you save, rename or delete a preset; comments are lost.
-- **Errors:** the file is checked strictly. An unknown field or value, a duplicate name, column or sort level, a negative width or more than three levels make the whole file unusable, and a dialog says why. At start there are then no presets (the menu says “Presets cannot be read”); if the file breaks while DuxNav runs, the previous presets can still be applied, but saving, renaming and deleting are locked until the file can be read again.
+- **Errors:** the file is checked strictly. An unknown field or value (also a column or sort the place does not have), a duplicate name, column or sort level, a negative width or more than three levels make the whole file unusable, and a dialog says why. At start there are then no presets (the menu says “Presets cannot be read”); if the file breaks while DuxNav runs, the previous presets can still be applied, but saving, renaming and deleting are locked until the file can be read again.

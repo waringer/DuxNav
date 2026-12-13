@@ -113,13 +113,15 @@ Set VIEW=list HIDDEN=on
 |---|---|
 | `Set VIEW=details\|list\|medium\|large` | View of the tab |
 | `Set HIDDEN=…`, `SYSTEM=…` | Hidden or system files: `toggle`, `on` or `off` |
-| `Set SORT=name\|size\|type\|modified\|created\|ext\|attr\|origin\|deleted\|folder` | Sort by this column; the direction stays, further sort levels are dropped. `origin` and `deleted` only in the Recycle Bin, `folder` only in search results |
+| `Set SORT=name\|size\|type\|modified\|created\|ext\|attr\|origin\|deleted\|folder\|free\|used\|fs` | Sort by this column; the direction stays, further sort levels are dropped. `origin` and `deleted` only in the Recycle Bin, `folder` only in search results, `free`, `used` and `fs` only in This PC (there `size` sorts by the total size) |
 | `Set SORTORDER=asc\|desc\|toggle` | Sort direction |
 | `Set FOLDERSIZES=…` | Calculate folder sizes automatically (local drives only): `toggle`, `on` or `off` |
 | `Set DUAL=…`, `HORIZONTAL=…`, `TREE=…` | Second lister, stacked vertically, folder tree: `toggle`, `on` or `off` |
 | `Set TOOLBAR=…` | Show or hide all toolbars: `toggle`, `on` or `off` |
-| `Column SHOW=<col>`, `HIDE=<col>`, `TOGGLE=<col>` | Show or hide a column: `size`, `type`, `modified`, `created`, `ext`, `attr`, `links` (only in folders, see [Links](links.md#recognizing-hard-links)); in the Recycle Bin also `origin` and `deleted`, in search results `folder`. `name` always stays |
-| `Column RESET` | Default columns |
+| `Column SHOW=<col>`, `HIDE=<col>`, `TOGGLE=<col>` | Show or hide a column: `size`, `type`, `modified`, `created`, `ext`, `attr`, `links` (only in folders, see [Links](links.md#recognizing-hard-links)); in the Recycle Bin also `origin` and `deleted`, in search results `folder`. In This PC only `type`, `total`, `free`, `used` and `fs`. `name` always stays |
+| `Column FIT=<col>`, `FIT=ALL` | Fit one column or all columns to their content (like a double click or Ctrl+double click on the edge of a header) |
+| `Column FILL=<col>`, `FILL=NONE` | This column fills the width of the list: it grows and shrinks with the list, never below its own width. `NONE`: no column fills. Default is `name`; if the fill column is hidden, `name` fills |
+| `Column RESET` | Default columns; Name fills the width |
 | `Sizes [CANCEL]` | Calculate the sizes of the selected folders, or cancel |
 
 `Set` takes several settings at once: `Set VIEW=list HIDDEN=on`, `Set SORT=size SORTORDER=desc`.
@@ -213,8 +215,8 @@ Run PATH=%SystemRoot%\regedit.exe ADMIN
 | `TabGroup SAVE [BOTH]` | Save the tabs of this lister (`BOTH`: of both listers) as a group; asks for the name |
 | `TabGroup LOAD=<name>` | Load a group; asks first whether to save the current tabs |
 | `TabGroup RENAME=<name>`, `DELETE=<name>` | Rename or delete a group |
-| `Preset APPLY=<name>` | Apply a [view preset](presets.md) to the tab: view, columns and sort, as far as the preset contains them |
-| `Preset SAVE` | Save the tab's view, columns and sort as a preset; asks for the name and the parts |
+| `Preset APPLY=<name>` | Apply a [view preset](presets.md) to the tab: view, columns, fill column and sort, as far as the preset contains them. Only a preset for this kind of place; otherwise it says which place the preset is for |
+| `Preset SAVE` | Save the tab's view, columns and sort as a preset for this kind of place; asks for the name and the parts |
 | `Preset RENAME=<name>`, `DELETE=<name>` | Rename or delete a preset |
 
 Names of groups and presets are compared without regard to case. An unknown name gives `not available here`.

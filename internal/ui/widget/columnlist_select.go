@@ -131,7 +131,7 @@ func (c *ColumnList) nameHandle(gtx layout.Context, i int) (l, r int) {
 	if c.nameW[i] < 0 {
 		c.nameW[i] = th.TextWidth(gtx, rows.Cell(i, 0).Text)
 	}
-	colW := gtx.Dp(c.Columns[0].Width)
+	colW := c.colPx(gtx, 0)
 	l, _ = rows.nameSlot(gtx, th, i)
 	return min(l, colW), min(rows.TextX(gtx, th, i)+c.nameW[i], colW)
 }
@@ -312,7 +312,7 @@ func (c *ColumnList) rowPress(gtx layout.Context, pe pointer.Event, n int, evs [
 	middle := pe.Buttons.Contain(pointer.ButtonTertiary)
 	secondary := pe.Buttons.Contain(pointer.ButtonSecondary)
 	row := c.itemAt(gtx, pe.Position, n)
-	if secondary && c.SecondaryNameOnly && c.Mode == ModeDetails && len(c.Columns) > 0 && int(pe.Position.X)+c.scrollX >= gtx.Dp(c.Columns[0].Width) {
+	if secondary && c.SecondaryNameOnly && c.Mode == ModeDetails && len(c.Columns) > 0 && int(pe.Position.X)+c.scrollX >= c.colPx(gtx, 0) {
 		row = -1 // not on the name
 	}
 	if c.CellNav && c.renameRow >= 0 && row == c.renameRow && primary && c.Mode == ModeDetails {
@@ -333,7 +333,7 @@ func (c *ColumnList) rowPress(gtx layout.Context, pe pointer.Event, n int, evs [
 	// A primary press outside the name column (or below the rows) may
 	// start a rubber band; its click waits for the release.
 	// In the other modes only the free area: items are icon and name.
-	outsideName := c.Mode == ModeDetails && (len(c.Columns) == 0 || int(pe.Position.X)+c.scrollX >= gtx.Dp(c.Columns[0].Width))
+	outsideName := c.Mode == ModeDetails && (len(c.Columns) == 0 || int(pe.Position.X)+c.scrollX >= c.colPx(gtx, 0))
 	c.press.bandable = c.Band && primary && !secondary && (row < 0 || outsideName)
 	plain := pe.Modifiers&(key.ModCtrl|key.ModShift) == 0
 	switch {
@@ -381,7 +381,7 @@ func (c *ColumnList) rowClickTimes(gtx layout.Context, pe pointer.Event, row, wa
 		c.lastClickRow, c.lastClickTime = row, pe.Time
 		// A click on the name of a selected row in the focused
 		// list may turn into a slow click at the release.
-		onName := c.Mode != ModeDetails || len(c.Columns) > 0 && int(pe.Position.X)+c.scrollX < gtx.Dp(c.Columns[0].Width)
+		onName := c.Mode != ModeDetails || len(c.Columns) > 0 && int(pe.Position.X)+c.scrollX < c.colPx(gtx, 0)
 		cand := onName && c.selected != nil && c.selected(row)
 		if c.SlowClick != nil {
 			cand = c.SlowClick(row)

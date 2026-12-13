@@ -17,6 +17,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/diag/startup"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/version"
 )
@@ -65,6 +66,9 @@ type Session struct {
 	// Search is the view of search results, the same in all tabs (M9c1);
 	// missing: its default columns and sort.
 	Search *BinState `json:"search,omitempty"`
+	// ThisPC is the view of the drives, the same in all tabs (L1a);
+	// missing: its default columns and sort.
+	ThisPC *BinState `json:"thisPC,omitempty"`
 }
 
 // IconPanelState is the icon panel of a Session: its width and the icon
@@ -139,6 +143,9 @@ type TabState struct {
 	// View: "list", "icons", "largeIcons"; empty is Details (M5e).
 	View string     `json:"view,omitempty"`
 	Cols []ColState `json:"cols,omitempty"`
+	// NoFill: no column fills the list width (L1d); without it and without
+	// a column marked Fill, Name fills.
+	NoFill bool `json:"noFill,omitempty"`
 	// Filter is the advanced filter (M9b1): criteria by the argument names
 	// of Filter, e.g. {"SIZE": "1MB.."}.
 	Filter map[string]string `json:"filter,omitempty"`
@@ -150,10 +157,11 @@ type TabState struct {
 // BinState is the view of the recycle bin or of search results in a
 // Session: sort and columns as in a tab.
 type BinState struct {
-	Sort string      `json:"sort"`
-	Desc bool        `json:"desc,omitempty"`
-	Then []SortState `json:"then,omitempty"`
-	Cols []ColState  `json:"cols,omitempty"`
+	Sort   string      `json:"sort"`
+	Desc   bool        `json:"desc,omitempty"`
+	Then   []SortState `json:"then,omitempty"`
+	Cols   []ColState  `json:"cols,omitempty"`
+	NoFill bool        `json:"noFill,omitempty"`
 }
 
 // SortState is a further sort level of a tab.
@@ -162,13 +170,15 @@ type SortState struct {
 	Desc bool   `json:"desc,omitempty"`
 }
 
-// ColState is a shown column of a tab and its width in dp.
+// ColState is a shown column of a tab and its width in dp; Fill: it fills
+// the list width (L1d).
 type ColState struct {
 	ID    string  `json:"id"`
 	Width float32 `json:"width"`
+	Fill  bool    `json:"fill,omitempty"`
 }
 
-var sortNames = [...]string{app.ByName: "name", app.BySize: "size", app.ByType: "type", app.ByModified: "modified", app.ByAttr: "attr", app.ByCreated: "created", app.ByExt: "ext", app.ByOrigin: "origin", app.ByDeleted: "deleted", app.ByFolder: "folder"}
+var sortNames = [...]string{app.ByName: "name", app.BySize: "size", app.ByType: "type", app.ByModified: "modified", app.ByAttr: "attr", app.ByCreated: "created", app.ByExt: "ext", app.ByOrigin: "origin", app.ByDeleted: "deleted", app.ByFolder: "folder", app.ByFree: "free", app.ByUsed: "used", app.ByFS: "fs"}
 
 // tabLockPath returns the folder a locked tab keeps: the saved one, else
 // its path (sessions before M5f1).
@@ -237,13 +247,14 @@ func (u *Window) Snapshot() Session {
 	}
 	s.RecycleBin = sharedState(u.bin.sharedView)
 	s.Search = sharedState(u.search)
+	s.ThisPC = sharedState(u.drives)
 	return s
 }
 
 // sharedState is the shared view v as saved in a session.
 func sharedState(v sharedView) *BinState {
 	ts := sortState(v.sort, v.cols)
-	return &BinState{Sort: ts.Sort, Desc: ts.Desc, Then: ts.Then, Cols: ts.Cols}
+	return &BinState{Sort: ts.Sort, Desc: ts.Desc, Then: ts.Then, Cols: ts.Cols, NoFill: ts.NoFill}
 }
 
 // restoreShared sets the shared view v of kind from b, if saved.
@@ -251,7 +262,7 @@ func restoreShared(v *sharedView, kind int, b *BinState) {
 	if b == nil {
 		return
 	}
-	ts := TabState{Sort: b.Sort, Desc: b.Desc, Then: b.Then, Cols: b.Cols}
+	ts := TabState{Sort: b.Sort, Desc: b.Desc, Then: b.Then, Cols: b.Cols, NoFill: b.NoFill}
 	v.sort = tabSort(ts)
 	v.cols = binColumnsOf(kind, ts)
 	v.gen++
@@ -264,8 +275,9 @@ func sortState(s app.SortSpec, cs []widget.Column) TabState {
 		ts.Then = append(ts.Then, SortState{Sort: sortNames[lv.Key], Desc: lv.Desc})
 	}
 	for _, c := range cs {
-		ts.Cols = append(ts.Cols, ColState{ID: c.ID, Width: float32(c.Width)})
+		ts.Cols = append(ts.Cols, ColState{ID: c.ID, Width: float32(c.Width), Fill: c.Fill})
 	}
+	ts.NoFill = len(cs) > 0 && fillOf(cs) == ""
 	return ts
 }
 
@@ -302,6 +314,7 @@ func (u *Window) Restore(s Session) {
 	}
 	restoreShared(&u.bin.sharedView, app.KindBin, s.RecycleBin)
 	restoreShared(&u.search, app.KindSearch, s.Search)
+	restoreShared(&u.drives, app.KindDrives, s.ThisPC)
 	for i, ps := range s.Panes {
 		u.restorePane(i, ps)
 	}
@@ -381,6 +394,7 @@ func (u *Window) restorePane(i int, ps PaneState) {
 // one is saved; if that fails, the session is not saved at all.
 func (u *Window) Start(start, home string) {
 	problems := u.loadSettings()
+	defer startup.Mark("session") // the session and the first listers
 	defer func() {
 		if len(problems) > 0 {
 			u.showError("Configuration", strings.Join(problems, "\n\n"))
@@ -553,8 +567,11 @@ func (u *Window) loadSettings() []string {
 	dlog.Printf("DuxNav %s started (%s)", version.Version(), version.Platform())
 	applyUpdateCheck(u) // on a timer; the check on its own goroutine
 	u.loadUpdateStage() // on its own goroutine
-	u.readFonts()       // at start: may read the disk
+	startup.Mark("settings")
+	u.readFonts() // at start: may read the disk
+	startup.Mark("font index")
 	u.setFont()
+	startup.Mark("font")
 	if p := fontProblem(&s); p != "" {
 		dlog.Printf("settings: %s", p)
 		problems = append(problems, p) // as the font size
@@ -672,7 +689,7 @@ func tabColumns(ts TabState) []widget.Column {
 		for i, c := range ts.Cols {
 			ids[i], widths[i] = c.ID, c.Width
 		}
-		return columnsOf(ids, widths)
+		return savedFill(columnsOf(ids, widths), ts)
 	}
 	if len(ts.Columns) > 0 {
 		return columnsOf(legacyColumns, ts.Columns)
@@ -688,7 +705,21 @@ func binColumnsOf(kind int, ts TabState) []widget.Column {
 	for i, c := range ts.Cols {
 		ids[i], widths[i] = c.ID, c.Width
 	}
-	return columnsIn(kind, ids, widths)
+	return savedFill(columnsIn(kind, ids, widths), ts)
+}
+
+// savedFill sets the fill column of cs as saved in ts: the column marked
+// Fill, none with NoFill, else (older sessions) Name as columnsIn left it.
+func savedFill(cs []widget.Column, ts TabState) []widget.Column {
+	for _, c := range ts.Cols {
+		if c.Fill && columnIndex(cs, c.ID) >= 0 {
+			return fillColumn(cs, c.ID)
+		}
+	}
+	if ts.NoFill {
+		return fillColumn(cs, "")
+	}
+	return cs
 }
 
 // tabFilter is the advanced filter of a saved tab; one that is not valid

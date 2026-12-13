@@ -96,7 +96,7 @@ func (c *ColumnList) layoutRows(gtx layout.Context, th *theme.Theme, rows Rows) 
 		mst.Pop()
 		x := -c.scrollX
 		for j, col := range c.Columns {
-			w := gtx.Dp(col.Width)
+			w := c.colPx(gtx, j)
 			if x >= size.X {
 				break
 			}

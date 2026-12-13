@@ -4,6 +4,18 @@
 
 Was sich für Nutzer ändert, neueste oben. Versionen heißen `Alpha-<Datum>.<Nummer>`, etwa `Alpha-2026-12-09.01` für die erste Version dieses Tages.
 
+## Alpha-2026-12-13.01: Spalten von This PC, Füllspalte, Presets überall
+
+- **Spalten von This PC:** This PC hat eigene Spalten: Name, Type, Total size, Free space, Used (mit Prozent, z. B. `412 GB (82 %)`) und File system. Der freie Platz steht nicht mehr unter „Modified“; die Spalten der Ordner (Size, Modified, Created, Extension, Attributes, Links) gibt es dort nicht. Jede Spalte sortiert richtig, Type nach dem Typnamen des Laufwerks; neue Werte `Set SORT=free|used|fs`. Spalten und Sortierung gelten in allen Tabs mit This PC und bleiben nach einem Neustart erhalten, wie im Papierkorb und in Suchergebnissen.
+- **Füllspalte:** Eine Spalte füllt die Breite der Liste, standardmäßig Name. Sie wächst und schrumpft mit dem Fenster, aber nie unter ihre eigene Breite; danach scrollt die Liste waagrecht. Rechtsklick auf einen Spaltenkopf → „Fill width“ wählt die Spalte; erneut gewählt füllt keine. Befehl `Column FILL=<Spalte>|NONE`.
+- **Spalten anpassen:** Ein Doppelklick auf den Rand eines Kopfes passt nur noch diese Spalte an und gibt ihr nicht mehr den restlichen Platz. Strg+Doppelklick passt alle Spalten an, ebenso „Size all columns to fit“ im Kopfmenü und `Column FIT=ALL`; „Size column to fit“ und `Column FIT=<Spalte>` passen eine an.
+- **Ansichts-Presets überall:** Presets lassen sich jetzt auch im Papierkorb, in Suchergebnissen und in This PC speichern und anwenden, mit den Spalten und Sortierungen dieser Orte; dort wirken sie auf alle Tabs des Ortes. Ein Preset gilt nur für die Art von Ort, an der es gespeichert wurde, und das Untermenü „Presets“ zeigt nur diese. Ein Preset merkt sich auch, welche Spalte die Breite füllt. In `presets.json` sind das die neuen Felder `location` und `fill`; vorhandene Presets gelten wie bisher für Ordner ([Ansichts-Presets](presets.md)).
+- **Behoben:** In This PC ließen sich Ordner-Presets anwenden und brachten die Spalten der Laufwerke durcheinander.
+- **Wortweise Tasten in Eingabefeldern:** Strg+← / Strg+→ stoppen auch an Satz- und Sonderzeichen, nicht nur an Leerzeichen: in `my-file_v2.txt` vor `-`, `file`, `_`, `v2`, `.` und `txt`, in der Pfadleiste an `\`. Mit Shift wird so markiert; Strg+Rück und Strg+Entf löschen bis dorthin ([Eingabefelder](keyboard.md#eingabefelder)).
+- **Umbenennen:** Ende springt zuerst vor die Endung, ein zweites Ende ans Ende; Pos1 in der Endung zuerst an deren Anfang, ein zweites Pos1 an den Anfang (mit Shift wird jeweils markiert). Ein Doppelklick wählt den Teil des Namens unter dem Mauszeiger, nicht nur den zwischen Punkten.
+- **Fokus:** Ein Klick in ein Feld des Panels „Search“ oder „Filter“ bzw. in das Filterfeld des anderen Listers setzt den Cursor sofort ins Feld. Bisher bekam die Liste den Fokus, und erst ein zweiter Klick traf das Feld.
+- **Log:** Nach dem ersten Bild nennt `duxnav.log`, wie lange der Start in welchem Schritt gedauert hat (`startup: …`). Zwei seltene Störungen von Drag & Drop, die bisher still blieben, stehen jetzt im Log.
+
 ## Alpha-2026-12-12.01: Hardlinks, symbolische Links und Junctions
 
 - **Hardlinks erkennen:** Dateien mit mehr als einem Namen tragen unten links am Icon eine kleine Kette. Die neue Spalte „Links“ („Hard links“ im Menü des Spaltenkopfs, `Column SHOW=links`) zeigt die Zahl der Namen; nur in Ordnern, nicht sortierbar, auf Netzlaufwerken leer ([Links](links.md#hardlinks-erkennen)).

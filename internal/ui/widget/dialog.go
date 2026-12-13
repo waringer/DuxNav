@@ -255,6 +255,7 @@ func (d *Dialog) Update(gtx layout.Context) (DialogResult, bool) {
 		key.Filter{Focus: &d.editor, Name: key.NameReturn, Required: key.ModShortcut},
 		key.Filter{Focus: &d.editor, Name: key.NameEnter, Required: key.ModShortcut},
 	}
+	edFilters = append(edFilters, WordFilters(&d.editor)...)
 	if d.multiline {
 		edFilters = append(edFilters,
 			key.Filter{Focus: &d.editor, Name: key.NameReturn, Required: key.ModShift},
@@ -275,6 +276,9 @@ func (d *Dialog) Update(gtx layout.Context) (DialogResult, bool) {
 		}
 		ke, ok := ev.(key.Event)
 		if !ok || ke.State != key.Press || !d.open {
+			continue
+		}
+		if ok, _ := WordKey(&d.editor, ke); ok {
 			continue
 		}
 		switch {

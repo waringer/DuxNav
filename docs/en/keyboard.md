@@ -49,10 +49,11 @@ Keys inside the panels (Settings, Rename, Filter, Search, Toolbars) are describe
 |---|---|
 | Click on a column header | Sort; click again to reverse |
 | Shift+click on a column header | Add a sort level (up to three) or reverse it |
-| Right click on a column header | Choose columns, “Reset columns” |
+| Right click on a column header | Choose columns, “Fill width”, “Size column to fit”, “Size all columns to fit”, “Reset columns” |
 | Drag a column header | Move the column (Name stays first) |
 | Drag the edge of a header | Change the width |
-| Double click on the edge of a header | Fit the width to the content |
+| Double click on the edge of a header | Fit this column to its content (`Column FIT=<column>`) |
+| Ctrl+double click on the edge of a header | Fit all columns to their content (`Column FIT=ALL`) |
 | Drag outside the Name column | Rubber band selection; Shift adds, Ctrl inverts |
 
 ## Tabs and layout
@@ -134,6 +135,18 @@ Applies to all menus, including the context menu with the Windows entries. Menus
 | Enter | Run the entry or open its submenu |
 | → | Open the submenu |
 | ←, Esc | Close the submenu; Esc in the top menu closes the menu |
+
+## Text fields
+
+Applies to all text fields: path bar, filter field, command line, dialogs, renaming in the list and the tree, tables in the settings. A text consists of parts: runs of letters and digits, or runs of other characters; spaces only separate. In `my-file_v2.txt` the cursor stops before `-`, `file`, `_`, `v2`, `.` and `txt`, in the path bar at `\`.
+
+| Key / mouse | Action |
+|---|---|
+| Ctrl+← / Ctrl+→ | To the start of the current or previous / of the next part; with Shift, select |
+| Ctrl+Backspace / Ctrl+Del | Delete up to the previous / next stop; a selection alone |
+| End (when renaming) | First before the extension, a second End to the end; with Shift, select |
+| Home (when renaming) | Inside the extension first to its start, a second Home to the start of the name; with Shift, select |
+| Double click (when renaming in the list) | Select the part of the name under the mouse pointer |
 
 ## Checkboxes in dialogs
 

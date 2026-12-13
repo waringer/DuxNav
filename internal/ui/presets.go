@@ -33,13 +33,21 @@ const maxPresetSort = len(app.SortSpec{}.Then) + 1
 // viewPreset is a named combination of view, columns and sort applied to a
 // tab on request (Preset APPLY). Each part may be missing; the tab keeps
 // it then. The names are those of the commands: Set VIEW, Set SORT and
-// Column.
+// Column. Location is the kind of location it is for (presetLocations);
+// missing: folders. Fill is the column of Columns filling the list width,
+// presetNoFill for none; missing: the tab keeps its fill column if the
+// preset shows it.
 type viewPreset struct {
-	Name    string         `json:"name"`
-	View    string         `json:"view,omitempty"`
-	Columns []presetColumn `json:"columns,omitempty"`
-	Sort    []presetSort   `json:"sort,omitempty"`
+	Name     string         `json:"name"`
+	Location string         `json:"location,omitempty"`
+	View     string         `json:"view,omitempty"`
+	Columns  []presetColumn `json:"columns,omitempty"`
+	Fill     string         `json:"fill,omitempty"`
+	Sort     []presetSort   `json:"sort,omitempty"`
 }
+
+// presetNoFill is the Fill of a preset where no column fills the width.
+const presetNoFill = "none"
 
 // presetColumn is a column of a preset; no width is the default width.
 type presetColumn struct {
@@ -65,6 +73,68 @@ type presetsRead struct {
 	key    string // canonKey of the file as read
 	exists bool
 	err    error // the file exists but cannot be used
+}
+
+// presetLocations are the values of a preset's location, by kind of
+// location (colKind); folders is also the value when it is missing.
+var presetLocations = []struct {
+	name, label string
+	kind        int
+}{
+	{"folders", "folders", app.KindNone},
+	{"recycleBin", "the recycle bin", app.KindBin},
+	{"search", "search results", app.KindSearch},
+	{"thisPC", "This PC", app.KindDrives},
+}
+
+// presetLocationNames are the values of location, in the order of
+// presetLocations.
+func presetLocationNames() []string {
+	ns := make([]string, len(presetLocations))
+	for i, l := range presetLocations {
+		ns[i] = l.name
+	}
+	return ns
+}
+
+// presetKind returns the kind of location vp is for, and false if its
+// location is unknown.
+func presetKind(vp viewPreset) (int, bool) {
+	if vp.Location == "" {
+		return app.KindNone, true
+	}
+	for _, l := range presetLocations {
+		if l.name == vp.Location {
+			return l.kind, true
+		}
+	}
+	return 0, false
+}
+
+// presetLocationOf is the location of a preset for kind; "" for folders.
+func presetLocationOf(kind int) string {
+	for _, l := range presetLocations[1:] {
+		if l.kind == kind {
+			return l.name
+		}
+	}
+	return ""
+}
+
+// presetLocationLabel names the kind of location in messages.
+func presetLocationLabel(kind int) string {
+	for _, l := range presetLocations {
+		if l.kind == kind {
+			return l.label
+		}
+	}
+	return ""
+}
+
+// presetFits reports whether vp can be applied at locations of kind.
+func presetFits(vp viewPreset, kind int) bool {
+	k, ok := presetKind(vp)
+	return ok && k == kind
 }
 
 // viewNames are the values of Set VIEW, in the order of the menu.
@@ -181,17 +251,29 @@ func checkPreset(p viewPreset) error {
 	if p.View != "" && !slices.Contains(viewNames, p.View) {
 		return fmt.Errorf("unknown view %q (%s)", p.View, joinOr(viewNames))
 	}
-	// Presets apply to folders only: no columns of the recycle bin.
-	ids, sorts := folderColumnIDs(), folderSortNames()
+	// The columns and sorts of the kind of location the preset is for.
+	kind, ok := presetKind(p)
+	if !ok {
+		return fmt.Errorf("unknown location %q (%s)", p.Location, joinOr(presetLocationNames()))
+	}
+	ids, sorts := columnIDsIn(kind), sortNamesIn(kind)
 	for i, c := range p.Columns {
 		switch {
 		case !slices.Contains(ids, c.ID):
-			return fmt.Errorf("unknown column %q (%s)", c.ID, joinOr(ids))
+			return fmt.Errorf("unknown column %q for %s (%s)", c.ID, presetLocationLabel(kind), joinOr(ids))
 		case slices.ContainsFunc(p.Columns[:i], func(o presetColumn) bool { return o.ID == c.ID }):
 			return fmt.Errorf("the column %q is given twice", c.ID)
 		case c.Width < 0:
 			return fmt.Errorf("the column %q has a negative width", c.ID)
 		}
+	}
+	// Name is always shown (columnsIn), also when the preset leaves it out.
+	switch {
+	case p.Fill == "":
+	case len(p.Columns) == 0:
+		return fmt.Errorf("fill %q needs columns", p.Fill)
+	case p.Fill != presetNoFill && p.Fill != idName && !slices.ContainsFunc(p.Columns, func(c presetColumn) bool { return c.ID == p.Fill }):
+		return fmt.Errorf("fill %q is not a column of the preset (a column or %q)", p.Fill, presetNoFill)
 	}
 	if len(p.Sort) > maxPresetSort {
 		return fmt.Errorf("%d sort levels, at most %d", len(p.Sort), maxPresetSort)
@@ -199,7 +281,7 @@ func checkPreset(p viewPreset) error {
 	for i, s := range p.Sort {
 		switch {
 		case !slices.Contains(sorts, s.By):
-			return fmt.Errorf("unknown sort %q (%s)", s.By, joinOr(sorts))
+			return fmt.Errorf("unknown sort %q for %s (%s)", s.By, presetLocationLabel(kind), joinOr(sorts))
 		case slices.ContainsFunc(p.Sort[:i], func(o presetSort) bool { return o.By == s.By }):
 			return fmt.Errorf("the sort %q is given twice", s.By)
 		}
@@ -230,11 +312,14 @@ func (u *Window) setPresets(ps []viewPreset) {
 }
 
 // presetOf returns the view, the columns and the sort of the tab of p as
-// a preset called name.
+// a preset called name, for the kind of location it shows.
 func presetOf(name string, p paneParts) viewPreset {
-	vp := viewPreset{Name: name, View: viewName(p.l.View)}
+	vp := viewPreset{Name: name, Location: presetLocationOf(colKind(p.l.Path)), View: viewName(p.l.View)}
 	for _, c := range p.tv.list.Columns {
 		vp.Columns = append(vp.Columns, presetColumn{ID: c.ID, Width: float32(c.Width)})
+	}
+	if vp.Fill = fillOf(p.tv.list.Columns); vp.Fill == "" {
+		vp.Fill = presetNoFill
 	}
 	for _, lv := range p.l.Sort.Levels() {
 		vp.Sort = append(vp.Sort, presetSort{By: sortNames[lv.Key], Desc: lv.Desc})
@@ -248,7 +333,7 @@ func presetParts(vp viewPreset, view, cols, sort bool) viewPreset {
 		vp.View = ""
 	}
 	if !cols {
-		vp.Columns = nil
+		vp.Columns, vp.Fill = nil, ""
 	}
 	if !sort {
 		vp.Sort = nil
@@ -256,8 +341,11 @@ func presetParts(vp viewPreset, view, cols, sort bool) viewPreset {
 	return vp
 }
 
-// applyPreset sets the parts vp has on the tab of p; the others stay.
+// applyPreset sets the parts vp has on the tab of p; the others stay. In
+// the recycle bin, search results and This PC, columns and sort are those
+// shared by all tabs there (syncBinColumns, Lister.VirtualSort).
 func applyPreset(p paneParts, vp viewPreset) {
+	kind, _ := presetKind(vp)
 	if vp.View != "" {
 		p.l.SetView(viewArgs[vp.View])
 	}
@@ -267,7 +355,19 @@ func applyPreset(p paneParts, vp viewPreset) {
 		for i, c := range vp.Columns {
 			ids[i], widths[i] = c.ID, c.Width
 		}
-		p.tv.list.Columns = columnsOf(ids, widths)
+		cs := columnsIn(kind, ids, widths)
+		switch vp.Fill {
+		case "":
+			// The fill column stays the tab's, if the preset shows it.
+			if fill := fillOf(p.tv.list.Columns); fill == "" || columnIndex(cs, fill) >= 0 {
+				cs = fillColumn(cs, fill)
+			}
+		case presetNoFill:
+			cs = fillColumn(cs, "")
+		default:
+			cs = fillColumn(cs, vp.Fill)
+		}
+		p.tv.list.Columns = cs
 	}
 	if len(vp.Sort) > 0 {
 		ls := make([]app.SortLevel, len(vp.Sort))
@@ -281,8 +381,11 @@ func applyPreset(p paneParts, vp viewPreset) {
 // presetsMenu adds the submenu of the view presets for the tab of x to b:
 // save its view as a preset, the presets to apply, rename and delete.
 // While presets.json cannot be read, only the presets kept to apply and why.
+// It offers only the presets for the kind of location the tab shows.
 func (u *Window) presetsMenu(b *menuBuilder, x cmdTarget) {
-	ps, err := u.presets, u.presetsErr
+	kind := colKind(x.p.l.Path)
+	ps := slices.DeleteFunc(slices.Clone(u.presets), func(vp viewPreset) bool { return !presetFits(vp, kind) })
+	err := u.presetsErr
 	b.sub("Presets", uiicons.MenuPresets, func(sb *menuBuilder) {
 		u.cmdItem(sb, widget.MenuItem{Label: "Save as preset…", Icon: uiicons.MenuSave}, x, "Preset SAVE")
 		if err != nil {
@@ -457,7 +560,8 @@ func presetTarget(c *cmdCtx, a command.Args) (what string, vp viewPreset, err er
 
 // presetEnabled: while the presets cannot be read, they can only be
 // applied (saving would write over the file); an unknown preset cannot be
-// applied, renamed or deleted.
+// applied, renamed or deleted, one for another kind of location not
+// applied.
 func presetEnabled(c *cmdCtx, a command.Args) error {
 	what, vp, err := presetTarget(c, a)
 	switch {
@@ -465,8 +569,9 @@ func presetEnabled(c *cmdCtx, a command.Args) error {
 		return nil // Run reports it
 	case c.u.presetsErr != nil && what != "APPLY", what != "SAVE" && vp.Name == "":
 		return notHere("Preset " + what)
-	case (what == "SAVE" || what == "APPLY") && app.IsVirtual(c.p.l.Path):
-		return notHere("Preset " + what) // the recycle bin has its own view
+	case what == "APPLY" && !presetFits(vp, colKind(c.p.l.Path)):
+		k, _ := presetKind(vp)
+		return fmt.Errorf("%s: %w: the preset \"%s\" is for %s", "Preset APPLY", command.ErrDisabled, vp.Name, presetLocationLabel(k))
 	}
 	return nil
 }

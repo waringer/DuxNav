@@ -195,7 +195,7 @@ func (u *Window) panePointer(gtx layout.Context, p paneParts) {
 		if !ok {
 			continue
 		}
-		u.activate(p.idx)
+		u.activateByClick(gtx, p)
 		if b := pe.Buttons & (pointer.ButtonQuaternary | pointer.ButtonQuinary); b != 0 {
 			p.pv.extra = &extraPress{extraClick(b), pe.Modifiers}
 		}
@@ -209,6 +209,26 @@ func (u *Window) activate(i int) {
 	}
 	u.ws.SetActive(i)
 	u.focusList = true
+}
+
+// activateByClick is activate for a press in pane p: the list gets the
+// focus at once, in this frame, so that a field of the pane that takes it
+// with the same press (panels "Search" and "Filter", the filter field)
+// keeps it; a request for the next frame (focusList) would take it back.
+// The list's key filters are polled in every frame (handleListKeys), so
+// the router knows its tag. A menu, a dialog or the question of the tab
+// keep the focus as with activate.
+func (u *Window) activateByClick(gtx layout.Context, p paneParts) {
+	if u.ws.Active == p.idx || !u.ws.Visible(p.idx) {
+		return
+	}
+	if u.menu.IsOpen() || u.dlg.IsOpen() || p.tv.ask.dlg.IsOpen() || u.panelShown() {
+		u.activate(p.idx)
+		return
+	}
+	u.ws.SetActive(p.idx)
+	gtx.Execute(key.FocusCmd{Tag: p.tv.list.Tag()})
+	u.invalidate() // the FocusEvent
 }
 
 // listEvents processes clicks on the rows and headers of a pane's list.

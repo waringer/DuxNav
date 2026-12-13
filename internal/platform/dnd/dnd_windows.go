@@ -153,7 +153,13 @@ func Register(hwnd uintptr, t Target) error {
 		errc <- nil
 		var msg [48]byte // MSG; OLE's calls into this apartment arrive as messages
 		for {
-			if r, _, _ := procGetMessage.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0); int32(r) <= 0 {
+			r, _, e := procGetMessage.Call(uintptr(unsafe.Pointer(&msg)), 0, 0, 0)
+			switch int32(r) {
+			case 0: // WM_QUIT; nobody posts one to this thread
+				dlog.Errorf("dnd: drop target's message loop got WM_QUIT; drops into DuxNav no longer work")
+				return
+			case -1: // stopping: retrying a lasting error would spin
+				dlog.Errorf("dnd: drop target's message loop failed (%v); drops into DuxNav no longer work", e)
 				return
 			}
 			procTranslateMessage.Call(uintptr(unsafe.Pointer(&msg)))

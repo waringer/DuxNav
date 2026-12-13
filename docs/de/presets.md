@@ -9,7 +9,8 @@ Ein Ansichts-Preset ist eine benannte Kombination aus Ansicht, Spalten (Reihenfo
 - **Anwenden:** „Presets“ im Tab-Menü oder im Menü der freien Fläche wendet ein Preset auf diesen Tab an. Ein Toolbar-Button, eine Taste oder die Befehlszeile (`Preset APPLY=<Name>`) wenden es auf den aktuellen Tab an.
 - **Speichern:** „Presets“ ▸ „Save as preset…“ (`Preset SAVE`) speichert Ansicht, Spalten und Sortierung des Tabs unter einem Namen. Die Häkchen „View“, „Columns“ und „Sort“ (Alt+V, Alt+C, Alt+S) wählen, welche Teile das Preset enthält; mindestens eines ist nötig. Fehlende Teile bleiben beim Anwenden, wie sie sind. Gibt es ein Preset dieses Namens schon, sagt das ein Hinweis; erneut „Save“ ersetzt es.
 - **Umbenennen und Löschen:** die Untermenüs „Rename“ und „Delete“ unter „Presets“ (`Preset RENAME=<Name>`, `Preset DELETE=<Name>`, mit Rückfrage).
-- Presets gelten nur für Ordner. Im Papierkorb, der eigene Spalten und eine eigene Sortierung hat, stehen sie nicht zur Verfügung.
+- **Orte:** Ein Preset gilt für die Art von Ort, an der man es speichert: Ordner, Papierkorb, Suchergebnisse oder This PC, jeweils mit den Spalten und Sortierungen dieses Ortes. Das Untermenü „Presets“ zeigt nur die passenden Presets; ein anderes per `Preset APPLY` meldet, für welchen Ort es ist. Im Papierkorb, in Suchergebnissen und in This PC wirkt ein Preset auf alle Tabs dort, weil sie Spalten und Sortierung teilen.
+- Mit den Spalten merkt sich ein Preset auch die [Füllspalte](interface.md#spalten-und-sortierung), also welche Spalte die Breite füllt oder dass keine füllt.
 
 ## presets.json
 
@@ -23,7 +24,10 @@ Die Presets stehen in `presets.json` im [Konfigurationsordner](configuration.md)
     { "name": "Photos", "view": "large",
       "columns": [{"id": "name", "width": 320}, {"id": "modified"}],
       "sort": [{"by": "modified", "desc": true}, {"by": "name"}] },
-    { "name": "By size", "sort": [{"by": "size", "desc": true}] }
+    { "name": "By size", "sort": [{"by": "size", "desc": true}] },
+    { "name": "Drives", "location": "thisPC", "fill": "used",
+      "columns": [{"id": "name"}, {"id": "free"}, {"id": "used"}],
+      "sort": [{"by": "free", "desc": true}] }
   ]
 }
 ```
@@ -31,10 +35,13 @@ Die Presets stehen in `presets.json` im [Konfigurationsordner](configuration.md)
 | Feld | Werte |
 |---|---|
 | `name` | Name des Presets, Pflicht und eindeutig (Groß-/Kleinschreibung egal) |
+| `location` | Wo das Preset gilt: `folders` (auch ohne Angabe), `recycleBin`, `search`, `thisPC` |
 | `view` | `details`, `list`, `medium`, `large` (wie bei `Set VIEW`) |
-| `columns` | Spalten in ihrer Reihenfolge: `id` wie bei `Column` (`name`, `size`, `type`, `modified`, `created`, `ext`, `attr`), `width` in dp, ohne Angabe die Standardbreite. `name` steht immer vorn |
-| `sort` | Bis zu drei Stufen: `by` wie bei `Set SORT`, `desc` für absteigend |
+| `columns` | Spalten in ihrer Reihenfolge: `id` wie bei `Column`, nur Spalten des Ortes (Ordner: `name`, `size`, `type`, `modified`, `created`, `ext`, `attr`, `links`), `width` in dp, ohne Angabe die Standardbreite. `name` steht immer vorn |
+| `fill` | Die Spalte, die die Breite füllt (wie bei `Column FILL`): eine Spalte aus `columns` oder `name`, `none` für keine. Nur zusammen mit `columns`. Fehlt es (ältere Presets), behält der Tab seine Füllspalte, wenn das Preset sie zeigt |
+| `sort` | Bis zu drei Stufen: `by` wie bei `Set SORT`, nur Sortierungen des Ortes, `desc` für absteigend |
 
 - Mindestens einer der Teile `view`, `columns` und `sort` muss da sein.
+- Presets ohne `location` gelten für Ordner. Namen sind über alle Orte eindeutig.
 - Änderungen an der Datei wirken sofort. Beim Speichern, Umbenennen oder Löschen eines Presets schreibt DuxNav die Datei neu; Kommentare gehen verloren.
-- **Fehler:** Die Datei wird streng geprüft. Ein unbekanntes Feld oder ein unbekannter Wert, ein doppelter Name, eine doppelte Spalte oder Sortierstufe, eine negative Breite oder mehr als drei Stufen machen die ganze Datei unbrauchbar, und ein Dialog nennt den Grund. Beim Start gibt es dann keine Presets (das Menü zeigt „Presets cannot be read“); geht die Datei im Betrieb kaputt, lassen sich die bisherigen Presets weiter anwenden, Speichern, Umbenennen und Löschen sind aber gesperrt, bis die Datei wieder lesbar ist.
+- **Fehler:** Die Datei wird streng geprüft. Ein unbekanntes Feld oder ein unbekannter Wert (auch eine Spalte oder Sortierung, die der Ort nicht hat), ein doppelter Name, eine doppelte Spalte oder Sortierstufe, eine negative Breite oder mehr als drei Stufen machen die ganze Datei unbrauchbar, und ein Dialog nennt den Grund. Beim Start gibt es dann keine Presets (das Menü zeigt „Presets cannot be read“); geht die Datei im Betrieb kaputt, lassen sich die bisherigen Presets weiter anwenden, Speichern, Umbenennen und Löschen sind aber gesperrt, bis die Datei wieder lesbar ist.
