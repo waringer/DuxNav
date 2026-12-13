@@ -81,6 +81,18 @@ go run ./cmd/genicon
 
 Die Zeichnung folgt `assets/icon/duxnav.svg`.
 
+Die Ressourcen enthalten auch die Versionsinformation, die der Explorer unter Eigenschaften → Details zeigt. Im Repository steht dort keine Version (`dev`, Dateiversion `0.0.0.0`); der Test `TestSysoCurrent` schlägt fehl, wenn die Ressourcen im Repository nicht mehr aktuell sind. Der [Release-Build](#releases) schreibt vor `go build` die Version seines Tags hinein. Für einen eigenen Build mit Version dasselbe zusammen mit `version.Override`, danach die Ressourcen zurücksetzen:
+
+```powershell
+go run ./cmd/genicon -sysoonly -version Alpha-2026-12-09.01
+```
+
+```powershell
+go run ./cmd/genicon -sysoonly
+```
+
+`-sysoonly` schreibt nur die Ressourcen, nicht die ICO- und PNG-Dateien. Die Dateiversion entsteht aus dem Tag (`Alpha-2026-12-09.01` → `2026.12.9.1`); Alpha und Beta sind als Vorabversion markiert.
+
 ## Tests
 
 ```powershell
