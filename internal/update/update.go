@@ -12,6 +12,8 @@ import (
 	"io"
 	"net/http"
 	"regexp"
+	"strconv"
+	"strings"
 	"time"
 )
 
@@ -54,6 +56,22 @@ func key(v string) string {
 		return m[2] + "1"
 	}
 	return m[2] + "0"
+}
+
+// FileVersion returns the four numbers of the Windows file version of
+// release tag v (Alpha-2026-12-13.01: 2026.12.13.1) and whether it is a
+// pre-release; ok is false for no release tag.
+func FileVersion(v string) (n [4]uint16, pre, ok bool) {
+	m := tag.FindStringSubmatch(v)
+	if m == nil {
+		return n, false, false
+	}
+	// The pattern makes all parts digits of a fitting size.
+	for i, s := range strings.FieldsFunc(m[2], func(r rune) bool { return r == '-' || r == '.' }) {
+		x, _ := strconv.Atoi(s)
+		n[i] = uint16(x)
+	}
+	return n, m[1] != "Release", true
 }
 
 // Newer reports whether release tag a is newer than b; a tag that is no

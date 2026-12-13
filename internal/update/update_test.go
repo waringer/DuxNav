@@ -147,6 +147,24 @@ func TestIsPreRelease(t *testing.T) {
 	}
 }
 
+func TestFileVersion(t *testing.T) {
+	for _, c := range []struct {
+		v       string
+		n       [4]uint16
+		pre, ok bool
+	}{
+		{"Alpha-2026-12-13.01", [4]uint16{2026, 12, 13, 1}, true, true},
+		{"Beta-2027-01-02.10", [4]uint16{2027, 1, 2, 10}, true, true},
+		{"Release-2027-11-30.02", [4]uint16{2027, 11, 30, 2}, false, true},
+		{"Release-2027-01-02", [4]uint16{}, false, false},
+		{"dev", [4]uint16{}, false, false},
+	} {
+		if n, pre, ok := FileVersion(c.v); n != c.n || pre != c.pre || ok != c.ok {
+			t.Errorf("%s: %v %v %v", c.v, n, pre, ok)
+		}
+	}
+}
+
 const mixed = `[
 	{"tag_name": "Alpha-2027-01-05.01", "name": "alpha", "prerelease": true},
 	{"tag_name": "Release-2027-01-03.01", "name": "release"},

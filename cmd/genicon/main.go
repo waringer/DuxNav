@@ -5,10 +5,20 @@
 //   - assets/icon/duxnav-<size>.png  single PNGs for docs and packaging
 //   - cmd/duxnav/duxnav_windows_<arch>.syso  Windows resource objects (amd64
 //     and arm64) that the Go linker embeds; Gio loads icon group 1 for
-//     window and taskbar.
+//     window and taskbar. They also hold the version information that
+//     Explorer shows under Properties → Details.
 //
 // The geometry mirrors assets/icon/duxnav.svg (180x180 design grid). Run
 // from the repository root: go run ./cmd/genicon
+//
+// Flags:
+//
+//	-version Alpha-2026-12-13.01  version information of a release build
+//	                              (without: product version dev, 0.0.0.0)
+//	-sysoonly                     write only the resource objects
+//
+// A release build runs go run ./cmd/genicon -sysoonly -version <tag>
+// before go build; the resource objects in Git stay without a version.
 package main
 
 import (
@@ -37,21 +47,29 @@ var (
 func main() {
 	outDir := flag.String("out", filepath.Join("assets", "icon"), "output directory for ico and png files")
 	sysoDir := flag.String("sysodir", filepath.Join("cmd", "duxnav"), "output directory of the Windows resource objects")
+	tag := flag.String("version", "", "release tag for the version information (Alpha-2026-12-13.01); none: dev, 0.0.0.0")
+	sysoOnly := flag.Bool("sysoonly", false, "write only the Windows resource objects, not the ico and png files")
 	flag.Parse()
+
+	pngs, err := iconPNGs()
+	if err != nil {
+		fatal(err)
+	}
+	sysos, err := buildSysos(pngs, *tag)
+	if err != nil {
+		fatal(err)
+	}
+	for name, b := range sysos {
+		writeFile(filepath.Join(*sysoDir, name), b)
+	}
+	if *sysoOnly {
+		fmt.Println("resource objects written to", *sysoDir)
+		return
+	}
 
 	if err := os.MkdirAll(*outDir, 0o755); err != nil {
 		fatal(err)
 	}
-
-	pngs := make([][]byte, len(sizes))
-	for i, s := range sizes {
-		var buf bytes.Buffer
-		if err := png.Encode(&buf, render(s)); err != nil {
-			fatal(err)
-		}
-		pngs[i] = buf.Bytes()
-	}
-
 	// Stand-alone PNGs: the largest ico size plus a 512 px preview.
 	writeFile(filepath.Join(*outDir, "duxnav-256.png"), pngs[len(pngs)-1])
 	var big bytes.Buffer
@@ -59,12 +77,36 @@ func main() {
 		fatal(err)
 	}
 	writeFile(filepath.Join(*outDir, "duxnav-512.png"), big.Bytes())
-
 	writeFile(filepath.Join(*outDir, "duxnav.ico"), buildICO(pngs))
-	for _, a := range sysoArchs {
-		writeFile(filepath.Join(*sysoDir, "duxnav_windows_"+a.name+".syso"), buildSyso(pngs, a.machine, a.relType))
-	}
 	fmt.Println("icon written to", *outDir, "and", *sysoDir)
+}
+
+// iconPNGs returns the icon as PNG in each size of sizes.
+func iconPNGs() ([][]byte, error) {
+	pngs := make([][]byte, len(sizes))
+	for i, s := range sizes {
+		var buf bytes.Buffer
+		if err := png.Encode(&buf, render(s)); err != nil {
+			return nil, err
+		}
+		pngs[i] = buf.Bytes()
+	}
+	return pngs, nil
+}
+
+// buildSysos returns the resource objects by file name, one per entry of
+// sysoArchs, with the icon of pngs and the version information of tag.
+func buildSysos(pngs [][]byte, tag string) (map[string][]byte, error) {
+	vi, err := versionInfo(tag)
+	if err != nil {
+		return nil, err
+	}
+	res := append(iconResources(pngs), resource{rtVersion, 1, vi})
+	out := make(map[string][]byte)
+	for _, a := range sysoArchs {
+		out["duxnav_windows_"+a.name+".syso"] = buildSyso(res, a.machine, a.relType)
+	}
+	return out, nil
 }
 
 // sysoArchs are the architectures that get a resource object: the COFF
@@ -190,145 +232,4 @@ func buildICO(pngs [][]byte) []byte {
 		b.Write(p)
 	}
 	return b.Bytes()
-}
-
-// --- .syso ------------------------------------------------------------------
-
-const (
-	rtIcon      = 3
-	rtGroupIcon = 14
-)
-
-// buildSyso creates a COFF object for machine with a .rsrc section holding
-// one RT_GROUP_ICON (id 1) and one RT_ICON per size. Each data entry's RVA
-// is fixed up by the linker through a relocation of type relType (ADDR32NB).
-func buildSyso(pngs [][]byte, machine, relType uint16) []byte {
-	le := binary.LittleEndian
-	n := len(pngs)
-
-	// Group icon directory (GRPICONDIR + GRPICONDIRENTRY per size).
-	var grp bytes.Buffer
-	binary.Write(&grp, le, [3]uint16{0, 1, uint16(n)})
-	for i, s := range sizes {
-		dim := byte(s)
-		if s >= 256 {
-			dim = 0
-		}
-		grp.Write([]byte{dim, dim, 0, 0})
-		binary.Write(&grp, le, uint16(1))
-		binary.Write(&grp, le, uint16(32))
-		binary.Write(&grp, le, uint32(len(pngs[i])))
-		binary.Write(&grp, le, uint16(i+1)) // RT_ICON id
-	}
-
-	// Layout of the resource tree.
-	const dirHdr, dirEnt, dataEnt = 16, 8, 16
-	rootOff := 0
-	iconTypeOff := rootOff + dirHdr + 2*dirEnt
-	groupTypeOff := iconTypeOff + dirHdr + n*dirEnt
-	langBase := groupTypeOff + dirHdr + dirEnt // n icon lang dirs + 1 group lang dir
-	langDirSize := dirHdr + dirEnt
-	dataEntBase := langBase + (n+1)*langDirSize
-	blobBase := dataEntBase + (n+1)*dataEnt
-
-	align4 := func(v int) int { return (v + 3) &^ 3 }
-
-	// Blob offsets: icons first, then the group directory.
-	blobs := make([][]byte, 0, n+1)
-	blobs = append(blobs, pngs...)
-	blobs = append(blobs, grp.Bytes())
-	blobOff := make([]int, len(blobs))
-	cur := blobBase
-	for i, bl := range blobs {
-		blobOff[i] = cur
-		cur = align4(cur + len(bl))
-	}
-	total := cur
-
-	sec := make([]byte, total)
-	put16 := func(off int, v uint16) { le.PutUint16(sec[off:], v) }
-	put32 := func(off int, v uint32) { le.PutUint32(sec[off:], v) }
-
-	dirHeader := func(off, ids int) {
-		put16(off+12, 0)           // named entries
-		put16(off+14, uint16(ids)) // id entries
-	}
-	entry := func(off int, id uint32, target int, isDir bool) {
-		put32(off, id)
-		t := uint32(target)
-		if isDir {
-			t |= 0x80000000
-		}
-		put32(off+4, t)
-	}
-
-	// Root: RT_ICON, RT_GROUP_ICON (ascending ids).
-	dirHeader(rootOff, 2)
-	entry(rootOff+dirHdr, rtIcon, iconTypeOff, true)
-	entry(rootOff+dirHdr+dirEnt, rtGroupIcon, groupTypeOff, true)
-
-	// Type directories and language directories.
-	dirHeader(iconTypeOff, n)
-	for i := 0; i < n; i++ {
-		langOff := langBase + i*langDirSize
-		entry(iconTypeOff+dirHdr+i*dirEnt, uint32(i+1), langOff, true)
-	}
-	dirHeader(groupTypeOff, 1)
-	groupLangOff := langBase + n*langDirSize
-	entry(groupTypeOff+dirHdr, 1, groupLangOff, true)
-
-	var relocs []uint32
-	for i := 0; i <= n; i++ {
-		langOff := langBase + i*langDirSize
-		dirHeader(langOff, 1)
-		deOff := dataEntBase + i*dataEnt
-		entry(langOff+dirHdr, 0x0409, deOff, false) // language: en-US
-		put32(deOff, uint32(blobOff[i]))            // RVA, relocated by linker
-		put32(deOff+4, uint32(len(blobs[i])))
-		put32(deOff+8, 0) // code page
-		relocs = append(relocs, uint32(deOff))
-		copy(sec[blobOff[i]:], blobs[i])
-	}
-
-	// COFF file header, section header, raw data, relocations, symbols.
-	const hdrSize, secHdrSize = 20, 40
-	rawPtr := hdrSize + secHdrSize
-	relocPtr := rawPtr + len(sec)
-	symPtr := relocPtr + 10*len(relocs)
-
-	var out bytes.Buffer
-	binary.Write(&out, le, machine)
-	binary.Write(&out, le, uint16(1)) // sections
-	binary.Write(&out, le, uint32(0)) // timestamp
-	binary.Write(&out, le, uint32(symPtr))
-	binary.Write(&out, le, uint32(1)) // symbols
-	binary.Write(&out, le, uint16(0)) // optional header
-	binary.Write(&out, le, uint16(0)) // characteristics
-
-	out.Write([]byte{'.', 'r', 's', 'r', 'c', 0, 0, 0})
-	binary.Write(&out, le, uint32(0)) // virtual size
-	binary.Write(&out, le, uint32(0)) // virtual address
-	binary.Write(&out, le, uint32(len(sec)))
-	binary.Write(&out, le, uint32(rawPtr))
-	binary.Write(&out, le, uint32(relocPtr))
-	binary.Write(&out, le, uint32(0)) // line numbers
-	binary.Write(&out, le, uint16(len(relocs)))
-	binary.Write(&out, le, uint16(0))
-	binary.Write(&out, le, uint32(0xC0000040)) // initialized data, read, write
-
-	out.Write(sec)
-	for _, r := range relocs {
-		binary.Write(&out, le, r)         // address within section
-		binary.Write(&out, le, uint32(0)) // symbol index of .rsrc
-		binary.Write(&out, le, relType)
-	}
-
-	out.Write([]byte{'.', 'r', 's', 'r', 'c', 0, 0, 0})
-	binary.Write(&out, le, uint32(0)) // value
-	binary.Write(&out, le, int16(1))  // section number
-	binary.Write(&out, le, uint16(0)) // type
-	out.WriteByte(3)                  // IMAGE_SYM_CLASS_STATIC
-	out.WriteByte(0)                  // aux symbols
-	binary.Write(&out, le, uint32(4)) // empty string table
-	return out.Bytes()
 }
