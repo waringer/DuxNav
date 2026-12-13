@@ -15,7 +15,7 @@ Ein Überblick für alle, die am Code arbeiten: wie die Pakete zusammenhängen, 
 
 ```
 cmd/duxnav/          Programmstart; läuft auch als erhöhter Hilfsprozess
-cmd/genicon/         zeichnet das Programm-Icon (ICO, PNG, Windows-Ressource)
+cmd/genicon/         zeichnet das Programm-Icon (ICO, PNG, Windows-Ressource mit Icon und Versionsinformation)
 internal/ui/         Hauptfenster, Lister, Baum, Menüs, Panels, Job-Fenster, Befehle
 internal/ui/widget/  eigene Widgets
 internal/ui/theme/   Farben, Schriften, Theme-Dateien

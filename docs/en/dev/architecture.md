@@ -15,7 +15,7 @@ An overview for people who work on the code: how the packages fit together, whic
 
 ```
 cmd/duxnav/          program start; also runs as the elevated helper process
-cmd/genicon/         draws the application icon (ICO, PNG, Windows resource)
+cmd/genicon/         draws the application icon (ICO, PNG, Windows resource with icon and version information)
 internal/ui/         main window, listers, tree, menus, panels, job windows, commands
 internal/ui/widget/  own widgets
 internal/ui/theme/   colors, fonts, theme files

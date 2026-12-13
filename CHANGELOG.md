@@ -4,6 +4,10 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
+## Alpha-2026-12-13.02: version in the file properties
+
+- **Version in Explorer:** right-click `duxnav.exe` → Properties → Details now shows the version (product version `Alpha-2026-12-13.02`, file version `2026.12.13.2`), the description and the copyright, without starting DuxNav. Helpful for a bug report if DuxNav does not start ([Version](docs/en/getting-started.md#version)).
+
 ## Alpha-2026-12-13.01: columns of This PC, fill column, presets everywhere
 
 - **Columns of This PC:** This PC has its own columns: Name, Type, Total size, Free space, Used (with percent, for example `412 GB (82 %)`) and File system. The free space no longer stands under “Modified”; the folder columns (Size, Modified, Created, Extension, Attributes, Links) are not offered there. Every column sorts correctly, Type by the type name of the drive; new values `Set SORT=free|used|fs`. Columns and sort apply to all tabs in This PC and stay after a restart, as in the Recycle Bin and in search results.

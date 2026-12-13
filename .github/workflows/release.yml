@@ -85,7 +85,15 @@ jobs:
         with:
           go-version-file: go.mod
 
-      # The icon comes from cmd/duxnav/duxnav_windows_<arch>.syso.
+      # Version information for Explorer (Properties → Details) in both
+      # resource objects; the ones in Git carry none (dev, 0.0.0.0).
+      - name: Version information
+        run: |
+          go run ./cmd/genicon -sysoonly -version $env:TAG
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+      # The icon and the version information come from
+      # cmd/duxnav/duxnav_windows_<arch>.syso.
       - name: Build and package
         run: |
           $sums = @()

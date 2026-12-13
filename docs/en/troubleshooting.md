@@ -42,4 +42,4 @@ If a configuration file is broken, a dialog says which one and why, and DuxNav d
 
 ## Reporting a bug
 
-Helpful in a bug report: the version (dialog “About DuxNav”, ⓘ in the Settings panel), the steps to reproduce, `duxnav.log` (ideally with log level Debug), and for a hang the goroutine dump or the pprof page.
+Helpful in a bug report: the version (dialog “About DuxNav”, ⓘ in the Settings panel; if DuxNav does not start, Properties → Details of `duxnav.exe`), the steps to reproduce, `duxnav.log` (ideally with log level Debug), and for a hang the goroutine dump or the pprof page.

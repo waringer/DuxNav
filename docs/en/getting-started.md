@@ -40,4 +40,6 @@ See [Configuration](configuration.md) for the files in that folder.
 
 The dialog “About DuxNav” (F1) shows the version. A download from the [releases](https://github.com/waringer/DuxNav/releases) shows its version, for example `Alpha-2026-12-09.01`. A build of your own shows `dev` with the commit and its time, plus `modified` if the build had uncommitted changes. A build from a folder without Git shows only `dev`.
 
+Without starting DuxNav, the version of a download is also in Explorer: right-click `duxnav.exe` → Properties → Details shows it as product version (`Alpha-2026-12-09.01`) and file version (`2026.12.9.1`). A build of your own shows `dev` and `0.0.0.0` there.
+
 On the first start a release asks in a bar below the toolbars whether it may check GitHub for new versions once a day; see [Updates](updates.md).

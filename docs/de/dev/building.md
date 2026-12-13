@@ -73,13 +73,25 @@ Nur ein Build mit einer solchen Version sieht auf GitHub nach [Updates](../updat
 
 ### Das Programm-Icon
 
-`cmd/genicon` zeichnet das Programm-Icon und schreibt `assets/icon/duxnav.ico`, die PNG-Dateien daneben und die Windows-Ressourcen `cmd/duxnav/duxnav_windows_amd64.syso` und `duxnav_windows_arm64.syso`, die der Go-Linker einbindet (jeweils in den Build für ihre Architektur). Die erzeugten Dateien liegen im Repository; nötig ist der Aufruf nur, wenn sich das Icon ändert:
+`cmd/genicon` zeichnet das Programm-Icon und schreibt `assets/icon/duxnav.ico`, die PNG-Dateien daneben und die Windows-Ressourcen `cmd/duxnav/duxnav_windows_amd64.syso` und `duxnav_windows_arm64.syso`, die der Go-Linker einbindet (jeweils in den Build für ihre Architektur). Die erzeugten Dateien liegen im Repository; nötig ist der Aufruf nur, wenn sich das Icon oder die Versionsinformation in `cmd/genicon` ändert:
 
 ```powershell
 go run ./cmd/genicon
 ```
 
 Die Zeichnung folgt `assets/icon/duxnav.svg`.
+
+Die Ressourcen enthalten auch die Versionsinformation, die der Explorer unter Eigenschaften → Details zeigt. Im Repository steht dort keine Version (`dev`, Dateiversion `0.0.0.0`); der Test `TestSysoCurrent` schlägt fehl, wenn die Ressourcen im Repository nicht mehr aktuell sind. Der [Release-Build](#releases) schreibt vor `go build` die Version seines Tags hinein. Für einen eigenen Build mit Version dasselbe zusammen mit `version.Override`, danach die Ressourcen zurücksetzen:
+
+```powershell
+go run ./cmd/genicon -sysoonly -version Alpha-2026-12-09.01
+```
+
+```powershell
+go run ./cmd/genicon -sysoonly
+```
+
+`-sysoonly` schreibt nur die Ressourcen, nicht die ICO- und PNG-Dateien. Die Dateiversion entsteht aus dem Tag (`Alpha-2026-12-09.01` → `2026.12.9.1`); Alpha und Beta sind als Vorabversion markiert.
 
 ## Tests
 
@@ -184,7 +196,7 @@ git tag Alpha-2026-12-09.01
 git push origin Alpha-2026-12-09.01
 ```
 
-Der Workflow `.github/workflows/release.yml` prüft dann, dass der Commit auf `master` liegt und `CHANGELOG.md` den Abschnitt hat, führt alle Prüfungen von `ci.yml` aus (x64 und Windows auf ARM). Er baut `duxnav.exe` für x64 und ARM64 mit der Version aus dem Tag und veröffentlicht ein Pre-Release mit `duxnav-<Tag>-windows-amd64.zip` und `duxnav-<Tag>-windows-arm64.zip` (jeweils Programm, Lizenzen, README, Changelog) und `SHA256SUMS.txt`. Der Text des Releases ist der Abschnitt aus `CHANGELOG.md`, gefolgt von einem Hinweis, dass der ARM64-Build nicht von Hand ausprobiert ist. Scheitert ein Schritt, entsteht kein Release; nach der Korrektur den Tag löschen (lokal und auf GitHub) und neu setzen.
+Der Workflow `.github/workflows/release.yml` prüft dann, dass der Commit auf `master` liegt und `CHANGELOG.md` den Abschnitt hat, führt alle Prüfungen von `ci.yml` aus (x64 und Windows auf ARM). Er baut `duxnav.exe` für x64 und ARM64 mit der Version aus dem Tag, auch in der Versionsinformation der Exe, und veröffentlicht ein Pre-Release mit `duxnav-<Tag>-windows-amd64.zip` und `duxnav-<Tag>-windows-arm64.zip` (jeweils Programm, Lizenzen, README, Changelog) und `SHA256SUMS.txt`. Der Text des Releases ist der Abschnitt aus `CHANGELOG.md`, gefolgt von einem Hinweis, dass der ARM64-Build nicht von Hand ausprobiert ist. Scheitert ein Schritt, entsteht kein Release; nach der Korrektur den Tag löschen (lokal und auf GitHub) und neu setzen.
 
 Das [Update](../updates.md) in DuxNav verlässt sich auf diese Namen: die ZIP-Datei `duxnav-<Tag>-windows-<arch>.zip` mit `duxnav.exe` auf oberster Ebene und `SHA256SUMS.txt` mit einer Zeile je ZIP-Datei. Wer sie in `release.yml` ändert, nimmt allen schon installierten Versionen das Update.
 
