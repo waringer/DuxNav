@@ -320,8 +320,10 @@ func newCommands() *command.Registry[*cmdCtx] {
 		Args: append(flags("RESET"),
 			command.ArgSpec{Name: "SHOW", Kind: command.Enum, Values: columnIDs()},
 			command.ArgSpec{Name: "HIDE", Kind: command.Enum, Values: columnIDs()},
-			command.ArgSpec{Name: "TOGGLE", Kind: command.Enum, Values: columnIDs()}),
-		CheckArgs: oneOf("Column", "SHOW", "HIDE", "TOGGLE", "RESET"),
+			command.ArgSpec{Name: "TOGGLE", Kind: command.Enum, Values: columnIDs()},
+			command.ArgSpec{Name: "FIT", Kind: command.Enum, Values: append(columnIDs(), "ALL")},
+			command.ArgSpec{Name: "FILL", Kind: command.Enum, Values: append(columnIDs(), "NONE")}),
+		CheckArgs: oneOf("Column", columnArgs...),
 		Run:       runColumn,
 		Enabled:   columnEnabled,
 	})

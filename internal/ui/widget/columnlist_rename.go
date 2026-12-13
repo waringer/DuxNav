@@ -36,7 +36,7 @@ type renameState struct {
 	cellClick int
 
 	// Double click in the editor: Gio selects a whole word, dots included;
-	// updateEditor narrows that to the part between dots.
+	// updateEditor narrows that to the part of the name (wordSpan).
 	editClicks  int           // presses in the editor within DoubleClickTime
 	editClickAt time.Duration // time of the last press in the editor
 	dblX        float32       // x of the second press, in the editor
@@ -174,16 +174,8 @@ func (c *ColumnList) StopRename() {
 // cycleSelection selects the next part of the name: name without the
 // extension, extension, all.
 func (c *ColumnList) cycleSelection() {
-	s := c.editor.Text()
-	n := utf8.RuneCountInString(s)
-	dot := -1
-	if c.renameExt {
-		for i, r := range []rune(s) {
-			if r == '.' && i > 0 {
-				dot = i
-			}
-		}
-	}
+	n := c.editor.Len()
+	dot := c.extDot()
 	if dot < 0 {
 		c.editor.SetCaret(n, 0)
 		return
@@ -202,10 +194,48 @@ func (c *ColumnList) cycleSelection() {
 	c.editor.SetCaret(stages[next].caret, stages[next].anchor)
 }
 
+// extDot is the rune index of the dot before the extension of the name in
+// the editor, -1 if it has none (or F2 does not cycle: a folder).
+func (c *ColumnList) extDot() int {
+	dot := -1
+	if c.renameExt {
+		for i, r := range []rune(c.editor.Text()) {
+			if r == '.' && i > 0 {
+				dot = i
+			}
+		}
+	}
+	return dot
+}
+
+// endKey handles End and Home (with Shift selecting) in two steps around
+// the extension: End goes before its dot first, from there (or behind
+// it) to the end; Home goes to the start of the extension first when the
+// caret is inside it, from there (or before it) to the start.
+func (c *ColumnList) endKey(home, shift bool) {
+	caret, anchor := c.editor.Selection()
+	dot := c.extDot()
+	var p int
+	switch {
+	case home && dot >= 0 && caret > dot+1:
+		p = dot + 1
+	case home:
+		p = 0
+	case dot >= 0 && caret < dot:
+		p = dot
+	default:
+		p = c.editor.Len()
+	}
+	if !shift {
+		anchor = p
+	}
+	c.editor.SetCaret(p, anchor)
+}
+
 // narrowWordSelection limits the word the editor selected on a double click
-// at x to the part between dots ("archive" in "archive.tar.gz"). The click
-// position is mapped to the text by measuring prefixes; a dot itself selects
-// just the dot.
+// at x to the part of the name there (wordSpan: "file" in
+// "my-file_v2.txt"; a dot or dash selects its run). The click position is
+// mapped to the text by measuring prefixes.
 func (c *ColumnList) narrowWordSelection(gtx layout.Context, x float32) {
 	a, b := c.editor.Selection()
 	lo, hi := min(a, b), max(a, b)
@@ -219,22 +249,12 @@ func (c *ColumnList) narrowWordSelection(gtx layout.Context, x float32) {
 	if hi > len(rs) {
 		return
 	}
-	start := lo
-	for i := lo; i <= hi; i++ {
-		if i < hi && rs[i] != '.' {
-			continue
-		}
-		// Segment [start, i) ends at a dot or at the end of the selection.
-		if x < float32(xOffset(string(rs[:i]))) || i == hi {
-			if i > start {
-				c.editor.SetCaret(i, start)
-			} else {
-				c.editor.SetCaret(i+1, i) // the dot
-			}
-			return
-		}
-		start = i + 1
+	i := lo
+	for i < hi-1 && x >= float32(xOffset(string(rs[:i+1]))) {
+		i++ // the click is behind rune i
 	}
+	s, e := wordSpan(rs, i)
+	c.editor.SetCaret(min(e, hi), max(s, lo))
 }
 
 // moveCaret handles ← and → in the rename editor as Windows edit fields do:
@@ -298,6 +318,13 @@ func (c *ColumnList) updateEditor(gtx layout.Context, evs []ListEvent) []ListEve
 		key.Filter{Focus: &c.editor, Name: key.NameLeftArrow},
 		key.Filter{Focus: &c.editor, Name: key.NameRightArrow},
 	}
+	filters = append(filters, WordFilters(&c.editor)...)
+	if c.renameExt {
+		// End and Home stop at the extension first.
+		filters = append(filters,
+			key.Filter{Focus: &c.editor, Name: key.NameEnd, Optional: key.ModShift},
+			key.Filter{Focus: &c.editor, Name: key.NameHome, Optional: key.ModShift})
+	}
 	completing := c.completing()
 	if completing {
 		filters = append(filters, c.comp.Filters(&c.editor)...)
@@ -326,7 +353,15 @@ func (c *ColumnList) updateEditor(gtx layout.Context, evs []ListEvent) []ListEve
 			evs = append(evs, ListEvent{Kind: EditKey, Index: row, Text: c.editor.Text(), Key: ke})
 			continue
 		}
+		if ok, _ := WordKey(&c.editor, ke); ok {
+			if c.editor.Text() != c.errText {
+				c.renameErr = ""
+			}
+			continue
+		}
 		switch ke.Name {
+		case key.NameEnd, key.NameHome:
+			c.endKey(ke.Name == key.NameHome, ke.Modifiers.Contain(key.ModShift))
 		case key.NameEscape:
 			c.renameRow = -1
 		case key.NameTab:

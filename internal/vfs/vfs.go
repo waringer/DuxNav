@@ -55,6 +55,11 @@ type EntryExt struct {
 	Display string
 	Origin  string // folder the item came from (recycle bin)
 	Deleted int64  // unix seconds the item was deleted (recycle bin)
+
+	// Drives (ThisPC; Size is the capacity).
+	Free int64  // bytes free
+	FS   string // file system
+	Kind string // type name, e.g. "Local Disk"
 }
 
 // DisplayName is the name shown for the entry: Ext.Display if set, else

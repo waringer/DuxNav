@@ -165,9 +165,12 @@ const presetsExample = `{
   "version": 1,
   "presets": [
     { "name": "Photos", "view": "large",
-      "columns": [{"id": "name", "width": 320}, {"id": "modified"}],
+      "columns": [{"id": "name", "width": 320}, {"id": "modified"}], "fill": "modified",
       "sort": [{"by": "modified", "desc": true}, {"by": "name"}] },
-    { "name": "By size", "sort": [{"by": "size", "desc": true}] }
+    { "name": "By size", "sort": [{"by": "size", "desc": true}] },
+    { "name": "Bin by origin", "location": "recycleBin",
+      "columns": [{"id": "name"}, {"id": "origin", "width": 300}, {"id": "deleted"}],
+      "sort": [{"by": "origin"}, {"by": "deleted", "desc": true}] }
   ]
 }`
 
@@ -199,6 +202,12 @@ func TestPresetsSchemaValid(t *testing.T) {
 	d.u.setPresets([]viewPreset{
 		{Name: "All", View: "medium", Columns: []presetColumn{{ID: idName, Width: 250.5}, {ID: idExt}}, Sort: []presetSort{{By: "ext"}, {By: "size", Desc: true}, {By: "name"}}},
 		{Name: "Sort", Sort: []presetSort{{By: "created"}}},
+		{Name: "Bin", Location: "recycleBin", Columns: []presetColumn{{ID: idName}, {ID: idDeleted}, {ID: idOrigin}}, Sort: []presetSort{{By: "origin"}}},
+		{Name: "Found", Location: "search", Columns: []presetColumn{{ID: idFolder}}, Sort: []presetSort{{By: "folder"}}},
+		{Name: "Drives", Location: "thisPC", Columns: []presetColumn{{ID: idFree}, {ID: idFS}}, Fill: idFree, Sort: []presetSort{{By: "free", Desc: true}}},
+		{Name: "No fill", Columns: []presetColumn{{ID: idSize}}, Fill: presetNoFill},
+		{Name: "Name fills", Columns: []presetColumn{{ID: idSize}}, Fill: idName},
+		{Name: "Links", Location: "folders", Columns: []presetColumn{{ID: idLinks}}},
 	})
 	written := func() string {
 		t.Helper()
@@ -239,6 +248,15 @@ func TestPresetsSchemaRejects(t *testing.T) {
 		presetsWith(t, obj{"name": "x", "columns": []any{obj{"id": "size", "widht": 3}}}),
 		presetsWith(t, obj{"name": "x", "sort": []any{obj{"by": "colour"}}}),
 		presetsWith(t, obj{"name": "x", "sort": four}),
+		presetsWith(t, obj{"name": "x", "location": "desktop", "view": "list"}),
+		presetsWith(t, obj{"name": "x", "columns": []any{obj{"id": "origin"}}}),
+		presetsWith(t, obj{"name": "x", "location": "folders", "sort": []any{obj{"by": "deleted"}}}),
+		presetsWith(t, obj{"name": "x", "location": "recycleBin", "columns": []any{obj{"id": "links"}}}),
+		presetsWith(t, obj{"name": "x", "location": "thisPC", "columns": []any{obj{"id": "modified"}}}),
+		presetsWith(t, obj{"name": "x", "location": "search", "sort": []any{obj{"by": "free"}}}),
+		presetsWith(t, obj{"name": "x", "columns": []any{obj{"id": "size"}}, "fill": "nope"}),
+		presetsWith(t, obj{"name": "x", "columns": []any{obj{"id": "size"}}, "fill": "free"}),
+		presetsWith(t, obj{"name": "x", "view": "list", "fill": "none"}),
 	} {
 		if err := validate(t, sch, f); err == nil {
 			t.Errorf("%s is valid", f)
@@ -263,12 +281,34 @@ func TestPresetsSchemaCovers(t *testing.T) {
 	if got := enum(p["view"]); !slices.Equal(got, viewNames) {
 		t.Errorf("views %v", got)
 	}
-	// The columns of the recycle bin are not for presets.
-	if got := enum(p["columns"].Items.Properties["id"]); !slices.Equal(got, folderColumnIDs()) || slices.Contains(got, idOrigin) {
+	// The columns and sorts of all locations, and per location only theirs.
+	if got := enum(p["columns"].Items.Properties["id"]); !slices.Equal(got, presetValues(columnIDsIn)) || len(got) != len(columnDefs) {
 		t.Errorf("columns %v", got)
 	}
-	if got := enum(p["sort"].Items.Properties["by"]); !slices.Equal(got, folderSortNames()) || slices.Contains(got, "deleted") {
+	if got := enum(p["sort"].Items.Properties["by"]); !slices.Equal(got, presetValues(sortNamesIn)) || !slices.Contains(got, "deleted") || !slices.Contains(got, "free") {
 		t.Errorf("sorts %v", got)
+	}
+	if got := enum(p["location"]); !slices.Equal(got, presetLocationNames()) {
+		t.Errorf("locations %v", got)
+	}
+	if got := enum(p["fill"]); !slices.Equal(got, append(presetValues(columnIDsIn), presetNoFill)) {
+		t.Errorf("fill %v", got)
+	}
+	// Per location, then that fill needs columns.
+	all := presetsSchema().Definitions["preset"].AllOf
+	if len(all) != len(presetLocations)+1 {
+		t.Fatalf("%d rules", len(all))
+	}
+	for i, l := range presetLocations {
+		if got := enum(all[i].Then.Properties["columns"].Items.Properties["id"]); !slices.Equal(got, columnIDsIn(l.kind)) {
+			t.Errorf("%s: columns %v", l.name, got)
+		}
+		if got := enum(all[i].Then.Properties["fill"]); !slices.Equal(got, append(columnIDsIn(l.kind), presetNoFill)) {
+			t.Errorf("%s: fill %v", l.name, got)
+		}
+		if got := enum(all[i].Then.Properties["sort"].Items.Properties["by"]); !slices.Equal(got, sortNamesIn(l.kind)) {
+			t.Errorf("%s: sorts %v", l.name, got)
+		}
 	}
 	if _, ok := configSchemas[presetsFile]; !ok {
 		t.Error("schema not written")

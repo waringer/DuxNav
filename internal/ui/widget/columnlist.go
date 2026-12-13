@@ -31,6 +31,9 @@ type Column struct {
 	Width    unit.Dp
 	MinWidth unit.Dp
 	Align    text.Alignment
+	// Fill: the column takes what the columns leave of the list width and
+	// so grows and shrinks with it, never below Width (one column at most).
+	Fill bool
 }
 
 // ListEventKind is the kind of a ListEvent.
@@ -320,15 +323,16 @@ func (c *ColumnList) layout(gtx layout.Context, th *theme.Theme, rows Rows) layo
 	if gtx.Metric.PxPerDp > 0 {
 		c.dpPerPx = 1 / gtx.Metric.PxPerDp
 	}
-	if c.fitCol >= 0 {
-		j := c.fitCol
-		c.fit(gtx, th, rows, j)
-		c.fitCol = -1
-		c.fillCol(gtx, j)
+	for _, j := range c.fitCols {
+		if j < len(c.Columns) {
+			c.fit(gtx, th, rows, j)
+		}
 	}
+	c.fitCols = c.fitCols[:0]
+	c.updateFill(gtx)
 	c.contentW = 0
-	for _, col := range c.Columns {
-		c.contentW += gtx.Dp(col.Width)
+	for j := range c.Columns {
+		c.contentW += c.colPx(gtx, j)
 	}
 	c.viewW = gtx.Constraints.Max.X
 	c.setScrollX(c.scrollX) // the list or the columns may have changed size

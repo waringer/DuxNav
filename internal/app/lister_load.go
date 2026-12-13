@@ -102,7 +102,7 @@ func (l *Lister) load(t loadTarget) {
 			es := make([]vfs.Entry, 0, len(ds))
 			for _, d := range ds {
 				drives[d.Root] = d
-				es = append(es, vfs.Entry{Name: d.Root, Size: int64(d.Total), Attr: vfs.AttrDir})
+				es = append(es, driveEntry(d))
 			}
 			l.push(gen, es, kc)
 		} else {
@@ -468,6 +468,16 @@ func (l *Lister) count(e *vfs.Entry, sign int) {
 		l.Dirs += sign // Size: computed folder size or 0
 	}
 	l.Bytes += int64(sign) * e.Size
+}
+
+// driveEntry is the entry of drive d in ThisPC: Name is the root, Size the
+// capacity, Ext what the columns of drives show and sort by.
+func driveEntry(d platform.Drive) vfs.Entry {
+	e := vfs.Entry{Name: d.Root, Attr: vfs.AttrDir, Ext: &vfs.EntryExt{Kind: d.TypeName()}}
+	if d.Ready && d.Total > 0 {
+		e.Size, e.Ext.Free, e.Ext.FS = int64(d.Total), int64(d.Free), d.FS
+	}
+	return e
 }
 
 // readLink is os.Readlink; a variable for tests.

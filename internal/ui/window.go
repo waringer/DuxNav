@@ -19,6 +19,8 @@ import (
 	"gioui.org/op/clip"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/diag/startup"
 	"github.com/waringer/DuxNav/internal/icons"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/ui/theme"
@@ -77,6 +79,7 @@ type Window struct {
 	sizes     *app.DirSizes // folder sizes, computed in the background
 	bin       binView       // columns and sort of the recycle bin, in all tabs
 	search    sharedView    // columns and sort of search results, in all tabs
+	drives    sharedView    // columns and sort of ThisPC, in all tabs
 	settings  app.Settings
 	favorites *app.Favorites
 	// systemDark is the light/dark choice of the system, for the theme
@@ -269,10 +272,12 @@ func (u *Window) provider() vfs.Provider {
 // goroutine; setTitle changes the window title. Call Open before the first
 // frame.
 func New(invalidate func(), setTitle func(string)) *Window {
+	th := theme.New(platform.UIFont())
+	startup.Mark("theme") // the shaper and its fonts
 	u := &Window{
 		invalidate: invalidate,
 		setTitle:   setTitle,
-		th:         theme.New(platform.UIFont()),
+		th:         th,
 		views:      map[*app.Lister]*tabView{},
 		split:      widget.Splitter{Bar: 4, MinSize: 160},
 		focusList:  true,
@@ -283,11 +288,11 @@ func New(invalidate func(), setTitle func(string)) *Window {
 	}
 	u.setPanel.split = newSetSplit()
 	u.sizes = app.NewDirSizes(local.FS{}, invalidate)
-	u.bin, u.search = newBinView(), newSearchView()
+	u.bin, u.search, u.drives = newBinView(), newSearchView(), newDrivesView()
 	u.ws = app.NewWorkspace(func() *app.Lister {
 		l := app.NewLister(u.provider(), invalidate)
 		l.Sizes = u.sizes
-		l.VirtualSort = map[int]*app.SortSpec{app.KindBin: &u.bin.sort, app.KindSearch: &u.search.sort}
+		l.VirtualSort = map[int]*app.SortSpec{app.KindBin: &u.bin.sort, app.KindSearch: &u.search.sort, app.KindDrives: &u.drives.sort}
 		l.OnDirsChanged = func(path string) { u.tree.model.ReloadPath(path) }
 		return l
 	})
@@ -343,6 +348,7 @@ func New(invalidate func(), setTitle func(string)) *Window {
 		// A slow click on the cursor row edits it.
 		l.SlowClick = func(i int) bool { return i == u.keyPanel.cursor && u.keyActionEnabled(keyActEdit) }
 	}
+	startup.Mark("ui.New")
 	return u
 }
 
@@ -408,8 +414,14 @@ func Run(w *gioapp.Window, start, home, updatedFrom string, remote <-chan []stri
 	defer u.saveSession()
 	defer u.upd.close()
 	var ops op.Ops
+	shown, drawn := false, false
 	for {
-		switch e := w.Event().(type) {
+		e := w.Event()
+		if !shown {
+			shown = true
+			startup.Mark("window") // the first event: the native window exists
+		}
+		switch e := e.(type) {
 		case gioapp.DestroyEvent:
 			if u.setPanel.show {
 				u.takeSettingsEdits() // saved before the savers are waited for
@@ -425,6 +437,11 @@ func Run(w *gioapp.Window, start, home, updatedFrom string, remote <-chan []stri
 			gtx := gioapp.NewContext(&ops, e)
 			u.Layout(gtx)
 			e.Frame(gtx.Ops)
+			if !drawn {
+				drawn = true
+				startup.Mark("first frame")
+				dlog.Printf("%s", startup.Report())
+			}
 		default:
 			u.viewEvent(e, w.Invalidate)
 		}

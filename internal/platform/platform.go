@@ -62,6 +62,7 @@ type Drive struct {
 	Ready bool // media present and readable
 	Total uint64
 	Free  uint64 // available to the caller
+	FS    string // name of the file system, e.g. "NTFS"; empty if unknown
 
 	Remote       string // `\\server\share` of a remembered network drive
 	Disconnected bool   // a remembered network drive that is not connected

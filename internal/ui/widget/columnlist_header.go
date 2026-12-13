@@ -9,6 +9,7 @@ import (
 	"unicode/utf8"
 
 	"gioui.org/io/event"
+	"gioui.org/io/key"
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
 	"gioui.org/op"
@@ -31,12 +32,13 @@ type headerState struct {
 	dpPerPx     float32
 	borderCol   int // border of the last header press, for double clicks
 	borderTime  time.Duration
-	fitCol      int // column to fit to its content in the next layout, -1 if none
+	fitCols     []int // columns to fit to their content in the next layout
+	fillExtra   int   // px the fill column shows beyond its width (colPx)
 	move        colMove
 }
 
 func newHeaderState() headerState {
-	return headerState{pressCol: -1, resizeCol: -1, borderCol: -1, fitCol: -1, move: colMove{col: -1}}
+	return headerState{pressCol: -1, resizeCol: -1, borderCol: -1, move: colMove{col: -1}}
 }
 
 // SortMark marks column Col as a sort level with its direction. Level is
@@ -63,8 +65,8 @@ func (c *ColumnList) borderAt(gtx layout.Context, x float32) int {
 	grip := float32(gtx.Dp(4))
 	x += float32(c.scrollX)
 	edge := float32(0)
-	for i, col := range c.Columns {
-		edge += float32(gtx.Dp(col.Width))
+	for i := range c.Columns {
+		edge += float32(c.colPx(gtx, i))
 		if x >= edge-grip && x <= edge+grip {
 			return i
 		}
@@ -75,8 +77,8 @@ func (c *ColumnList) borderAt(gtx layout.Context, x float32) int {
 // colLeft returns the left edge of column i in content px.
 func (c *ColumnList) colLeft(gtx layout.Context, i int) int {
 	x := 0
-	for _, col := range c.Columns[:i] {
-		x += gtx.Dp(col.Width)
+	for k := range c.Columns[:i] {
+		x += c.colPx(gtx, k)
 	}
 	return x
 }
@@ -87,8 +89,8 @@ func (c *ColumnList) colLeft(gtx layout.Context, i int) int {
 func (c *ColumnList) gapAt(gtx layout.Context, x float32) int {
 	cx := int(x) + c.scrollX
 	edge, gap := 0, len(c.Columns)
-	for i, col := range c.Columns {
-		w := gtx.Dp(col.Width)
+	for i := range c.Columns {
+		w := c.colPx(gtx, i)
 		if cx < edge+w/2 {
 			gap = i
 			break
@@ -147,8 +149,8 @@ func (c *ColumnList) moveScroll(gtx layout.Context) {
 func (c *ColumnList) columnAt(gtx layout.Context, x float32) int {
 	x += float32(c.scrollX)
 	edge := 0
-	for i, col := range c.Columns {
-		edge += gtx.Dp(col.Width)
+	for i := range c.Columns {
+		edge += c.colPx(gtx, i)
 		if int(x) < edge {
 			return i
 		}
@@ -226,8 +228,8 @@ func (c *ColumnList) layoutHeader(gtx layout.Context, th *theme.Theme) layout.Di
 	cl := clip.Rect{Max: size}.Push(gtx.Ops)
 	defer cl.Pop()
 	x := -c.scrollX
-	for i, col := range c.Columns {
-		w := gtx.Dp(col.Width)
+	for i := range c.Columns {
+		w := c.colPx(gtx, i)
 		st := op.Offset(image.Pt(x, 0)).Push(gtx.Ops)
 		c.layoutTitle(gtx, th, i, w, size.Y)
 		// border line and resize grip
@@ -258,7 +260,7 @@ func (c *ColumnList) layoutMove(gtx layout.Context, th *theme.Theme, h int) {
 		theme.Fill(gtx, th.Accent, image.Pt(mw, h))
 		st.Pop()
 	}
-	w := gtx.Dp(c.Columns[m.col].Width)
+	w := c.colPx(gtx, m.col)
 	st := op.Offset(image.Pt(int(m.x-m.grabDX), 0)).Push(gtx.Ops)
 	defer st.Pop()
 	ghost := th.Sel
@@ -324,10 +326,14 @@ func (c *ColumnList) fit(gtx layout.Context, th *theme.Theme, rows Rows, j int) 
 	col.Width = max(dp, col.MinWidth, 24)
 }
 
-// fillCol widens column j (the one just fitted, left of the border that was
-// double clicked) by what the columns leave of the list width. It does
-// nothing if the columns are wider than the list already.
-func (c *ColumnList) fillCol(gtx layout.Context, j int) {
+// updateFill sets fillExtra: what the columns leave of the list width (less
+// the strip of the vertical scrollbar) goes to the fill column, which so
+// grows and shrinks with the list but never below its own width.
+func (c *ColumnList) updateFill(gtx layout.Context) {
+	c.fillExtra = 0
+	if c.FillCol() < 0 {
+		return
+	}
 	avail := gtx.Constraints.Max.X
 	if p := c.list.Position; p.First > 0 || p.Offset > 0 || p.BeforeEnd {
 		avail -= c.barW // the vertical scrollbar takes its strip
@@ -336,8 +342,47 @@ func (c *ColumnList) fillCol(gtx layout.Context, j int) {
 	for _, col := range c.Columns {
 		total += gtx.Dp(col.Width)
 	}
-	if free := avail - total; free > 0 && j >= 0 && j < len(c.Columns) && gtx.Metric.PxPerDp > 0 {
-		c.Columns[j].Width += unit.Dp(float32(free) / gtx.Metric.PxPerDp)
+	c.fillExtra = max(avail-total, 0)
+}
+
+// colPx is the width of column j in px as shown: the fill column with the
+// free room of the list.
+func (c *ColumnList) colPx(gtx layout.Context, j int) int {
+	w := gtx.Dp(c.Columns[j].Width)
+	if c.Columns[j].Fill {
+		w += c.fillExtra
+	}
+	return w
+}
+
+// ShownWidth returns the width column j shows as of the last layout: the
+// fill column with the free room of the list.
+func (c *ColumnList) ShownWidth(j int) unit.Dp {
+	w := c.Columns[j].Width
+	if c.Columns[j].Fill {
+		w += unit.Dp(float32(c.fillExtra) * c.dpPerPx)
+	}
+	return w
+}
+
+// FillCol returns the index of the column that fills the list width, -1 if
+// none.
+func (c *ColumnList) FillCol() int {
+	for j, col := range c.Columns {
+		if col.Fill {
+			return j
+		}
+	}
+	return -1
+}
+
+// FitColumns fits the columns with the ids to their content in the next
+// layout; without ids all columns.
+func (c *ColumnList) FitColumns(ids ...string) {
+	for j, col := range c.Columns {
+		if len(ids) == 0 || slices.Contains(ids, col.ID) {
+			c.fitCols = append(c.fitCols, j)
+		}
 	}
 }
 
@@ -399,13 +444,24 @@ func (c *ColumnList) headerPress(gtx layout.Context, pe pointer.Event, evs []Lis
 	}
 	if col := c.borderAt(gtx, pe.Position.X); col >= 0 {
 		if col == c.borderCol && pe.Time-c.borderTime < DoubleClickTime {
-			// Double click on a border: fit the column to its content.
-			c.fitCol, c.borderCol = col, -1
+			// Double click on a border: fit the column to its content,
+			// with Ctrl all columns.
+			if pe.Modifiers.Contain(key.ModShortcut) {
+				c.FitColumns()
+			} else {
+				c.fitCols = append(c.fitCols, col)
+			}
+			c.borderCol = -1
 			gtx.Execute(op.InvalidateCmd{})
 			return evs
 		}
 		c.borderCol, c.borderTime = col, pe.Time
-		c.resizeCol, c.resizeX, c.resizeWidth = col, pe.Position.X, c.Columns[col].Width
+		// The fill column resizes from the width it shows.
+		c.resizeCol, c.resizeX = col, pe.Position.X
+		c.resizeWidth = c.Columns[col].Width
+		if c.Columns[col].Fill {
+			c.resizeWidth = unit.Dp(float32(c.colPx(gtx, col)) * c.dpPerPx)
+		}
 	} else {
 		c.borderCol = -1
 		c.pressCol = c.columnAt(gtx, pe.Position.X)

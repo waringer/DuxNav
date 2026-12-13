@@ -44,10 +44,11 @@ func logicalDrives() []Drive {
 // queryDrive completes d, whose Root and Type are set. It may hang.
 func queryDrive(d Drive) Drive {
 	p, _ := windows.UTF16PtrFromString(d.Root)
-	var label [windows.MAX_PATH + 1]uint16
-	if err := windows.GetVolumeInformation(p, &label[0], uint32(len(label)), nil, nil, nil, nil, 0); err == nil {
+	var label, fs [windows.MAX_PATH + 1]uint16
+	if err := windows.GetVolumeInformation(p, &label[0], uint32(len(label)), nil, nil, nil, &fs[0], uint32(len(fs))); err == nil {
 		d.Ready = true
 		d.Label = windows.UTF16ToString(label[:])
+		d.FS = windows.UTF16ToString(fs[:])
 	}
 	if d.Ready {
 		d.Free, d.Total, _ = DiskFree(d.Root)

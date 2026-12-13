@@ -7,6 +7,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/icons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
+	"github.com/waringer/DuxNav/internal/vfs"
 )
 
 func (u *Window) cell(l *app.Lister, cs []widget.Column, i, j int) widget.Cell {
@@ -15,22 +16,7 @@ func (u *Window) cell(l *app.Lister, cs []widget.Column, i, j int) widget.Cell {
 	dim := th.FgDim
 	id := cs[j].ID
 	if l.Path == app.ThisPC {
-		d, _ := l.Drive(e.Name)
-		switch id {
-		case idName:
-			return widget.Cell{Text: d.DisplayName(), Color: th.FgDir}
-		case idSize:
-			if d.Ready && d.Total > 0 {
-				return widget.Cell{Text: app.FormatSize(int64(d.Total)), Color: th.Fg}
-			}
-		case idType:
-			return widget.Cell{Text: d.TypeName(), Color: dim}
-		case idModified:
-			if d.Ready && d.Total > 0 {
-				return widget.Cell{Text: app.FormatSize(int64(d.Free)) + " free", Color: dim}
-			}
-		}
-		return widget.Cell{}
+		return driveCell(l, e, id, th.Fg, th.FgDir, dim)
 	}
 	if l.IsPlaceholder(i) { // a job has still to create it
 		switch id {
@@ -92,6 +78,34 @@ func (u *Window) cell(l *app.Lister, cs []widget.Column, i, j int) widget.Cell {
 		if d := app.Deleted(e); d != 0 {
 			return widget.Cell{Text: u.formatDate(d), Color: dim}
 		}
+	}
+	return widget.Cell{}
+}
+
+// driveCell is the cell of column id for drive e in ThisPC; the sizes and
+// the file system stay empty for drives that are not ready.
+func driveCell(l *app.Lister, e *vfs.Entry, id string, fg, fgDir, dim color.NRGBA) widget.Cell {
+	d, _ := l.Drive(e.Name)
+	switch id {
+	case idName:
+		return widget.Cell{Text: d.DisplayName(), Color: fgDir}
+	case idType:
+		return widget.Cell{Text: d.TypeName(), Color: dim}
+	case idFS:
+		return widget.Cell{Text: app.DriveFS(e), Color: dim}
+	}
+	if e.Size <= 0 { // not ready
+		return widget.Cell{}
+	}
+	free := app.DriveFree(e)
+	switch id {
+	case idTotal:
+		return widget.Cell{Text: app.FormatSize(e.Size), Color: fg}
+	case idFree:
+		return widget.Cell{Text: app.FormatSize(free), Color: fg}
+	case idUsed:
+		used := e.Size - free
+		return widget.Cell{Text: fmt.Sprintf("%s (%d %%)", app.FormatSize(used), used*100/e.Size), Color: dim}
 	}
 	return widget.Cell{}
 }

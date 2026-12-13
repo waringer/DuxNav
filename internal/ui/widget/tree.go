@@ -356,6 +356,16 @@ func (t *Tree) updateEditor(gtx layout.Context, evs []TreeEvent) []TreeEvent {
 	if t.renameRow < 0 {
 		return evs
 	}
+	// Before editor.Update, which would move by words itself.
+	for {
+		ev, ok := gtx.Event(WordFilters(&t.editor)...)
+		if !ok {
+			break
+		}
+		if ke, ok := ev.(key.Event); ok {
+			WordKey(&t.editor, ke)
+		}
+	}
 	for {
 		ev, ok := t.editor.Update(gtx)
 		if !ok {

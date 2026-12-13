@@ -747,10 +747,10 @@ func TestRenameClickOnText(t *testing.T) {
 	}
 }
 
-// A double click in the rename editor selects the part between dots only,
-// not the whole word Gio would select.
+// A double click in the rename editor selects one part of the name (between
+// dots, dashes, underscores …; U2f), not the whole word Gio would select.
 func TestRenameDoubleClickStopsAtDot(t *testing.T) {
-	d := newFileDriver(t, "archive.tar.gz")
+	d := newFileDriver(t, "archive.tar.gz", "my-file_v2.txt")
 	d.useQueue(&fakeRecycle{})
 	d.settleFocus()
 	l, tv := d.u.lister(), d.tv()
@@ -784,6 +784,24 @@ func TestRenameDoubleClickStopsAtDot(t *testing.T) {
 		{"archive.", "tar", "tar"},
 		{"", "archive", "archive"},
 		{"archive.tar.", "gz", "gz"},
+	} {
+		dbl((at(c.pre) + at(c.pre+c.word)) / 2)
+		if _, sel := renameText(tv); sel != c.want {
+			t.Fatalf("double click on %q selected %q", c.word, sel)
+		}
+	}
+
+	d.key(key.NameEscape, 0)
+	d.settleFocus()
+	i = l.IndexOf("my-file_v2.txt")
+	d.u.startRename(d.u.pane(0), i)
+	d.frame()
+	d.frame()
+	for _, c := range []struct{ pre, word, want string }{
+		{"my-", "file", "file"},
+		{"my-file_", "v2", "v2"},
+		{"my", "-", "-"},
+		{"", "my", "my"},
 	} {
 		dbl((at(c.pre) + at(c.pre+c.word)) / 2)
 		if _, sel := renameText(tv); sel != c.want {

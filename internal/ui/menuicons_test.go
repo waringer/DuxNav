@@ -12,7 +12,7 @@ import (
 
 // menuIconSkip are the items of the checked menus that have no icon on
 // purpose: switches (the check takes the place of the icon).
-var menuIconSkip = []string{"Show hidden files", "Show system files", "Folder sizes"}
+var menuIconSkip = []string{"Show hidden files", "Show system files", "Folder sizes", "Fill width"}
 
 // menuNameSubs are the submenus whose items are names or choices with a
 // check, without icons: views, sort keys, lock modes, presets to rename or

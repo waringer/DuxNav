@@ -45,7 +45,17 @@ const (
 	KindBin           // the recycle bin
 	KindSearch        // search results
 	KindOther         // another virtual location
+	KindDrives        // ThisPC, only from LocationKind
 )
+
+// LocationKind is VirtualKind, but KindDrives for ThisPC: the kinds that
+// have columns and a sort of their own.
+func LocationKind(p string) int {
+	if p == ThisPC {
+		return KindDrives
+	}
+	return VirtualKind(p)
+}
 
 // VirtualKind returns the kind of the location p.
 func VirtualKind(p string) int {

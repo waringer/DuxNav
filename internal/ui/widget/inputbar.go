@@ -168,6 +168,7 @@ func (b *InputBar) Layout(gtx layout.Context, th *theme.Theme, label string) (st
 	if b.Stay {
 		filters = append(filters, key.Filter{Focus: &b.editor, Name: key.NameTab, Optional: key.ModShift})
 	}
+	filters = append(filters, WordFilters(&b.editor)...)
 	for {
 		ev, has := gtx.Event(filters...)
 		if !has {
@@ -175,6 +176,12 @@ func (b *InputBar) Layout(gtx layout.Context, th *theme.Theme, label string) (st
 		}
 		ke, isKey := ev.(key.Event)
 		if !isKey || ke.State != key.Press {
+			continue
+		}
+		if ok, changed := WordKey(&b.editor, ke); ok {
+			if changed {
+				b.Hint = ""
+			}
 			continue
 		}
 		taken := ke.Name == key.NameTab || ke.Name == key.NameRightArrow

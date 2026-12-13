@@ -431,6 +431,9 @@ func (u *Window) toolEditEvents(gtx layout.Context, p *toolPanel) {
 		if f.name == toolFieldIcon {
 			filters = append(filters, key.Filter{Focus: tag, Name: key.NameSpace, Required: key.ModShortcut})
 		}
+		if f.check == nil {
+			filters = append(filters, dwidget.WordFilters(tag)...)
+		}
 		for {
 			ev, ok := gtx.Event(filters...)
 			if !ok {
@@ -447,6 +450,11 @@ func (u *Window) toolEditEvents(gtx layout.Context, p *toolPanel) {
 					return
 				}
 				continue
+			}
+			if f.check == nil {
+				if ok, _ := dwidget.WordKey(&f.editor, ke); ok {
+					continue
+				}
 			}
 			if f.completes() && p.cmdComp.Key(&f.editor, ke) {
 				gtx.Execute(op.InvalidateCmd{})

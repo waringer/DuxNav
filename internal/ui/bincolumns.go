@@ -33,6 +33,8 @@ func (u *Window) sharedViewOf(path string) *sharedView {
 		return &u.bin.sharedView
 	case app.KindSearch:
 		return &u.search
+	case app.KindDrives:
+		return &u.drives
 	}
 	return nil
 }
@@ -84,4 +86,10 @@ func newBinView() binView {
 // default columns, sorted by folder (and so by name in each).
 func newSearchView() sharedView {
 	return sharedView{cols: defaultColumnsIn(app.KindSearch), sort: app.SortSpec{Key: app.ByFolder}}
+}
+
+// newDrivesView is the view of ThisPC without a session: its default
+// columns, sorted by name (the drive letters).
+func newDrivesView() sharedView {
+	return sharedView{cols: defaultColumnsIn(app.KindDrives)}
 }

@@ -190,7 +190,7 @@ func TestHeaderSortAndBreadcrumbClick(t *testing.T) {
 
 	// Size header: right after the Name column, vertically inside the header.
 	headerY := markerHeight + float32(d.u.th.BarHeight) + 1 + (float32(d.u.th.RowHeight)+4)/2
-	d.click(f32.Pt(float32(d.tv().list.Columns[colName].Width)+20, headerY))
+	d.click(f32.Pt(float32(d.tv().list.ShownWidth(colName))+20, headerY))
 	if d.u.lister().Sort.Key != colSize {
 		t.Fatalf("header click: sort key %d, want %d", d.u.lister().Sort.Key, colSize)
 	}

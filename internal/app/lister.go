@@ -33,8 +33,8 @@ type Lister struct {
 	// Sort is the sort in effect: in a virtual location the one shared by
 	// all tabs there (VirtualSort), else the tab's own (TabSort).
 	Sort SortSpec
-	// VirtualSort holds the sorts of the kinds of virtual locations
-	// (VirtualKind), each shared by the tabs; while one shows such a
+	// VirtualSort holds the sorts of the kinds of virtual locations and of
+	// ThisPC (LocationKind), each shared by the tabs; while one shows such a
 	// location, its own sort waits in ownSort.
 	VirtualSort map[int]*SortSpec
 	ownSort     SortSpec
@@ -648,7 +648,7 @@ func (l *Lister) IndexOf(name string) int { return l.findName(name) }
 // lister enters one (or one of another kind) and gives the tab its own sort
 // back when it leaves.
 func (l *Lister) switchSort() {
-	want := l.VirtualSort[VirtualKind(l.Path)]
+	want := l.VirtualSort[LocationKind(l.Path)]
 	switch {
 	case want == l.shared:
 	case want == nil:

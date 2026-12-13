@@ -231,9 +231,7 @@ func (u *Window) tabSettings(b *menuBuilder, x cmdTarget) {
 	l := x.p.l
 	b.sub("View", uiicons.MenuView, func(sb *menuBuilder) { u.viewMenu(sb, x) })
 	b.sub("Sort by", uiicons.MenuSort, func(sb *menuBuilder) { u.sortMenu(sb, x) })
-	if !app.IsVirtual(l.Path) { // the recycle bin has its own view
-		u.presetsMenu(b, x)
-	}
+	u.presetsMenu(b, x)
 	u.cmdItem(b, widget.MenuItem{Label: "Show hidden files", Checked: l.ShowHidden}, x, "Set HIDDEN=toggle")
 	u.cmdItem(b, widget.MenuItem{Label: "Show system files", Checked: l.ShowSystem}, x, "Set SYSTEM=toggle")
 	b.sub("Filter", uiicons.MenuFilter, func(sb *menuBuilder) {
