@@ -4,6 +4,10 @@
 
 Was sich für Nutzer ändert, neueste oben. Versionen heißen `Alpha-<Datum>.<Nummer>`, etwa `Alpha-2026-12-09.01` für die erste Version dieses Tages.
 
+## Alpha-2026-12-13.02: Version in den Dateieigenschaften
+
+- **Version im Explorer:** Rechtsklick auf `duxnav.exe` → Eigenschaften → Details zeigt jetzt die Version (Produktversion `Alpha-2026-12-13.02`, Dateiversion `2026.12.13.2`), die Beschreibung und das Copyright, ohne DuxNav zu starten. Hilfreich für eine Fehlermeldung, wenn DuxNav nicht startet ([Version](getting-started.md#version)).
+
 ## Alpha-2026-12-13.01: Spalten von This PC, Füllspalte, Presets überall
 
 - **Spalten von This PC:** This PC hat eigene Spalten: Name, Type, Total size, Free space, Used (mit Prozent, z. B. `412 GB (82 %)`) und File system. Der freie Platz steht nicht mehr unter „Modified“; die Spalten der Ordner (Size, Modified, Created, Extension, Attributes, Links) gibt es dort nicht. Jede Spalte sortiert richtig, Type nach dem Typnamen des Laufwerks; neue Werte `Set SORT=free|used|fs`. Spalten und Sortierung gelten in allen Tabs mit This PC und bleiben nach einem Neustart erhalten, wie im Papierkorb und in Suchergebnissen.

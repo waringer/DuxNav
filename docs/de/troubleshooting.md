@@ -42,4 +42,4 @@ Ist eine Konfigurationsdatei kaputt, nennt ein Dialog Datei und Grund, und DuxNa
 
 ## Fehler melden
 
-Hilfreich in einer Fehlermeldung: die Version (Dialog „About DuxNav“, ⓘ im Panel „Settings“), die Schritte zum Nachstellen, `duxnav.log` (am besten mit Log-Stufe Debug) und bei einem Hänger der Goroutine-Dump oder die pprof-Seite.
+Hilfreich in einer Fehlermeldung: die Version (Dialog „About DuxNav“, ⓘ im Panel „Settings“; startet DuxNav nicht, Eigenschaften → Details von `duxnav.exe`), die Schritte zum Nachstellen, `duxnav.log` (am besten mit Log-Stufe Debug) und bei einem Hänger der Goroutine-Dump oder die pprof-Seite.
