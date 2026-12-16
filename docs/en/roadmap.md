@@ -9,11 +9,6 @@ What is planned, roughly in this order. Plans can change; nothing here is a prom
 - Grouping as in Explorer: by a column such as type, date in steps (“Today”, “Yesterday”, …) or size in steps; groups with a header that can be collapsed; set per tab.
 - More columns: file metadata, images and media, documents, checksums.
 
-## Preview
-
-- A viewer panel for text, images and hex.
-- Thumbnails with a disk cache.
-
 ## Scripting and plugins
 
 - A script engine (JavaScript) with type definitions, a plugin host and an SDK.
@@ -33,4 +28,4 @@ What is planned, roughly in this order. Plans can change; nothing here is a prom
 - Remote locations (SFTP, FTP, WebDAV, cloud storage).
 - Sync jobs, a job journal, hash verification and job priorities.
 - Taking over Win+E.
-- Linux and macOS: platform layer, recycle bin, clipboard, drag & drop, single instance, icons, permissions column.
+- Linux and macOS: DuxNav already builds on Linux; still missing are the platform layer, recycle bin, clipboard, drag & drop, single instance, icons and a permissions column.

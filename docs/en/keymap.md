@@ -37,7 +37,7 @@ The keys in this table can themselves be rebound (area “Keys”); the buttons,
 **Recording a key:** the panel asks for a key; modifiers alone do not count and Esc cancels. A key that cannot be bound shows the reason, and recording continues. If the key is already bound in the same area, DuxNav names the command: Enter replaces it, Esc cancels, another key tries that one instead. Esc itself cannot be recorded; bind it in the file.
 
 **Editing a row (F2):**
-- **Command** suggests names, flags, values, placeholders and paths as you type, like the [command line](commands.md#command-line). The syntax of the command is shown at the bottom left.
+- **Command** suggests names, flags, values, placeholders and paths as you type, like the [command line](commands.md#suggestions), including the options of settings and the names of presets, filters, tab groups and toolbars after `KEY=`. The syntax of the command is shown at the bottom left.
 - **Key** is the key as text, as in `keymap.json`, for example `Ctrl+Alt+J`.
 - **Area** is a choice: Space, Alt+↓ or a click opens it; L, T, K and M choose directly.
 - Tab / Shift+Tab move between the cells. Enter, ↑ ↓ or a click outside the cells accept the row; Esc discards it.

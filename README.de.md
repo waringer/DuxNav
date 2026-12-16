@@ -20,12 +20,13 @@ Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Kn�
 ## Funktionen
 
 - **Zwei Lister** nebeneinander oder übereinander, jeder mit Tabs. Tabs lassen sich sperren, in den anderen Lister ziehen und als Tab-Gruppen speichern.
-- **Schnelle Dateilisten:** Einträge erscheinen, während ein Ordner noch gelesen wird; auch Hunderttausende Einträge scrollen flüssig. Ansichten Details, List, Medium icons und Large icons; Sortierung über bis zu drei Spalten; Live-Aktualisierung, auch auf Netzlaufwerken.
+- **Schnelle Dateilisten:** Einträge erscheinen, während ein Ordner noch gelesen wird; auch Hunderttausende Einträge scrollen flüssig. Ansichten Details, List und vier Icon-Ansichten bis Huge icons, mit **Thumbnails** von Bildern (auf der Platte zwischengespeichert); Sortierung über bis zu drei Spalten; Live-Aktualisierung, auch auf Netzlaufwerken.
+- **Viewer** neben den Listen für Bilder, Text (mit Erkennung der Kodierung) und Hex, auch bei sehr großen Dateien.
 - **Ordnerbaum** mit Favoriten, Benutzerordnern, This PC und Netzwerk, der dem aktiven Lister folgt. Pfadleiste mit klickbaren Segmenten und Ordnermenüs sowie ein Pfadeditor mit Vervollständigung.
 - **Dateioperationen als Jobs im Hintergrund:** Kopieren, Verschieben, Löschen und Papierkorb laufen parallel, mit einem Job-Fenster je längerem Job (Fortschritt, Durchsatz-Graph, Pause, Überspringen, Warteschlange), Konfliktfragen, Wiederholen, **Rückgängig** für die letzten 20 Jobs und **Retry as admin** bei „Access denied“.
 - **Drag & Drop und Zwischenablage** mit dem Explorer und anderen Programmen in beide Richtungen, dazu das echte Windows-Kontextmenü.
 - **Links:** Hardlinks werden markiert und gezählt; Verknüpfungen, Hardlinks, symbolische Links und Junctions anlegen, Hardlinks beim Kopieren erhalten.
-- **Befehle für alles:** eine Befehlszeile mit Vervollständigung, frei belegbare Tasten und Mausklicks, eigene Toolbars und Kontextmenü-Einträge.
+- **Befehle für alles:** eine Befehlszeile mit Vervollständigung von Befehlen, Werten und Namen, frei belegbare Tasten und Mausklicks, eigene Toolbars und Kontextmenü-Einträge, deren Buttons und Einträge ihren Zustand zeigen.
 - **Massen-Umbenennen** mit Mustern und Presets, **Filter**, **rekursive Suche** auch im Dateiinhalt, **Ansichts-Presets**, **Themes**.
 - **Portable-Modus:** alle Einstellungen neben dem Programm.
 - **Updates:** sieht auf GitHub nach neuen Versionen (wenn man zustimmt) und installiert sie auf Klick oder beim nächsten Start.
@@ -33,7 +34,8 @@ Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Kn�
 ## Erste Schritte
 
 - [Erste Schritte](docs/de/getting-started.md): erster Start, Sitzung, Portable-Modus
-- [Die Oberfläche](docs/de/interface.md): Lister, Tabs, Ansichten, Ordnerbaum, Pfadleiste
+- [Die Oberfläche](docs/de/interface.md): Lister, Tabs, Ansichten, Thumbnails, Ordnerbaum, Pfadleiste
+- [Viewer](docs/de/viewer.md): Bilder, Text und Hex neben den Listen
 - [Dateioperationen](docs/de/file-operations.md): Jobs, Rückgängig, Papierkorb, Drag & Drop
 - [Links](docs/de/links.md): Hardlinks, symbolische Links und Junctions
 - [Tastatur und Maus](docs/de/keyboard.md)

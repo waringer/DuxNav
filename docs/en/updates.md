@@ -9,14 +9,14 @@ Only release builds check and install (versions such as `Alpha-2026-12-12.01`; `
 ## Checking for new versions
 
 - **First start:** a bar below the toolbars asks “Should DuxNav check GitHub for new versions once a day?” with “Yes”, “No” and ×. “Yes” and “No” are saved; × closes the bar until the next start without saving anything.
-- **Setting:** checkbox “Check for new versions on GitHub” on the page [Updates](settings.md#updates) of the Settings panel, or `Setting update.check=on|off|toggle`. It takes effect at once; switching it off cancels a check that is running.
+- **Setting:** checkbox “Check for new versions on GitHub” on the page [Updates](settings.md#updates) of the Settings panel, or `Settings update.check=on|off|toggle`. It takes effect at once; switching it off cancels a check that is running.
 - **When:** 10 seconds after the start (or after switching it on), then every 24 hours while DuxNav runs. The check runs in the background; the window never waits for it. The result is also written to `duxnav.log`.
 - **Errors** (no network, firewall, GitHub does not answer) show no dialog, since the check runs without being asked. The last error appears in red in the dialog “About DuxNav” and on the page “Updates”, and in `duxnav.log`.
 
 ## Channel
 
 - **Pre-release or release** is decided only by the mark on GitHub, not by the tag. Every new build appears as a pre-release first; once tested it is switched to a release on GitHub and keeps its tag `Alpha-…`.
-- **Setting** “Versions to look for” on the page “Updates” (`update.channel`, also `Setting update.channel=prerelease|release`):
+- **Setting** “Versions to look for” on the page “Updates” (`update.channel`, also `Settings update.channel=prerelease|release`):
   - **Pre-releases and releases:** the newest version, whether pre-release or not.
   - **Releases only:** full releases only.
   - Without a value it follows the running build: `Alpha-…` and `Beta-…` look for pre-releases, `Release-…` for releases only. Since builds are named `Alpha-…`, also those switched to a release, that means “Pre-releases and releases” for now.

@@ -18,12 +18,13 @@ An open-source file manager for Windows, built as a replacement for Explorer and
 ## Features
 
 - **Two listers** side by side or one above the other, each with tabs. Tabs can be locked, dragged to the other lister and saved as tab groups.
-- **Fast file lists:** entries appear while a folder is still being read; hundreds of thousands of entries scroll smoothly. Details, List, Medium icons and Large icons views; sorting by up to three columns; live updates, also on network drives.
+- **Fast file lists:** entries appear while a folder is still being read; hundreds of thousands of entries scroll smoothly. Details, List and four icon views up to Huge icons, with **thumbnails** of images (cached on disk); sorting by up to three columns; live updates, also on network drives.
+- **Viewer** next to the lists for images, text (with encoding detection) and hex, also for very large files.
 - **Folder tree** with favorites, user folders, This PC and network, following the active lister. Breadcrumb path bar with folder menus and a path editor with completion.
 - **File operations as background jobs:** copy, move, delete and recycle run in parallel, with a job window per long job (progress, throughput graph, pause, skip, queue), conflict questions, retry, **undo** of the last 20 jobs and **Retry as admin** on “Access denied”.
 - **Drag & drop and clipboard** with Explorer and other programs in both directions, plus the real Windows shell context menu.
 - **Links:** hard links are marked and counted; create shortcuts, hard links, symbolic links and junctions, and keep hard links when copying.
-- **Commands for everything:** a command line with completion, freely assignable keys and mouse clicks, custom toolbars and context menu entries.
+- **Commands for everything:** a command line with completion of commands, values and names, freely assignable keys and mouse clicks, custom toolbars and context menu entries whose buttons and entries show their state.
 - **Batch rename** with patterns and presets, **filters**, **recursive search** including file contents, **view presets**, **themes**.
 - **Portable mode:** all settings next to the program.
 - **Updates:** checks GitHub for new versions (if you agree) and installs them on request or at the next start.
@@ -31,7 +32,8 @@ An open-source file manager for Windows, built as a replacement for Explorer and
 ## Getting started
 
 - [Getting started](docs/en/getting-started.md): first start, sessions, portable mode
-- [The interface](docs/en/interface.md): listers, tabs, views, folder tree, path bar
+- [The interface](docs/en/interface.md): listers, tabs, views, thumbnails, folder tree, path bar
+- [Viewer](docs/en/viewer.md): images, text and hex next to the lists
 - [File operations](docs/en/file-operations.md): jobs, undo, Recycle Bin, drag & drop
 - [Links](docs/en/links.md): hard links, symbolic links and junctions
 - [Keys and mouse](docs/en/keyboard.md)

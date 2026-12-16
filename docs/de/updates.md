@@ -9,14 +9,14 @@ Nur Release-Builds prüfen und installieren (Versionen wie `Alpha-2026-12-12.01`
 ## Prüfung auf neue Versionen
 
 - **Erster Start:** Eine Leiste unter den Toolbars fragt „Should DuxNav check GitHub for new versions once a day?“ mit „Yes“, „No“ und ×. „Yes“ und „No“ werden gespeichert; × schließt die Leiste bis zum nächsten Start, ohne etwas zu speichern.
-- **Einstellung:** Checkbox „Check for new versions on GitHub“ auf der Seite [Updates](settings.md#updates) des Panels „Settings“ oder `Setting update.check=on|off|toggle`. Sie wirkt sofort; Ausschalten bricht eine laufende Prüfung ab.
+- **Einstellung:** Checkbox „Check for new versions on GitHub“ auf der Seite [Updates](settings.md#updates) des Panels „Settings“ oder `Settings update.check=on|off|toggle`. Sie wirkt sofort; Ausschalten bricht eine laufende Prüfung ab.
 - **Wann:** 10 Sekunden nach dem Start (bzw. nach dem Einschalten), danach alle 24 Stunden, solange DuxNav läuft. Die Prüfung läuft im Hintergrund; das Fenster wartet nie darauf. Das Ergebnis steht zusätzlich in `duxnav.log`.
 - **Fehler** (kein Netz, Firewall, GitHub antwortet nicht) zeigen keinen Dialog, denn die Prüfung läuft ungefragt. Der letzte Fehler steht rot im Dialog „About DuxNav“ und auf der Seite „Updates“ sowie in `duxnav.log`.
 
 ## Kanal
 
 - **Pre-Release oder Release** entscheidet allein die Markierung auf GitHub, nicht der Tag. Jeder neue Build erscheint zuerst als Pre-Release; ist er getestet, wird er auf GitHub zum Release umgeschaltet und behält seinen Tag `Alpha-…`.
-- **Einstellung** „Versions to look for“ auf der Seite „Updates“ (`update.channel`, auch `Setting update.channel=prerelease|release`):
+- **Einstellung** „Versions to look for“ auf der Seite „Updates“ (`update.channel`, auch `Settings update.channel=prerelease|release`):
   - **Pre-releases and releases:** die neueste Version, ob Pre-Release oder nicht.
   - **Releases only:** nur Voll-Releases.
   - Ohne Wert folgt sie dem laufenden Build: `Alpha-…` und `Beta-…` suchen Pre-Releases, `Release-…` nur Releases. Da die Builds `Alpha-…` heißen, auch die zum Release umgeschalteten, heißt das bis auf Weiteres „Pre-releases and releases“.

@@ -11,6 +11,10 @@ You rarely need to edit the files by hand: almost everything can be changed in t
 - When DuxNav saves a file itself, it writes plain JSON, so comments in that file are lost.
 - Every file has a `version` field. Files from older versions are upgraded when read.
 
+## Cache folder
+
+Data that can be made again, such as the [thumbnails](interface.md#thumbnails), goes into `%LOCALAPPDATA%\DuxNav`, in portable mode into a folder `cache` next to `duxnav.exe`. The thumbnails use its subfolder `thumbs`; the setting “Folder of the thumbnail cache” chooses another folder (see [Settings](settings.md#thumbnails)). Deleting the cache folder loses nothing but time.
+
 ## JSON schemas
 
 On every start DuxNav writes JSON schemas for its files into the subfolder `schemas`. Files written by DuxNav point to them with `"$schema"`, so editors such as VS Code suggest values, show descriptions and mark errors.

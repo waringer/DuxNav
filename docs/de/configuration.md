@@ -11,6 +11,10 @@ Von Hand bearbeiten muss man die Dateien selten: Fast alles lässt sich im Panel
 - Speichert DuxNav eine Datei selbst, schreibt es reines JSON; Kommentare in dieser Datei gehen dabei verloren.
 - Jede Datei hat ein Feld `version`. Dateien älterer Versionen werden beim Lesen umgestellt.
 
+## Cache-Ordner
+
+Daten, die sich neu erzeugen lassen, wie die [Thumbnails](interface.md#thumbnails), kommen nach `%LOCALAPPDATA%\DuxNav`, im Portable-Modus in einen Ordner `cache` neben `duxnav.exe`. Die Thumbnails nutzen dessen Unterordner `thumbs`; die Einstellung „Folder of the thumbnail cache“ wählt einen anderen Ordner (siehe [Einstellungen](settings.md#thumbnails)). Den Cache-Ordner zu löschen, kostet nur Zeit.
+
 ## JSON-Schemas
 
 Bei jedem Start schreibt DuxNav JSON-Schemas für seine Dateien in den Unterordner `schemas`. Dateien, die DuxNav schreibt, verweisen mit `"$schema"` darauf; Editoren wie VS Code schlagen dann Werte vor, zeigen Beschreibungen und markieren Fehler.

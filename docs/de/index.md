@@ -7,13 +7,14 @@ Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Kn�
 ## DuxNav benutzen
 
 - [Erste Schritte](getting-started.md): erster Start, Sitzung, eine Instanz, Portable-Modus
-- [Die Oberfläche](interface.md): Lister, Tabs, Ansichten, Auswahl, Schnellfilter, Ordnerbaum, Pfadleiste
+- [Die Oberfläche](interface.md): Lister, Tabs, Ansichten, Thumbnails, Auswahl, Schnellfilter, Ordnerbaum, Pfadleiste
 - [Dateioperationen](file-operations.md): Jobs, Job-Fenster, Konflikte, Rückgängig, Retry as admin, Papierkorb, Zwischenablage, Drag & Drop
 - [Links](links.md): Hardlinks, symbolische Links und Junctions: erkennen, springen, anlegen, beim Kopieren erhalten
 - [Tastatur und Maus](keyboard.md): Standardbelegung von Tasten und Klicks und die Befehle dahinter
 - [Befehle](commands.md): Befehlszeile, Syntax, Platzhalter, alle Befehle
 - [Eigene Tasten und Klicks](keymap.md): Seiten „Keyboard“ und „Mouse“, `keymap.json`
-- [Einstellungen](settings.md): Panel „Settings“, alle Einstellungen, der Befehl `Setting`
+- [Viewer](viewer.md): Bilder, Text und Hex neben den Listen, Modi, Ort
+- [Einstellungen](settings.md): Panel „Settings“, alle Einstellungen, der Befehl `Settings`
 - [Themes und Icons](theme.md): Farben und Icons der Oberfläche, `theme.json`
 - [Toolbars](toolbars.md): Standard-Toolbars, Anordnen, Seite „Toolbars“, `toolbars.json`
 - [Kontextmenü](contextmenu.md): eigene Kontextmenü-Einträge, `contextmenu.json`

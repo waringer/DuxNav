@@ -2,7 +2,7 @@ English | [Deutsch](../de/theme.md)
 
 # Themes and icons
 
-DuxNav comes with the themes “Dark” and “Light”; “System” follows the Windows app mode. You choose the theme on the page “Appearance” of the [Settings panel](settings.md#appearance) or with [`Setting appearance.theme`](settings.md#changing-settings-by-command). Your own themes change colors and the icons of the interface.
+DuxNav comes with the themes “Dark” and “Light”; “System” follows the Windows app mode. You choose the theme on the page “Appearance” of the [Settings panel](settings.md#appearance) or with [`Settings appearance.theme`](settings.md#changing-settings-by-command). Your own themes change colors and the icons of the interface.
 
 ## Theme files
 

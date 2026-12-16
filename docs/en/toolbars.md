@@ -8,6 +8,7 @@ The toolbars sit above the folder tree and the listers, or at the bottom of the 
 
 - A click on a button runs its command in the active lister, like a key: errors appear as a dialog, `{prompt:…}` asks for input.
 - A button is greyed out when its command has nothing to do there (Delete without entries, Undo without history).
+- A button whose command already holds is shown as pressed, for example “Folder tree” while the tree is visible; menu entries show a check mark. See [Check marks and pressed buttons](#check-marks-and-pressed-buttons).
 - The tooltip names the key bound to the command, for example “Rename (F2)”.
 - While a [new version](updates.md#a-new-version-is-found) is waiting, a small dot marks the buttons and menu items whose command leads to it (`About`, `Update …`, `Settings PAGE=updates`), in the default toolbar the gear; the tooltip names the version.
 - A **split button** has a command and a menu: the main part runs the command, the arrow opens the menu. A **menu button** opens its menu wherever you click.
@@ -57,10 +58,11 @@ Without `toolbars.json` there are three toolbars in one row. Only Copy, Move, Re
 | Search this folder and below | `Search PANEL` | Stop the search |
 | Filter | `Filter PANEL` | Clear the filter, save as a named filter |
 | Select | – | All, none, invert, by pattern, same as in the other lister |
-| View | – | Views, “Sort by”, “Columns”, hidden and system files, save as preset |
-| Calculate folder sizes | `Sizes` | Cancel, automatic on or off |
+| View | – | Views (also Extra large and Huge icons), “Sort by”, “Columns”, “Show hidden files”, “Show system files”, save as preset |
+| Calculate folder sizes | `Sizes` | Cancel, “Automatic” |
 | \| Folder tree | `Set TREE=toggle` | – |
-| Second lister | `Set DUAL=toggle` | Side by side or stacked, this folder in the other lister and back, copy or move the tab |
+| Second lister | `Set DUAL=toggle` | Side by side or “Stacked”, this folder in the other lister and back, copy or move the tab, submenu “Viewer position” with the five [places of the viewer](viewer.md#place) |
+| Viewer | `Set VIEWER=toggle` | – |
 | Tabs | – | New, duplicate, close others, “Lock”, save a tab group |
 
 **“Tools”** (right)
@@ -72,7 +74,18 @@ Without `toolbars.json` there are three toolbars in one row. Only Copy, Move, Re
 | Command line | `CommandLine` | – |
 | Settings | `Settings` | Pages “Keyboard”/“Mouse”, “Toolbars” and “Context menu”, dark or light, About |
 
-Switches show no state in the toolbars and their menus. A default toolbar you changed can be reset on the Toolbars page (“Reset to default”).
+Buttons and menu entries show their state, see [Check marks and pressed buttons](#check-marks-and-pressed-buttons). A default toolbar you changed can be reset on the Toolbars page (“Reset to default”). An existing `toolbars.json` stays as it is when DuxNav gets new default entries (such as the button “Viewer” or the views Extra large and Huge); “Reset to default” for the toolbar “View” brings them, or you add them yourself on the Toolbars page.
+
+### Check marks and pressed buttons
+
+A menu entry with exactly one command line that already holds shows a check mark. A button with such a line is shown as pressed while it holds; for a split button only the main part, a greyed-out button never. This also applies to your own entries and to the [context menu](contextmenu.md).
+
+- **Switches** (`on`, `off`, `toggle`): `on` and `toggle` hold when the switch is on, `off` when it is off. Examples: `Set HIDDEN=toggle` while hidden files are shown, `Set TREE=toggle` while the folder tree is visible, `Set SORTORDER=toggle` for a descending sort.
+- **Values** hold when they apply: `Set VIEW=…`, `Set SORT=…`, `Set SORTORDER=asc|desc`, `Set VIEWERMODE=…`, `Tab LOCK=…`, `Filter PRESET=…` (without further arguments), `Settings <path>=<value>`.
+- **Columns:** `Column SHOW=…` and `TOGGLE=…` while the column is visible, `HIDE=…` while it is hidden, `FILL=…` while this column (`none`: no column) fills.
+- **Several arguments** on one line hold only if all of them do.
+- **Never** checked: command sequences, `next`, `prev` and `cycle`, lists with `Settings`, lines with `{prompt:…}`, and all actions (copy, go, `Column RESET` and so on).
+- For this the default entries are called “Show hidden files”, “Show system files”, “Automatic” (folder sizes) and “Stacked”. Your own `toolbars.json` keeps its texts; “Reset to default” for a toolbar brings the new ones.
 
 ## toolbars.json
 
@@ -160,8 +173,19 @@ Errors in the file are listed in the “Configuration” dialog at start and in 
 
 - The **table** shows the toolbars as an indented tree, in the order of the file: each toolbar, its buttons, their menu entries and submenus. Columns: Name, Kind (Toolbar, Button, Menu button, Split button, Item, Submenu, Separator, Error), Command and Icon. Hidden toolbars are grey, faulty entries red.
 - **Details** below the table show all fields of the cursor row and, for errors, the reason.
-- **Typing** filters by name and command lines; matches stay visible with their parents. Esc first clears the filter, then closes the panel.
+- **Typing** filters by name and command lines; matches stay visible with their parents, also from collapsed rows. Esc first clears the filter, then closes the panel.
 - Every change applies to the toolbars at once and is saved in the background.
+
+### Collapsing
+
+Every row with entries below it has a ▸ (collapsed) or ▾ (expanded) at its start; a click on it collapses or expands the row without moving the cursor.
+
+- **→** expands the cursor row or goes to its first entry, **←** collapses it or goes to its parent row. In the filter field ← and → move the text cursor.
+- The context menu of a row has “Collapse” or “Expand”, “Collapse all” and “Expand all”; that of the free area the last two. `Toolbars FOLD=collapse|expand|toggle|all|none` does the same (`all` collapses all rows, `none` expands all).
+- When the panel opens, the toolbars are collapsed, the menus inside them expanded. The state stays when you switch pages and ends when the panel closes.
+- A new entry, moving, dragging, resetting and “Edit...” on a toolbar expand what would hide the entry.
+- While the filter has text, there are no arrows, and “Collapse”/“Expand” are greyed out.
+- ← and → in the table are fixed on this page and the page “Context menu” and cannot be rebound there.
 
 | Key | Command | Effect |
 |---|---|---|
@@ -176,7 +200,7 @@ These keys are in the area “Menus” and can be rebound (see [Custom keys and 
 
 **Editing:**
 - The fields are Name for a toolbar; Text, Icon, Tip and Command for buttons and menu entries; Text and Icon for submenus.
-- **Command** has one command line per line; Enter starts a new line, an empty field removes the command. Suggestions work as in the [command line](commands.md#command-line).
+- **Command** has one command line per line; Enter starts a new line, an empty field removes the command. Suggestions work as in the [command line](commands.md#suggestions), including values and names after `KEY=`.
 - **Icon:** “...” next to the field or Ctrl+Space opens the icon panel. A click, Enter or Space takes an icon at once; “Default” clears it, “Undo” restores the previous one.
 - Enter (Ctrl+Enter in Command) accepts the field, Tab / Shift+Tab accept and move to the next or previous field, Esc discards the open field. An invalid value stays in the field with the reason below it.
 
@@ -184,7 +208,7 @@ These keys are in the area “Menus” and can be rebound (see [Custom keys and 
 
 **Dragging rows** with the mouse moves entries, also into and out of menus. A line marks the place before or after a row, a frame means into it. A button dragged into a menu becomes a menu entry and vice versa. Where something cannot go, the status line says why.
 
-**Context menu** of a row: “New”, “Edit”, “Move up”, “Move down”, “Remove”, “Duplicate”, “Shown”, “Position”, “Same row”, “Align”, “Reset to default”, “Reset all toolbars…” and “Commands”.
+**Context menu** of a row: “New”, “Edit”, “Move up”, “Move down”, “Remove”, “Duplicate”, “Shown”, “Position”, “Same row”, “Align”, “Reset to default”, “Reset all toolbars…”, “Collapse” or “Expand”, “Collapse all”, “Expand all” and “Commands”.
 
 **Resetting:**
 - “Reset to default” (`Toolbars RESET`) resets the toolbar of the cursor row to the toolbar as shipped. This works for “Files”, “View” and “Tools”.

@@ -16,7 +16,7 @@ Your entries appear after a separator below DuxNav's own entries and before the 
 | Segment of the path bar | Entries for folders, except “This PC” and servers | The segment |
 | Hits in search results | As for entries in the list; patterns check the name | The hits |
 
-The Recycle Bin shows no entries of your own. An entry is greyed out when its command has nothing to do there.
+The Recycle Bin shows no entries of your own. An entry is greyed out when its command has nothing to do there. An entry with exactly one command line that already holds shows a check mark, as in the toolbars, see [Check marks and pressed buttons](toolbars.md#check-marks-and-pressed-buttons).
 
 On the free space, `{file}` is the current folder, `{name}` its name and `{dir}` its parent. In the tree and the path bar `{file}` is the node or segment; the selection in the lister does not count. See [Placeholders](commands.md#placeholders).
 
@@ -26,7 +26,7 @@ The “This PC” node in the tree, the “This PC” segment of the path bar an
 
 `Settings PAGE=contextmenu` or a click on “Context menu” in the page list opens the page. It works like the [Toolbars page](toolbars.md#the-toolbars-page): the same table, keys, editing, dragging and [command list](toolbars.md#command-list).
 
-- The **table** shows the entries in the order of the file, submenu entries indented below. Columns: Name, Kind, For, Command, Icon.
+- The **table** shows the entries in the order of the file, submenu entries indented below. Columns: Name, Kind, For, Command, Icon. Entries with a submenu can be [collapsed](toolbars.md#collapsing); when the panel opens, they are collapsed.
 - **For** says for what a top-level entry appears: “Files” (all files), patterns such as “*.jpg *.webp”, with “, folders” for folders too, “Folders” (folders only) or “Nothing”.
 - **Fields** when editing: Text, Icon, Tip and Command; a submenu has Text and Icon. Top-level entries also have their filter:
   - **Files** (switch): show the entry for files.

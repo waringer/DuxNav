@@ -9,7 +9,7 @@ An overview for people who work on the code: how the packages fit together, whic
 - **The interface never waits for the disk.** A slow network drive, a hanging shell extension or a folder with a million entries must not freeze the window.
 - **Everything is a command.** Keys, mouse clicks, buttons, menus and the command line all run the same commands.
 - **No native controls.** DuxNav draws its whole interface itself with [Gio](https://gioui.org), immediate mode. Lists are virtualized: only visible rows are drawn.
-- **Platform code stays at the edge.** Packages without user interface build on Linux, even though only Windows is supported today.
+- **Platform code stays at the edge.** DuxNav builds on Linux, the user interface included, even though only Windows is supported today; Windows-only code sits behind build tags.
 
 ## Packages
 

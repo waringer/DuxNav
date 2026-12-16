@@ -16,7 +16,7 @@ Eigene Einträge stehen nach einem Trenner unter den Einträgen von DuxNav und v
 | Teil der Pfadleiste | Einträge für Ordner, außer bei „This PC“ und Servern | Den Teil |
 | Treffer in Suchergebnissen | Wie bei Einträgen der Liste; Muster prüfen den Namen | Die Treffer |
 
-Der Papierkorb zeigt keine eigenen Einträge. Ein Eintrag ist grau, wenn sein Befehl dort nichts zu tun hätte.
+Der Papierkorb zeigt keine eigenen Einträge. Ein Eintrag ist grau, wenn sein Befehl dort nichts zu tun hätte. Ein Eintrag mit genau einer Befehlszeile, die schon zutrifft, zeigt wie in den Toolbars einen Haken, siehe [Haken und gedrückte Buttons](toolbars.md#haken-und-gedrückte-buttons).
 
 Auf der freien Fläche ist `{file}` der aktuelle Ordner, `{name}` sein Name und `{dir}` sein Elternordner. In Baum und Pfadleiste ist `{file}` der Knoten bzw. Teil; die Auswahl im Lister zählt nicht. Siehe [Platzhalter](commands.md#platzhalter).
 
@@ -26,7 +26,7 @@ Der Knoten „This PC“ im Baum, der Teil „This PC“ der Pfadleiste und die 
 
 `Settings PAGE=contextmenu` oder ein Klick auf „Context menu“ in der Seitenliste öffnet die Seite. Sie funktioniert wie die [Seite „Toolbars“](toolbars.md#seite-toolbars): dieselbe Tabelle, dieselben Tasten, dasselbe Bearbeiten und Ziehen und dieselbe [Befehlsliste](toolbars.md#befehlsliste).
 
-- Die **Tabelle** zeigt die Einträge in der Reihenfolge der Datei, Einträge von Untermenüs eingerückt darunter. Spalten: Name, Kind, For, Command, Icon.
+- Die **Tabelle** zeigt die Einträge in der Reihenfolge der Datei, Einträge von Untermenüs eingerückt darunter. Spalten: Name, Kind, For, Command, Icon. Einträge mit Untermenü lassen sich [einklappen](toolbars.md#einklappen); beim Öffnen des Panels sind sie zugeklappt.
 - **For** sagt, wofür ein Eintrag der obersten Ebene erscheint: „Files“ (alle Dateien), Muster wie „*.jpg *.webp“, mit „, folders“ auch für Ordner, „Folders“ (nur Ordner) oder „Nothing“.
 - **Felder** beim Bearbeiten: Text, Icon, Tip und Command; ein Untermenü hat Text und Icon. Einträge der obersten Ebene haben dazu ihren Filter:
   - **Files** (Schalter): den Eintrag für Dateien zeigen.

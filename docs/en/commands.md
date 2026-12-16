@@ -23,7 +23,13 @@ While you type, a list above the bar suggests command names, the flags and `KEY=
 - **Ctrl+Space** opens the list without typing; on an empty line it lists all commands.
 - **Paths:** for path arguments (`PATH=`, `TO=`, `FILES=` and bare paths such as `Go C:\Us`) the list shows the entries of the folder typed so far. Without `\` it starts in the lister's folder, followed by drives and known folders. `\x\` means the drive of the lister's folder. `%VAR%` and `~` are expanded. Folders are inserted with a trailing `\` so you can keep going; paths with spaces are quoted automatically.
 - After `{source}` or `{dest}` the list shows the entries of the active or the other lister, for example `Go {dest}"\My Docs\"`.
+- **Values and names:** after `KEY=` the list also offers
+  - for `Settings <path>=` the options of that setting, plus `next`, `prev` and `cycle`; for yes/no settings also `on`, `off` and `toggle`;
+  - your own names for `Preset APPLY=`, `RENAME=`, `DELETE=`, `Filter PRESET=`, `FilterPreset RENAME=`, `DELETE=`, `Rename PRESET=`, `RenamePreset RENAME=`, `DELETE=`, `TabGroup LOAD=`, `RENAME=`, `DELETE=` and `Toolbar NAME=`;
+  - `all`, `files` and `folders` for `SHOW=` of `Filter` and `Search`.
+  - Names with spaces, `"`, `{`, `}` or `=` are inserted in quotes, for example `Preset APPLY="Wide view"`. Free values (patterns, criteria such as `SIZE=`, the folder of `Settings thumbnails.cacheDir=`) have no suggestions.
 - **Placeholders:** typing `{` in a value lists the [placeholders](#placeholders) with a short description.
+- The same suggestions appear in the “Command” column of the [Keyboard and Mouse pages](keymap.md#the-keyboard-and-mouse-pages) and in the toolbar editor.
 
 ## Syntax
 
@@ -76,6 +82,18 @@ Set VIEW=list HIDDEN=on
 - While a tab is waiting for an answer to a [question](interface.md#questions-in-a-tab), commands that act on its folder or entries do nothing for that tab; commands such as `Tab`, `Focus`, `Settings` or `Undo` still work.
 - If a command from a key, menu or toolbar fails, a “Command failed” message appears in the tab it was meant for, until you press “OK”.
 
+## `Set` or `Settings`
+
+- `Set` changes the state of the tab and the window: view, sort, second lister, folder tree, viewer. It is stored in the session and in presets.
+- `Settings <path>=<value>` changes `settings.json`, like the [Settings panel](settings.md#the-settings-panel); `Settings` without a path opens that panel.
+- Until version `Alpha-2026-12-13.02` the command with paths was called `Setting`. In your own `keymap.json`, `toolbars.json` and `contextmenu.json`, replace `Setting` with `Settings`; old lines report “unknown command” when loaded.
+
+## `next`, `prev` and `cycle`
+
+- `next` and `prev` go to the next or previous option and stop at the end; there the command is greyed out.
+- `cycle` goes round: after the last option it starts again with the first. It suits toolbar buttons and keys.
+- `Settings <path>=` knows all three; `Set VIEW`, `Set VIEWERMODE` and `Tab LOCK` know only `cycle`. Until `Alpha-2026-12-13.02` these three went round with `next`; such lines in your own files now report an error when loaded, replace `next` with `cycle`.
+
 ## Commands
 
 ### Navigation
@@ -92,9 +110,9 @@ Set VIEW=list HIDDEN=on
 | … `OTHER` | In the other lister (also with `UP`, `BACK`, `FORWARD`, `REFRESH`) |
 | `Open` | Open the entry at the cursor: enter a folder, open a file with its default program |
 | `Open PATH=<path>` or `Open <path>` | Open a file with its default program, or show a folder (or a shortcut to a folder) in the lister. Relative paths start at the lister's folder |
-| `Open NEWTAB`, `Open OTHER`, `Open NEWTAB OTHER` | The folder at the cursor in a background tab, in the other lister, or in a tab there |
-| `Open CONTAINING [PATH=<path>] [NEWTAB] [OTHER]` | Show the folder of `<path>` (relative to the tab's folder) with the cursor on it; without `PATH`, in search results, the folder of the hit at the cursor. The entries of [“Other hard links”](links.md#jumping) use it |
-| `Open LINKTARGET [NEWTAB] [OTHER]` | Go to the target of the symbolic link or junction at the cursor: a folder is opened, a file shown in its folder with the cursor on it (“Go to link target”, see [Links](links.md#jumping)). A missing target is an error |
+| `Open NEWTAB [BACKGROUND]`, `Open OTHER`, `Open NEWTAB [BACKGROUND] OTHER` | The folder at the cursor in a new tab, in the other lister, or in a new tab there. The new tab comes to the front; with `BACKGROUND` the current tab stays in front (as with `Go` and `Tree OPEN`) |
+| `Open CONTAINING [PATH=<path>] [NEWTAB [BACKGROUND]] [OTHER]` | Show the folder of `<path>` (relative to the tab's folder) with the cursor on it; without `PATH`, in search results, the folder of the hit at the cursor. The entries of [“Other hard links”](links.md#jumping) use it |
+| `Open LINKTARGET [NEWTAB [BACKGROUND]] [OTHER]` | Go to the target of the symbolic link or junction at the cursor: a folder is opened, a file shown in its folder with the cursor on it (“Go to link target”, see [Links](links.md#jumping)). A missing target is an error |
 | `Focus OTHER`, `TREE`, `PATH`, `LIST` | Other lister, folder tree, edit the path, file list |
 
 ### Cursor and selection
@@ -111,16 +129,17 @@ Set VIEW=list HIDDEN=on
 
 | Command | Effect |
 |---|---|
-| `Set VIEW=details\|list\|medium\|large` | View of the tab |
+| `Set VIEW=details\|list\|medium\|large\|xlarge\|huge\|cycle` | View of the tab. The tiles from `medium` to `huge` have icons of 48, 96, 192 and 256 dp. `cycle` takes the next view in this order, after `huge` again `details` |
 | `Set HIDDEN=…`, `SYSTEM=…` | Hidden or system files: `toggle`, `on` or `off` |
 | `Set SORT=name\|size\|type\|modified\|created\|ext\|attr\|origin\|deleted\|folder\|free\|used\|fs` | Sort by this column; the direction stays, further sort levels are dropped. `origin` and `deleted` only in the Recycle Bin, `folder` only in search results, `free`, `used` and `fs` only in This PC (there `size` sorts by the total size) |
 | `Set SORTORDER=asc\|desc\|toggle` | Sort direction |
 | `Set FOLDERSIZES=…` | Calculate folder sizes automatically (local drives only): `toggle`, `on` or `off` |
-| `Set DUAL=…`, `HORIZONTAL=…`, `TREE=…` | Second lister, stacked vertically, folder tree: `toggle`, `on` or `off` |
+| `Set DUAL=…`, `HORIZONTAL=…`, `TREE=…`, `VIEWER=…` | Second lister, stacked vertically, folder tree, [viewer](viewer.md): `toggle`, `on` or `off`. The place of the viewer is set by `Settings viewer.position=bottom\|between\|right\|left\|other` |
+| `Set VIEWERMODE=auto\|text\|hex\|cycle` | [Mode of the viewer](viewer.md#modes): `auto` (images as image, binary files as hex, otherwise text), `text`, `hex`, or `cycle` (round). Opens the viewer if it is closed; the mode applies to all following files and stays after a restart |
 | `Set TOOLBAR=…` | Show or hide all toolbars: `toggle`, `on` or `off` |
 | `Column SHOW=<col>`, `HIDE=<col>`, `TOGGLE=<col>` | Show or hide a column: `size`, `type`, `modified`, `created`, `ext`, `attr`, `links` (only in folders, see [Links](links.md#recognizing-hard-links)); in the Recycle Bin also `origin` and `deleted`, in search results `folder`. In This PC only `type`, `total`, `free`, `used` and `fs`. `name` always stays |
-| `Column FIT=<col>`, `FIT=ALL` | Fit one column or all columns to their content (like a double click or Ctrl+double click on the edge of a header) |
-| `Column FILL=<col>`, `FILL=NONE` | This column fills the width of the list: it grows and shrinks with the list, never below its own width. `NONE`: no column fills. Default is `name`; if the fill column is hidden, `name` fills |
+| `Column FIT=<col>`, `FIT=all` | Fit one column or all columns to their content (like a double click or Ctrl+double click on the edge of a header) |
+| `Column FILL=<col>`, `FILL=none` | This column fills the width of the list: it grows and shrinks with the list, never below its own width. `none`: no column fills. Default is `name`; if the fill column is hidden, `name` fills |
 | `Column RESET` | Default columns; Name fills the width |
 | `Sizes [CANCEL]` | Calculate the sizes of the selected folders, or cancel |
 
@@ -160,6 +179,7 @@ Set VIEW=list HIDDEN=on
 | `Rename` | Rename the entry at the cursor in the list |
 | `Rename PATTERN="<pattern>"`, `Rename PRESET=<name>` | Rename the selection by a rename pattern or with the steps of a rename preset; `RECURSIVE` renames the files inside selected folders instead |
 | `Rename PANEL [PATTERN=… \| PRESET=…] [RECURSIVE]` | Open the [“Rename” panel](rename.md#the-rename-panel) with a preview |
+| `Rename PANEL CLOSE` | Close the “Rename” panel |
 | `RenamePreset SAVE`, `RENAME=<name>`, `DELETE=<name>` | Save the steps of the “Rename” panel as a preset, rename or delete a preset |
 | `CreateFolder [NAME=<name>]` | Without `NAME` the “New folders” dialog; with `NAME` create the folder directly (`a\b` nested) |
 | `Undo` | Undo the last job |
@@ -206,12 +226,12 @@ Run PATH=%SystemRoot%\regedit.exe ADMIN
 | Command | Effect |
 |---|---|
 | `Tab NEW`, `DUPLICATE` | New tab with the current folder: after the last tab, or right after the current one |
-| `Tab CLOSE`, `CLOSEOTHERS` | Close the current tab, or all others (the last tab stays) |
+| `Tab CLOSE`, `CLOSEOTHERS` | Close the current tab, or all others (the last tab stays). `CLOSEOTHERS` leaves locked tabs open; `CLOSE` asks first on a locked tab if the setting [“Closing a locked tab”](settings.md#tabs) says so |
 | `Tab NEXT`, `PREV` | Next or previous tab |
 | `Tab QUESTION` | Go to the next tab with a waiting question |
 | `Tab SELECT` | Activate the tab; on an already active tab locked with changes allowed: back to its folder |
 | `Tab COPYTOOTHER`, `MOVETOOTHER` | Open the tab in the other lister, or move it there |
-| `Tab LOCK=off\|locked\|changes` | Lock: off, locked, locked with changes allowed |
+| `Tab LOCK=off\|locked\|changes\|cycle` | Lock: off, locked, locked with changes allowed; `cycle` goes round in this order |
 | `TabGroup SAVE [BOTH]` | Save the tabs of this lister (`BOTH`: of both listers) as a group; asks for the name |
 | `TabGroup LOAD=<name>` | Load a group; asks first whether to save the current tabs |
 | `TabGroup RENAME=<name>`, `DELETE=<name>` | Rename or delete a group |
@@ -252,13 +272,14 @@ In the tree, commands act on the node at the cursor or the node whose menu is op
 |---|---|
 | `Toolbar NAME=<name> [SHOW=toggle\|on\|off] [POSITION=top\|bottom] [ROW=same\|new] [ALIGN=left\|right]` | Show or hide the toolbars of this name, put them at the top or bottom of the window, into the row of the previous toolbar or a row of their own, aligned left or right |
 | `Toolbars […]` | Open the [“Toolbars” page](toolbars.md#the-toolbars-page) of the “Settings” panel; its flags run the actions of that page (edit, add, remove, move, reset) |
+| `Toolbars FOLD=collapse\|expand\|toggle\|all\|none` | On the pages “Toolbars” and “Context menu”: collapse, expand or toggle the cursor row, collapse all rows (`all`) or expand all (`none`), see [Collapsing](toolbars.md#collapsing) |
 
 ### Settings and keys
 
 | Command | Effect |
 |---|---|
 | `Settings [CLOSE] [PAGE=<page>] [SEARCH=<text>]` | Open the [Settings panel](settings.md#the-settings-panel), on a page (`lister`, `tabs`, `tree`, `jobs`, `appearance`, `diagnostics`, `updates`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) or with a search text; `CLOSE` closes it |
-| `Setting <path>=<value> …` | Change a setting, see [Changing settings by command](settings.md#changing-settings-by-command) |
+| `Settings <path>=<value> …` | Change a setting without opening the panel, for example `Settings appearance.theme=dark,light` or `Settings viewer.wrap=toggle`; for buttons `toggle` or `cycle`. Not together with `PAGE`, `SEARCH` or `CLOSE`. See [Changing settings by command](settings.md#changing-settings-by-command) |
 | `Keymap [CLOSE\|CHANGE\|EDIT\|ADD\|REMOVE\|RESET\|MENU] [PAGE=keyboard\|mouse\|toggle]` | Open the [Keyboard and Mouse pages](keymap.md#the-keyboard-and-mouse-pages); the flags run the page's actions on the cursor row |
 | `CommandLine` | Open the command line |
 

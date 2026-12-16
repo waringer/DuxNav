@@ -21,8 +21,10 @@ Keys inside the panels (Settings, Rename, Filter, Search, Toolbars) are describe
 | Ctrl+A, Ctrl+I, Ctrl+Space | Select all, invert the selection, toggle the cursor row |
 | Ctrl+Plus, Ctrl+Minus | Select / deselect by pattern |
 | Ctrl+Shift+S | Select the same names as in the other lister |
-| Ctrl+Shift+6, 5, 3, 2 | View Details, List, Medium icons, Large icons |
-| Ctrl+mouse wheel | Next larger / smaller view |
+| Ctrl+Shift+6, 5, 3, 2, 1 | View Details, List, Medium icons, Large icons, Extra large icons |
+| Ctrl+mouse wheel | Next larger / smaller view (up to Huge icons, down to Details) |
+| F3 | [Viewer](viewer.md) on/off |
+| Shift+F3 | Next [mode of the viewer](viewer.md#modes): Auto, Text, Hex |
 | Ctrl+H, Ctrl+Shift+H | Show hidden / system files on or off |
 | Ctrl+Alt+S | Calculate the size of the selected folders |
 | Ctrl+F | Panel [“Search”](search.md#the-search-panel) below the list |
@@ -53,7 +55,7 @@ Keys inside the panels (Settings, Rename, Filter, Search, Toolbars) are describe
 | Drag a column header | Move the column (Name stays first) |
 | Drag the edge of a header | Change the width |
 | Double click on the edge of a header | Fit this column to its content (`Column FIT=<column>`) |
-| Ctrl+double click on the edge of a header | Fit all columns to their content (`Column FIT=ALL`) |
+| Ctrl+double click on the edge of a header | Fit all columns to their content (`Column FIT=all`) |
 | Drag outside the Name column | Rubber band selection; Shift adds, Ctrl inverts |
 
 ## Tabs and layout
@@ -72,6 +74,16 @@ Keys inside the panels (Settings, Rename, Filter, Search, Toolbars) are describe
 | F9, Ctrl+F9 | Second lister on/off, side by side / one above the other |
 | F8 | Folder tree on/off |
 | Ctrl+Shift+E | Focus into the folder tree |
+
+## Viewer
+
+| Key / mouse | Action |
+|---|---|
+| F3 | [Viewer](viewer.md) on/off (also in the folder tree) |
+| Shift+F3 | Next mode: Auto, Text, Hex (also in the folder tree) |
+| Mouse wheel / Shift+mouse wheel over the viewer | Scroll text and hex up and down / sideways (sideways only without wrapping, also with a horizontal wheel) |
+| Click on “Auto”, “Text”, “Hex” at the bottom of the viewer | Choose the mode; the list keeps the focus |
+| Drag the divider of the viewer | Change its size; with “Between the lists” the divider before the viewer moves it |
 
 ## Path bar and favorites
 
@@ -177,7 +189,9 @@ These keys run commands. Fixed and not changeable: Esc, Backspace while a filter
 | Ctrl+Minus | `Select PROMPT DESELECT` |
 | Ctrl+F | `Search PANEL` |
 | Ctrl+Shift+F | `Filter PANEL` |
-| Ctrl+Shift+2, 3, 5, 6 | `Set VIEW=large`, `medium`, `list`, `details` |
+| Ctrl+Shift+1, 2, 3, 5, 6 | `Set VIEW=xlarge`, `large`, `medium`, `list`, `details` (`huge` has no default key) |
+| F3 | `Set VIEWER=toggle` |
+| Shift+F3 | `Set VIEWERMODE=cycle` |
 | Ctrl+H | `Set HIDDEN=toggle` |
 | Ctrl+Shift+H | `Set SYSTEM=toggle` |
 | F9 | `Set DUAL=toggle` |
@@ -224,6 +238,8 @@ They act on the node at the cursor. Typing to jump is fixed.
 | F2 | `Tree RENAME` |
 | F5 | `Tree REFRESH` |
 | F8 | `Set TREE=toggle` |
+| F3 | `Set VIEWER=toggle` |
+| Shift+F3 | `Set VIEWERMODE=cycle` |
 | Shift+F10 | `ContextMenu` |
 | Del | `Tree DELETE` |
 | Shift+Del | `Tree DELETE PERMANENT` |
@@ -241,7 +257,7 @@ Clicks act on the entry, tab or folder clicked, not on the cursor. The name in `
 |---|---|---|---|
 | `Lister` (anywhere over a lister) | Lister | `Button4`, `Button5` | `Go BACK`, `Go FORWARD` |
 | `ListEntry` | List entry | `DoubleClick` | `Open` |
-| | | `MiddleClick` (on a folder) | `Open NEWTAB` |
+| | | `MiddleClick` (on a folder) | `Open NEWTAB BACKGROUND` |
 | | | `RightClick`, `Shift+RightClick` | `ContextMenu`, `ContextMenu EXTENDED` |
 | `ListBackground` (free area of the list) | List background | `RightClick`, `Shift+RightClick` | `ContextMenu`, `ContextMenu EXTENDED` (menu of the folder) |
 | `TreeFolder` | Tree folder | `Click` | `Tree OPEN` |

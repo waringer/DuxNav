@@ -14,7 +14,7 @@ If you close DuxNav while jobs are running, it asks first.
 
 ## Job window
 
-A job that takes longer than about a second gets a window of its own, as in Directory Opus. A click on the job display in the status bar opens it as well.
+A job that takes longer than about a second gets a window of its own, as in Directory Opus. A click on the job display in the status bar opens it as well. The setting “Open job window” (page “Jobs” in [Settings](settings.md#jobs)) changes when the window opens by itself: never, at once, or after 1 (default), 3 or 10 seconds. A job that ends with errors always opens its window.
 
 - **Progress:** current file and overall progress with bars, elapsed and remaining time, a throughput graph.
 - **Skip** skips the current file, **Pause** pauses and resumes, **Cancel** stops the job.

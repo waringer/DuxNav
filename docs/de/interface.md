@@ -2,7 +2,7 @@
 
 # Die Oberfläche
 
-Das Fenster von DuxNav zeigt von oben nach unten: die Toolbars, darunter links den Ordnerbaum und rechts einen oder zwei Lister, jeder mit Tab-Leiste, Pfadleiste, Dateiliste und Statusleiste. Alle Tasten und Klicks stehen unter [Tastatur und Maus](keyboard.md).
+Das Fenster von DuxNav zeigt von oben nach unten: die Toolbars, darunter links den Ordnerbaum und rechts einen oder zwei Lister, jeder mit Tab-Leiste, Pfadleiste, Dateiliste und Statusleiste. Der [Viewer](viewer.md) (F3) kommt auf Wunsch darunter, zwischen oder neben die Lister. Alle Tasten und Klicks stehen unter [Tastatur und Maus](keyboard.md).
 
 ![Ordnerbaum und ein Lister in der Ansicht Details](../images/single-lister.png)
 
@@ -19,7 +19,7 @@ Ein Lister zeigt einen Ordner. DuxNav hat zwei davon:
 
 Jeder Lister hat eigene Tabs.
 - **Strg+T** öffnet eine Kopie des aktuellen Tabs, **Strg+W** schließt ihn, **Strg+Tab** und **Strg+Shift+Tab** wechseln die Tabs. Ein Doppelklick auf die freie Fläche der Tab-Leiste öffnet einen neuen Tab, ein Mittelklick auf einen Tab schließt ihn.
-- Ein Mittelklick auf einen Ordner öffnet ihn in einem Hintergrund-Tab.
+- Ein Mittelklick auf einen Ordner öffnet ihn in einem Hintergrund-Tab; „Open in new tab“ in seinem Kontextmenü öffnet ihn in einem Tab im Vordergrund.
 - Ziehen sortiert Tabs um. Auf die Tab-Leiste oder die Liste des anderen Listers gezogen, wandert ein Tab samt Verlauf, Ansicht und Spalten dorthin; mit Strg wird er kopiert. Der letzte Tab eines Listers wird immer kopiert. Esc bricht das Ziehen ab. „Move to other lister“ im Tab-Kontextmenü tut dasselbe.
 - Das Mausrad blättert eine Tab-Leiste, in die nicht alle Tabs passen.
 - Ob ein Tab sein × zeigt und ob der Tab-Name das Laufwerk nennt, stellt man im Panel „Settings“ ein.
@@ -27,6 +27,7 @@ Jeder Lister hat eigene Tabs.
 **Tabs sperren** (Tab-Kontextmenü „Lock“):
 - **Locked:** Navigieren öffnet einen neuen Tab; der gesperrte Tab behält seinen Ordner.
 - **Locked, changes allowed:** Man kann navigieren, aber beim Verlassen des Tabs oder einem erneuten Klick darauf kehrt er in seinen Ordner zurück.
+- „Close others“ lässt gesperrte Tabs offen. Steht die Einstellung „Closing a locked tab“ auf „Ask first“ (Seite „Tabs“ in den [Einstellungen](settings.md#tabs)), fragen ×, Mittelklick, Strg+W und „Close“, bevor sie einen gesperrten Tab schließen.
 
 **Tab-Gruppen** (Tab-Kontextmenü „Groups“) speichern die Tabs eines oder beider Lister unter einem Namen. Laden ersetzt die aktuellen Tabs; vorher bietet DuxNav an, sie als Gruppe zu speichern. Im selben Menü lassen sich Gruppen umbenennen und löschen.
 
@@ -38,18 +39,30 @@ Beim Beenden speichert DuxNav Tabs, Layout, Fensterposition und Baumbreite und s
 
 ### Ansichten
 
-Vier Ansichten, je Tab:
+Sechs Ansichten, je Tab:
 
 | Ansicht | Taste | Zeigt |
 |---|---|---|
 | Details | Strg+Shift+6 | Eine Zeile je Eintrag mit Spalten |
 | List | Strg+Shift+5 | Namen spaltenweise von oben nach unten, seitlich gescrollt |
-| Medium icons | Strg+Shift+3 | Kacheln mit Icon und zweizeiligem Namen |
-| Large icons | Strg+Shift+2 | Größere Kacheln |
+| Medium icons | Strg+Shift+3 | Kacheln mit 48-dp-Icon und zweizeiligem Namen |
+| Large icons | Strg+Shift+2 | Kacheln mit 96-dp-Icon |
+| Extra large icons | Strg+Shift+1 | Kacheln mit 192-dp-Icon |
+| Huge icons | – | Kacheln mit 256-dp-Icon |
 
-Strg+Mausrad wechselt reihum durch die Ansichten. Auch „View“ im Tab-Kontextmenü oder im Kontextmenü der freien Fläche schaltet um, und „Sort by“ dort sortiert auch ohne Spaltenköpfe.
+Strg+Mausrad wechselt durch die Ansichten, von Details bis Huge icons. Auch „View“ im Tab-Kontextmenü, im Kontextmenü der freien Fläche oder in der Standard-Toolbar „View“ schaltet um, und „Sort by“ dort sortiert auch ohne Spaltenköpfe.
+
+Die Kacheln füllen die Breite der Liste: So viele, wie passen, kommen in eine Zeile, der übrige Platz wird gleichmäßig verteilt. Ein Name, der nicht in zwei Zeilen passt, zeigt in der zweiten Zeile „…“ und sein Ende, z. B. Nummer und Endung.
 
 Einträge erscheinen, während ein Ordner noch gelesen wird, und Listen mit Hunderttausenden Einträgen scrollen flüssig. Icons lädt DuxNav im Hintergrund, die sichtbaren Zeilen zuerst. Ändern sich Dateien, aktualisiert sich die Liste von selbst, auch auf Netzlaufwerken.
+
+### Thumbnails
+
+In den Kachelansichten zeigen Bilder (JPEG, PNG, GIF, BMP, TIFF, WebP) ein Thumbnail statt des Icons ihres Typs, in Ordnern und in Suchergebnissen.
+- Die sichtbaren Kacheln kommen zuerst; bis ihr Thumbnail fertig ist, zeigt eine Kachel das Icon. Fotos vom Handy werden richtig herum gedreht.
+- Jede Kachelzeile ist nur so hoch wie ihr höchstes Bild: Zeilen mit Querformaten sind flacher. Die Bilder einer Zeile stehen unten auf einer Linie, die Namen direkt darunter. Ein Klick trifft nur das Bild und seinen Namen.
+- Nicht für Ordner, nicht im Papierkorb und in This PC und nicht für Dateien, die nur online liegen (OneDrive): Sie zu lesen, würde sie herunterladen. Eine Datei, die sich nicht lesen lässt, behält ihr Icon.
+- Thumbnails werden auf der Platte zwischengespeichert und sind beim nächsten Mal sofort da; eine geänderte Datei bekommt ein neues. Abschalten, Cache-Ordner und seine Größe in den [Einstellungen](settings.md#thumbnails).
 
 ### Spalten und Sortierung
 
