@@ -275,12 +275,12 @@ func (u *Window) columnMenu(p paneParts, at int) {
 		c := list.Columns[at]
 		fill := "Column FILL=" + c.ID
 		if c.Fill {
-			fill = "Column FILL=NONE"
+			fill = "Column FILL=" + fillNone
 		}
 		u.cmdItem(&b, widget.MenuItem{Label: "Fill width", Checked: c.Fill}, x, fill)
 		u.cmdItem(&b, widget.MenuItem{Label: "Size column to fit", Icon: uiicons.MenuColumnFit}, x, "Column FIT="+c.ID)
 	}
-	u.cmdItem(&b, widget.MenuItem{Label: "Size all columns to fit", Icon: uiicons.MenuColumnFit}, x, "Column FIT=ALL")
+	u.cmdItem(&b, widget.MenuItem{Label: "Size all columns to fit", Icon: uiicons.MenuColumnFit}, x, "Column FIT="+fitAll)
 	u.cmdItem(&b, widget.MenuItem{Label: "Reset columns", Icon: uiicons.MenuReset}, x, "Column RESET")
 	u.openMenu(&b, u.pointer)
 }
@@ -294,9 +294,16 @@ func columnIDs() []string {
 	return ids
 }
 
-// fillArg is the column of FILL=v: NONE is "".
+// The values of Column FIT and FILL beside the column IDs: all columns, no
+// column. Like all values they may be written in any case.
+const (
+	fitAll   = "all"
+	fillNone = "none"
+)
+
+// fillArg is the column of FILL=v: none is "".
 func fillArg(v string) string {
-	if v == "NONE" {
+	if v == fillNone {
 		return ""
 	}
 	return v
@@ -331,7 +338,7 @@ func columnEnabled(c *cmdCtx, a command.Args) error {
 	case err != nil || what == "RESET":
 		return nil
 	case what == "FIT":
-		if id != "ALL" && columnIndex(cs, id) < 0 {
+		if id != fitAll && columnIndex(cs, id) < 0 {
 			return notHere("Column FIT")
 		}
 		return nil
@@ -358,7 +365,7 @@ func runColumn(c *cmdCtx, a command.Args) error {
 	case "RESET":
 		list.Columns = defaultColumnsIn(colKind(c.p.l.Path))
 	case "FIT":
-		if id == "ALL" {
+		if id == fitAll {
 			list.FitColumns()
 		} else {
 			list.FitColumns(id)

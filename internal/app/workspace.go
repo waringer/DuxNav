@@ -27,9 +27,13 @@ func (p *Pane) Index(l *Lister) int {
 // Only the current tab of each visible pane is live; all other listers are
 // suspended (no watcher) and refresh when they become visible again.
 type Workspace struct {
-	Panes      [2]*Pane
-	Active     int     // pane with the keyboard focus (source)
-	Dual       bool    // both panes visible; otherwise only Active
+	Panes  [2]*Pane
+	Active int  // pane with the keyboard focus (source)
+	Dual   bool // both panes visible; otherwise only Active
+	// Solo shows only Active even with Dual: the viewer takes the half of
+	// the other pane (Window, viewer.position "other"). Dual stays as it is
+	// and counts again when Solo ends.
+	Solo       bool
 	Horizontal bool    // panes above each other instead of side by side
 	Split      float32 // share of the first pane, 0..1
 
@@ -53,14 +57,23 @@ func (w *Workspace) Lister() *Lister { return w.Panes[w.Active].Lister() }
 // Other returns the lister of the other pane (destination), or nil if only
 // one pane is shown.
 func (w *Workspace) Other() *Lister {
-	if !w.Dual {
+	if !w.Both() {
 		return nil
 	}
 	return w.Panes[1-w.Active].Lister()
 }
 
 // Visible reports whether pane is shown.
-func (w *Workspace) Visible(pane int) bool { return w.Dual || pane == w.Active }
+func (w *Workspace) Visible(pane int) bool { return w.Both() || pane == w.Active }
+
+// Both reports whether both panes are shown: Dual and not Solo.
+func (w *Workspace) Both() bool { return w.Dual && !w.Solo }
+
+// SetSolo sets Solo and resumes or suspends the listers of the other pane.
+func (w *Workspace) SetSolo(on bool) {
+	w.Solo = on
+	w.sync()
+}
 
 // AddTab opens path in a new tab of pane after position after (-1: at the
 // end) and returns it. If activate is set it becomes the current tab.
@@ -266,7 +279,7 @@ func (w *Workspace) MoveTabToPane(from, i, to, at int) bool {
 	at = min(max(at, 0), len(dst.Tabs))
 	dst.Tabs = append(dst.Tabs[:at], append([]*Lister{l}, dst.Tabs[at:]...)...)
 	dst.Current = at
-	if w.Dual {
+	if w.Both() {
 		w.Active = to
 	}
 	w.sync()
@@ -276,7 +289,7 @@ func (w *Workspace) MoveTabToPane(from, i, to, at int) bool {
 // SetActive makes pane the active pane. With a single pane shown, the
 // other pane cannot become active.
 func (w *Workspace) SetActive(pane int) {
-	if pane == w.Active || !w.Dual {
+	if pane == w.Active || !w.Both() {
 		return
 	}
 	w.Active = pane

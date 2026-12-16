@@ -101,6 +101,7 @@ func TestMenuShortcuts(t *testing.T) {
 		"New folders…": "Ctrl+N", "Select all": "Ctrl+A",
 		"Show hidden files": "Ctrl+H", "Show system files": "Ctrl+Shift+H",
 		"Details": "Ctrl+Shift+6", "List": "Ctrl+Shift+5", "Medium icons": "Ctrl+Shift+3", "Large icons": "Ctrl+Shift+2",
+		"Extra large icons": "Ctrl+Shift+1", "Huge icons": "",
 		"Name": "", "Ascending": "",
 	})
 

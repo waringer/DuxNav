@@ -139,7 +139,7 @@ func TestSearchResultsSetting(t *testing.T) {
 	root := searchRoot(t)
 	d := searchDriver(t, root)
 	u := d.u
-	d.runBar("Setting tabs.searchResults=current")
+	d.runBar("Settings tabs.searchResults=current")
 	if u.settings.Tabs.SearchPlace() != app.SearchCurrent {
 		t.Fatalf("setting %q", u.settings.Tabs.SearchResults)
 	}
@@ -429,7 +429,7 @@ func TestSearchMaxFileSize(t *testing.T) {
 	if got := u.searchMax.Load(); got != app.DefaultSearchMaxFileSize<<20 {
 		t.Fatalf("at start %d", got)
 	}
-	d.runBar("Setting tabs.searchMaxFileSize=1")
+	d.runBar("Settings tabs.searchMaxFileSize=1")
 	if got := u.searchMax.Load(); got != 1<<20 {
 		t.Fatalf("after Setting %d", got)
 	}

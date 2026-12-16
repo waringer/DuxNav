@@ -4,13 +4,15 @@ package app
 type ViewMode uint8
 
 const (
-	ViewDetails    ViewMode = iota // one row per entry with columns
-	ViewList                       // names in columns, top to bottom
-	ViewIcons                      // tiles with medium icons
-	ViewLargeIcons                 // tiles with large icons
+	ViewDetails     ViewMode = iota // one row per entry with columns
+	ViewList                        // names in columns, top to bottom
+	ViewIcons                       // tiles with medium icons
+	ViewLargeIcons                  // tiles with large icons
+	ViewXLargeIcons                 // tiles with extra large icons (M10a)
+	ViewHugeIcons                   // tiles with huge icons (M10a)
 )
 
-var viewModeNames = [...]string{"details", "list", "icons", "largeIcons"}
+var viewModeNames = [...]string{"details", "list", "icons", "largeIcons", "xlargeIcons", "hugeIcons"}
 
 // String is the name of v in the session ("details", "list", …).
 func (v ViewMode) String() string {

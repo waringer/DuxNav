@@ -543,3 +543,31 @@ func TestRegistryErrors(t *testing.T) {
 	}()
 	r.Register(Spec[*fakeCtx]{Name: "go"})
 }
+
+// TestRegistryChecked: Checked asks the command's Checked with the bound
+// arguments, also when Enabled refuses; never for a line that does not
+// bind, waits for a prompt or whose command has no Checked.
+func TestRegistryChecked(t *testing.T) {
+	r := testRegistry()
+	s, _ := r.Lookup("Set")
+	s.Checked = func(c *fakeCtx, a Args) bool { return a.String("VIEW") == "list" }
+	s.Enabled = func(*fakeCtx, Args) error { return Disabled("Set") }
+	ctx := &fakeCtx{src: "src"}
+	for line, want := range map[string]bool{
+		"Set VIEW=list":          true,
+		"Set VIEW=LIST":          true,
+		"Set VIEW=details":       false,
+		"Set VIEW=foo":           false, // does not bind
+		"Set VIEW={prompt:View}": false, // waits for an answer
+		"Go UP":                  false, // no Checked
+		"Set VIEW=list \"broken": false,
+		"Nope VIEW=list":         false,
+	} {
+		if got := r.Checked(ctx, line); got != want {
+			t.Errorf("%q: %v, want %v", line, got, want)
+		}
+	}
+	if len(ctx.ran) != 0 {
+		t.Fatalf("Checked ran the command: %+v", ctx.ran)
+	}
+}

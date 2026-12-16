@@ -27,6 +27,10 @@ type Icon struct {
 	// Mark, if set, is drawn small at the bottom left the same way (files
 	// with hard links).
 	Mark paint.ImageOp
+	// Size, if 0 < Size < px, draws it at Size×Size, at the bottom in the
+	// middle of the px×px place (in the icon modes: a file icon standing
+	// for a picture lower than the place, until its thumbnail is made).
+	Size int
 }
 
 // BadgeSize is the side of the badge of an icon of px×px pixels.

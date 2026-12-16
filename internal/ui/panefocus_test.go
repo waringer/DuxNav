@@ -3,9 +3,11 @@ package ui
 import (
 	"image"
 	"testing"
+	"time"
 
 	"gioui.org/f32"
 	"gioui.org/io/key"
+	"gioui.org/io/pointer"
 
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -91,5 +93,40 @@ func TestClickFieldInOtherPane(t *testing.T) {
 	d.settleFocus()
 	if f := u.pane(1).tv.crumb.Field(); u.ws.Active != 1 || !f.Focused() {
 		t.Fatalf("path field: active %d, editing %v, focused %v, list focused %v", u.ws.Active, u.pane(1).tv.crumb.Editing, f.Focused(), u.pane(1).tv.listFocused)
+	}
+}
+
+// TestClickInactiveFromOtherWindow: back from another window, a click into
+// the inactive lister makes it active and it keeps the focus. The window's
+// FocusEvent is queued for the list that had the focus before; read after
+// the click (the right pane comes after the left), it took the focus back.
+func TestClickInactiveFromOtherWindow(t *testing.T) {
+	d := newDriver(t)
+	u := d.u
+	d.u.Start("", t.TempDir())
+	if !u.ws.Dual {
+		u.ws.ToggleDual()
+	}
+	d.settle()
+	for _, c := range []struct{ from, to int }{{1, 0}, {0, 1}} {
+		u.activate(c.from)
+		d.settleFocus()
+		if u.ws.Active != c.from || !d.focusedOn(u.pane(c.from).tv.list.Tag()) {
+			t.Fatalf("pane %d not active", c.from)
+		}
+		d.router.Queue(key.FocusEvent{Focus: false}) // another window
+		d.frame()
+		at := u.paneOrigin[c.to].Add(image.Pt(60, 200))
+		d.now += 50 * time.Millisecond
+		d.router.Queue(
+			key.FocusEvent{Focus: true}, // back, by the click
+			pointer.Event{Kind: pointer.Move, Source: pointer.Mouse, Position: f32.Pt(float32(at.X), float32(at.Y)), Time: d.now},
+			pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: f32.Pt(float32(at.X), float32(at.Y)), Time: d.now},
+			pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Position: f32.Pt(float32(at.X), float32(at.Y)), Time: d.now},
+		)
+		d.settleFocus()
+		if u.ws.Active != c.to || !d.focusedOn(u.pane(c.to).tv.list.Tag()) || !u.pane(c.to).tv.listFocused || u.pane(c.from).tv.listFocused {
+			t.Fatalf("click into pane %d: active %d, focused %v", c.to, u.ws.Active, d.focusedOn(u.pane(c.to).tv.list.Tag()))
+		}
 	}
 }

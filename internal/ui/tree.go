@@ -438,7 +438,7 @@ func (u *Window) treeMenu(n *app.Node, pos image.Point, extended bool) {
 	if n.Navigable() {
 		u.cmdItem(&b, widget.MenuItem{Label: "Open", Icon: uiicons.MenuOpen, Default: true}, x, "Tree OPEN")
 		u.cmdItem(&b, widget.MenuItem{Label: "Open in new tab", Icon: uiicons.MenuOpenTab}, x, "Tree OPEN NEWTAB")
-		if u.ws.Dual {
+		if u.ws.Both() {
 			u.cmdItem(&b, widget.MenuItem{Label: "Open in other lister", Icon: uiicons.MenuOpenOther}, x, "Tree OPEN OTHER")
 		}
 	}

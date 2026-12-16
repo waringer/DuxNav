@@ -360,7 +360,7 @@ func (u *Window) layoutPane(gtx layout.Context, i int) layout.Dimensions {
 		}
 	}
 	marker := th.Bar
-	if active && u.ws.Dual {
+	if active && u.ws.Both() {
 		marker = th.Accent
 	}
 	// Heights of the parts, for the drop targets.
@@ -388,14 +388,16 @@ func (u *Window) layoutPane(gtx layout.Context, i int) layout.Dimensions {
 			defer u.layoutLoading(gtx, p) // over the list and the notice
 			defer u.layoutMissing(gtx, p) // over the list
 			return tv.list.Layout(gtx, th, widget.Rows{
-				N:        l.Len(),
-				Cursor:   cursor,
-				Focused:  tv.listFocused,
-				Inactive: !active,
-				Selected: l.IsSelected,
-				Content:  l.Content,
-				Cell:     func(i, j int) widget.Cell { return u.cell(l, tv.list.Columns, i, j) },
-				Icon:     func(i, px int) widget.Icon { return u.rowIcon(l, i, px) },
+				N:             l.Len(),
+				Cursor:        cursor,
+				Focused:       tv.listFocused,
+				Inactive:      !active,
+				Selected:      l.IsSelected,
+				Content:       l.Content,
+				Cell:          func(i, j int) widget.Cell { return u.cell(l, tv.list.Columns, i, j) },
+				Icon:          func(i, px int) widget.Icon { return u.rowIcon(l, i, px) },
+				IconHeight:    func(i, px int) int { return u.rowIconHeight(l, i, px) },
+				IconHeightVer: u.thumbHeightVer(),
 			})
 		})),
 		layout.Rigid(measure(&advH, func(gtx layout.Context) layout.Dimensions {
@@ -635,8 +637,13 @@ func (u *Window) handleListKeys(gtx layout.Context, p paneParts) {
 		}
 		switch e := ev.(type) {
 		case key.FocusEvent:
-			p.tv.listFocused = e.Focus
-			if e.Focus {
+			// Only if the list still has it: the window's FocusEvent is
+			// bound to the list focused when it was queued; a click into
+			// the other pane earlier in this frame may have moved the
+			// focus since (back from another window).
+			focused := e.Focus && gtx.Focused(tag)
+			p.tv.listFocused = focused
+			if focused {
 				u.activate(p.idx) // focus moved here (click, Tab)
 			}
 		case key.EditEvent:
@@ -806,7 +813,7 @@ func (u *Window) layoutTabBar(gtx layout.Context, p paneParts, active bool) layo
 	if busy {
 		u.wakeAfter(loadFrame) // the arc turns
 	}
-	return p.pv.tabs.Layout(gtx, u.th, items, pane.Current, active && u.ws.Dual)
+	return p.pv.tabs.Layout(gtx, u.th, items, pane.Current, active && u.ws.Both())
 }
 
 // selectTab moves to the next or previous tab of pane i.
@@ -827,8 +834,42 @@ func (u *Window) closeOtherTabs(i, t int) {
 	}
 }
 
-// closeTab closes tab t of pane i and drops its UI state.
+// closeTab closes tab t of pane i and drops its UI state. A locked tab
+// asks first if tabs.confirmCloseLocked is on: it becomes the current tab
+// and closes on Close, if it is still open and locked.
 func (u *Window) closeTab(i, t int) {
+	pane := u.ws.Panes[i]
+	l := pane.Tabs[t]
+	if !u.settings.Tabs.ConfirmCloseLocked || !l.Locked() || len(pane.Tabs) <= 1 {
+		u.closeTabNow(i, t)
+		return
+	}
+	u.ws.SelectTab(i, t)
+	u.focusList = true
+	where := l.LockPath
+	if where == app.ThisPC {
+		where = widget.RootLabel
+	}
+	u.askTab(l, widget.Dialog{
+		Title:   "Close locked tab",
+		Text:    fmt.Sprintf("The tab is locked to %s.\nClose it anyway?", where),
+		Buttons: []string{"Close", "Cancel"},
+		Cancel:  1,
+	}, 0, func(r widget.DialogResult) {
+		if r.Button != 0 || !l.Locked() {
+			return
+		}
+		for k, p := range u.ws.Panes {
+			if n := p.Index(l); n >= 0 {
+				u.closeTabNow(k, n)
+				return
+			}
+		}
+	})
+}
+
+// closeTabNow closes tab t of pane i without asking and drops its UI state.
+func (u *Window) closeTabNow(i, t int) {
 	l := u.ws.Panes[i].Tabs[t]
 	if u.ws.CloseTab(i, t) {
 		u.dropView(l)

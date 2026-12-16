@@ -155,7 +155,7 @@ func TestRecycleBinLocked(t *testing.T) {
 			t.Errorf("entry menu has %q: %q", no, got)
 		}
 	}
-	if u.native.menus != nil {
+	if shellMenuBuilt(u) {
 		t.Error("shell menu built in the recycle bin")
 	}
 	u.entryMenu(u.pane(u.ws.Active), -1, d.rowPoint(0).Round(), false)
@@ -212,7 +212,7 @@ func TestRecycleBinTreeNode(t *testing.T) {
 	}
 }
 
-// Setting tree.recycleBin moves the recycle bin in the tree after the
+// Settings tree.recycleBin moves the recycle bin in the tree after the
 // drives of This PC or takes it out, and saves the place; the path field
 // suggests it anyway.
 func TestRecycleBinTreeSetting(t *testing.T) {
@@ -253,11 +253,11 @@ func TestRecycleBinTreeSetting(t *testing.T) {
 			t.Fatalf("%s: suggestions %+v", what, ss)
 		}
 	}
-	d.runBar("Setting tree.recycleBin=thisPC")
+	d.runBar("Settings tree.recycleBin=thisPC")
 	place("thisPC", false, true, app.BinThisPC)
-	d.runBar("Setting tree.recycleBin=none")
+	d.runBar("Settings tree.recycleBin=none")
 	place("none", false, false, app.BinNone)
-	d.runBar("Setting tree.recycleBin=userFolders")
+	d.runBar("Settings tree.recycleBin=userFolders")
 	place("userFolders", true, false, app.BinUserFolders)
 }
 

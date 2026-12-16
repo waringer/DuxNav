@@ -153,11 +153,28 @@ func (u *Window) setFieldEvents(gtx layout.Context, i int) {
 	f.init(d, &u.settings)
 	f.off = d.isOff(&u.settings, u.settingsLocked != "")
 	f.edit.Off = f.off
+	// A click on the folders takes one; the press may take the focus,
+	// which the field keeps (and applies nothing yet).
+	comp := d.dir && p.dirField == i
+	took := false
+	if comp {
+		if k, ok := p.dirComp.Clicks(gtx); ok {
+			p.dirComp.Take(f.edit.Editor(), k)
+			gtx.Execute(key.FocusCmd{Tag: f.edit.Tag()})
+			took = true
+		}
+	}
 	was := f.focused
-	f.focused = f.edit.Focused(gtx)
+	f.focused = took || f.edit.Focused(gtx)
 	keys := u.toolPanelKeys()
 	f.edit.Pass = append(filterPassKeys(keys), ctrlTabFilter(nil), ctrlFFilter(nil))
+	if comp {
+		f.edit.Pass = append(f.edit.Pass, key.Filter{Name: key.NameSpace, Required: key.ModShortcut})
+	}
 	for _, e := range f.edit.Update(gtx) {
+		if comp && p.setDirKey(e, f) {
+			continue // the list's: select, take, close it
+		}
 		switch e.Kind {
 		case dwidget.FilterChanged:
 			if f.off {
@@ -193,6 +210,9 @@ func (u *Window) setFieldEvents(gtx layout.Context, i int) {
 	}
 	if was && !f.focused {
 		u.commitSetField(i)
+	}
+	if d.dir {
+		u.completeSetDir(gtx, i)
 	}
 	// As it is now, also after Setting, unless something is typed there.
 	typed := f.hint != "" || f.focused && f.edit.Text() != f.shown

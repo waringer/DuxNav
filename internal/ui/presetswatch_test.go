@@ -125,7 +125,7 @@ func TestReloadPresetsBroken(t *testing.T) {
 		t.Fatal("saving still grey")
 	}
 
-	d = presetsDriver(t, `{"version": 1, "presets": [{"name": "A", "view": "huge"}]}`)
+	d = presetsDriver(t, `{"version": 1, "presets": [{"name": "A", "view": "giant"}]}`)
 	u = d.u
 	if u.dlg.Title != "Configuration" || u.presetsErr == nil || len(u.presets) != 0 {
 		t.Fatalf("start: dialog %q, %v, %v", u.dlg.Title, u.presetsErr, presetNames(u))
@@ -208,6 +208,8 @@ func TestPresetsSchemaValid(t *testing.T) {
 		{Name: "No fill", Columns: []presetColumn{{ID: idSize}}, Fill: presetNoFill},
 		{Name: "Name fills", Columns: []presetColumn{{ID: idSize}}, Fill: idName},
 		{Name: "Links", Location: "folders", Columns: []presetColumn{{ID: idLinks}}},
+		{Name: "Huge", View: "huge"},
+		{Name: "XL", View: "xlarge"},
 	})
 	written := func() string {
 		t.Helper()
@@ -238,7 +240,7 @@ func TestPresetsSchemaRejects(t *testing.T) {
 	four := []any{obj{"by": "name"}, obj{"by": "size"}, obj{"by": "type"}, obj{"by": "ext"}}
 	for _, f := range []string{
 		`{"version": 1, "presets": [], "preset": []}`,
-		presetsWith(t, obj{"name": "x", "view": "huge"}),
+		presetsWith(t, obj{"name": "x", "view": "giant"}),
 		presetsWith(t, obj{"name": "x", "veiw": "list"}),
 		presetsWith(t, obj{"name": "x"}),
 		presetsWith(t, obj{"view": "list"}),

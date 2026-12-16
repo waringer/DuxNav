@@ -22,6 +22,7 @@ import (
 // from opening files with their applications: they must not touch the real
 // clipboard or start programs (a double click on a file row would).
 func TestMain(m *testing.M) {
+	foldOnOpen = false // the page tests see all rows; TestToolPanelFold turns it on
 	osClip = &fakeClip{}
 	app.SetFileOpener(func(string) error { return nil }) // also app.OpenPath
 	app.SetRealCase(func(p string) string { return p })  // paths as the tests built them

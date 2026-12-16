@@ -400,6 +400,31 @@ func (t *Tree) updateEditor(gtx layout.Context, evs []TreeEvent) []TreeEvent {
 	return evs
 }
 
+// drawExpanderIn draws expander e (▸ or ▾, nothing for NoExpander) in a
+// slot w px wide at x, h px high. Shared by Tree and ColumnList.
+func drawExpanderIn(gtx layout.Context, th *theme.Theme, e Expander, x, w, h int) {
+	if e == NoExpander {
+		return
+	}
+	id, sym := uiicons.TreeCollapsed, "▸"
+	if e == Expanded {
+		id, sym = uiicons.TreeExpanded, "▾"
+	}
+	// Text pads both sides: widen the cell by the padding.
+	pad := gtx.Dp(th.Pad)
+	st := op.Offset(image.Pt(x+gtx.Dp(2)-pad, 0)).Push(gtx.Ops)
+	cg := gtx
+	cg.Constraints = layout.Exact(image.Pt(w+2*pad, h))
+	iconOrText(cg, th, id, sym, th.FgDim)
+	st.Pop()
+}
+
+// drawExpander draws expander e in the expander slot of a ColumnList row
+// at x (an icon slot wide).
+func drawExpander(gtx layout.Context, th *theme.Theme, e Expander, x, h int) {
+	drawExpanderIn(gtx, th, e, x, iconSlot(gtx, th), h)
+}
+
 func (t *Tree) onExpander(r TreeRow, x float32) bool {
 	if r.Expander == NoExpander {
 		return false
@@ -446,19 +471,7 @@ func (t *Tree) Layout(gtx layout.Context, th *theme.Theme, rows TreeRows) layout
 			theme.Frame(gtx, th.Cursor, size, gtx.Dp(1))
 		}
 		x := r.Depth * t.indent
-		if r.Expander != NoExpander {
-			id, sym := uiicons.TreeCollapsed, "▸"
-			if r.Expander == Expanded {
-				id, sym = uiicons.TreeExpanded, "▾"
-			}
-			// Text pads both sides: widen the cell by the padding.
-			pad := gtx.Dp(th.Pad)
-			st := op.Offset(image.Pt(x+gtx.Dp(2)-pad, 0)).Push(gtx.Ops)
-			cg := gtx
-			cg.Constraints = layout.Exact(image.Pt(t.indent+2*pad, t.rowH))
-			iconOrText(cg, th, id, sym, th.FgDim)
-			st.Pop()
-		}
+		drawExpanderIn(gtx, th, r.Expander, x, t.indent, t.rowH)
 		x += t.indent
 		if r.Icon != nil {
 			// The icon sits where the text started; the text follows it.

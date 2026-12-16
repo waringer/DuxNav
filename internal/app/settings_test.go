@@ -155,3 +155,17 @@ func TestUpdateChannelFor(t *testing.T) {
 		}
 	}
 }
+
+func TestThumbCacheSizeOf(t *testing.T) {
+	for _, c := range []struct {
+		v    *int
+		want int
+	}{
+		{nil, DefaultThumbCacheSize}, {new(0), DefaultThumbCacheSize}, {new(-5), DefaultThumbCacheSize},
+		{new(1), 1}, {new(2048), 2048}, {new(MaxThumbCacheSize + 1), MaxThumbCacheSize},
+	} {
+		if got := (ThumbnailsSettings{CacheSize: c.v}).CacheSizeOf(); got != c.want {
+			t.Errorf("%v: %d, want %d", c.v, got, c.want)
+		}
+	}
+}

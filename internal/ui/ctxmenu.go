@@ -339,6 +339,7 @@ func (u *Window) addOwnEntries(b *menuBuilder, x cmdTarget, items []ctxItem) {
 			key := seqKey{bar: ctxMenuBar, button: e.index}
 			it := toolMenuItem(e.Text, u.toolIcon(e.Icon))
 			it.Tip = e.Tip
+			it.Checked = u.linesChecked(x, e.Command)
 			if e.Menu != nil {
 				b.subItem(it, func(sb *menuBuilder) { u.toolMenuItems(sb, x, key, e.Menu) })
 			} else {

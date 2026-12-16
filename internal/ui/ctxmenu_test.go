@@ -467,3 +467,16 @@ func TestContextMenuCrumbRun(t *testing.T) {
 		t.Fatalf("sequence: %q %v", data, ok)
 	}
 }
+
+// TestContextMenuOwnChecked: an own entry whose line already holds shows a
+// check mark, others do not.
+func TestContextMenuOwnChecked(t *testing.T) {
+	d := ctxMenuDriver(t, `{"version": 1, "entries": [
+		{"text": "Details", "command": "Set VIEW=details"},
+		{"text": "List", "command": "Set VIEW=list"}
+	]}`, "a.txt")
+	d.ctxMenuOn("a.txt")
+	if !d.menuItem(0, "Details").Checked || d.menuItem(0, "List").Checked {
+		t.Fatalf("checks: %+v", d.u.menu.Menu(0).Items)
+	}
+}

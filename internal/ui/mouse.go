@@ -232,7 +232,7 @@ const noShift = anyMods &^ key.ModShift
 // the one without Shift takes the other modifiers.
 var defaultMouseBindings = []binding{
 	{gesture("ListEntry", "DoubleClick"), 0, key.ModAlt, "Open"},
-	{gesture("ListEntry", "MiddleClick"), 0, anyMods, "Open NEWTAB"},
+	{gesture("ListEntry", "MiddleClick"), 0, anyMods, "Open NEWTAB BACKGROUND"},
 	{gesture("ListEntry", "RightClick"), key.ModShift, noShift, "ContextMenu EXTENDED"},
 	{gesture("ListEntry", "RightClick"), 0, noShift, "ContextMenu"},
 	{gesture("ListBackground", "RightClick"), key.ModShift, noShift, "ContextMenu EXTENDED"},

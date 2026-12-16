@@ -275,7 +275,8 @@ func TestToolPanelFilter(t *testing.T) {
 // TestToolPanelDetails: the details show all command lines, the icon and
 // why an entry is left out; the hint counts the entries left out.
 // TestToolPanelIndent: a toolbar keeps no icon slot, so its name stands
-// left of its buttons' icons; each level moves the text by one slot.
+// left of its buttons' icons; each level moves the text by one slot. Every
+// row keeps a slot for the expander first (F9g).
 func TestToolPanelIndent(t *testing.T) {
 	d := toolPanelDriver(t, panelToolbars)
 	u := d.u
@@ -286,11 +287,11 @@ func TestToolPanelIndent(t *testing.T) {
 	slot := int(u.th.Pad + u.th.IconSize)
 	sigs := shownSigs(u)
 	for sig, want := range map[string]int{
-		"0 Toolbar Main":    0,
-		"1 Button Copy":     2 * slot, // indent and icon slot
-		"2 Item Here":       3 * slot,
-		"3 Item Deep":       4 * slot,
-		"0 Error Toolbar 2": 0,
+		"0 Toolbar Main":    slot,     // the expander slot
+		"1 Button Copy":     3 * slot, // expander, indent and icon slot
+		"2 Item Here":       4 * slot,
+		"3 Item Deep":       5 * slot,
+		"0 Error Toolbar 2": slot,
 	} {
 		if x := rows.TextX(gtx, u.th, slices.Index(sigs, sig)); x != want {
 			t.Errorf("%s: text at %d, want %d", sig, x, want)

@@ -311,6 +311,7 @@ func TestFavorites(t *testing.T) {
 	if err != nil || len(f.Items) != 0 {
 		t.Fatalf("load: %v %v", f.Items, err)
 	}
+	t.Cleanup(f.Wait) // before SetDir(""), also after a Fatal
 	changes := 0
 	f.OnChange = func() { changes++ }
 	root := t.TempDir()
@@ -359,6 +360,7 @@ func TestFavoriteSetPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(f.Wait) // before SetDir(""), also after a Fatal
 	changes := 0
 	f.OnChange = func() { changes++ }
 	root := t.TempDir()
@@ -407,6 +409,7 @@ func TestFavoriteInsert(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	t.Cleanup(f.Wait) // before SetDir(""), also after a Fatal
 	changes := 0
 	f.OnChange = func() { changes++ }
 	root := t.TempDir()

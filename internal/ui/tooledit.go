@@ -585,7 +585,7 @@ func (u *Window) completeToolCommand(gtx layout.Context, p *toolPanel, f *toolFi
 		return
 	}
 	ls, le := cursorLine(t, caret)
-	c := shiftCompletion(commands.Complete(t[ls:le], caret-ls), ls)
+	c := shiftCompletion(u.completeCmd(t[ls:le], caret-ls), ls)
 	p.cmdQuery = cmdQuery{line: t, caret: caret, seq: p.cmdComp.Seq(), c: c}
 	ap := u.pane(u.ws.Active)
 	u.suggestCmdPaths(&p.cmdSug, c, ap.l.Path, u.otherFolder(ap.idx), ap.l.Visibility())

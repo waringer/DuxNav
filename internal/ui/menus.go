@@ -126,7 +126,7 @@ func (u *Window) entryMenu(p paneParts, row int, pos image.Point, extended bool)
 		u.cmdItem(&b, widget.MenuItem{Label: "Open containing folder", Icon: uiicons.MenuOpen}, x, "Open CONTAINING")
 	case app.IsVirtual(l.Path): // nothing in the recycle bin opens
 		u.cmdItem(&b, widget.MenuItem{Label: "Restore", Icon: uiicons.MenuRestore}, x, "Restore")
-		if o := u.ws.Panes[1-p.idx].Lister(); u.ws.Dual && !app.IsPseudo(o.Path) {
+		if o := u.ws.Panes[1-p.idx].Lister(); u.ws.Both() && !app.IsPseudo(o.Path) {
 			u.cmdItem(&b, widget.MenuItem{Label: "Restore to other lister", Icon: uiicons.MenuMoveOther}, x, "Restore OTHER")
 		}
 		u.cmdItem(&b, widget.MenuItem{Label: "Delete permanently", Icon: uiicons.MenuDeletePermanent}, x, "Delete")
@@ -135,7 +135,7 @@ func (u *Window) entryMenu(p paneParts, row int, pos image.Point, extended bool)
 	}
 	if e.IsDir() && (!app.IsVirtual(l.Path) || app.IsSearch(l.Path)) {
 		u.cmdItem(&b, widget.MenuItem{Label: "Open in new tab", Icon: uiicons.MenuOpenTab}, x, "Open NEWTAB")
-		if u.ws.Dual {
+		if u.ws.Both() {
 			u.cmdItem(&b, widget.MenuItem{Label: "Open in other lister", Icon: uiicons.MenuOpenOther}, x, "Open OTHER")
 		}
 	}
@@ -155,7 +155,7 @@ func (u *Window) entryMenu(p paneParts, row int, pos image.Point, extended bool)
 				u.pasteLinkMenu(&b, x, "Paste as link into folder", to)
 			}
 		}
-		if o := u.ws.Panes[1-p.idx].Lister(); u.ws.Dual && !app.IsPseudo(o.Path) {
+		if o := u.ws.Panes[1-p.idx].Lister(); u.ws.Both() && !app.IsPseudo(o.Path) {
 			u.cmdItem(&b, widget.MenuItem{Label: "Copy to other lister", Icon: uiicons.MenuCopyOther}, x, "Copy")
 			u.cmdItem(&b, widget.MenuItem{Label: "Move to other lister", Icon: uiicons.MenuMoveOther}, x, "Move")
 		}
@@ -276,7 +276,7 @@ func (u *Window) tabMenu(i, t int, pos image.Point) {
 	u.tabSettings(&b, x)
 	b.sep()
 	u.cmdItem(&b, widget.MenuItem{Label: "Duplicate", Icon: uiicons.MenuTabDuplicate}, x, "Tab DUPLICATE")
-	if u.ws.Dual {
+	if u.ws.Both() {
 		u.cmdItem(&b, widget.MenuItem{Label: "Open in other lister", Icon: uiicons.MenuOpenOther}, x, "Tab COPYTOOTHER")
 		// Like dragging it there; the last tab of a lister stays.
 		u.cmdItem(&b, widget.MenuItem{Label: "Move to other lister", Icon: uiicons.MenuMoveOther}, x, "Tab MOVETOOTHER")

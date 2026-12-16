@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"image/color"
 
+	"gioui.org/op/paint"
+
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/icons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
@@ -134,9 +136,23 @@ func (u *Window) rowIcon(l *app.Lister, i, px int) widget.Icon {
 		return widget.Icon{Op: op, Ok: ok}
 	}
 	full := l.Join(e.Name)
-	op, ok := u.icons.Icon(icons.KeyFor(full, e), px)
+	var op paint.ImageOp
+	ok, size := false, 0
+	if u.thumbable(l, i, e) {
+		op, ok = u.thumbView.icon(full, e, px)
+		if !ok {
+			// Until the thumbnail is made: the file icon, as high as the
+			// picture will be (the row may be lower than px).
+			size = u.thumbView.height(full, e, px)
+		}
+	}
+	if !ok {
+		op, ok = u.icons.Icon(icons.KeyFor(full, e), px) // until the thumbnail is made
+	}
 	faded := e.IsHidden() || u.cut.has(full) || u.jobMarks.dimmed(full) || l.IsPlaceholder(i)
-	return u.linkMark(u.jobBadge(widget.Icon{Op: op, Ok: ok, Faded: faded}, full, px), l, i, px)
+	ic := u.linkMark(u.jobBadge(widget.Icon{Op: op, Ok: ok, Faded: faded}, full, px), l, i, px)
+	ic.Size = size
+	return ic
 }
 
 // dirSizeCell shows the size of the folder in row i: dim while it is

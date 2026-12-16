@@ -439,7 +439,7 @@ func TestLinkMenusByKind(t *testing.T) {
 	}
 }
 
-// TestKeepHardLinksSetting: Setting jobs.keepHardLinks switches it; Copy
+// TestKeepHardLinksSetting: Settings jobs.keepHardLinks switches it; Copy
 // and Move take it into their jobs, so the names of a file copied together
 // stay one file.
 func TestKeepHardLinksSetting(t *testing.T) {
@@ -469,7 +469,7 @@ func TestKeepHardLinksSetting(t *testing.T) {
 	if ca, cb := copyBoth(); same(ca, cb) {
 		t.Fatal("hard link kept without the setting")
 	}
-	d.run("Setting jobs.keepHardLinks=on")
+	d.run("Settings jobs.keepHardLinks=on")
 	if !d.u.settings.Jobs.KeepHardLinks {
 		t.Fatal("setting not switched")
 	}

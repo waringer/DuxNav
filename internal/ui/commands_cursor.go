@@ -86,7 +86,7 @@ func runCursor(c *cmdCtx, a command.Args) error {
 	l, tv := c.p.l, c.p.tv
 	move := func(i int) { l.MoveCursor(i, keep, extend) }
 	pl := tv.list.PerLine()
-	tiles := tv.list.Mode == widget.ModeIcons || tv.list.Mode == widget.ModeLargeIcons
+	tiles := tv.list.Mode.Tiles()
 	switch what {
 	case "UP":
 		switch {

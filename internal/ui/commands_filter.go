@@ -15,13 +15,14 @@ import (
 // (app.AdvFilter), which stays when the tab goes to another folder.
 func registerFilterCommand(r *command.Registry[*cmdCtx]) {
 	args := flags("ADD", "CLEAR", "PANEL", "CLOSE")
-	args = append(args, command.ArgSpec{Name: "PRESET", Kind: command.String})
+	args = append(args, command.ArgSpec{Name: "PRESET", Kind: command.String, Suggest: suggestFilter})
 	for _, k := range app.FilterKeys {
-		args = append(args, command.ArgSpec{Name: k, Kind: command.String})
+		args = append(args, command.ArgSpec{Name: k, Kind: command.String, Suggest: filterSuggest(k)})
 	}
 	r.Register(command.Spec[*cmdCtx]{
-		Name: "Filter",
-		Args: args,
+		Name:    "Filter",
+		Args:    args,
+		Checked: filterChecked,
 		CheckArgs: func(a command.Args) error {
 			// not the name of PRESET: filters.json may change
 			_, err := filterArgs(app.AdvFilter{}, app.AdvFilter{}, a, true)

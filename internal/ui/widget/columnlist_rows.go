@@ -30,6 +30,9 @@ func (rows Rows) nameSlot(gtx layout.Context, th *theme.Theme, i int) (int, bool
 	if rows.Indent != nil {
 		indent = rows.Indent(i) * iconSlot(gtx, th)
 	}
+	if rows.Expander != nil {
+		indent += iconSlot(gtx, th) // the slot of the expander
+	}
 	return indent, rows.Icon != nil && (rows.NoIcon == nil || !rows.NoIcon(i))
 }
 
@@ -53,7 +56,7 @@ func (c *ColumnList) layoutRows(gtx layout.Context, th *theme.Theme, rows Rows) 
 	switch c.Mode {
 	case ModeList:
 		return c.layoutListItems(gtx, th, rows)
-	case ModeIcons, ModeLargeIcons:
+	case ModeIcons, ModeLargeIcons, ModeXLargeIcons, ModeHugeIcons:
 		return c.layoutTiles(gtx, th, rows)
 	}
 
@@ -111,6 +114,9 @@ func (c *ColumnList) layoutRows(gtx layout.Context, th *theme.Theme, rows Rows) 
 			slot := 0
 			if j == 0 {
 				indent, icon := rows.nameSlot(gtx, th, i)
+				if rows.Expander != nil {
+					drawExpander(cgtx, th, rows.Expander(i), indent-iconSlot(gtx, th), c.rowH)
+				}
 				if icon {
 					// The icon slot: text and rename editor follow it.
 					px := gtx.Dp(th.IconSize)

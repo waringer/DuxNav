@@ -217,6 +217,32 @@ func TestRenamePanelPrefill(t *testing.T) {
 	d.waitFor("preview", func() bool { return r.ready() })
 }
 
+// TestRenamePanelClose: Rename PANEL CLOSE closes the panel and is grey
+// while it is closed; CLOSE goes with PANEL alone.
+func TestRenamePanelClose(t *testing.T) {
+	d := newFileDriver(t, "a.txt")
+	d.useQueue(&fakeRecycle{})
+	u := d.u
+	x := cmdTarget{p: u.pane(u.ws.Active)}
+	if !u.commandDisabled(x, "Rename PANEL CLOSE") {
+		t.Fatal("Rename PANEL CLOSE not grey with the panel closed")
+	}
+	d.runLine("Rename PANEL")
+	r := &u.renamePanel
+	if !r.show || u.commandDisabled(x, "Rename PANEL CLOSE") {
+		t.Fatalf("open: shown %v, close grey %v", r.show, u.commandDisabled(x, "Rename PANEL CLOSE"))
+	}
+	d.runLine("Rename PANEL CLOSE")
+	if r.show {
+		t.Fatal("Rename PANEL CLOSE left the panel open")
+	}
+	for _, line := range []string{"Rename CLOSE", `Rename PANEL CLOSE PATTERN="x"`, "Rename PANEL CLOSE RECURSIVE"} {
+		if commands.Validate(line) == nil {
+			t.Errorf("%s accepted", line)
+		}
+	}
+}
+
 // TestRenamePanelStale: a preview of an older pattern is dropped.
 func TestRenamePanelStale(t *testing.T) {
 	d := renamePanelDriver(t, []string{"a.txt"}, []string{"a.txt"})

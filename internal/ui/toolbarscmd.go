@@ -36,6 +36,8 @@ func registerToolbarsCommand(r *command.Registry[*cmdCtx]) {
 			return "RESETALL", -1
 		case a.Has("RESTORE"):
 			return "RESTORE", -1
+		case a.Has("FOLD"):
+			return "FOLD", -1
 		case a.Has("NEW"):
 			return "NEW", slices.Index(toolNewArgs[:], a.String("NEW"))
 		case a.Has("POSITION"):
@@ -52,8 +54,9 @@ func registerToolbarsCommand(r *command.Registry[*cmdCtx]) {
 		command.ArgSpec{Name: "POSITION", Kind: command.Enum, Values: positionArgs},
 		command.ArgSpec{Name: "ROW", Kind: command.Enum, Values: rowArgs},
 		command.ArgSpec{Name: "ALIGN", Kind: command.Enum, Values: alignArgs},
-		command.ArgSpec{Name: "RESTORE", Kind: command.Enum, Values: restoreArgs})
-	names = append(names, "NEW", "POSITION", "ROW", "ALIGN", "RESTORE")
+		command.ArgSpec{Name: "RESTORE", Kind: command.Enum, Values: restoreArgs},
+		command.ArgSpec{Name: "FOLD", Kind: command.Enum, Values: foldArgs})
+	names = append(names, "NEW", "POSITION", "ROW", "ALIGN", "RESTORE", "FOLD")
 	r.Register(command.Spec[*cmdCtx]{
 		Name: "Toolbars",
 		Args: args,
@@ -103,6 +106,8 @@ func registerToolbarsCommand(r *command.Registry[*cmdCtx]) {
 				u.restoreToolbar(a.String("RESTORE"), false)
 			case what == "NEW":
 				u.toolNewAction(c.gtx, mp, act)
+			case what == "FOLD":
+				mp.fold(a.String("FOLD"))
 			default:
 				u.toolStructAction(c.gtx, mp, act)
 			}
@@ -125,6 +130,11 @@ func registerToolbarsCommand(r *command.Registry[*cmdCtx]) {
 				// Only the page "Toolbars": below.
 			case p == nil || !p.show:
 				return notHere("Toolbars " + what)
+			case what == "FOLD":
+				if !p.foldEnabled(a.String("FOLD")) {
+					return notHere("Toolbars FOLD")
+				}
+				return nil
 			case what == "MENU":
 				if _, ok := p.cursorRow(); !ok {
 					return notHere("Toolbars MENU")

@@ -339,7 +339,7 @@ func (u *Window) layoutSettingsForm(gtx layout.Context, off string) layout.Dimen
 				sec = itemSection(i)
 			}
 			if sec != "" && sec != section {
-				if section != "" {
+				if section != "" || n > 0 && itemPage(items[n-1]) == itemPage(i) {
 					fy += gap
 				}
 				section = sec
@@ -437,7 +437,20 @@ func (u *Window) layoutSettingsForm(gtx layout.Context, off string) layout.Dimen
 			if d.field {
 				// Indented like the lists; the hint below in red.
 				f := &p.fields[i]
-				fy = u.layoutSetField(gtx, i, pad+lineH, fy, min(gtx.Dp(unit.Dp(180)), max(fw-lineH, 0)), gtx.Dp(th.BarHeight))
+				w := gtx.Dp(unit.Dp(180))
+				if d.dir {
+					w = gtx.Dp(unit.Dp(480))
+				}
+				fy = u.layoutSetField(gtx, i, pad+lineH, fy, min(w, max(fw-lineH, 0)), gtx.Dp(th.BarHeight))
+				if d.note != nil {
+					note, bad := d.note(u)
+					fg := th.Fg
+					if bad {
+						fg = th.Error
+					}
+					at(pad+lineH, fy, fw-lineH, lineH, func(gtx layout.Context) { th.Text(gtx, note, text.Start, fg) })
+					fy += lineH
+				}
 				p.stopY[f.edit.Tag()] = [2]int{top, fy}
 				fy += 2 * gap
 				continue
@@ -605,9 +618,15 @@ func (u *Window) layoutSetField(gtx layout.Context, i, x, y, w, rowH int) int {
 	f := &p.fields[i]
 	f.init(settingDefs[i], &u.settings) // the first frame draws before the events
 	fh := gtx.Dp(th.BarHeight)
-	formAt(gtx, x, y+(rowH-fh)/2, min(w, gtx.Dp(unit.Dp(180))), fh, func(gtx layout.Context) {
+	if !settingDefs[i].dir {
+		w = min(w, gtx.Dp(unit.Dp(180)))
+	}
+	formAt(gtx, x, y+(rowH-fh)/2, w, fh, func(gtx layout.Context) {
 		f.edit.Layout(gtx, th, "")
 	})
+	if settingDefs[i].dir {
+		u.layoutSetDirs(gtx, i, x, y+(rowH-fh)/2+fh, w) // over what follows
+	}
 	y += rowH
 	if f.hint != "" {
 		y += gtx.Dp(unit.Dp(3))

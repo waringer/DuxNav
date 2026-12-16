@@ -24,6 +24,8 @@ var defaultTreeBindings = append([]binding{
 	{key.NameF2, 0, 0, "Tree RENAME"},
 	{key.NameF5, 0, 0, "Tree REFRESH"},
 	{key.NameF8, 0, 0, "Set TREE=toggle"},
+	{key.NameF3, 0, 0, "Set VIEWER=toggle"},
+	{key.NameF3, key.ModShift, 0, "Set VIEWERMODE=cycle"},
 	{key.NameF10, key.ModShift, 0, "ContextMenu"},
 	{key.NameDeleteForward, 0, 0, "Tree DELETE"},
 	{key.NameDeleteForward, key.ModShift, 0, "Tree DELETE PERMANENT"},
@@ -107,7 +109,7 @@ func treeEnabled(c *cmdCtx, a command.Args) error {
 	if !off {
 		switch what {
 		case "OPEN":
-			if a.Has("OTHER") && !c.u.ws.Dual {
+			if a.Has("OTHER") && !c.u.ws.Both() {
 				return errNoOther
 			}
 			off = (a.Has("NEWTAB") || a.Has("OTHER")) && !n.Navigable()

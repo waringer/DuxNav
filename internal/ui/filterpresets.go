@@ -402,8 +402,8 @@ func registerFilterPresetCommand(r *command.Registry[*cmdCtx]) {
 	r.Register(command.Spec[*cmdCtx]{
 		Name: "FilterPreset",
 		Args: append(flags("SAVE"),
-			command.ArgSpec{Name: "RENAME", Kind: command.String},
-			command.ArgSpec{Name: "DELETE", Kind: command.String}),
+			command.ArgSpec{Name: "RENAME", Kind: command.String, Suggest: suggestFilter},
+			command.ArgSpec{Name: "DELETE", Kind: command.String, Suggest: suggestFilter}),
 		CheckArgs: oneOf("FilterPreset", "SAVE", "RENAME", "DELETE"),
 		Run:       runFilterPreset,
 		Enabled:   filterPresetEnabled,

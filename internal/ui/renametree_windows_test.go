@@ -55,29 +55,6 @@ func hidden(t *testing.T, path string) {
 	}
 }
 
-// treeFiles lists the files and folders below root, slash separated.
-func treeFiles(t *testing.T, root string) []string {
-	t.Helper()
-	var out []string
-	err := filepath.WalkDir(root, func(p string, e os.DirEntry, err error) error {
-		if err != nil || p == root {
-			return err
-		}
-		rel, _ := filepath.Rel(root, p)
-		rel = filepath.ToSlash(rel)
-		if e.IsDir() {
-			rel += "/"
-		}
-		out = append(out, rel)
-		return nil
-	})
-	if err != nil {
-		t.Fatal(err)
-	}
-	slices.Sort(out)
-	return out
-}
-
 // recursiveDriver shows a folder with top.txt, keep.txt and the folder
 // Fotos with a subfolder, a hidden file in it and an empty folder.
 func recursiveDriver(t *testing.T) (*uiDriver, string) {
@@ -157,16 +134,6 @@ func TestRenameRecursiveRefused(t *testing.T) {
 	if err := d.u.runCommandOn(d.gtx(), x, "Rename RECURSIVE", nil); err != errRenameRecursive {
 		t.Errorf("Rename RECURSIVE: %v", err)
 	}
-}
-
-// oldCells are the texts of the column "Old name" of the rename panel.
-func oldCells(d *uiDriver) []string {
-	r := &d.u.renamePanel
-	var out []string
-	for i := range r.items {
-		out = append(out, r.cellOf(d.u.th, i, renameColOld).Text)
-	}
-	return out
 }
 
 // waitTree waits until the rename panel has read the subfolders and shows

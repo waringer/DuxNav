@@ -379,9 +379,22 @@ func TestOpenAndFavoriteCommands(t *testing.T) {
 	l.Cursor = l.IndexOf("sub")
 	pane := d.u.ws.Panes[d.u.ws.Active]
 
-	d.runBar("Open NEWTAB")
+	d.runBar("Open NEWTAB BACKGROUND")
 	if len(pane.Tabs) != 2 || pane.Tabs[1].Path != l.Join("sub") || pane.Current != 0 {
+		t.Fatalf("Open NEWTAB BACKGROUND: %d tabs, current %d", len(pane.Tabs), pane.Current)
+	}
+	// Without BACKGROUND the new tab comes to the front, as with Go and Tree.
+	d.runBar("Open NEWTAB")
+	if len(pane.Tabs) != 3 || pane.Current != 1 || pane.Tabs[1].Path != l.Join("sub") {
 		t.Fatalf("Open NEWTAB: %d tabs, current %d", len(pane.Tabs), pane.Current)
+	}
+	if err := commands.Validate("Open BACKGROUND"); err == nil {
+		t.Fatal("Open BACKGROUND without NEWTAB accepted")
+	}
+	d.runBar("Tab PREV") // back to the first tab
+	d.settle()
+	if d.u.lister() != l {
+		t.Fatal("Tab PREV: not the first tab")
 	}
 	d.key(key.NameReturn, 0) // Open
 	d.settle()

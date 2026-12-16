@@ -521,6 +521,9 @@ func (u *Window) layoutPanesWithIconPanel(gtx layout.Context) layout.Dimensions 
 	off := image.Pt(p.split.BarPos()+gtx.Dp(p.split.Bar), 0)
 	u.paneOrigin[0] = u.paneOrigin[0].Add(off)
 	u.paneOrigin[1] = u.paneOrigin[1].Add(off)
+	if u.viewerInPanes() { // the viewer among the panes
+		u.viewer.origin = u.viewer.origin.Add(off)
+	}
 	return dims
 }
 

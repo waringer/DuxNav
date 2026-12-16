@@ -181,7 +181,10 @@ func TestViewAndSortMenus(t *testing.T) {
 	for _, v := range []struct {
 		label string
 		want  app.ViewMode
-	}{{"Large icons", app.ViewLargeIcons}, {"Medium icons", app.ViewIcons}, {"List", app.ViewList}} {
+	}{
+		{"Huge icons", app.ViewHugeIcons}, {"Extra large icons", app.ViewXLargeIcons},
+		{"Large icons", app.ViewLargeIcons}, {"Medium icons", app.ViewIcons}, {"List", app.ViewList},
+	} {
 		choose("View", v.label)
 		if l.View != v.want {
 			t.Fatalf("%s: view %v", v.label, l.View)
@@ -274,12 +277,15 @@ func TestIconView(t *testing.T) {
 	}
 	d.key(key.NameEscape, 0)
 
-	// Ctrl+wheel through the large icons (the end) and back to List;
+	// Ctrl+wheel through the huge icons (the end) and back to List;
 	// Ctrl+Shift+2/6.
 	for _, s := range []struct {
 		dy   float32
 		want app.ViewMode
-	}{{-120, app.ViewLargeIcons}, {-120, app.ViewLargeIcons}, {120, app.ViewIcons}, {120, app.ViewList}} {
+	}{
+		{-120, app.ViewLargeIcons}, {-120, app.ViewXLargeIcons}, {-120, app.ViewHugeIcons}, {-120, app.ViewHugeIcons},
+		{120, app.ViewXLargeIcons}, {120, app.ViewLargeIcons}, {120, app.ViewIcons}, {120, app.ViewList},
+	} {
 		d.wheel(d.itemPoint(0), s.dy, key.ModShortcut)
 		if l.View != s.want {
 			t.Fatalf("ctrl+wheel %v: %v, want %v", s.dy, l.View, s.want)
@@ -293,6 +299,58 @@ func TestIconView(t *testing.T) {
 	d.key("6", key.ModShortcut|key.ModShift)
 	if l.View != app.ViewDetails {
 		t.Fatalf("ctrl+shift+6: %v", l.View)
+	}
+}
+
+// Extra large and huge icons (M10a): Set VIEW and Ctrl+Shift+1 switch to
+// them; the tiles get larger step by step, and click and arrow keys work
+// as in the medium icons.
+func TestLargeTileViews(t *testing.T) {
+	d := newFileDriver(t, numbered(60)...)
+	d.settleFocus()
+	l := d.u.lister()
+	list := d.tv().list
+
+	d.runLine("Set VIEW=large")
+	d.frame()
+	perLine := map[app.ViewMode]int{app.ViewLargeIcons: list.PerLine()}
+	for _, s := range []struct {
+		run  func()
+		want app.ViewMode
+		mode widget.Mode
+	}{
+		{func() { d.key("1", key.ModShortcut|key.ModShift) }, app.ViewXLargeIcons, widget.ModeXLargeIcons},
+		{func() { d.runLine("Set VIEW=huge") }, app.ViewHugeIcons, widget.ModeHugeIcons},
+	} {
+		s.run()
+		d.frame()
+		if l.View != s.want || list.Mode != s.mode {
+			t.Fatalf("view %v mode %v, want %v", l.View, list.Mode, s.want)
+		}
+		pl := list.PerLine()
+		perLine[s.want] = pl
+		if pl < 1 {
+			t.Fatalf("%v: %d per row", s.want, pl)
+		}
+
+		// A click on the tile after the first row selects it; → and ↓
+		// move by one tile and one row, ↑ and ← back.
+		d.clickMods(d.itemPoint(pl), 0, false)
+		if l.Cursor != pl || !slices.Equal(l.SelectedNames(), []string{l.Entry(pl).Name}) {
+			t.Fatalf("%v click: cursor %d, %v", s.want, l.Cursor, l.SelectedNames())
+		}
+		for _, k := range []struct {
+			name key.Name
+			want int
+		}{{key.NameRightArrow, pl + 1}, {key.NameDownArrow, 2*pl + 1}, {key.NameUpArrow, pl + 1}, {key.NameLeftArrow, pl}} {
+			d.key(k.name, 0)
+			if l.Cursor != k.want {
+				t.Fatalf("%v %v: cursor %d, want %d", s.want, k.name, l.Cursor, k.want)
+			}
+		}
+	}
+	if !(perLine[app.ViewLargeIcons] > perLine[app.ViewXLargeIcons] && perLine[app.ViewXLargeIcons] > perLine[app.ViewHugeIcons]) {
+		t.Fatalf("tiles per row %v", perLine)
 	}
 }
 

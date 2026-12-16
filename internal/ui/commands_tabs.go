@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"slices"
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
@@ -116,21 +117,26 @@ func runFavorite(c *cmdCtx, a command.Args) error {
 // tabLocks maps the values of Tab LOCK to the lock modes.
 var tabLocks = map[string]app.LockMode{"off": app.LockOff, "locked": app.LockHard, "changes": app.LockSoft}
 
+// lockOrder is the order Tab LOCK=cycle steps through, from the last back
+// to the first.
+var lockOrder = []string{"off", "locked", "changes"}
+
 func registerTabCommands(r *command.Registry[*cmdCtx]) {
 	r.Register(command.Spec[*cmdCtx]{
 		Name: "Tab",
 		Args: append(flags("NEW", "SELECT", "DUPLICATE", "CLOSE", "CLOSEOTHERS", "NEXT", "PREV", "COPYTOOTHER", "MOVETOOTHER", "QUESTION"),
-			command.ArgSpec{Name: "LOCK", Kind: command.Enum, Values: []string{"off", "locked", "changes"}}),
+			command.ArgSpec{Name: "LOCK", Kind: command.Enum, Values: []string{"off", "locked", "changes", settingCycle}}),
 		CheckArgs: oneOf("Tab", tabWhat...),
 		Run:       runTab,
 		Enabled:   tabEnabled,
+		Checked:   tabChecked,
 	})
 	r.Register(command.Spec[*cmdCtx]{
 		Name: "TabGroup",
 		Args: append(flags("SAVE", "BOTH"),
-			command.ArgSpec{Name: "LOAD", Kind: command.String},
-			command.ArgSpec{Name: "RENAME", Kind: command.String},
-			command.ArgSpec{Name: "DELETE", Kind: command.String}),
+			command.ArgSpec{Name: "LOAD", Kind: command.String, Suggest: suggestTabGroup},
+			command.ArgSpec{Name: "RENAME", Kind: command.String, Suggest: suggestTabGroup},
+			command.ArgSpec{Name: "DELETE", Kind: command.String, Suggest: suggestTabGroup}),
 		CheckArgs: checkArgs(tabGroupArgs),
 		Run:       runTabGroup,
 		Enabled:   tabGroupEnabled,
@@ -175,7 +181,7 @@ func tabGroupEnabled(c *cmdCtx, a command.Args) error {
 	case err != nil:
 		return nil // Run reports it
 	case what == "SAVE":
-		if a.Has("BOTH") && !c.u.ws.Dual {
+		if a.Has("BOTH") && !c.u.ws.Both() {
 			return errNoOther
 		}
 	case name == "":
@@ -233,7 +239,7 @@ func tabEnabled(c *cmdCtx, a command.Args) error {
 	}
 	switch what {
 	case "COPYTOOTHER", "MOVETOOTHER":
-		if !c.u.ws.Dual {
+		if !c.u.ws.Both() {
 			return errNoOther
 		}
 		if what == "MOVETOOTHER" && single {
@@ -283,7 +289,11 @@ func runTab(c *cmdCtx, a command.Args) error {
 		ws.MoveTabToPane(i, t, 1-i, ws.Panes[1-i].Current+1)
 		u.focusList = true
 	case "LOCK":
-		l.SetLock(tabLocks[a.String("LOCK")])
+		v := a.String("LOCK")
+		if v == settingCycle {
+			v = lockOrder[(slices.IndexFunc(lockOrder, func(n string) bool { return tabLocks[n] == l.Lock })+1)%len(lockOrder)]
+		}
+		l.SetLock(tabLocks[v])
 	case "QUESTION":
 		if !u.gotoQuestion() {
 			return notHere("Tab QUESTION")

@@ -74,6 +74,8 @@ func defaultViewBar() []toolButton {
 			defItem("List", "Set VIEW=list"),
 			defItem("Medium icons", "Set VIEW=medium"),
 			defItem("Large icons", "Set VIEW=large"),
+			defItem("Extra large icons", "Set VIEW=xlarge"),
+			defItem("Huge icons", "Set VIEW=huge"),
 			sep,
 			{Text: "Sort by", Menu: []toolButton{
 				defItem("Name", "Set SORT=name"),
@@ -96,26 +98,29 @@ func defaultViewBar() []toolButton {
 				defItem("Reset", "Column RESET"),
 			}},
 			sep,
-			defItem("Show or hide hidden files", "Set HIDDEN=toggle"),
-			defItem("Show or hide system files", "Set SYSTEM=toggle"),
+			defItem("Show hidden files", "Set HIDDEN=toggle"),
+			defItem("Show system files", "Set SYSTEM=toggle"),
 			sep,
 			defItem("Save as preset…", "Preset SAVE"),
 		}},
 		{Icon: "tabler:calculator", Tip: "Calculate folder sizes", Command: cmdLines{"Sizes"}, Menu: []toolButton{
 			defItem("Cancel", "Sizes CANCEL"),
-			defItem("Automatic on or off", "Set FOLDERSIZES=toggle"),
+			defItem("Automatic", "Set FOLDERSIZES=toggle"),
 		}},
 		sep,
 		{Icon: "tabler:layout-sidebar-left-collapse", Tip: "Folder tree", Command: cmdLines{"Set TREE=toggle"}},
 		{Icon: "tabler:layout-columns", Tip: "Second lister", Command: cmdLines{"Set DUAL=toggle"}, Menu: []toolButton{
-			{Text: "Side by side or stacked", Icon: "tabler:layout-rows", Command: cmdLines{"Set HORIZONTAL=toggle"}},
+			{Text: "Stacked", Icon: "tabler:layout-rows", Command: cmdLines{"Set HORIZONTAL=toggle"}},
 			sep,
 			defItem("This folder in other lister", "Go PATH={source} OTHER"),
 			defItem("Other lister's folder here", "Go PATH={dest}"),
 			sep,
 			defItem("Copy tab to other lister", "Tab COPYTOOTHER"),
 			defItem("Move tab to other lister", "Tab MOVETOOTHER"),
+			sep,
+			{Text: "Viewer position", Menu: viewerPlaceItems()},
 		}},
+		{Icon: "tabler:layout-sidebar-right", Tip: "Viewer", Command: cmdLines{"Set VIEWER=toggle"}},
 		{Icon: "tabler:browser-plus", Tip: "Tabs", Menu: []toolButton{
 			defItem("New tab", "Tab NEW"),
 			defItem("Duplicate tab", "Tab DUPLICATE"),
@@ -180,7 +185,7 @@ func defaultToolsBar() []toolButton {
 			{Text: "Toolbars", Icon: "tabler:tools", Command: cmdLines{"Toolbars"}},
 			defItem("Context menu", "Settings PAGE=contextmenu"),
 			sep,
-			{Text: "Light or dark", Icon: "tabler:palette", Command: cmdLines{"Setting appearance.theme=dark,light"}},
+			{Text: "Light or dark", Icon: "tabler:palette", Command: cmdLines{"Settings appearance.theme=dark,light"}},
 			sep,
 			{Text: "About", Icon: "tabler:info-circle", Command: cmdLines{"About"}},
 		}},
@@ -190,4 +195,14 @@ func defaultToolsBar() []toolButton {
 // defItem returns a menu item with text running line.
 func defItem(text, line string) toolButton {
 	return toolButton{Text: text, Command: cmdLines{line}}
+}
+
+// viewerPlaceItems are the places of the viewer as menu entries of its
+// button, labelled as in the settings panel.
+func viewerPlaceItems() []toolButton {
+	items := make([]toolButton, len(viewerPositions))
+	for i, p := range viewerPositions {
+		items[i] = defItem(viewerPositionLabels[i], "Settings viewer.position="+p)
+	}
+	return items
 }

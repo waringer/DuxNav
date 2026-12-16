@@ -2,6 +2,7 @@ package ui
 
 import (
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/waringer/DuxNav/internal/app"
@@ -10,7 +11,7 @@ import (
 
 // TestColumnFill: Name fills the list width by default; Column FILL= and
 // the header menu choose another column or none; hiding the fill column
-// gives it back to Name, as does Reset columns. Column FIT=ALL fits all
+// gives it back to Name, as does Reset columns. Column FIT=all fits all
 // columns.
 func TestColumnFill(t *testing.T) {
 	d := newFileDriver(t, "b.txt", "a.zip")
@@ -67,18 +68,29 @@ func TestColumnFill(t *testing.T) {
 	if list.HBar().Empty() {
 		t.Fatal("no scrollbar with wide columns")
 	}
-	d.run("Column FIT=ALL")
+	// The values are all and none; ALL and NONE (any case) still work.
+	if c := d.u.completeCmd("Column FIT=al", len("Column FIT=al")); len(c.Items) != 1 || strings.TrimSpace(c.Items[0].Text) != "all" {
+		t.Fatalf("FIT=al completes to %+v", c.Items)
+	}
+	if c := d.u.completeCmd("Column FILL=no", len("Column FILL=no")); len(c.Items) != 1 || strings.TrimSpace(c.Items[0].Text) != "none" {
+		t.Fatalf("FILL=no completes to %+v", c.Items)
+	}
+	d.run("Column FIT=all")
 	d.frame()
 	for _, c := range list.Columns {
 		if c.Width >= 700 {
-			t.Fatalf("FIT=ALL: %s keeps %v", c.ID, c.Width)
+			t.Fatalf("FIT=all: %s keeps %v", c.ID, c.Width)
 		}
 	}
 	if !list.HBar().Empty() {
-		t.Fatal("scrollbar after FIT=ALL")
+		t.Fatal("scrollbar after FIT=all")
 	}
 
 	d.run("Column FILL=NONE")
+	fill("")
+	d.run("Column FILL=name")
+	fill(idName)
+	d.run("Column FILL=none")
 	fill("")
 	d.run("Column RESET")
 	fill(idName)

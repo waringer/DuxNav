@@ -32,7 +32,7 @@ type tabDrag struct {
 // its tabs, and whether pt is over its tab bar.
 func (u *Window) tabDragTarget(src int, pt image.Point) (to, at int, onBar, ok bool) {
 	ws := u.ws
-	if !ws.Dual {
+	if !ws.Both() {
 		return 0, 0, false, false
 	}
 	to = 1 - src
