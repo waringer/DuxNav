@@ -36,7 +36,7 @@ Die Suche durchsucht einen Ordner und alle Ordner darunter und zeigt die Treffer
 ## Ergebnis-Tab
 
 - **Wo:** standardmäßig ein neuer Tab neben dem aktuellen. Die Einstellung „Search results“ (Seite „Tabs“ der [Einstellungen](settings.md#tabs)) lässt die Suche stattdessen den aktuellen Tab ersetzen; `Search NEWTAB` und `Search HERE` wählen für eine einzelne Suche.
-- **Während der Suche** füllt sich der Tab; die Statusleiste zeigt „searching… N found“, danach „N found“. Der Tab heißt nach der Suche, z. B. „Search: \*.go“.
+- **Während der Suche** füllt sich der Tab; die Statusleiste zeigt „searching… N found“, danach „N found“. Der Tab heißt nach der Suche, z. B. „Search: \*.go“; Tab und Pfadleiste zeigen eine Lupe statt eines Ordner-Icons.
 - **Stop:** Esc in der Liste oder `Search STOP` beendet eine laufende Suche; die bisherigen Treffer bleiben.
 - **Übersprungene Ordner**, die sich nicht lesen lassen, zählt die Statusleiste („N folders skipped“); ein Klick listet sie.
 - **Spalten:** Name, Folder (relativ zum Startordner), Size, Type und Modified; weitere lassen sich einblenden. Standardmäßig sortiert nach Folder, dann Name.

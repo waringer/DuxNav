@@ -47,6 +47,7 @@ Only release builds check and install (versions such as `Alpha-2026-12-12.01`; `
 ## Privacy
 
 - DuxNav asks `https://api.github.com/repos/waringer/DuxNav/releases`, without login and without cookies. An update also downloads the files of the release from `github.com`, which forwards to `objects.githubusercontent.com`.
+- **GitHub's limit:** without login, GitHub answers 60 requests an hour per IP address, shared by all computers behind it (for example in a company network). Once they are used up, DuxNav reads the release feed `https://github.com/waringer/DuxNav/releases.atom` instead, which does not count towards the limit. Only if that fails too does the check report an error.
 - GitHub sees the IP address of the computer and, in the `User-Agent` header, the version of DuxNav. Nothing else is sent, no paths and no settings.
 - For a firewall, `duxnav.exe` needs access to `api.github.com`, `github.com` and `objects.githubusercontent.com`.
 
@@ -56,4 +57,4 @@ Only release builds check and install (versions such as `Alpha-2026-12-12.01`; `
 - **A checksum is no signature:** `SHA256SUMS.txt` comes from the same release. It protects against damaged or incomplete downloads, not against a tampered release.
 - **Proxy:** DuxNav takes a proxy only from the environment variables `HTTPS_PROXY` and `NO_PROXY`, not the proxy set in Windows.
 - Releases exist only for Windows (x64 and ARM64).
-- Only the 30 newest releases are seen; with “Releases only”, a release behind more than 29 newer pre-releases is not found.
+- Only the 30 newest releases are seen; with “Releases only”, a release behind more than 29 newer pre-releases is not found. The release feed lists only the 10 newest.

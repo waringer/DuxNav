@@ -17,7 +17,7 @@ Die Tasten innerhalb der Panels (Settings, Rename, Filter, Search, Toolbars) ste
 | Alt+←, Alt+→, Maustasten 4/5 | Zurück / vor |
 | F5 | Neu laden |
 | Tippen | Schnellfilter (oder zum nächsten Namen springen, siehe [Schnellfilter](interface.md#schnellfilter)) |
-| Esc | Schnellfilter leeren; laufende Suche beenden (die Treffer bleiben); laufende Ordnergrößen abbrechen; Auswahl leeren |
+| Esc | Schritt für Schritt: laufende Suche beenden (die Treffer bleiben); Schnellfilter leeren; laufende Ordnergrößen abbrechen; Panel „Search“ bzw. „Filter“ schließen; Auswahl leeren |
 | Strg+A, Strg+I, Strg+Leertaste | Alles auswählen, Auswahl umkehren, Cursorzeile umschalten |
 | Strg+Plus, Strg+Minus | Per Muster aus- bzw. abwählen |
 | Strg+Shift+S | Dieselben Namen wie im anderen Lister auswählen |
@@ -156,6 +156,7 @@ Gilt in allen Eingabefeldern: Pfadleiste, Filterfeld, Befehlszeile, Dialoge, Umb
 |---|---|
 | Strg+← / Strg+→ | An den Anfang des aktuellen bzw. vorigen / des nächsten Teils; mit Shift markieren |
 | Strg+Rück / Strg+Entf | Bis zum vorigen / nächsten Stopp löschen; eine Markierung allein |
+| Strg+Einfg / Shift+Einfg / Shift+Entf | Kopieren / Einfügen / Ausschneiden, wie Strg+C, Strg+V und Strg+X |
 | Ende (beim Umbenennen) | Zuerst vor die Endung, ein zweites Ende ans Ende; mit Shift markieren |
 | Pos1 (beim Umbenennen) | In der Endung zuerst an deren Anfang, ein zweites Pos1 an den Anfang des Namens; mit Shift markieren |
 | Doppelklick (beim Umbenennen in der Liste) | Den Teil des Namens unter dem Mauszeiger wählen |

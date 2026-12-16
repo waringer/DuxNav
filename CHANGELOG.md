@@ -4,6 +4,17 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
+## Alpha-2026-12-17.01: Back keeps the place in the list
+
+- **Back, Forward and Up keep the place:** going back or forward puts the cursor on the entry it was on, at the same height in the list as before, in every view. Up does the same if you came down from there ([Path bar](docs/en/interface.md#path-bar)).
+- **Name without extension:** in filters and searches, a name without `*`, `?` and `re:` also matches names without their extension: `NAME=claude` finds `claude.exe` ([Filter values](docs/en/commands.md#filter-and-search)).
+- **Esc closes the panels:** Esc in the list closes an open Search or Filter panel once there is no quick filter, search or folder size left to stop ([Keyboard](docs/en/keyboard.md#lister)).
+- **Search tabs** show a magnifier icon in the tab and the path bar ([The results tab](docs/en/search.md#the-results-tab)).
+- **Jobs know their totals sooner:** copy, move and delete count all files and bytes as soon as the folders are listed, so progress and remaining time are right early ([File operations](docs/en/file-operations.md)).
+- **Update check behind a shared IP address:** if GitHub's limit for requests is used up (60 an hour per IP address, shared by all computers behind it), DuxNav reads the release feed of `github.com` instead ([Privacy](docs/en/updates.md#privacy)).
+- **Text fields:** Ctrl+Insert copies, Shift+Insert pastes, Shift+Del cuts ([Text fields](docs/en/keyboard.md#text-fields)).
+- **Fixed:** ending a rename with a click into the folder tree or the other lister pulled the focus back into the list; emoji showed as spaces; some fonts with embedded bitmaps were not drawn; some Unicode characters could not be typed in text fields.
+
 ## Alpha-2026-12-16.01: viewer, thumbnails, larger icon views
 
 **Breaking changes** for your own `keymap.json`, `toolbars.json` and `contextmenu.json`; lines that need changing are reported when loaded:

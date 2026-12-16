@@ -122,6 +122,7 @@ The tree on the left has the groups Favorites, User Folders, This PC and Network
 - Each segment of the path can be clicked. The ❯ after a segment opens a menu of its subfolders.
 - **Ctrl+L**, **F4** or a click on the free part of the path bar edits the path. Suggestions appear while you type; ↓ ↑ choose, Tab or → accept, Enter goes there, Esc closes. `%VAR%` and `~` are resolved. A file path opens the file's folder with the cursor on the file; nothing is run.
 - ← → ↑ ⟳ go back, forward, up and reload. A right click on ← or → shows the history. The mouse buttons 4 and 5 also go back and forward.
+- Back and forward put the cursor on the entry it was on and the list where it stood, also in the icon views. Up does the same when you came down from the parent folder through this folder; otherwise the cursor goes to the folder you came from.
 - ★ opens the favorites menu; a right click on ★ or **Ctrl+D** adds the current folder to the favorites or removes it (see [Favorites](favorites.md)).
 
 ## Menus

@@ -160,7 +160,7 @@ Set VIEW=list HIDDEN=on
 | `Search STOP` | Stop the running search; the hits stay |
 
 **Filter values:**
-- `NAME`: a pattern as for `Select PATTERN`.
+- `NAME`: a pattern as for `Select PATTERN`. Without `*`, `?` and `re:` it also matches the name without its extension: `NAME=claude` finds `claude` and `claude.exe`, `NAME=claude.*` only names with an extension.
 - `SIZE`: a comparison (`>1MB`, `>=1MB`, `<500KB`, `=0`) or a range `FROM..TO`, where one side may be missing (`1MB..`, `1MB..10MB`). Units B, KB, MB, GB, TB (1024); decimals are allowed.
 - `MODIFIED`, `CREATED`: dates `YYYY-MM-DD` (the whole day, local time) or ages `12h`, `7d`, `2w`, `3m` (90 days), `1y` (365 days). As a comparison: `<7d` newer than 7 days, `>30d` older than 30 days, `>2026-01-01` after that day, `=2026-01-01` that day. As a range: `7d..` the last 7 days, `..30d` older than 30 days, `30d..7d` in between (older first).
 - `ATTR=+r-h`: `r` read-only, `h` hidden, `s` system, `a` archive.
