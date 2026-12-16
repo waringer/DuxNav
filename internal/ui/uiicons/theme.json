@@ -39,6 +39,7 @@
     "list.missing": "tabler/folder-x.svg",
     "list.filter": "tabler/alert-triangle.svg",
     "list.hardlink": "tabler/link.svg",
+    "location.search": "tabler/search.svg",
     "job.up": "tabler/arrow-up.svg",
     "job.down": "tabler/arrow-down.svg",
     "job.start": "tabler/player-play.svg",

@@ -280,7 +280,9 @@ func TestHistoryJumps(t *testing.T) {
 	if _, fwd := l.History(); l.Path != root || !slices.Equal(fwd, []string{beta, inner}) {
 		t.Fatalf("back to root: %q, forward %v", l.Path, fwd)
 	}
-	if l.Entry(l.Cursor).Name != "beta" {
+	// The cursor returns where it was when root was left (Navigate from the
+	// path bar, with the cursor still on the first entry).
+	if l.Entry(l.Cursor).Name != "alpha" {
 		t.Fatalf("cursor on %q", l.Entry(l.Cursor).Name)
 	}
 	l.ForwardTo(1)

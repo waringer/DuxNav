@@ -262,3 +262,38 @@ func TestAdvFilterNavigate(t *testing.T) {
 		t.Fatalf("duplicate: %v", d.AdvFilter().Terms())
 	}
 }
+
+// TestNamePatternStem: a NAME without wildcards also keeps a name whose
+// part before the last dot matches; with wildcards or "re:" the whole
+// name must match, and selection patterns are unchanged.
+func TestNamePatternStem(t *testing.T) {
+	names := []string{"claude", "claude.exe", "CLAUDE.EXE", "claude.tar.gz", "claude-code.exe", "my.claude.exe", ".claude", "claude1.exe"}
+	keep := func(f AdvFilter) []string {
+		out := []string{}
+		for _, n := range names {
+			e := vfs.Entry{Name: n}
+			if f.keep(&e, 0) {
+				out = append(out, n)
+			}
+		}
+		return out
+	}
+	for _, c := range []struct {
+		name string
+		want []string
+	}{
+		{"claude", []string{"claude", "claude.exe", "CLAUDE.EXE"}},
+		{"claude.tar", []string{"claude.tar.gz"}},
+		{"claude*", []string{"claude", "claude.exe", "CLAUDE.EXE", "claude.tar.gz", "claude-code.exe", "claude1.exe"}},
+		{"claude?", []string{}},
+		{"re:^claude$", []string{"claude"}},
+	} {
+		if got := keep(mustFilter(t, "NAME", c.name)); !slices.Equal(got, c.want) {
+			t.Errorf("NAME=%s: %v, want %v", c.name, got, c.want)
+		}
+	}
+	p, err := ParsePattern("claude")
+	if err != nil || p.Match("claude.exe") || !p.Match("claude") {
+		t.Errorf("select pattern: %v %v", p.Match("claude.exe"), err)
+	}
+}

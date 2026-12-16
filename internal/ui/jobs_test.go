@@ -682,6 +682,10 @@ func TestRenameEndsOnClick(t *testing.T) {
 		t.Fatal("still renaming after a click elsewhere")
 	}
 	d.waitFor("x.txt", func() bool { return exists(l.Join("x.txt")) })
+	d.settleFocus()
+	if d.u.ws.Active != 0 || !tv.listFocused {
+		t.Fatalf("click on another row: active %d, list focused %v", d.u.ws.Active, tv.listFocused)
+	}
 
 	// A right click into the free area of the other pane too.
 	d.settleFocus()
@@ -692,6 +696,27 @@ func TestRenameEndsOnClick(t *testing.T) {
 	d.clickMods(f32.Pt(d.paneX(1), 500), 0, true)
 	d.frame()
 	d.waitFor("y.txt", func() bool { return exists(l.Join("y.txt")) })
+
+	// One left click into the other pane renames and makes it active: the
+	// list here does not take the focus back (F9k).
+	if d.u.menu.IsOpen() {
+		d.key(key.NameEscape, 0) // the menu of the right click above
+	}
+	d.u.activate(0)
+	d.settleFocus()
+	d.u.startRename(d.u.pane(0), l.IndexOf("c.txt"))
+	d.frame()
+	d.frame()
+	d.typeText("z")
+	d.click(f32.Pt(d.paneX(1), d.rowPoint(0).Y)) // a row there, not the free area
+	for range 4 {
+		d.frame() // the rows here would take the focus back in a later frame
+	}
+	d.waitFor("z.txt", func() bool { return exists(l.Join("z.txt")) })
+	d.settleFocus()
+	if d.u.ws.Active != 1 || !d.u.pane(1).tv.listFocused || tv.listFocused {
+		t.Fatalf("click into the other pane: active %d, focused 1 %v / 0 %v", d.u.ws.Active, d.u.pane(1).tv.listFocused, tv.listFocused)
+	}
 }
 
 func TestRenameArrowsCollapseSelection(t *testing.T) {

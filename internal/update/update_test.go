@@ -21,9 +21,9 @@ func serve(t *testing.T, status int, body string) *string {
 		w.Write([]byte(body))
 	}))
 	t.Cleanup(srv.Close)
-	old := API
-	API = srv.URL
-	t.Cleanup(func() { API = old })
+	old, oldFeed := API, Feed
+	API, Feed = srv.URL, srv.URL+"/releases.atom" // never the real feed
+	t.Cleanup(func() { API, Feed = old, oldFeed })
 	return agent
 }
 
@@ -75,7 +75,7 @@ func TestCheckDev(t *testing.T) {
 // check are errors.
 func TestCheckErrors(t *testing.T) {
 	const cur = "Alpha-2026-12-09.01"
-	serve(t, http.StatusForbidden, `{"message": "rate limit"}`)
+	serve(t, http.StatusForbidden, `{"message": "Forbidden"}`)
 	if _, _, err := Check(context.Background(), cur, true); err == nil || !strings.Contains(err.Error(), "403") {
 		t.Errorf("status: %v", err)
 	}

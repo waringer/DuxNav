@@ -26,8 +26,16 @@ type loadTarget struct {
 	refresh    bool // the same location again: keep the scroll position and cursor row
 	// fileToFolder: if path is a file, show its folder with the cursor on
 	// it (a file path typed in the path bar, Go PATH=file).
+	anchor       anchor // for the entry of selectName
 	fileToFolder bool
 	start        time.Time
+}
+
+// anchor is where the line of the cursor goes, px below the top of the
+// list (Back, Forward, Up: as it was).
+type anchor struct {
+	top int
+	on  bool
 }
 
 // inbox is written by background goroutines and drained by Update.
@@ -315,6 +323,7 @@ func (l *Lister) Update() {
 		if l.wantSelect != "" {
 			pos = l.findName(l.wantSelect)
 		}
+		named := pos >= 0
 		if pos < 0 && l.wantRow >= 0 && len(l.view) > 0 {
 			pos = min(l.wantRow, len(l.view)-1)
 		}
@@ -324,8 +333,11 @@ func (l *Lister) Update() {
 			} else {
 				l.Click(pos, false, false)
 			}
+			if l.wantAnchor.on && named {
+				l.ScrollTo, l.ScrollAnchor, l.Anchored = pos, l.wantAnchor.top, true
+			}
 		}
-		l.wantSelect, l.wantRow = "", -1
+		l.wantSelect, l.wantRow, l.wantAnchor = "", -1, anchor{}
 	}
 	if len(l.renamed) > 0 && !l.Loading && !l.Sorting {
 		l.showRenamed()
@@ -429,6 +441,7 @@ func (l *Lister) switchToTarget() {
 	l.WatchFailed = false
 	l.viewGen++ // drop view results of the previous location
 	l.wantSelect = t.selectName
+	l.wantAnchor = t.anchor
 	l.keepSel = t.keepSel
 }
 

@@ -59,9 +59,10 @@ const (
 	MenuScrollDown     = "menu.scroll.down"
 	ListSortAsc        = "list.sort.asc"
 	ListSortDesc       = "list.sort.desc"
-	ListMissing        = "list.missing"  // a location not found (Lister.Missing)
-	ListFilter         = "list.filter"   // an advanced filter hides hits of a search
-	ListHardLink       = "list.hardlink" // a file with more than one name (hard links)
+	ListMissing        = "list.missing"    // a location not found (Lister.Missing)
+	ListFilter         = "list.filter"     // an advanced filter hides hits of a search
+	ListHardLink       = "list.hardlink"   // a file with more than one name (hard links)
+	LocationSearch     = "location.search" // the location of a search (tab, path bar)
 	JobUp              = "job.up"
 	JobDown            = "job.down"
 	JobStart           = "job.start"
@@ -120,7 +121,7 @@ var All = []string{NavBack, NavForward, NavUp, NavRefresh, NavFavorite, NavFavor
 	TabNew, TabClose, TabScrollLeft, TabScrollRight, TabLocked, TabLockedSoft, TabQuestion,
 	TreeCollapsed, TreeExpanded, TreeGroupFavorites, TreeGroupKnown, TreeGroupThisPC, TreeGroupNetwork,
 	TreeCollapseAll, TreeFollow, TreeHide,
-	CrumbSeparator, MenuCheck, MenuSubmenu, MenuScrollUp, MenuScrollDown, ListSortAsc, ListSortDesc, ListMissing, ListFilter, ListHardLink,
+	CrumbSeparator, MenuCheck, MenuSubmenu, MenuScrollUp, MenuScrollDown, ListSortAsc, ListSortDesc, ListMissing, ListFilter, ListHardLink, LocationSearch,
 	JobUp, JobDown, JobStart, JobCancel, JobGrip, About,
 	MenuOpen, MenuOpenTab, MenuOpenOther, MenuCut, MenuCopy, MenuPaste, MenuCopyOther, MenuMoveOther,
 	MenuRename, MenuDelete, MenuDeletePermanent, MenuRefresh, MenuCopyPath, MenuNewFolder, MenuSelectAll,

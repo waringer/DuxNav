@@ -653,3 +653,30 @@ func TestTreeDeleteFolder(t *testing.T) {
 		t.Fatalf("Del on a favorite: %d favorites, c exists %v, recycled %v", len(u.favorites.Items), exists(c), rec.paths)
 	}
 }
+
+// TestRenameEndsOnTreeClick: a click into the folder tree ends renaming
+// in the list (the name is kept) and the tree keeps the focus: the list
+// takes it back only if no one has it (F9k).
+func TestRenameEndsOnTreeClick(t *testing.T) {
+	d, root := newTreeDriver(t, "a", "b")
+	u := d.u
+	m := u.tree.model
+	d.useQueue(&fakeRecycle{})
+	d.waitFor("root in the tree", func() bool { return treeNodeOf(m, root) != nil })
+	d.settleFocus()
+	l := u.lister()
+	d.waitFor("a in the list", func() bool { return l.IndexOf("a") >= 0 })
+	u.startRename(u.pane(u.ws.Active), l.IndexOf("a"))
+	d.frame()
+	d.frame()
+	d.typeText("x")
+	d.click(d.treeLabelPoint(indexOfNode(m, treeNodeOf(m, root))))
+	for range 4 {
+		d.frame() // the rows would take the focus back in a later frame
+	}
+	d.waitFor("x renamed", func() bool { return exists(filepath.Join(root, "x")) })
+	d.settleFocus()
+	if !u.tree.focused || d.tv().listFocused {
+		t.Fatalf("tree focused %v, list focused %v", u.tree.focused, d.tv().listFocused)
+	}
+}

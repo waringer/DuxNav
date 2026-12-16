@@ -192,7 +192,7 @@ func keyAllowed(c keyCombo, section string) error {
 		return errors.New("types text (filter, jump): needs Ctrl or Alt")
 	}
 	if c.name == key.NameEscape && section == "list" {
-		return errors.New("fixed in the list (filter, sizes, selection)")
+		return errors.New("fixed in the list (filter, sizes, panels, selection)")
 	}
 	if section == "keys" && c.mods == 0 && panelFixedKeys[c.name] {
 		return errors.New("fixed in the key panel (cursor, filter)")

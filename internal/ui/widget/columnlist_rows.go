@@ -64,6 +64,8 @@ func (c *ColumnList) layoutRows(gtx layout.Context, th *theme.Theme, rows Rows) 
 	c.width, c.barW = gtx.Constraints.Max.X, gtx.Dp(ls.Width())
 	c.rowsH = gtx.Constraints.Max.Y
 	defer c.layoutBand(gtx, th)
+	c.anchorBefore()
+	defer c.anchorAfter()
 	nameOnly := c.nameOnly()
 	return ls.Layout(gtx, rows.N, func(gtx layout.Context, i int) layout.Dimensions {
 		size := image.Pt(gtx.Constraints.Max.X, c.rowH)

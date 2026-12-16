@@ -297,7 +297,12 @@ func (c *ColumnList) updateEditor(gtx layout.Context, evs []ListEvent) []ListEve
 	c.yield = false
 	if c.renameRow < 0 {
 		if c.refocus {
-			gtx.Execute(key.FocusCmd{Tag: &c.rowTag})
+			// Only if no one has the focus (Focused(nil)): the editor is gone,
+			// or a click hit something that does not take it (a toolbar). A
+			// click into the other pane or the folder tree gave it to them.
+			if gtx.Focused(nil) {
+				gtx.Execute(key.FocusCmd{Tag: &c.rowTag})
+			}
 			c.refocus = false
 		}
 		return evs
