@@ -86,7 +86,7 @@ func TestToolFreeMenu(t *testing.T) {
 		pt.Y += 2.5 * float32(u.th.RowHeight)
 		d.clickMods(pt, 0, true)
 		d.frame()
-		if !u.menu.IsOpen() || !slices.Equal(d.openLabels(), []string{"New", "-", "Reset all toolbars…", "-", "Commands"}) {
+		if !u.menu.IsOpen() || !slices.Equal(d.openLabels(), []string{"New", "-", "Reset all toolbars…", "-", "Collapse all", "Expand all", "-", "Commands"}) {
 			t.Fatalf("menu %v %q", u.menu.IsOpen(), d.openLabels())
 		}
 		if s := cursorSig(u); s != "1 Button Copy" {

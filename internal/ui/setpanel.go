@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"image"
 	"strings"
 
@@ -109,9 +110,15 @@ type setPanel struct {
 	actionOff     [setActionCount]bool   // grey: nothing to do
 	actionX       [setActionCount]int    // left edge of the button in the form, as drawn
 	actionNote    [setActionCount]string // the note drawn above the row (tests)
-	focusReq      bool                   // the page list takes the focus once drawn
-	drawn         bool                   // the panel was laid out in the last frame
-	origin        image.Point
+	// The folders that complete a field for a folder (settingDef.dir):
+	// dirField is the field the list is for.
+	dirComp  dwidget.Completer
+	dirSug   pathSuggest
+	dirQuery cmdQuery
+	dirField int
+	focusReq bool // the page list takes the focus once drawn
+	drawn    bool // the panel was laid out in the last frame
+	origin   image.Point
 }
 
 // Width of the list of pages of the panel "Settings" (default and minimum)
@@ -316,13 +323,23 @@ func settingsPageArg(v string) (int, bool) {
 	return 0, false
 }
 
+// registerSettingsCommand registers Settings: without a setting path it
+// opens (PAGE, SEARCH) or closes the panel "Settings"; with paths it
+// changes those settings (runSetting).
 func registerSettingsCommand(r *command.Registry[*cmdCtx]) {
 	r.Register(command.Spec[*cmdCtx]{
-		Name: "Settings",
-		Args: append(flags("CLOSE"),
+		Name: settingCmd,
+		Args: append(append(flags("CLOSE"),
 			command.ArgSpec{Name: "PAGE", Kind: command.Enum, Values: setPageArgs[:]},
 			command.ArgSpec{Name: "SEARCH", Kind: command.String}),
+			settingPathArgs()...),
 		CheckArgs: func(a command.Args) error {
+			if len(settingArgs(a)) > 0 {
+				if a.Has("CLOSE") || a.Has("PAGE") || a.Has("SEARCH") {
+					return fmt.Errorf("%s: a setting path cannot go with PAGE, SEARCH or CLOSE", settingCmd)
+				}
+				return nil
+			}
 			if a.Len() > 1 {
 				_, err := one("Settings", a, "CLOSE", "PAGE", "SEARCH")
 				return err
@@ -330,6 +347,9 @@ func registerSettingsCommand(r *command.Registry[*cmdCtx]) {
 			return nil
 		},
 		Run: func(c *cmdCtx, a command.Args) error {
+			if len(settingArgs(a)) > 0 {
+				return runSetting(c, a)
+			}
 			u := c.u
 			if a.Has("CLOSE") {
 				if u.setPanel.show {
@@ -349,5 +369,12 @@ func registerSettingsCommand(r *command.Registry[*cmdCtx]) {
 			}
 			return nil
 		},
+		Enabled: func(c *cmdCtx, a command.Args) error {
+			if len(settingArgs(a)) == 0 {
+				return nil
+			}
+			return settingEnabled(c, a)
+		},
+		Checked: settingChecked,
 	})
 }

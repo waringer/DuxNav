@@ -157,7 +157,7 @@ func TestSearchOpenContaining(t *testing.T) {
 
 	cursorOn(t, l, hit)
 	pane := d.u.ws.Panes[d.u.ws.Active]
-	if err := d.runOn("Open CONTAINING NEWTAB"); err != nil {
+	if err := d.runOn("Open CONTAINING NEWTAB BACKGROUND"); err != nil {
 		t.Fatal(err)
 	}
 	d.settle()

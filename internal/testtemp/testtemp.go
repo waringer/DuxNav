@@ -12,23 +12,31 @@
 // Setup, called from TestMain, points TMP and TEMP at a suitable folder.
 // If needed it makes one below %PUBLIC%; a run that is killed (a test
 // timeout panics past the cleanup) leaves it behind, so Setup removes such
-// folders once they are a day old.
+// folders once they are a day old. Its cleanup also removes the
+// configuration directory config.Dir gives a test binary.
 package testtemp
 
-import "os"
+import (
+	"os"
+
+	"github.com/waringer/DuxNav/internal/config"
+)
 
 // Setup makes the temp folder of the tests (os.TempDir) one with long names
 // and without hidden folders on its way, if it is not; the returned function
-// removes a folder Setup created. Call it in TestMain before m.Run.
+// removes the configuration directory of the tests (config.Dir makes one in
+// the temp folder) and a folder Setup created. Call it in TestMain before
+// m.Run.
 func Setup() (cleanup func()) {
 	dir, created := suitable(os.TempDir())
-	if dir == "" {
-		return func() {}
+	if dir != "" {
+		os.Setenv("TMP", dir)
+		os.Setenv("TEMP", dir)
 	}
-	os.Setenv("TMP", dir)
-	os.Setenv("TEMP", dir)
-	if !created {
-		return func() {}
+	return func() {
+		config.RemoveTestDir()
+		if created {
+			os.RemoveAll(dir)
+		}
 	}
-	return func() { os.RemoveAll(dir) }
 }

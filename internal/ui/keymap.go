@@ -172,6 +172,10 @@ var panelFixedKeys = map[key.Name]bool{
 	key.NameHome: true, key.NameEnd: true, key.NameEscape: true,
 }
 
+// foldKeys collapse and expand the rows of the pages "Toolbars", "Context
+// menu" and "Favorites" (F9g); fixed there like the cursor keys.
+var foldKeys = map[key.Name]bool{key.NameLeftArrow: true, key.NameRightArrow: true}
+
 // keyAllowed returns why c cannot be bound in section ("list", "tree",
 // "keys", "menus" or "mouse"), nil if it can.
 func keyAllowed(c keyCombo, section string) error {
@@ -193,7 +197,7 @@ func keyAllowed(c keyCombo, section string) error {
 	if section == "keys" && c.mods == 0 && panelFixedKeys[c.name] {
 		return errors.New("fixed in the key panel (cursor, filter)")
 	}
-	if section == "menus" && c.mods == 0 && panelFixedKeys[c.name] {
+	if section == "menus" && c.mods == 0 && (panelFixedKeys[c.name] || foldKeys[c.name]) {
 		return errors.New("fixed in the page (cursor, filter)")
 	}
 	return nil

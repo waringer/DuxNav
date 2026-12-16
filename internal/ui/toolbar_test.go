@@ -420,7 +420,7 @@ func TestToolbarLargeIcons(t *testing.T) {
 	if top != int(d.u.th.BarHeight)+1 {
 		t.Fatalf("small: barTop %d", top)
 	}
-	d.run("Setting appearance.toolbarIcons=large")
+	d.run("Settings appearance.toolbarIcons=large")
 	grow := max(int(d.u.th.BarHeight), int(largeToolbarIcon)+8) - int(d.u.th.BarHeight)
 	if grow == 0 {
 		t.Fatal("the bar height leaves no room to grow")
@@ -431,7 +431,7 @@ func TestToolbarLargeIcons(t *testing.T) {
 	if r := d.u.toolbars[0].bar.Rect(0); r.Dy() != top+grow-1 {
 		t.Fatalf("large: first button %v", r)
 	}
-	d.run("Setting appearance.toolbarIcons=small")
+	d.run("Settings appearance.toolbarIcons=small")
 	if d.u.toolbars[0].bar.Icon != d.u.th.UIIcon || d.u.barTop != top || d.u.paneOrigin[0].Y != paneY {
 		t.Fatalf("small again: icon %v, barTop %d, pane at %d", d.u.toolbars[0].bar.Icon, d.u.barTop, d.u.paneOrigin[0].Y)
 	}

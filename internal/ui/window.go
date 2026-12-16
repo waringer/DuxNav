@@ -76,6 +76,8 @@ type Window struct {
 
 	tree      treeState
 	icons     *icons.Cache  // file icons, loaded in the background
+	thumbView thumbView     // thumbnails of the tile views
+	viewer    viewerView    // the viewer panel (M10c1)
 	sizes     *app.DirSizes // folder sizes, computed in the background
 	bin       binView       // columns and sort of the recycle bin, in all tabs
 	search    sharedView    // columns and sort of search results, in all tabs
@@ -284,6 +286,8 @@ func New(invalidate func(), setTitle func(string)) *Window {
 		settings:   app.DefaultSettings(),
 		favorites:  &app.Favorites{},
 		icons:      icons.New(icons.OS(), invalidate),
+		thumbView:  newThumbView(invalidate),
+		viewer:     newViewerView(),
 		keys:       defaultKeymap(),
 	}
 	u.setPanel.split = newSetSplit()
@@ -343,6 +347,7 @@ func New(invalidate func(), setTitle func(string)) *Window {
 	u.toolCmds.init()
 	u.toolCmds.list.Wake = u.wakeAfter
 	u.initKeyCompletion()
+	u.initSetDirCompletion()
 	for _, l := range u.keyPanel.lists() {
 		l.Wake = u.wakeAfter
 		// A slow click on the cursor row edits it.
@@ -395,6 +400,7 @@ func Run(w *gioapp.Window, start, home, updatedFrom string, remote <-chan []stri
 	}
 	defer u.closeWork() // registered first, so it runs last
 	defer u.icons.Close()
+	defer u.thumbView.close()
 	defer u.jw.closeAll() // before the queue stops
 	defer u.ws.Close()
 	defer u.favorites.Wait()
@@ -458,6 +464,7 @@ func (u *Window) Layout(gtx layout.Context) layout.Dimensions {
 	u.applyPendingToolbars()
 	u.applyPendingCtxMenu()
 	u.icons.Update()
+	u.thumbView.update()
 	u.sizes.Update()
 	u.dialogUpdate(gtx)
 	u.tabDialogsUpdate(gtx)
@@ -480,6 +487,9 @@ func (u *Window) Layout(gtx layout.Context) layout.Dimensions {
 	u.filterMenus()
 	u.treeEvents(gtx)
 	u.tree.split.Update(gtx)
+	u.viewer.side.Update(gtx)
+	u.viewer.below.Update(gtx)
+	u.updateViewerMid(gtx)
 	u.updateIconPanel()
 	u.iconPanelEvents(gtx)
 	u.keyPanelEvents(gtx)
@@ -527,7 +537,7 @@ func (u *Window) Layout(gtx layout.Context) layout.Dimensions {
 	}
 	u.split.Ratio = ws.Split
 	if u.split.Update(gtx) {
-		ws.Split = u.split.Ratio
+		ws.Split = u.paneSplit(u.split.Ratio)
 	}
 	if focus && (u.menu.IsOpen() || u.dlg.IsOpen()) {
 		u.focusList, focus = true, false // the menu or dialog keeps the focus
@@ -560,7 +570,7 @@ func (u *Window) Layout(gtx layout.Context) layout.Dimensions {
 	bgtx := gtx
 	bgtx.Constraints.Max.Y = max(gtx.Constraints.Max.Y-u.barTop-u.barBottom, 0)
 	bgtx.Constraints.Min.Y = min(bgtx.Constraints.Min.Y, bgtx.Constraints.Max.Y)
-	main := u.layoutPanesWithIconPanel
+	main := u.layoutPanesWithViewer
 	if u.renamePanel.show {
 		main = u.layoutRenamePanel
 	}
@@ -579,6 +589,7 @@ func (u *Window) Layout(gtx layout.Context) layout.Dimensions {
 	dims.Size.Y += u.barTop + u.barBottom
 	u.paneOrigin[0] = u.paneOrigin[0].Add(off)
 	u.paneOrigin[1] = u.paneOrigin[1].Add(off)
+	u.viewer.origin = u.viewer.origin.Add(off)
 	u.iconPanel.origin = u.iconPanel.origin.Add(off)
 	u.keyPanel.origin = u.keyPanel.origin.Add(off)
 	for _, p := range u.menuPanels() {
@@ -661,21 +672,32 @@ func (u *Window) runPosted() {
 func (u *Window) layoutPanes(gtx layout.Context) layout.Dimensions {
 	ws := u.ws
 	u.paneOrigin = [2]image.Point{}
-	if !ws.Dual {
+	// The viewer instead of the other pane: in its half (ws.Solo).
+	other := ws.Solo && u.viewer.show
+	if !ws.Both() && !other {
 		return u.layoutPane(gtx, ws.Active)
 	}
 	u.split.Axis = layout.Horizontal
 	if ws.Horizontal {
 		u.split.Axis = layout.Vertical
 	}
-	dims := u.split.Layout(gtx, u.th,
-		func(gtx layout.Context) layout.Dimensions { return u.layoutPane(gtx, 0) },
-		func(gtx layout.Context) layout.Dimensions { return u.layoutPane(gtx, 1) },
-	)
-	off := u.split.BarPos() + gtx.Dp(u.split.Bar)
-	u.paneOrigin[1] = image.Pt(off, 0)
+	if u.viewerBetween() {
+		return u.layoutPanesBetween(gtx)
+	}
+	half := func(i int) layout.Widget {
+		if other && i != ws.Active {
+			return u.layoutViewer
+		}
+		return func(gtx layout.Context) layout.Dimensions { return u.layoutPane(gtx, i) }
+	}
+	dims := u.split.Layout(gtx, u.th, half(0), half(1))
+	off := image.Pt(u.split.BarPos()+gtx.Dp(u.split.Bar), 0)
 	if ws.Horizontal {
-		u.paneOrigin[1] = image.Pt(0, off)
+		off = image.Pt(0, off.X)
+	}
+	u.paneOrigin[1] = off
+	if other {
+		u.viewer.origin = u.paneOrigin[1-ws.Active]
 	}
 	return dims
 }

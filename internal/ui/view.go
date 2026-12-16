@@ -7,7 +7,7 @@ import (
 )
 
 // viewSteps are the views Ctrl+wheel steps through, from the densest.
-var viewSteps = []app.ViewMode{app.ViewDetails, app.ViewList, app.ViewIcons, app.ViewLargeIcons}
+var viewSteps = []app.ViewMode{app.ViewDetails, app.ViewList, app.ViewIcons, app.ViewLargeIcons, app.ViewXLargeIcons, app.ViewHugeIcons}
 
 // zoomView returns the view after v one step towards larger items (dir
 // +1) or smaller ones (-1); it stays at the ends.
@@ -29,6 +29,10 @@ func listMode(v app.ViewMode) widget.Mode {
 		return widget.ModeIcons
 	case app.ViewLargeIcons:
 		return widget.ModeLargeIcons
+	case app.ViewXLargeIcons:
+		return widget.ModeXLargeIcons
+	case app.ViewHugeIcons:
+		return widget.ModeHugeIcons
 	}
 	return widget.ModeDetails
 }
@@ -44,6 +48,8 @@ func (u *Window) viewMenu(b *menuBuilder, x cmdTarget) {
 		{"List", "list", app.ViewList},
 		{"Medium icons", "medium", app.ViewIcons},
 		{"Large icons", "large", app.ViewLargeIcons},
+		{"Extra large icons", "xlarge", app.ViewXLargeIcons},
+		{"Huge icons", "huge", app.ViewHugeIcons},
 	} {
 		u.cmdItem(b, widget.MenuItem{Label: v.label, Checked: l.View == v.view}, x, "Set VIEW="+v.arg)
 	}

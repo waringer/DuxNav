@@ -364,7 +364,7 @@ func registerToolbarCommand(r *command.Registry[*cmdCtx]) {
 	r.Register(command.Spec[*cmdCtx]{
 		Name: toolbarCmd,
 		Args: []command.ArgSpec{
-			{Name: "NAME", Kind: command.String},
+			{Name: "NAME", Kind: command.String, Suggest: suggestToolbar},
 			{Name: "SHOW", Kind: command.Enum, Values: switchArg},
 			{Name: "POSITION", Kind: command.Enum, Values: positionArgs},
 			{Name: "ROW", Kind: command.Enum, Values: rowArgs},

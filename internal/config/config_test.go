@@ -142,3 +142,22 @@ func TestQuarantine(t *testing.T) {
 		t.Fatal("quarantine of a missing file")
 	}
 }
+
+func TestCacheDirFor(t *testing.T) {
+	exe := filepath.Join("opt", "duxnav", "duxnav.exe")
+	marker := filepath.Join("opt", "duxnav", PortableMarker)
+	exists := func(p string) bool { return p == marker }
+	if got := cacheDirFor(exe, "local", "windows", exists); got != filepath.Join("opt", "duxnav", "cache") {
+		t.Errorf("portable: %q", got)
+	}
+	none := func(string) bool { return false }
+	if got := cacheDirFor(exe, "local", "windows", none); got != filepath.Join("local", "DuxNav") {
+		t.Errorf("windows: %q", got)
+	}
+	if got := cacheDirFor(exe, "local", "linux", none); got != filepath.Join("local", "duxnav") {
+		t.Errorf("linux: %q", got)
+	}
+	if got := cacheDirFor(exe, "", "linux", none); got != "" {
+		t.Errorf("no user cache: %q", got)
+	}
+}

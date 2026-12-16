@@ -17,6 +17,16 @@ type Completion struct {
 	From, To int
 	Items    []Candidate
 	Path     *PathQuery
+	Values   *ValueQuery
+}
+
+// ValueQuery is the value at the caret of an argument with Suggest: the
+// owner adds the values it knows for Key; a candidate (PathValue with dir
+// false) replaces line[From:To]. Arg is the name of the argument as the
+// spec spells it, Value the part before the caret, unquoted.
+type ValueQuery struct {
+	Key, Arg, Value string
+	From, To        int
 }
 
 // PathQuery is the path value at the caret: Value is its part before the
@@ -123,7 +133,8 @@ func words(line string) []word {
 
 // Complete returns the completions for the word at byte offset caret of
 // line: command names in the first word, then the flags and KEY= of the
-// arguments not given yet, after KEY= the values of an Enum argument, and
+// arguments not given yet, after KEY= the values of an Enum argument, the
+// values of a Suggest argument through Values, and
 // in a value the placeholders after an open {.
 // Matching ignores case; the candidates come in the spelling of the spec.
 func (r *Registry[C]) Complete(line string, caret int) Completion {
@@ -176,6 +187,9 @@ func (r *Registry[C]) Complete(line string, caret int) Completion {
 		case a != nil && a.Kind == Path:
 			q := &PathQuery{Value: unquote(line[from:caret]), From: from, To: cur.end, Files: a.Files}
 			return Completion{From: from, To: cur.end, Path: q}
+		case a != nil && a.Suggest != "":
+			q := &ValueQuery{Key: a.Suggest, Arg: a.Name, Value: unquote(line[from:caret]), From: from, To: cur.end}
+			return Completion{From: from, To: cur.end, Values: q}
 		case a == nil || a.Kind != Enum || cur.quoted:
 			return Completion{}
 		}

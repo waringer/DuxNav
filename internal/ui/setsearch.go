@@ -188,8 +188,8 @@ func (p *setPanel) formItems() []int {
 	}
 	var items []int
 	for _, page := range pages {
-		// Section by section in the order of setSections, then what is in
-		// none: the settings, the lists of page Tree, the buttons.
+		// What is in no section (the settings, the lists of page Tree, the
+		// buttons), then section by section in the order of setSections.
 		add := func(section string) {
 			for i, d := range settingDefs {
 				if d.page == page && d.section == section && i < len(p.groups) && (!p.searching() || p.hits.defs[i]) {
@@ -209,12 +209,12 @@ func (p *setPanel) formItems() []int {
 				}
 			}
 		}
+		add("")
 		for _, s := range setSections {
 			if s.page == page {
 				add(s.name)
 			}
 		}
-		add("")
 	}
 	if p.searching() {
 		for k := range linkPages {

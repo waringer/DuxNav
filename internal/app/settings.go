@@ -78,6 +78,96 @@ type Settings struct {
 	Diagnostics DiagnosticsSettings `json:"diagnostics"`
 
 	Update UpdateSettings `json:"update"`
+
+	Thumbnails ThumbnailsSettings `json:"thumbnails"`
+
+	Viewer ViewerSettings `json:"viewer"`
+}
+
+// ThumbnailsSettings configure the thumbnails of the tile views and their
+// cache on disk.
+type ThumbnailsSettings struct {
+	// Show shows thumbnails of pictures in the tile views; missing (also
+	// null) is true (see ShowOf).
+	Show *bool `json:"show,omitempty"`
+	// CacheDir is the folder of the cache: empty is the folder "thumbs" in
+	// the cache folder of DuxNav (config.CacheDir), a relative path is
+	// relative to the configuration folder (portable installations).
+	CacheDir string `json:"cacheDir,omitempty"`
+	// CacheSize is the largest size of the cache in MB. Missing (also
+	// null) or not positive is DefaultThumbCacheSize, more than
+	// MaxThumbCacheSize is MaxThumbCacheSize (see CacheSizeOf).
+	CacheSize *int `json:"cacheSize,omitempty"`
+}
+
+// DefaultThumbCacheSize and MaxThumbCacheSize are sizes of the thumbnail
+// cache in MB.
+const (
+	DefaultThumbCacheSize = 512
+	MaxThumbCacheSize     = 65536
+)
+
+// ShowOf reports whether the tile views show thumbnails (see Show).
+func (s ThumbnailsSettings) ShowOf() bool { return s.Show == nil || *s.Show }
+
+// CacheSizeOf is CacheSize in MB, DefaultThumbCacheSize if unset or not
+// positive, at most MaxThumbCacheSize.
+func (s ThumbnailsSettings) CacheSizeOf() int {
+	if s.CacheSize == nil || *s.CacheSize <= 0 {
+		return DefaultThumbCacheSize
+	}
+	return min(*s.CacheSize, MaxThumbCacheSize)
+}
+
+// ViewerSettings configure the viewer panel.
+type ViewerSettings struct {
+	// Position is where the viewer is shown, one of the Viewer…
+	// constants; missing or unknown is ViewerBottom (see PositionOf).
+	Position string `json:"position,omitempty"`
+	// Wrap breaks long lines of text; missing (also null) is on (see
+	// WrapOf).
+	Wrap *bool `json:"wrap,omitempty"`
+	// TextLimit is how much of a text file the viewer reads, in KB.
+	// Missing (also null) or not positive is DefaultViewerTextLimit, more
+	// than MaxViewerTextLimit is MaxViewerTextLimit (see TextLimitOf).
+	TextLimit *int `json:"textLimit,omitempty"`
+}
+
+// Values of ViewerSettings.Position.
+const (
+	ViewerBottom  = "bottom"  // below the panes
+	ViewerBetween = "between" // between the panes; with one pane below it
+	ViewerRight   = "right"   // right of the panes
+	ViewerLeft    = "left"    // left of the panes, right of the tree
+	ViewerOther   = "other"   // instead of the inactive pane
+)
+
+// DefaultViewerTextLimit and MaxViewerTextLimit are amounts of text the
+// viewer reads, in KB.
+const (
+	DefaultViewerTextLimit = 1024
+	MaxViewerTextLimit     = 65536
+)
+
+// WrapOf reports whether the viewer wraps long lines (see Wrap).
+func (s ViewerSettings) WrapOf() bool { return s.Wrap == nil || *s.Wrap }
+
+// TextLimitOf is TextLimit in KB, DefaultViewerTextLimit if unset or not
+// positive, at most MaxViewerTextLimit.
+func (s ViewerSettings) TextLimitOf() int {
+	if s.TextLimit == nil || *s.TextLimit <= 0 {
+		return DefaultViewerTextLimit
+	}
+	return min(*s.TextLimit, MaxViewerTextLimit)
+}
+
+// PositionOf is Position; ViewerBottom if unset or unknown.
+func (s ViewerSettings) PositionOf() string {
+	switch s.Position {
+	case ViewerBetween, ViewerRight, ViewerLeft, ViewerOther:
+		return s.Position
+	}
+	return ViewerBottom
 }
 
 // UpdateSettings configure the check for new versions on GitHub.
@@ -139,6 +229,48 @@ type JobsSettings struct {
 	// KeepHardLinks: further names of a file that one copy or move copies
 	// become hard links to its first copy (sources on local drives only).
 	KeepHardLinks bool `json:"keepHardLinks,omitempty"`
+	// AutoOpen is how long a copy, move, delete or rename runs before its
+	// window opens by itself: one of the AutoOpen values; "" and unknown
+	// values mean AutoOpen1s.
+	AutoOpen string `json:"autoOpen,omitempty"`
+}
+
+// Values of JobsSettings.AutoOpen, in the order of the panel.
+const (
+	AutoOpenNever = "never"
+	AutoOpenNow   = "now"
+	AutoOpen1s    = "1s"
+	AutoOpen3s    = "3s"
+	AutoOpen10s   = "10s"
+)
+
+// AutoOpenValues are the values of JobsSettings.AutoOpen.
+var AutoOpenValues = []string{AutoOpenNever, AutoOpenNow, AutoOpen1s, AutoOpen3s, AutoOpen10s}
+
+// AutoOpenMode is AutoOpen, AutoOpen1s if unset or unknown.
+func (s JobsSettings) AutoOpenMode() string {
+	for _, v := range AutoOpenValues {
+		if s.AutoOpen == v {
+			return v
+		}
+	}
+	return AutoOpen1s
+}
+
+// AutoOpenAfter is how long a job runs before its window opens by itself;
+// false: never.
+func (s JobsSettings) AutoOpenAfter() (time.Duration, bool) {
+	switch s.AutoOpenMode() {
+	case AutoOpenNever:
+		return 0, false
+	case AutoOpenNow:
+		return 0, true
+	case AutoOpen3s:
+		return 3 * time.Second, true
+	case AutoOpen10s:
+		return 10 * time.Second, true
+	}
+	return time.Second, true
 }
 
 // DiagnosticsSettings configure the help for finding faults.
@@ -263,6 +395,9 @@ type TabsSettings struct {
 	// empty or unknown) only under the pointer, over the end of the name;
 	// CloseButtonAlways with room of its own; CloseButtonNever not at all.
 	CloseButton string `json:"closeButton,omitempty"`
+	// ConfirmCloseLocked makes Tab CLOSE ask before it closes a locked tab
+	// (hard or soft).
+	ConfirmCloseLocked bool `json:"confirmCloseLocked,omitempty"`
 }
 
 // Values of TabsSettings.CloseButton.

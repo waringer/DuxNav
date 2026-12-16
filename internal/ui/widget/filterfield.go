@@ -85,6 +85,9 @@ func (f *FilterField) Text() string { return f.text }
 // Tag is the focus tag of the field, for key.FocusCmd.
 func (f *FilterField) Tag() event.Tag { return &f.editor }
 
+// Editor is the editor of the field, for a Completer.
+func (f *FilterField) Editor() *widget.Editor { return &f.editor }
+
 // Focused reports whether the field has the keyboard focus.
 func (f *FilterField) Focused(gtx layout.Context) bool { return f.open && gtx.Focused(&f.editor) }
 

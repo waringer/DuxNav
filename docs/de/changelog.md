@@ -4,6 +4,27 @@
 
 Was sich für Nutzer ändert, neueste oben. Versionen heißen `Alpha-<Datum>.<Nummer>`, etwa `Alpha-2026-12-09.01` für die erste Version dieses Tages.
 
+## Alpha-2026-12-16.01: Viewer, Thumbnails, größere Icon-Ansichten
+
+**Inkompatible Änderungen** für eigene `keymap.json`, `toolbars.json` und `contextmenu.json`; Zeilen, die angepasst werden müssen, werden beim Laden gemeldet:
+- **`Setting` heißt jetzt `Settings`:** `Settings appearance.theme=dark`; `Settings` ohne Pfad öffnet weiter das Panel. Alte `Setting`-Zeilen melden „unknown command“ ([Befehle](commands.md#set-oder-settings)).
+- **`cycle` statt `next`:** `Set VIEW`, `Set VIEWERMODE` und `Tab LOCK` gehen mit `cycle` im Kreis; `next` und `prev` halten jetzt überall am Ende an. `VIEW=next` und `LOCK=next` melden einen Fehler ([`next`, `prev` und `cycle`](commands.md#next-prev-und-cycle)).
+- **`Open NEWTAB`** öffnet den neuen Tab vorn, `Open NEWTAB BACKGROUND` dahinter, wie bei `Go` und `Tree OPEN`. Ein Mittelklick auf einen Ordner öffnet ihn weiter im Hintergrund; „Open in new tab“ im Kontextmenü jetzt vorn.
+
+Neu und geändert:
+- **Viewer:** F3 zeigt die Datei am Cursor in einem Panel: Bilder eingepasst, Text mit Erkennung der Kodierung oder Hex, das auch sehr große Dateien sofort zeigt. Shift+F3 wechselt zwischen Auto, Text und Hex. Das Panel steht unter, zwischen, rechts oder links der Lister oder statt des anderen Listers; Ort, Größe, Modus und ob es offen ist, bleiben nach einem Neustart. Neuer Button „Viewer“ und Untermenü „Viewer position“ in der Toolbar „View“; Einstellungen im neuen Abschnitt „Viewer“ der Seite „Lister“ ([Viewer](viewer.md)).
+- **Größere Icon-Ansichten:** „Extra large icons“ (Strg+Shift+1) und „Huge icons“, `Set VIEW=xlarge|huge`, auch in Presets; Strg+Mausrad geht bis Huge. Die Kacheln füllen die Breite der Liste, lange Namen zeigen nach „…“ ihr Ende ([Ansichten](interface.md#ansichten)).
+- **Thumbnails:** In den Icon-Ansichten zeigen Bilder (JPEG, PNG, GIF, BMP, TIFF, WebP) ein Thumbnail, auch in Suchergebnissen, auf der Platte zwischengespeichert. Jede Zeile ist nur so hoch wie ihr höchstes Bild. Einstellungen im Abschnitt „Thumbnails“ der Seite „Lister“: an/aus, Cache-Ordner, Cache-Größe und „Clear cache“ ([Thumbnails](interface.md#thumbnails)).
+- **Haken und gedrückte Buttons:** Buttons und Menüeinträge, deren Befehl schon zutrifft, erscheinen gedrückt bzw. mit Haken: Ansicht, Sortierung, Spalten, versteckte Dateien, Ordnerbaum, Tab-Sperre, Filter, Viewer-Modus, Einstellungen und mehr, auch in eigenen Toolbars und Kontextmenü-Einträgen ([Toolbars](toolbars.md#haken-und-gedrückte-buttons)). Einige Standardeinträge heißen dafür neu („Show hidden files“, „Automatic“, „Stacked“); „Reset to default“ bringt sie in eine vorhandene `toolbars.json`, ebenso den neuen Button „Viewer“.
+- **Jede Einstellung auf einem Button:** `Settings <Pfad>=cycle` geht im Kreis, Ja/Nein-Einstellungen nehmen auch `toggle`, `on` und `off` ([Einstellungen per Befehl](settings.md#einstellungen-per-befehl)).
+- **Vorschläge für Werte:** Nach `KEY=` schlagen Befehlszeile, die Seiten „Keyboard“ und „Mouse“ und der Toolbar-Editor die Optionen von Einstellungen und die Namen von Presets, Filtern, Rename-Presets, Tab-Gruppen und Toolbars vor ([Vorschläge](commands.md#vorschläge)).
+- **Job-Fenster:** neue Einstellung „Open job window“ auf der Seite „Jobs“: nie, sofort oder nach 1, 3 oder 10 Sekunden; ein Job mit Fehlern öffnet es immer ([Einstellungen](settings.md#jobs)).
+- **Gesperrten Tab schließen:** neue Einstellung auf der Seite „Tabs“; mit „Ask first“ fragen ×, Mittelklick, Strg+W und „Close“, bevor sie einen gesperrten Tab schließen ([Einstellungen](settings.md#tabs)).
+- **Einklappen auf den Seiten „Toolbars“ und „Context menu“:** Zeilen mit Einträgen darunter lassen sich mit ▸/▾, ← und → oder dem Kontextmenü zuklappen; Toolbars starten zugeklappt, der Filter findet trotzdem alles ([Einklappen](toolbars.md#einklappen)).
+- **Befehle:** neu `Rename PANEL CLOSE` und `Toolbars FOLD=…`; `Column FIT=all` und `FILL=none` werden jetzt klein vorgeschlagen.
+- **Behoben:** Ein Klick auf die letzte Zeile einer Liste in Details ließ die Spalten zucken; aus einem anderen Fenster kommend gab ein Klick in den inaktiven Lister den Fokus an den anderen zurück.
+- **Linux:** DuxNav baut jetzt unter Linux, die Oberfläche eingeschlossen; vieles ist dort noch nicht umgesetzt ([Unter Linux bauen](dev/building.md#unter-linux-bauen)).
+
 ## Alpha-2026-12-13.02: Version in den Dateieigenschaften
 
 - **Version im Explorer:** Rechtsklick auf `duxnav.exe` → Eigenschaften → Details zeigt jetzt die Version (Produktversion `Alpha-2026-12-13.02`, Dateiversion `2026.12.13.2`), die Beschreibung und das Copyright, ohne DuxNav zu starten. Hilfreich für eine Fehlermeldung, wenn DuxNav nicht startet ([Version](getting-started.md#version)).

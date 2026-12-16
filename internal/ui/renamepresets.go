@@ -671,8 +671,8 @@ func registerRenamePresetCommand(r *command.Registry[*cmdCtx]) {
 	r.Register(command.Spec[*cmdCtx]{
 		Name: "RenamePreset",
 		Args: append(flags("SAVE"),
-			command.ArgSpec{Name: "RENAME", Kind: command.String},
-			command.ArgSpec{Name: "DELETE", Kind: command.String}),
+			command.ArgSpec{Name: "RENAME", Kind: command.String, Suggest: suggestRename},
+			command.ArgSpec{Name: "DELETE", Kind: command.String, Suggest: suggestRename}),
 		CheckArgs: oneOf("RenamePreset", "SAVE", "RENAME", "DELETE"),
 		Run:       runRenamePreset,
 		Enabled:   renamePresetEnabled,

@@ -72,17 +72,7 @@ func (c *ColumnList) Banding() bool { return c.band.active }
 // contentMain returns the content coordinate along the scroll axis of v
 // (relative to the rows area).
 func (c *ColumnList) contentMain(v float32) int {
-	return c.list.Position.First*c.lineSize() + c.list.Position.Offset + int(v)
-}
-
-// rowOf returns the line at content coordinate y along the scroll axis
-// (the row in ModeDetails); it may lie outside the lines.
-func (c *ColumnList) rowOf(y int) int {
-	ls := max(c.lineSize(), 1)
-	if y < 0 {
-		return (y+1)/ls - 1
-	}
-	return y / ls
+	return c.lineTop(c.list.Position.First) + c.list.Position.Offset + int(v)
 }
 
 // bandEvent reports the rows of the band if they changed (or always).
@@ -312,6 +302,11 @@ func (c *ColumnList) rowPress(gtx layout.Context, pe pointer.Event, n int, evs [
 	middle := pe.Buttons.Contain(pointer.ButtonTertiary)
 	secondary := pe.Buttons.Contain(pointer.ButtonSecondary)
 	row := c.itemAt(gtx, pe.Position, n)
+	if primary && !secondary && !middle && c.onExpander(gtx, row, pe.Position.X) {
+		c.slowRow, c.slowCand = -1, -1
+		c.press = rowPress{}
+		return append(evs, ListEvent{Kind: RowToggled, Index: row, Pos: pe.Position})
+	}
 	if secondary && c.SecondaryNameOnly && c.Mode == ModeDetails && len(c.Columns) > 0 && int(pe.Position.X)+c.scrollX >= c.colPx(gtx, 0) {
 		row = -1 // not on the name
 	}
@@ -409,4 +404,17 @@ func (c *ColumnList) slowClickDue(gtx layout.Context, evs []ListEvent) []ListEve
 		}
 	}
 	return evs
+}
+
+// onExpander reports whether x (relative to the rows) lies on the expander
+// of row (Rows.Expander, Details only).
+func (c *ColumnList) onExpander(gtx layout.Context, row int, x float32) bool {
+	rows, th := c.lastRows, c.lastTheme
+	if rows.Expander == nil || th == nil || row < 0 || row >= rows.N || c.Mode != ModeDetails ||
+		rows.Expander(row) == NoExpander {
+		return false
+	}
+	right, _ := rows.nameSlot(gtx, th, row)
+	left := float32(right - iconSlot(gtx, th) - c.scrollX)
+	return x >= left && x < float32(right-c.scrollX)
 }

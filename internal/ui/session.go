@@ -53,7 +53,9 @@ type Session struct {
 	Active     int              `json:"active"`
 	Panes      [2]PaneState     `json:"panes"`
 	Tree       *TreeState       `json:"tree,omitempty"`
-	IconPanel  *IconPanelState  `json:"iconPanel,omitempty"`
+	// Viewer is the viewer panel (M10c1); missing: closed, default sizes.
+	Viewer    *ViewerState    `json:"viewer,omitempty"`
+	IconPanel *IconPanelState `json:"iconPanel,omitempty"`
 	// SettingsPanel is the panel "Settings" (M7d4a); missing: the default.
 	SettingsPanel *SettingsPanelState `json:"settingsPanel,omitempty"`
 	// The new folders dialog takes several names, one per line.
@@ -112,6 +114,16 @@ type TreeState struct {
 	// was kept here. A value is taken over into settings.json tree.follow
 	// once; snapshots leave it out.
 	Follow *bool `json:"follow,omitempty"`
+}
+
+// ViewerState is the viewer panel of a Session.
+type ViewerState struct {
+	Show   bool    `json:"show"`
+	Width  float32 `json:"width"`  // dp, at the left or right
+	Height float32 `json:"height"` // dp, below the panes
+	// Mode is the mode of the viewer (M10c3): auto, text or hex; missing
+	// is auto.
+	Mode string `json:"mode,omitempty"`
 }
 
 // PaneState is one pane of a Session.
@@ -237,6 +249,12 @@ func (u *Window) Snapshot() Session {
 		RecentServers: slices.Clone(u.tree.model.RecentServers),
 		Collapsed:     u.tree.model.CollapsedGroups(),
 	}
+	s.Viewer = &ViewerState{
+		Show:   u.viewer.show,
+		Width:  float32(u.viewer.side.Size),
+		Height: float32(u.viewer.below.Size),
+		Mode:   u.viewer.mode,
+	}
 	s.IconPanel = &IconPanelState{
 		Width: float32(u.iconPanel.split.Size),
 		Files: slices.Clone(u.iconPanel.files),
@@ -302,6 +320,18 @@ func (u *Window) Restore(s Session) {
 		if t.Follow != nil { // from before M7d1b: into settings.json
 			u.setTreeFollow(*t.Follow)
 		}
+	}
+	if vs := s.Viewer; vs != nil {
+		if vs.Width > 0 {
+			u.viewer.side.Size = max(unit.Dp(vs.Width), viewerMinSize)
+		}
+		if vs.Height > 0 {
+			u.viewer.below.Size = max(unit.Dp(vs.Height), viewerMinSize)
+		}
+		if slices.Contains(viewerModes, vs.Mode) {
+			u.viewer.mode = vs.Mode
+		}
+		u.setViewerShown(vs.Show)
 	}
 	if ip := s.IconPanel; ip != nil {
 		if ip.Width > 0 {
@@ -563,6 +593,7 @@ func (u *Window) loadSettings() []string {
 	if s.Diagnostics.Pprof {
 		applyPprof(u) // on its own goroutine
 	}
+	applyThumbCache(u) // on its own goroutine
 	applyLogLevel(u)
 	dlog.Printf("DuxNav %s started (%s)", version.Version(), version.Platform())
 	applyUpdateCheck(u) // on a timer; the check on its own goroutine

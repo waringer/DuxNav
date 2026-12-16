@@ -7,10 +7,6 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
-
-	"golang.org/x/text/encoding/charmap"
-	xunicode "golang.org/x/text/encoding/unicode"
-	"golang.org/x/text/transform"
 )
 
 // contentBlock is how much of a file a content search reads at a time.
@@ -103,23 +99,11 @@ func (m *contentMatcher) match(ctx context.Context, r io.Reader) (bool, error) {
 		return false, err
 	}
 	start = start[:n]
-	rest := io.MultiReader(bytes.NewReader(start), r)
-	var text io.Reader
-	switch {
-	case bytes.HasPrefix(start, []byte{0xEF, 0xBB, 0xBF}):
-		text = io.MultiReader(bytes.NewReader(start[3:]), r)
-	case bytes.HasPrefix(start, []byte{0xFF, 0xFE}):
-		text = transform.NewReader(rest, xunicode.UTF16(xunicode.LittleEndian, xunicode.ExpectBOM).NewDecoder())
-	case bytes.HasPrefix(start, []byte{0xFE, 0xFF}):
-		text = transform.NewReader(rest, xunicode.UTF16(xunicode.BigEndian, xunicode.ExpectBOM).NewDecoder())
-	case bytes.IndexByte(start[:min(len(start), binaryProbe)], 0) >= 0:
+	enc := detectText(start, n == contentBlock)
+	if enc == TextBinary {
 		return false, nil
-	case validUTF8Start(start, n == contentBlock):
-		text = rest
-	default:
-		text = transform.NewReader(rest, charmap.Windows1252.NewDecoder())
 	}
-	return m.scan(ctx, text)
+	return m.scan(ctx, enc.reader(start, r))
 }
 
 // validUTF8Start reports whether b is valid UTF-8; with more following,

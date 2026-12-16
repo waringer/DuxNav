@@ -121,3 +121,40 @@ func TestToolButtonNotice(t *testing.T) {
 		t.Fatalf("with the dot: %v, want the accent %v", img.RGBAAt(x, y), th.Accent)
 	}
 }
+
+// TestToolButtonOn: a button that is On is filled like a pressed one; a
+// disabled one or one that is not On is not.
+func TestToolButtonOn(t *testing.T) {
+	const w = 64
+	win, err := headless.NewWindow(w, w)
+	if err != nil {
+		t.Skipf("headless rendering unavailable: %v", err)
+	}
+	defer win.Release()
+	th := theme.New("")
+	draw := func(it ToolButton) color.RGBA {
+		var ops op.Ops
+		gtx := layout.Context{Ops: &ops, Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Constraints: layout.Exact(image.Pt(w, w))}
+		var b Toolbar
+		b.Layout(gtx, th, []ToolButton{it})
+		if err := win.Frame(&ops); err != nil {
+			t.Fatal(err)
+		}
+		img := image.NewRGBA(image.Rectangle{Max: image.Pt(w, w)})
+		if err := win.Screenshot(img); err != nil {
+			t.Fatal(err)
+		}
+		return img.RGBAAt(2, 2) // a corner of the button, off the text
+	}
+	is := func(c color.RGBA, want color.NRGBA) bool {
+		return c.R == want.R && c.G == want.G && c.B == want.B
+	}
+	if c := draw(ToolButton{Text: "x", On: true}); !is(c, th.BarPressed) {
+		t.Errorf("On: %v, want %v", c, th.BarPressed)
+	}
+	for _, it := range []ToolButton{{Text: "x"}, {Text: "x", On: true, Disabled: true}} {
+		if c := draw(it); is(c, th.BarPressed) {
+			t.Errorf("%+v: drawn pressed", it)
+		}
+	}
+}

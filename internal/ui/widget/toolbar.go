@@ -35,6 +35,10 @@ type ToolButton struct {
 	Menu      bool     // shows an arrow; a click anywhere opens its menu
 	Split     bool     // has an arrow of its own that opens its menu
 	Notice    bool     // a dot at the top right of the icon (or the text): something waits
+	// On draws the button as pressed: what its command sets holds (a
+	// switch that is on). For Split only the main part; never when
+	// Disabled.
+	On bool
 }
 
 // hasArrow reports whether it shows the arrow of a menu.
@@ -481,7 +485,7 @@ func (b *Toolbar) Layout(gtx layout.Context, th *theme.Theme, items []ToolButton
 			if pressed {
 				b.pressed = ToolClick{Index: i, Arrow: it.Menu}
 			}
-			theme.ButtonFill(gtx, th, hot, pressed, gtx.Constraints.Max)
+			theme.ButtonFill(gtx, th, hot, pressed || it.On && !it.Disabled, gtx.Constraints.Max)
 			if hot {
 				hovered, mainHot = i+1, true
 				pointer.CursorPointer.Add(gtx.Ops)

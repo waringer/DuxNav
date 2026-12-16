@@ -36,7 +36,7 @@ Die Presets stehen in `presets.json` im [Konfigurationsordner](configuration.md)
 |---|---|
 | `name` | Name des Presets, Pflicht und eindeutig (Groß-/Kleinschreibung egal) |
 | `location` | Wo das Preset gilt: `folders` (auch ohne Angabe), `recycleBin`, `search`, `thisPC` |
-| `view` | `details`, `list`, `medium`, `large` (wie bei `Set VIEW`) |
+| `view` | `details`, `list`, `medium`, `large`, `xlarge`, `huge` (wie bei `Set VIEW`) |
 | `columns` | Spalten in ihrer Reihenfolge: `id` wie bei `Column`, nur Spalten des Ortes (Ordner: `name`, `size`, `type`, `modified`, `created`, `ext`, `attr`, `links`), `width` in dp, ohne Angabe die Standardbreite. `name` steht immer vorn |
 | `fill` | Die Spalte, die die Breite füllt (wie bei `Column FILL`): eine Spalte aus `columns` oder `name`, `none` für keine. Nur zusammen mit `columns`. Fehlt es (ältere Presets), behält der Tab seine Füllspalte, wenn das Preset sie zeigt |
 | `sort` | Bis zu drei Stufen: `by` wie bei `Set SORT`, nur Sortierungen des Ortes, `desc` für absteigend |

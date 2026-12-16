@@ -35,6 +35,7 @@ type uiDriver struct {
 	now    time.Duration
 	skew   time.Duration // added to the frame time (tooltip delays)
 	wider  int           // added to the width of the window, 1000
+	taller int           // added to the height of the window, 600
 }
 
 func newDriver(t *testing.T) *uiDriver {
@@ -57,6 +58,7 @@ func newDriver(t *testing.T) *uiDriver {
 				l.Close()
 			}
 		}
+		d.u.thumbView.close() // its workers and the cache in the test folder
 	})
 	// Files saved in the background (settings.json after ×, …) are written
 	// before the configuration folder of the test goes: a slow runner
@@ -69,6 +71,9 @@ func newDriver(t *testing.T) *uiDriver {
 // waitSavers waits for all files saved in the background, as Run does on
 // closing.
 func (u *Window) waitSavers() {
+	if u.favorites != nil { // nil without Start
+		u.favorites.Wait()
+	}
 	u.saver.wait()
 	u.groupsSaver.wait()
 	u.presetsSaver.wait()
@@ -85,7 +90,7 @@ func (d *uiDriver) frame() {
 	gtx := layout.Context{
 		Ops:         &d.ops,
 		Metric:      unit.Metric{PxPerDp: 1, PxPerSp: 1},
-		Constraints: layout.Exact(image.Pt(1000+d.wider, 600)),
+		Constraints: layout.Exact(image.Pt(1000+d.wider, 600+d.taller)),
 		Now:         time.Now().Add(d.skew),
 		Source:      d.router.Source(),
 	}
@@ -779,11 +784,11 @@ func TestTabLabelSetting(t *testing.T) {
 	if want := filepath.VolumeName(l.Path) + " " + base; label() != want {
 		t.Fatalf("default: %q, want %q", label(), want)
 	}
-	d.run("Setting tabs.showDrive=false")
+	d.run("Settings tabs.showDrive=false")
 	if label() != base || d.u.settings.Tabs.DriveInLabel() {
 		t.Fatalf("off: %q, want %q", label(), base)
 	}
-	d.run("Setting tabs.showDrive=true,false") // cycles
+	d.run("Settings tabs.showDrive=true,false") // cycles
 	if want := filepath.VolumeName(l.Path) + " " + base; label() != want {
 		t.Fatalf("cycled: %q, want %q", label(), want)
 	}

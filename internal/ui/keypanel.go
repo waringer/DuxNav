@@ -201,7 +201,7 @@ func (u *Window) completeKeyCell(gtx layout.Context) {
 	if !ok {
 		return
 	}
-	c := commands.Complete(line, caret)
+	c := u.completeCmd(line, caret)
 	if panelSection(p.edit.sec) && !strings.ContainsAny(strings.TrimLeft(line[:caret], " \t"), " \t") {
 		c.Items = slices.DeleteFunc(c.Items, func(it command.Candidate) bool {
 			return !panelCommand(strings.TrimSpace(it.Text))

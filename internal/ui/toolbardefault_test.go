@@ -41,6 +41,26 @@ func TestDefaultToolbarsValid(t *testing.T) {
 	}
 }
 
+// The "View" menu of the default View toolbar offers every view of Set VIEW.
+func TestDefaultViewMenuComplete(t *testing.T) {
+	var cmds []string
+	for _, b := range defaultViewBar() {
+		if b.Tip != "View" {
+			continue
+		}
+		for _, it := range b.Menu {
+			if c := it.Command.first(); strings.HasPrefix(c, "Set VIEW=") {
+				cmds = append(cmds, c)
+			}
+		}
+	}
+	for _, v := range viewNames {
+		if !slices.Contains(cmds, "Set VIEW="+v) {
+			t.Errorf("no Set VIEW=%s in %q", v, cmds)
+		}
+	}
+}
+
 // The default toolbars saved and read again are the same.
 func TestDefaultToolbarsRoundTrip(t *testing.T) {
 	st := toolbarsState{bars: barsOf(defaultToolbars())}
@@ -290,6 +310,32 @@ func TestDefaultToolbarsWork(t *testing.T) {
 	if u.ws.Dual {
 		t.Error("Second lister did not close it")
 	}
+	d.click(d.toolPoint("Viewer"))
+	d.settle()
+	if !u.viewer.show {
+		t.Error("Viewer did not open it")
+	}
+	d.openDefault("Second lister")
+	d.choose(0, "Viewer position")
+	d.waitFor("submenu", func() bool { return u.menu.Levels() == 2 })
+	if got := d.menuLabels(1); !slices.Equal(got, viewerPositionLabels) {
+		t.Errorf("Viewer position: %q", got)
+	}
+	for i, it := range u.menu.Menu(1).Items { // the default place, bottom, is checked
+		if it.Checked != (i == 0) {
+			t.Errorf("Viewer position: %q checked %v", it.Label, it.Checked)
+		}
+	}
+	d.choose(1, "Right of the lists")
+	d.settle()
+	if got := u.viewerPosition(); got != app.ViewerRight {
+		t.Errorf("Right of the lists: %q", got)
+	}
+	d.click(d.toolPoint("Viewer"))
+	d.settle()
+	if u.viewer.show {
+		t.Error("Viewer did not close it")
+	}
 
 	// Tools
 	d.openDefault("Go to")
@@ -303,5 +349,123 @@ func TestDefaultToolbarsWork(t *testing.T) {
 	d.choose(0, "About")
 	if !u.dlg.IsOpen() {
 		t.Error("About did not open")
+	}
+}
+
+// TestToolbarMenuChecks: the items of the default menus show a check mark
+// where what they set holds; the switch buttons are drawn on while on.
+func TestToolbarMenuChecks(t *testing.T) {
+	d := toolbarDriver(t, "", "a.txt")
+	d.wider = 200
+	u := d.u
+	sub := func(button, item string) {
+		t.Helper()
+		d.openDefault(button)
+		d.choose(0, item)
+		d.waitFor("submenu", func() bool { return u.menu.Levels() == 2 })
+	}
+	checked := func(li int, want ...string) {
+		t.Helper()
+		var got []string
+		for _, it := range u.menu.Menu(li).Items {
+			if it.Checked {
+				got = append(got, it.Label)
+			}
+		}
+		if !slices.Equal(got, want) {
+			t.Errorf("checked %q, want %q", got, want)
+		}
+		u.menu.Close()
+		d.frame()
+	}
+	d.run("Set VIEW=details")
+	d.run("Set HIDDEN=off")
+	d.openDefault("View")
+	checked(0, "Details")
+	d.run("Set VIEW=list")
+	d.run("Set HIDDEN=on")
+	d.openDefault("View")
+	checked(0, "List", "Show hidden files")
+	d.run("Set VIEW=details")
+
+	sub("View", "Sort by")
+	checked(1, "Name")
+	d.run("Set SORTORDER=desc")
+	sub("View", "Sort by")
+	checked(1, "Name", "Reverse order")
+
+	sub("View", "Columns")
+	before := u.menu.Menu(1).Items
+	if it := before[slices.IndexFunc(before, func(it widget.MenuItem) bool { return it.Label == "Size" })]; !it.Checked {
+		t.Error("Columns: Size not checked")
+	}
+	u.menu.Close()
+	d.run("Column HIDE=size")
+	sub("View", "Columns")
+	if d.menuItem(1, "Size").Checked {
+		t.Error("Columns: hidden Size checked")
+	}
+	u.menu.Close()
+	d.frame()
+
+	sub("Tabs", "Lock")
+	checked(1, "Off")
+
+	d.run("Set DUAL=on")
+	d.run("Set HORIZONTAL=on")
+	d.openDefault("Second lister")
+	checked(0, "Stacked")
+
+	on := func(tip string) bool {
+		t.Helper()
+		j, k := d.toolAt(tip)
+		return u.toolbars[j].on[k]
+	}
+	d.run("Set TREE=off")
+	d.run("Set VIEWER=on")
+	d.frame()
+	if on("Folder tree") || !on("Second lister") || !on("Viewer") {
+		t.Errorf("on: tree %v, dual %v, viewer %v", on("Folder tree"), on("Second lister"), on("Viewer"))
+	}
+	d.key(key.NameF8, 0)
+	d.key(key.NameF9, 0)
+	d.frame()
+	if !on("Folder tree") || on("Second lister") || on("Copy") {
+		t.Errorf("after F8, F9: tree %v, dual %v, copy %v", on("Folder tree"), on("Second lister"), on("Copy"))
+	}
+}
+
+// TestSetViewLockCycle: Set VIEW=cycle and Tab LOCK=cycle step through the
+// views and lock modes and wrap around; neither has a check mark. next is
+// no value there (it would not wrap around in Settings).
+func TestSetViewLockCycle(t *testing.T) {
+	d := toolbarDriver(t, "", "a.txt")
+	u := d.u
+	x := u.toolbarTarget()
+	l := u.lister()
+	d.run("Set VIEW=details")
+	for _, want := range []string{"list", "medium", "large", "xlarge", "huge", "details"} {
+		d.run("Set VIEW=cycle")
+		if got := viewName(l.View); got != want {
+			t.Fatalf("VIEW=cycle: %q, want %q", got, want)
+		}
+	}
+	if u.linesChecked(x, cmdLines{"Set VIEW=cycle"}) {
+		t.Error("VIEW=cycle checked")
+	}
+	d.run("Tab LOCK=off")
+	for _, want := range []app.LockMode{app.LockHard, app.LockSoft, app.LockOff} {
+		d.run("Tab LOCK=cycle")
+		if l.Lock != want {
+			t.Fatalf("LOCK=cycle: %v, want %v", l.Lock, want)
+		}
+	}
+	if u.linesChecked(x, cmdLines{"Tab LOCK=cycle"}) {
+		t.Error("LOCK=cycle checked")
+	}
+	for _, line := range []string{"Set VIEW=next", "Set VIEWERMODE=next", "Tab LOCK=next"} {
+		if commands.Validate(line) == nil {
+			t.Errorf("%s accepted", line)
+		}
 	}
 }

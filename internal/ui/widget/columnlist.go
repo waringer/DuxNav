@@ -79,6 +79,9 @@ const (
 	// RowDragEnded: with DragRows the row drag (Index) ended at Pos; Cancel
 	// if it was cancelled.
 	RowDragEnded
+	// RowToggled: a primary press on the expander of row Index (Rows.Expander):
+	// collapse or expand it. The press does nothing else.
+	RowToggled
 )
 
 // ListEvent is reported by ColumnList.Update.
@@ -116,7 +119,7 @@ type Cell struct {
 // reordered by dragging a header.
 type ColumnList struct {
 	// Mode arranges the items: rows with columns, the names in columns
-	// (ModeList) or tiles (ModeIcons, ModeLargeIcons).
+	// (ModeList) or tiles (the icon modes).
 	Mode    Mode
 	Columns []Column
 	// Sorts are the sort levels shown in the header; a level whose column
@@ -236,6 +239,27 @@ func (c *ColumnList) EnsureVisible(i int) {
 	c.setMode(c.Mode)
 	i /= c.PerLine()
 	p := &c.list.Position
+	if view := c.mainLimit(); view > 0 {
+		// By content px: only a line that is cut off scrolls, a line at
+		// the bottom just as far as it ends at the edge. (By lines, the
+		// last one shown always scrolled, also when all lines fit; the
+		// next layout took it back, and the fill column lost the strip of
+		// the scrollbar for a frame.)
+		top := c.lineTop(p.First) + p.Offset
+		switch lt, lb := c.lineTop(i), c.lineTop(i+1); {
+		case lt < top:
+			c.list.ScrollTo(i)
+		case lb > top+view:
+			to := max(lb-view, 0)
+			if lb-lt > view {
+				to = lt // higher than the view: its top
+			}
+			p.First = c.rowOf(to)
+			p.Offset = to - c.lineTop(p.First)
+			p.BeforeEnd = true
+		}
+		return
+	}
 	switch {
 	case i < p.First || (i == p.First && p.Offset > 0):
 		c.list.ScrollTo(i)
@@ -283,12 +307,23 @@ type Rows struct {
 	// Icon returns the icon of row i at px×px pixels. With Icon set the
 	// first column reserves a slot for it.
 	Icon func(i, px int) Icon
+	// IconHeight returns the height of the picture of row i in a px×px
+	// icon (1..px), as far as it is known, without asking for anything
+	// (nil: px for all). The rows of tiles are as high as their highest
+	// picture, which stands at the bottom of them. IconHeightVer changes
+	// whenever a height may have changed.
+	IconHeight    func(i, px int) int
+	IconHeightVer uint64
 	// Indent returns the level of row i (nil: all 0); the first column
 	// moves its icon and text right by an icon slot per level.
 	Indent func(i int) int
 	// NoIcon reports that row i keeps no icon slot (nil: all keep one,
 	// with Icon); its text starts at its indent.
 	NoIcon func(i int) bool
+	// Expander returns the expander of row i (nil: none). With Expander set
+	// every row keeps a slot for it in the first column at its indent; icon
+	// and text follow the slot. A primary press on it reports RowToggled.
+	Expander func(i int) Expander
 }
 
 // Layout draws header and rows.

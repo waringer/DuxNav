@@ -22,6 +22,7 @@ type toolbarView struct {
 	def    toolbarDef
 	icons  []widget.ToolIcon // per button; nil: none
 	greyed []bool            // per button: disabled in the last frame
+	on     []bool            // per button: drawn on in the last frame (its command holds)
 	bar    widget.Toolbar
 	// open is the click that opened the menu u.menuGen = openGen, drawn
 	// pressed while that menu is open; openGen 0: none.
@@ -59,7 +60,7 @@ func (u *Window) setToolbars(tbs []toolbarDef) {
 		if def.Hidden || len(def.Buttons) == 0 {
 			continue
 		}
-		tv := toolbarView{def: def, icons: make([]widget.ToolIcon, len(def.Buttons)), greyed: make([]bool, len(def.Buttons)), row: rows[j]}
+		tv := toolbarView{def: def, icons: make([]widget.ToolIcon, len(def.Buttons)), greyed: make([]bool, len(def.Buttons)), on: make([]bool, len(def.Buttons)), row: rows[j]}
 		for i, b := range def.Buttons {
 			tv.icons[i] = u.toolIcon(b.Icon)
 		}
@@ -501,8 +502,10 @@ func (u *Window) toolbarItems(i int, x cmdTarget) []widget.ToolButton {
 		// only its items; a split button only in its main part.
 		tv.greyed[k] = len(b.Command) > 0 &&
 			(u.seqRunning(seqKey{bar: i, button: k}) || u.commandDisabled(x, b.Command.first()))
+		tv.on[k] = len(b.Command) > 0 && u.linesChecked(x, b.Command)
 		items[k] = widget.ToolButton{Text: b.Text, Tip: u.toolTip(b), Icon: tv.icons[k], Disabled: tv.greyed[k],
-			Menu: b.Menu != nil && !b.split(), Split: b.split(), Notice: u.buttonNotice(b)}
+			Menu: b.Menu != nil && !b.split(), Split: b.split(), Notice: u.buttonNotice(b),
+			On: tv.on[k]}
 	}
 	return items
 }
@@ -538,6 +541,7 @@ func (u *Window) toolbarMore(tv *toolbarView, bar int, x cmdTarget, r image.Rect
 			b.subItem(it, func(sb *menuBuilder) {
 				main := toolMenuItem(bt.label(), tv.icons[k])
 				main.Tip = bt.Tip
+				main.Checked = u.linesChecked(x, bt.Command)
 				u.linesItem(sb, main, x, key, bt.Command)
 				sb.sep()
 				u.toolMenuItems(sb, x, key, bt.Menu)
@@ -546,6 +550,7 @@ func (u *Window) toolbarMore(tv *toolbarView, bar int, x cmdTarget, r image.Rect
 			b.subItem(it, func(sb *menuBuilder) { u.toolMenuItems(sb, x, key, bt.Menu) })
 		default:
 			it.Tip = bt.Tip
+			it.Checked = u.linesChecked(x, bt.Command)
 			u.linesItem(&b, it, x, key, bt.Command)
 		}
 	}
@@ -573,6 +578,7 @@ func (u *Window) toolMenuItems(b *menuBuilder, x cmdTarget, key seqKey, items []
 		it := toolMenuItem(mi.Text, u.toolIcon(mi.Icon))
 		it.Tip = mi.Tip
 		it.Notice = u.buttonNotice(mi)
+		it.Checked = u.linesChecked(x, mi.Command)
 		ik := key
 		ik.item += fmt.Sprintf("/%d", j)
 		if mi.Menu != nil {

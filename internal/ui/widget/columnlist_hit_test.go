@@ -163,22 +163,25 @@ func TestColumnListGridHit(t *testing.T) {
 		if c.gapW <= 0 {
 			t.Fatalf("mode %d: no gap between cells", m)
 		}
-		p := o.Add(image.Pt(c.cellSize().X+c.gapW/2, c.cellSize().Y/2))
+		p := o.Add(image.Pt(c.cellSize(0).X+c.gapW/2, c.cellSize(0).Y/2))
 		if got := c.gridItemAt(f32.Pt(float32(p.X), float32(p.Y)), 3); got != -1 {
 			t.Fatalf("mode %d: gridItemAt the gap after item 0 = %d", m, got)
 		}
-		// Where item 3 would be.
-		o3, ok := c.cellOrigin(3)
+		// Where item n would be, in the line of the last item n-1.
+		n := c.PerLine() + 1
+		d = newCLDriver(n, m)
+		c = d.c
+		on, ok := c.cellOrigin(n)
 		if !ok {
-			t.Fatalf("mode %d: the place of item 3 is not on screen", m)
+			t.Fatalf("mode %d: the place of item %d is not on screen", m, n)
 		}
 		h := c.handle(0)
-		mid := o3.Add(h.Min.Add(h.Size().Div(2)))
-		if got := c.gridItemAt(f32.Pt(float32(mid.X), float32(mid.Y)), 3); got != -1 {
+		mid := on.Add(h.Min.Add(h.Size().Div(2)))
+		if got := c.gridItemAt(f32.Pt(float32(mid.X), float32(mid.Y)), n); got != -1 {
 			t.Fatalf("mode %d: gridItemAt behind the last item = %d", m, got)
 		}
-		if got := c.gridItemAt(f32.Pt(float32(mid.X), float32(mid.Y)), 4); got != 3 {
-			t.Fatalf("mode %d: gridItemAt the place of item 3 with 4 items = %d", m, got)
+		if got := c.gridItemAt(f32.Pt(float32(mid.X), float32(mid.Y)), n+1); got != n {
+			t.Fatalf("mode %d: gridItemAt the place of item %d with %d items = %d", m, n, n+1, got)
 		}
 		// PerLine items fill a line; the next starts a new one.
 		d = newCLDriver(3*c.PerLine()+1, m)

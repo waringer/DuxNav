@@ -2,12 +2,9 @@ package ui
 
 import (
 	"errors"
-	"image"
 	"slices"
 	"strings"
 
-	"gioui.org/io/event"
-	"gioui.org/io/key"
 	"gioui.org/layout"
 	"gioui.org/op"
 
@@ -165,7 +162,7 @@ func (c *cmdCtx) Items() []string {
 
 // other returns the lister of the other pane, nil if only one is shown.
 func (c *cmdCtx) other() *app.Lister {
-	if !c.u.ws.Dual {
+	if !c.u.ws.Both() {
 		return nil
 	}
 	return c.u.ws.Panes[1-c.p.idx].Lister()
@@ -265,6 +262,7 @@ func switched(cur bool, v string) bool {
 // viewArgs maps the values of Set VIEW to the views.
 var viewArgs = map[string]app.ViewMode{
 	"details": app.ViewDetails, "list": app.ViewList, "medium": app.ViewIcons, "large": app.ViewLargeIcons,
+	"xlarge": app.ViewXLargeIcons, "huge": app.ViewHugeIcons,
 }
 
 func newCommands() *command.Registry[*cmdCtx] {
@@ -289,12 +287,14 @@ func newCommands() *command.Registry[*cmdCtx] {
 	r.Register(command.Spec[*cmdCtx]{
 		Name: "Set",
 		Args: []command.ArgSpec{
-			{Name: "VIEW", Kind: command.Enum, Values: []string{"details", "list", "medium", "large"}},
+			{Name: "VIEW", Kind: command.Enum, Values: append(slices.Clone(viewNames), settingCycle)},
 			{Name: "HIDDEN", Kind: command.Enum, Values: switchArg},
 			{Name: "SYSTEM", Kind: command.Enum, Values: switchArg},
 			{Name: "DUAL", Kind: command.Enum, Values: switchArg},
 			{Name: "HORIZONTAL", Kind: command.Enum, Values: switchArg},
 			{Name: "TREE", Kind: command.Enum, Values: switchArg},
+			{Name: "VIEWER", Kind: command.Enum, Values: switchArg},
+			{Name: "VIEWERMODE", Kind: command.Enum, Values: append(slices.Clone(viewerModes), settingCycle)},
 			{Name: "TOOLBAR", Kind: command.Enum, Values: switchArg},
 			{Name: "SORT", Kind: command.Enum, Values: sortNames[:]}, // as saved in the session
 			{Name: "SORTORDER", Kind: command.Enum, Values: []string{"asc", "desc", "toggle"}},
@@ -302,6 +302,7 @@ func newCommands() *command.Registry[*cmdCtx] {
 		},
 		CheckArgs: setArgs,
 		Run:       runSet,
+		Checked:   setChecked,
 		Enabled: func(c *cmdCtx, a command.Args) error {
 			// Automatic folder sizes only where AutoAllowed (local drives).
 			if a.Has("FOLDERSIZES") && !c.p.l.Sizes.AutoAllowed(c.p.l.Path) {
@@ -321,11 +322,12 @@ func newCommands() *command.Registry[*cmdCtx] {
 			command.ArgSpec{Name: "SHOW", Kind: command.Enum, Values: columnIDs()},
 			command.ArgSpec{Name: "HIDE", Kind: command.Enum, Values: columnIDs()},
 			command.ArgSpec{Name: "TOGGLE", Kind: command.Enum, Values: columnIDs()},
-			command.ArgSpec{Name: "FIT", Kind: command.Enum, Values: append(columnIDs(), "ALL")},
-			command.ArgSpec{Name: "FILL", Kind: command.Enum, Values: append(columnIDs(), "NONE")}),
+			command.ArgSpec{Name: "FIT", Kind: command.Enum, Values: append(columnIDs(), fitAll)},
+			command.ArgSpec{Name: "FILL", Kind: command.Enum, Values: append(columnIDs(), fillNone)}),
 		CheckArgs: oneOf("Column", columnArgs...),
 		Run:       runColumn,
 		Enabled:   columnEnabled,
+		Checked:   columnChecked,
 	})
 	r.Register(command.Spec[*cmdCtx]{
 		Name:      "Focus",
@@ -360,7 +362,6 @@ func newCommands() *command.Registry[*cmdCtx] {
 	registerToolbarsCommand(r)
 	registerToolbarCommand(r)
 	registerSettingsCommand(r)
-	registerSettingCommand(r)
 	registerDiagnosticsCommand(r)
 	registerAboutCommand(r)
 	registerUpdateCommand(r)
@@ -534,7 +535,7 @@ func runSelect(c *cmdCtx, a command.Args) error {
 // setArgs checks the arguments of Set: several settings at once are fine,
 // none is not.
 func setArgs(a command.Args) error {
-	names := []string{"VIEW", "HIDDEN", "SYSTEM", "DUAL", "HORIZONTAL", "TREE", "TOOLBAR", "SORT", "SORTORDER", "FOLDERSIZES"}
+	names := []string{"VIEW", "HIDDEN", "SYSTEM", "DUAL", "HORIZONTAL", "TREE", "VIEWER", "VIEWERMODE", "TOOLBAR", "SORT", "SORTORDER", "FOLDERSIZES"}
 	if !slices.ContainsFunc(names, a.Has) {
 		return errors.New("Set needs one of " + joinOr(names))
 	}
@@ -564,6 +565,9 @@ func runSet(c *cmdCtx, a command.Args) error {
 		l.SetFolderSizes(switched(l.FolderSizes, v))
 	}
 	if v := a.String("VIEW"); v != "" {
+		if v == settingCycle {
+			v = nextView(l.View)
+		}
 		l.SetView(viewArgs[v])
 	}
 	if v := a.String("HIDDEN"); v != "" {
@@ -582,6 +586,12 @@ func runSet(c *cmdCtx, a command.Args) error {
 	if v := a.String("TREE"); v != "" {
 		u.setTreeShown(switched(u.tree.show, v))
 	}
+	if v := a.String("VIEWER"); v != "" {
+		u.setViewerShown(switched(u.viewer.show, v))
+	}
+	if v := a.String("VIEWERMODE"); v != "" {
+		u.setViewerMode(strings.ToLower(v))
+	}
 	if v := a.String("TOOLBAR"); v != "" {
 		u.toolbarOff = !switched(!u.toolbarOff, v)
 	}
@@ -597,7 +607,7 @@ func runFocus(c *cmdCtx, a command.Args) error {
 	case "LIST":
 		c.u.focusList = true
 	case "OTHER":
-		if !c.u.ws.Dual {
+		if !c.u.ws.Both() {
 			return errNoOther
 		}
 		c.u.activate(1 - c.p.idx)
@@ -608,407 +618,4 @@ func runFocus(c *cmdCtx, a command.Args) error {
 		c.gtx.Execute(op.InvalidateCmd{})
 	}
 	return nil
-}
-
-// binding binds a key to a command line.
-type binding struct {
-	name     key.Name
-	mods     key.Modifiers // exactly these modifiers
-	optional key.Modifiers // and any of these
-	line     string
-}
-
-func (b binding) matches(e key.Event) bool {
-	return e.Name == b.name && e.Modifiers&^b.optional == b.mods
-}
-
-// defaultListBindings are the default keys of the lists that run commands;
-// keymap.json changes them (keymap.go, Window.keys). Esc, Backspace in a
-// filter and typing stay in listKey. The cursor keys come last
-// (cursorBindings).
-var defaultListBindings = append([]binding{
-	{key.NameUpArrow, key.ModAlt, 0, "Go UP"},
-	{key.NameDeleteBackward, 0, 0, "Go UP"},
-	{key.NameLeftArrow, key.ModAlt, 0, "Go BACK"},
-	{key.NameBack, 0, 0, "Go BACK"},
-	{key.NameRightArrow, key.ModAlt, 0, "Go FORWARD"},
-	{key.NameF5, 0, 0, "Go REFRESH"},
-	{"A", key.ModShortcut, 0, "Select ALL"},
-	{"I", key.ModShortcut, 0, "Select INVERT"},
-	{key.NameSpace, key.ModShortcut, 0, "Select TOGGLE"},
-	{"S", key.ModShortcut | key.ModShift, 0, "Select SAMEASOTHER"},
-	{"F", key.ModShortcut, 0, "Search PANEL"},
-	{"F", key.ModShortcut | key.ModShift, 0, "Filter PANEL"},
-	{"+", key.ModShortcut, key.ModShift, "Select PROMPT"},
-	{"-", key.ModShortcut, 0, "Select PROMPT DESELECT"},
-	{"2", key.ModShortcut | key.ModShift, 0, "Set VIEW=large"}, // as in Explorer
-	{"3", key.ModShortcut | key.ModShift, 0, "Set VIEW=medium"},
-	{"5", key.ModShortcut | key.ModShift, 0, "Set VIEW=list"},
-	{"6", key.ModShortcut | key.ModShift, 0, "Set VIEW=details"},
-	{"H", key.ModShortcut, 0, "Set HIDDEN=toggle"},
-	{"H", key.ModShortcut | key.ModShift, 0, "Set SYSTEM=toggle"},
-	{key.NameF9, 0, 0, "Set DUAL=toggle"},
-	{key.NameF9, key.ModShortcut, 0, "Set HORIZONTAL=toggle"},
-	{key.NameF8, 0, 0, "Set TREE=toggle"},
-	{key.NameTab, 0, 0, "Focus OTHER"},
-	{"E", key.ModShortcut | key.ModShift, 0, "Focus TREE"},
-	{key.NameF4, 0, 0, "Focus PATH"},
-	{"L", key.ModShortcut, 0, "Focus PATH"},
-	{"S", key.ModShortcut | key.ModAlt, 0, "Sizes"},
-	{"P", key.ModShortcut | key.ModShift, 0, "CommandLine"},
-	{key.NameReturn, 0, 0, "Open"},
-	{key.NameEnter, 0, 0, "Open"},
-	{"C", key.ModShortcut, 0, "Clipboard COPY"},
-	{key.NameInsert, key.ModShortcut, 0, "Clipboard COPY"}, // CUA
-	{"X", key.ModShortcut, 0, "Clipboard CUT"},
-	{"V", key.ModShortcut, 0, "Clipboard PASTE"},
-	{key.NameInsert, key.ModShift, 0, "Clipboard PASTE"},
-	{"V", key.ModShortcut | key.ModShift, 0, "Clipboard PASTELINK"},
-	{key.NameDeleteForward, 0, 0, "Delete"},
-	{key.NameDeleteForward, key.ModShift, 0, "Delete PERMANENT"},
-	{key.NameF2, 0, 0, "Rename"},
-	{key.NameF2, key.ModShift, 0, "Rename PANEL"},
-	{"N", key.ModShortcut, 0, "CreateFolder"},
-	{"Z", key.ModShortcut, 0, "Undo"},
-	{"T", key.ModShortcut, 0, "Tab DUPLICATE"},
-	{"W", key.ModShortcut, 0, "Tab CLOSE"},
-	{key.NameTab, key.ModShortcut, 0, "Tab NEXT"},
-	{key.NameTab, key.ModShortcut | key.ModShift, 0, "Tab PREV"},
-	{"Q", key.ModShortcut | key.ModShift, 0, "Tab QUESTION"},
-	{"D", key.ModShortcut, 0, "Favorite TOGGLE"},
-	{"K", key.ModShortcut, 0, "Keymap"},
-	{"B", key.ModShortcut | key.ModShift, 0, "Toolbars"},
-	{",", key.ModShortcut, 0, "Settings"},
-	{key.NameF1, 0, 0, "About"},
-	{key.NameF10, key.ModShift, 0, "ContextMenu"},
-}, cursorBindings(true)...)
-
-// keyLabels are the names of keys in menus where key.Name is a symbol.
-var keyLabels = map[key.Name]string{
-	key.NameReturn: "Enter", key.NameEnter: "Enter", key.NameDeleteForward: "Del",
-	key.NameDeleteBackward: "Backspace", key.NameInsert: "Ins", key.NameEscape: "Esc",
-	key.NameUpArrow: "Up", key.NameDownArrow: "Down", key.NameLeftArrow: "Left", key.NameRightArrow: "Right",
-	key.NameHome: "Home", key.NameEnd: "End", key.NamePageUp: "PgUp", key.NamePageDown: "PgDn",
-	"+": "Plus", "-": "Minus",
-}
-
-// label is the text of b in a menu, e.g. "Ctrl+Shift+V".
-func (b binding) label() string {
-	s := ""
-	if b.mods&key.ModCommand != 0 { // the shortcut modifier on macOS
-		s += "Cmd+"
-	}
-	if b.mods&key.ModCtrl != 0 {
-		s += "Ctrl+"
-	}
-	if b.mods&key.ModAlt != 0 {
-		s += "Alt+"
-	}
-	if b.mods&key.ModShift != 0 {
-		s += "Shift+"
-	}
-	if l, ok := keyLabels[b.name]; ok {
-		return s + l
-	}
-	return s + string(b.name)
-}
-
-// sameLine reports whether two command lines are the same, ignoring case
-// and spacing.
-func sameLine(a, b string) bool {
-	return strings.EqualFold(strings.Join(strings.Fields(a), " "), strings.Join(strings.Fields(b), " "))
-}
-
-// shortcutIn returns the key of line in binding table bs (the list's or the
-// tree's), "" if none.
-func shortcutIn(bs []binding, line string) string {
-	for _, b := range bs {
-		if sameLine(b.line, line) {
-			return b.label()
-		}
-	}
-	return ""
-}
-
-// lookupBinding returns the command line bound to e in bs.
-func lookupBinding(bs []binding, e key.Event) (string, bool) {
-	for _, b := range bs {
-		if b.matches(e) {
-			return b.line, true
-		}
-	}
-	return "", false
-}
-
-// bindingFilters returns the key filters for the keys of bs on tag.
-func bindingFilters(tag event.Tag, bs []binding) []event.Filter {
-	out := make([]event.Filter, len(bs))
-	for i, b := range bs {
-		out[i] = key.Filter{Focus: tag, Name: b.name, Required: b.mods, Optional: b.optional}
-	}
-	return out
-}
-
-// runBinding runs the command line of a key in pane p. Errors show as a
-// dialog, but a key whose command has nothing to work on does nothing, as
-// before there were commands (no other lister, no files, nothing to undo).
-func (u *Window) runBinding(gtx layout.Context, p paneParts, line string) {
-	u.runReported(gtx, cmdTarget{p: p, via: viaKey}, line)
-}
-
-// runReported runs line on x for a key or a menu: an error shows as a
-// dialog in the tab of x (also one from the background), nothing to do
-// stays silent.
-func (u *Window) runReported(gtx layout.Context, x cmdTarget, line string) {
-	report := func(err error) {
-		if err != nil && !isDisabled(err) {
-			u.cmdError(x, line, err)
-		}
-	}
-	if err := u.runCommandOn(gtx, x, line, report); !errors.Is(err, errPending) {
-		report(err)
-	}
-}
-
-// cmdItem adds menu item it that runs line on x: the key text comes from
-// the binding table, and the item is greyed out if the command has nothing
-// to do there.
-func (u *Window) cmdItem(b *menuBuilder, it widget.MenuItem, x cmdTarget, line string) {
-	if it.Shortcut == "" { // the favorites menu shows the path there
-		bs := u.keys.list
-		if x.tree {
-			bs = u.keys.tree
-		}
-		it.Shortcut = shortcutIn(bs, line)
-	}
-	it.Disabled = it.Disabled || u.commandDisabled(x, line)
-	x.via = viaMenu
-	b.add(it, func(gtx layout.Context) { u.runReported(gtx, x, line) })
-}
-
-// cmdHistoryLen is how many command lines the command bar remembers.
-const cmdHistoryLen = 20
-
-// showCommandBar opens the command bar of pane p.
-func (u *Window) showCommandBar(gtx layout.Context, p paneParts) {
-	p.tv.cmdBar.History = u.cmdHistory
-	p.tv.cmdBar.Complete = true
-	p.tv.cmdBar.Show("")
-	p.tv.cmdSug.reset() // list the folders again
-	gtx.Execute(op.InvalidateCmd{})
-}
-
-// layoutCommandBar draws the command bar of pane p. A submitted line runs
-// at the start of the next frame (runCommandBar), with the input handling,
-// not in the middle of the layout.
-func (u *Window) layoutCommandBar(gtx layout.Context, p paneParts) layout.Dimensions {
-	tv := p.tv
-	if !tv.cmdBar.Open {
-		return layout.Dimensions{}
-	}
-	if s, ok := tv.cmdBar.Layout(gtx, u.th, "Command:"); ok {
-		tv.cmdLine, tv.cmdPending = s, true
-		gtx.Execute(op.InvalidateCmd{})
-	}
-	if line, caret, ok := tv.cmdBar.Query(); ok {
-		c := commands.Complete(line, caret)
-		tv.cmdQuery = cmdQuery{line: line, caret: caret, seq: tv.cmdBar.Seq(), c: c}
-		u.suggestCmdPaths(&tv.cmdSug, c, p.l.Path, u.otherFolder(p.idx), p.l.Visibility())
-		gtx.Execute(op.InvalidateCmd{})
-	}
-	tv.cmdBar.Info = commandSyntax(tv.cmdBar.Text())
-	return layout.Dimensions{Size: image.Pt(gtx.Constraints.Max.X, tv.cmdBar.Height(gtx, u.th))}
-}
-
-// cmdQuery is a completion asked for by the command bar.
-type cmdQuery struct {
-	line  string
-	caret int
-	seq   int // InputBar.Seq when asked
-	c     command.Completion
-	dir   bool // for a path field (field Path): folders of line, not c
-}
-
-// cmdPathExts are the files to suggest for a path argument: all for one
-// that may name files, else none.
-func cmdPathExts(files bool) []string {
-	if files {
-		return app.AllFiles
-	}
-	return nil
-}
-
-// suggestCmdPaths shows completion c with s: with a path value its paths
-// follow (relative to folder base, hidden ones as vis allows), listed in
-// the background; without one at once.
-func (u *Window) suggestCmdPaths(s *pathSuggest, c command.Completion, base, dest string, vis app.Visibility) {
-	q := c.Path
-	if q == nil {
-		s.show(nil)
-		return
-	}
-	if exts := cmdPathExts(q.Files); len(exts) != len(s.exts) {
-		s.reset() // another kind of argument: list again
-		s.exts = exts
-	}
-	if q.Var == "" {
-		s.base = base
-		u.suggest(s, q.Value, vis)
-		return
-	}
-	// After {source} or {dest}: the entries of that folder, with the typed
-	// rest as an absolute path (no drives, no base).
-	dir := base
-	if q.Var == "dest" {
-		dir = dest
-	}
-	v := varValue(q)
-	if app.IsPseudo(dir) || !strings.HasPrefix(v, `\`) && !strings.HasPrefix(v, "/") {
-		s.show(nil)
-		return
-	}
-	s.base = ""
-	u.suggest(s, strings.TrimRight(dir, `\/`)+v, vis)
-}
-
-// varValue is the path typed after {source} or {dest}: right after it the
-// entries of its folder are asked for.
-func varValue(q *command.PathQuery) string {
-	if q.Value == "" {
-		return `\`
-	}
-	return q.Value
-}
-
-// otherFolder returns the folder of the lister beside pane idx, "" with
-// one lister ({dest}).
-func (u *Window) otherFolder(idx int) string {
-	if !u.ws.Dual {
-		return ""
-	}
-	return u.ws.Panes[1-idx].Lister().Path
-}
-
-// showCmdPaths shows the completions of the last query of the command bar
-// with paths, the suggestions of cmdSug for its path value.
-func (tv *tabView) showCmdPaths(paths []widget.Suggestion) {
-	tv.cmdBar.SetCompletions(cmdCompletions(tv.cmdQuery.c, paths))
-}
-
-// cmdCompletions returns what the list of a command line shows for
-// completion c: its items, then paths (the suggestions for its path
-// value), with the part of the line they replace.
-func cmdCompletions(c command.Completion, paths []widget.Suggestion) (from, to int, items []widget.Completion) {
-	items = make([]widget.Completion, 0, len(c.Items)+len(paths))
-	for _, it := range c.Items {
-		items = append(items, widget.Completion{Text: it.Text, Label: it.Label})
-	}
-	from, to = c.From, c.To
-	if q := c.Path; q != nil {
-		from, to = q.From, q.To
-		parent, _ := splitQuery(q.Value)
-		if q.Var != "" {
-			parent, _ = splitQuery(varValue(q))
-		}
-		for _, s := range paths {
-			p, label := s.Path, s.Path
-			if q.Var != "" {
-				// Asked for as a full path: back to the part after the
-				// placeholder.
-				label = p[strings.LastIndexAny(p, `\/`)+1:]
-				p = parent + label
-			} else if parent != "" && strings.HasPrefix(p, parent) {
-				label = p[len(parent):]
-			}
-			if !s.File && !strings.HasSuffix(p, `\`) && !strings.HasSuffix(p, "/") {
-				p, label = p+`\`, label+`\`
-			}
-			items = append(items, widget.Completion{Text: command.PathValue(p, !s.File), Label: label})
-		}
-	}
-	return from, to, items
-}
-
-// cursorLine returns the line of text that byte offset caret is in: its
-// start and end (before the "\n").
-func cursorLine(text string, caret int) (start, end int) {
-	caret = min(max(caret, 0), len(text))
-	start = strings.LastIndexByte(text[:caret], '\n') + 1
-	end = len(text)
-	if i := strings.IndexByte(text[caret:], '\n'); i >= 0 {
-		end = caret + i
-	}
-	return start, end
-}
-
-// shiftCompletion returns completion c of a line moved by off bytes: the
-// parts it replaces in the text the line starts at off in.
-func shiftCompletion(c command.Completion, off int) command.Completion {
-	c.From += off
-	c.To += off
-	if c.Path != nil {
-		q := *c.Path
-		q.From += off
-		q.To += off
-		c.Path = &q
-	}
-	return c
-}
-
-// commandSyntax is the syntax of the command that line starts with, "" if
-// none is known.
-func commandSyntax(line string) string {
-	name, _, _ := strings.Cut(strings.TrimSpace(line), " ")
-	return commands.Syntax(name)
-}
-
-// runCommandBar runs the line submitted in the command bar of pane p. On
-// success the bar closes; an error shows below the input, which stays.
-func (u *Window) runCommandBar(gtx layout.Context, p paneParts) {
-	tv := p.tv
-	if !tv.cmdPending {
-		return
-	}
-	tv.cmdPending = false
-	line := strings.TrimSpace(tv.cmdLine)
-	if line == "" {
-		tv.cmdBar.Close()
-		u.focusList = true
-		return
-	}
-	if n := len(u.cmdHistory); n == 0 || u.cmdHistory[n-1] != line {
-		u.cmdHistory = append(u.cmdHistory, line)
-		if len(u.cmdHistory) > cmdHistoryLen {
-			u.cmdHistory = slices.Delete(u.cmdHistory, 0, len(u.cmdHistory)-cmdHistoryLen)
-		}
-	}
-	tv.cmdBar.History = u.cmdHistory
-	done := func(err error) { u.commandBarDone(tv, p.l, line, err) }
-	if err := u.runCommandOn(gtx, cmdTarget{p: p, via: viaCommandLine}, line, done); !errors.Is(err, errPending) {
-		done(err) // else the bar stays open until the background check ends
-	}
-}
-
-// commandBarDone ends the command line of the bar of tv with outcome err:
-// an error shows below the input, which stays; success closes the bar. l
-// is the lister of the bar: a late error shows in its tab.
-func (u *Window) commandBarDone(tv *tabView, l *app.Lister, line string, err error) {
-	defer u.invalidate()
-	if err != nil {
-		if tv.cmdBar.Open {
-			tv.cmdBar.Hint = err.Error()
-		} else if !isDisabled(err) { // closed while the check ran
-			u.tabError(l, "Command failed", line+"\n"+err.Error())
-		}
-		return
-	}
-	if !tv.cmdBar.Open {
-		return // closed while the check ran: leave the focus where it is
-	}
-	tv.cmdBar.Close()
-	// Back to the list, unless the command moved the focus elsewhere (the
-	// rename editor ends when it loses the focus).
-	if !tv.crumb.Editing && !u.tree.focusReq && !tv.pattern.Open && !tv.list.Renaming() {
-		u.focusList = true
-	}
 }

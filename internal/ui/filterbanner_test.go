@@ -79,12 +79,12 @@ func TestFilterBannerShown(t *testing.T) {
 	want("found", "Filter active: EXT=go")
 
 	// The setting, at once.
-	d.runOK("Setting tabs.filterBanner=false")
+	d.runOK("Settings tabs.filterBanner=false")
 	want("off", "")
 	if d.u.pane(0).pv.listRect.Min.Y != markerHeight+int(u.th.BarHeight)+1 {
 		t.Fatalf("off: list at %v", d.u.pane(0).pv.listRect)
 	}
-	d.runOK("Setting tabs.filterBanner=true")
+	d.runOK("Settings tabs.filterBanner=true")
 	want("on", "Filter active: EXT=go")
 }
 

@@ -14,7 +14,7 @@ Beim Schließen von DuxNav mit laufenden Jobs kommt eine Nachfrage.
 
 ## Job-Fenster
 
-Ein Job, der länger als etwa eine Sekunde dauert, bekommt ein eigenes Fenster, wie bei Directory Opus. Ein Klick auf die Job-Anzeige in der Statusleiste öffnet es ebenfalls.
+Ein Job, der länger als etwa eine Sekunde dauert, bekommt ein eigenes Fenster, wie bei Directory Opus. Ein Klick auf die Job-Anzeige in der Statusleiste öffnet es ebenfalls. Die Einstellung „Open job window“ (Seite „Jobs“ in den [Einstellungen](settings.md#jobs)) ändert, wann sich das Fenster von selbst öffnet: nie, sofort oder nach 1 (Standard), 3 oder 10 Sekunden. Ein Job, der mit Fehlern endet, öffnet sein Fenster immer.
 
 - **Progress:** aktuelle Datei und Gesamtfortschritt mit Balken, verstrichene und verbleibende Zeit, ein Durchsatz-Graph.
 - **Skip** überspringt die aktuelle Datei, **Pause** hält an und setzt fort, **Cancel** bricht den Job ab.

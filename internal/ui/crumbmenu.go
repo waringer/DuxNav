@@ -297,7 +297,7 @@ func (u *Window) crumbContextMenu(p paneParts, path string, pos image.Point) {
 	var b menuBuilder
 	u.cmdItem(&b, widget.MenuItem{Label: "Open", Icon: uiicons.MenuOpen, Default: true}, x, open)
 	u.cmdItem(&b, widget.MenuItem{Label: "Open in new tab", Icon: uiicons.MenuOpenTab}, x, open+" NEWTAB BACKGROUND")
-	if u.ws.Dual {
+	if u.ws.Both() {
 		u.cmdItem(&b, widget.MenuItem{Label: "Open in other lister", Icon: uiicons.MenuOpenOther}, x, open+" OTHER")
 	}
 	_, share, isUNC := vfs.SplitUNC(path)

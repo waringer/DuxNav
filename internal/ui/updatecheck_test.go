@@ -219,7 +219,7 @@ func TestUpdateCheckOff(t *testing.T) {
 			return false
 		}
 	})
-	d.runBar("Setting update.check=off")
+	d.runBar("Settings update.check=off")
 	select {
 	case <-cancelled:
 	case <-time.After(5 * time.Second):
@@ -237,7 +237,7 @@ func TestUpdateCheckOff(t *testing.T) {
 	}
 
 	block.Store(false)
-	d.runBar("Setting update.check=on")
+	d.runBar("Settings update.check=on")
 	d.waitFor("the check", func() bool { return d.u.upd.found.Tag == testNewer })
 	if n.Load() != 2 || d.u.upd.timer == nil {
 		t.Fatalf("%d requests, timer %v", n.Load(), d.u.upd.timer != nil)
@@ -410,7 +410,7 @@ func TestUpdateCheckOnce(t *testing.T) {
 	d.u.startUpdateCheck(true)
 	d.waitFor("the request", func() bool { return srv.Load() == 1 })
 	d.u.startUpdateCheck(true)
-	d.runBar("Setting update.check=off")
+	d.runBar("Settings update.check=off")
 	close(release)
 	d.waitFor("the answer", func() bool { return d.u.upd.found.Tag == testNewer })
 	if d.u.upd.run != nil || srv.Load() != 1 {
@@ -565,13 +565,13 @@ func TestUpdateChannel(t *testing.T) {
 		t.Fatalf("releases only found %q", d.u.upd.found.Tag)
 	}
 
-	d.runBar("Setting update.channel=prerelease")
+	d.runBar("Settings update.channel=prerelease")
 	d.waitFor("the check with pre-releases", func() bool { return d.u.upd.found.Tag == testNewer })
 	if v := savedUpdate(t, d, file, "channel"); v != "prerelease" || n.Load() != 2 {
 		t.Fatalf("saved %v, %d requests", v, n.Load())
 	}
 
-	d.runBar("Setting update.channel=release")
+	d.runBar("Settings update.channel=release")
 	if d.u.upd.found.Tag != "" {
 		t.Fatalf("the pre-release %q stays", d.u.upd.found.Tag)
 	}

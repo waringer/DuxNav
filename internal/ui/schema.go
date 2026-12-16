@@ -64,6 +64,8 @@ func settingsSchema() *config.Schema {
 		"appearance":  (&config.Schema{Type: "object", Description: "The look of the windows (page Appearance)."}).Closed(),
 		"diagnostics": (&config.Schema{Type: "object", Description: "Help for finding faults (page Diagnostics)."}).Closed(),
 		"update":      (&config.Schema{Type: "object", Description: "The check for new versions (page Updates)."}).Closed(),
+		"thumbnails":  (&config.Schema{Type: "object", Description: "The thumbnails of the tile views and their cache (page Lister)."}).Closed(),
+		"viewer":      (&config.Schema{Type: "object", Description: "The viewer panel (page Lister)."}).Closed(),
 	}
 	for _, d := range settingDefs {
 		sec, key, _ := strings.Cut(d.path, ".")
@@ -152,6 +154,16 @@ func settingSchema(d settingDef) *config.Schema {
 		s.Type, s.Minimum, s.Maximum = []string{"integer", "null"}, &lo, &hi
 		s.Description += fmt.Sprintf(" null (or none) is %d.", app.DefaultPprofPort)
 		s.Examples = []any{app.DefaultPprofPort}
+	case d.path == "thumbnails.cacheDir":
+		s.Type = "string"
+		s.Description += " Empty (or none) is the folder \"thumbs\" in the cache folder of DuxNav."
+	case d.path == "thumbnails.cacheSize":
+		lo, hi := float64(1), float64(app.MaxThumbCacheSize)
+		s.Type, s.Minimum, s.Maximum = []string{"integer", "null"}, &lo, &hi
+		s.Description += fmt.Sprintf(" MB; null (or none) is %d.", app.DefaultThumbCacheSize)
+		for _, n := range thumbSizeSteps {
+			s.Examples = append(s.Examples, n)
+		}
 	case d.path == "appearance.font":
 		// Any font family goes; installed or not is checked when it is used.
 		s.Type = []string{"string", "null"}

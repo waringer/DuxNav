@@ -425,3 +425,45 @@ func TestColumnListSlowClick(t *testing.T) {
 	only(t, "double click", evs, RowActivated)
 	none(t, "double click", evs, RowSlowClick)
 }
+
+// TestColumnListExpander: a primary press on the expander of a row reports
+// RowToggled and nothing else; beside it the row is clicked as before.
+func TestColumnListExpander(t *testing.T) {
+	d := newCLDriver(3, ModeDetails)
+	exp := []Expander{Expanded, Collapsed, NoExpander}
+	d.rows.Indent = func(i int) int { return min(i, 1) }
+	d.rows.Expander = func(i int) Expander { return exp[i] }
+	d.frame()
+	gtx := d.gtx()
+	slot := float32(iconSlot(gtx, d.th))
+	b := pointer.ButtonPrimary
+
+	d.click(d.rowPt(slot/2, 0), b, 0)
+	evs := d.take()
+	if ev := only(t, "expander of row 0", evs, RowToggled); ev.Index != 0 {
+		t.Fatalf("toggled %d, want 0", ev.Index)
+	}
+	none(t, "expander of row 0", evs, RowClicked)
+
+	d.later()
+	d.click(d.rowPt(slot*1.5, 1), b, 0)
+	if ev := only(t, "expander of row 1 (indented)", d.take(), RowToggled); ev.Index != 1 {
+		t.Fatalf("toggled %d, want 1", ev.Index)
+	}
+
+	d.later()
+	d.click(d.rowPt(slot/2, 1), b, 0)
+	evs = d.take()
+	none(t, "left of the expander of row 1", evs, RowToggled)
+	only(t, "left of the expander of row 1", evs, RowClicked)
+
+	d.later()
+	d.click(d.rowPt(slot/2, 2), b, 0)
+	evs = d.take()
+	none(t, "row without expander", evs, RowToggled)
+	only(t, "row without expander", evs, RowClicked)
+
+	d.later()
+	d.click(d.rowPt(slot/2, 0), pointer.ButtonSecondary, 0)
+	none(t, "right click on the expander", d.take(), RowToggled)
+}

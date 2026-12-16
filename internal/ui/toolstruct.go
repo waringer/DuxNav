@@ -389,6 +389,7 @@ func (u *Window) toolContextMenu(p *toolPanel, pos image.Point) {
 			func(gtx layout.Context) { u.toolStructAction(gtx, p, item.act) })
 	}
 	p.doc.rowMenu(&b)
+	p.foldMenu(&b, true)
 	if !noCommands(p.doc) {
 		b.sep()
 		b.add(dwidget.MenuItem{Label: "Commands", Shortcut: keyOf("COMMANDS"), Checked: u.toolCmds.show},

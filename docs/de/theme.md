@@ -2,7 +2,7 @@
 
 # Themes und Icons
 
-DuxNav bringt die Themes „Dark“ und „Light“ mit; „System“ folgt dem App-Modus von Windows. Das Theme wählt man auf der Seite „Appearance“ des [Panels „Settings“](settings.md#appearance) oder mit [`Setting appearance.theme`](settings.md#einstellungen-per-befehl). Eigene Themes ändern Farben und die Icons der Oberfläche.
+DuxNav bringt die Themes „Dark“ und „Light“ mit; „System“ folgt dem App-Modus von Windows. Das Theme wählt man auf der Seite „Appearance“ des [Panels „Settings“](settings.md#appearance) oder mit [`Settings appearance.theme`](settings.md#einstellungen-per-befehl). Eigene Themes ändern Farben und die Icons der Oberfläche.
 
 ## Theme-Dateien
 

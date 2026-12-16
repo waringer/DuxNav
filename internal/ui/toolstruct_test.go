@@ -295,11 +295,12 @@ func TestToolStructMenu(t *testing.T) {
 	for _, it := range items {
 		got = append(got, it.Label)
 		// Main is the first toolbar: there is no row before it to join.
-		if dis := it.Label == "Move up" || it.Label == "Same row" || it.Label == "Duplicate" || it.Label == "Reset to default"; it.Disabled != dis { // a toolbar has no copy
+		// All is expanded (foldOnOpen off): Expand all has nothing to do.
+		if dis := it.Label == "Move up" || it.Label == "Same row" || it.Label == "Duplicate" || it.Label == "Reset to default" || it.Label == "Expand all"; it.Disabled != dis { // a toolbar has no copy
 			t.Errorf("%s disabled %v", it.Label, it.Disabled)
 		}
 	}
-	if !slices.Equal(got, []string{"New", "", "Edit", "Move up", "Move down", "Duplicate", "Remove", "Shown", "Position", "Same row", "Align", "", "Reset to default", "Reset all toolbars…", "", "Commands"}) {
+	if !slices.Equal(got, []string{"New", "", "Edit", "Move up", "Move down", "Duplicate", "Remove", "Shown", "Position", "Same row", "Align", "", "Reset to default", "Reset all toolbars…", "", "Collapse", "Collapse all", "Expand all", "", "Commands"}) {
 		t.Fatalf("items %q", got)
 	}
 	d.key(key.NameEscape, 0)

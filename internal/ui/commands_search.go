@@ -22,7 +22,7 @@ func registerSearchCommand(r *command.Registry[*cmdCtx]) {
 	args = append(args, command.ArgSpec{Name: "CONTAINS", Kind: command.String})
 	args = append(args, command.ArgSpec{Name: "FROM", Kind: command.Path})
 	for _, k := range app.FilterKeys {
-		args = append(args, command.ArgSpec{Name: k, Kind: command.String})
+		args = append(args, command.ArgSpec{Name: k, Kind: command.String, Suggest: filterSuggest(k)})
 	}
 	r.Register(command.Spec[*cmdCtx]{
 		Name:       searchCmd,

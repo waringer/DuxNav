@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"gioui.org/f32"
+	"gioui.org/io/key"
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
 
@@ -169,5 +170,86 @@ func TestTabBarPlusAtEnd(t *testing.T) {
 	}
 	if p.Tabs[0] != cur || p.Tabs[3].ShowHidden != cur.ShowHidden || p.Tabs[3].Path != cur.Path {
 		t.Fatal("new tab is not a copy of the current tab behind the last one")
+	}
+}
+
+// lockedTabs returns a driver with two tabs in the left lister, the first
+// one current and locked with lock, and tabs.confirmCloseLocked set to
+// confirm.
+func lockedTabs(t *testing.T, lock app.LockMode, confirm bool) (*uiDriver, *app.Lister) {
+	d := newFileDriver(t, "a")
+	l := d.u.lister()
+	d.u.addTab(0, l.Path, 0, false, l)
+	l.SetLock(lock)
+	d.u.settings.Tabs.ConfirmCloseLocked = confirm
+	d.settle()
+	d.settleFocus()
+	return d, l
+}
+
+// With tabs.confirmCloseLocked a locked tab asks before Tab CLOSE closes
+// it: Cancel keeps it, Close closes it. A soft lock asks too.
+func TestCloseLockedAsks(t *testing.T) {
+	for _, lock := range []app.LockMode{app.LockHard, app.LockSoft} {
+		d, l := lockedTabs(t, lock, true)
+		d.runLine("Tab CLOSE")
+		d.tabDialogIs("Close locked tab")
+		d.key(key.NameEscape, 0)
+		d.settle()
+		if d.u.ws.Panes[0].Index(l) < 0 || d.tq().IsOpen() {
+			t.Fatalf("%v, Cancel: tab closed or question open", lock)
+		}
+		d.settleFocus()
+		d.runLine("Tab CLOSE")
+		d.tabDialogIs("Close locked tab")
+		d.key(key.NameReturn, 0) // Close is the default
+		d.settle()
+		if d.u.ws.Panes[0].Index(l) >= 0 || len(d.u.ws.Panes[0].Tabs) != 1 {
+			t.Fatalf("%v, Close: tab still open", lock)
+		}
+	}
+}
+
+// Without the setting, or for a tab without a lock, Tab CLOSE closes at
+// once; the last tab of a lister does not ask either.
+func TestCloseLockedNoQuestion(t *testing.T) {
+	d, l := lockedTabs(t, app.LockHard, false)
+	d.runLine("Tab CLOSE")
+	if d.u.ws.Panes[0].Index(l) >= 0 || d.tq().IsOpen() {
+		t.Fatal("setting off: locked tab not closed at once")
+	}
+
+	d, l = lockedTabs(t, app.LockOff, true)
+	d.runLine("Tab CLOSE")
+	if d.u.ws.Panes[0].Index(l) >= 0 || d.tq().IsOpen() {
+		t.Fatal("no lock: tab not closed at once")
+	}
+
+	d, l = lockedTabs(t, app.LockHard, true)
+	d.u.closeTabNow(0, 1)
+	d.u.closeTab(0, 0) // Tab CLOSE is disabled, the × may still come
+	d.settle()
+	if d.u.ws.Panes[0].Index(l) != 0 || d.tq().IsOpen() {
+		t.Fatal("last tab: asked or closed")
+	}
+}
+
+// The × of a locked tab in the background makes it current and asks
+// there; the answer closes the tab where it is by then.
+func TestCloseLockedBackground(t *testing.T) {
+	d, l := lockedTabs(t, app.LockHard, true)
+	d.u.ws.SelectTab(0, 1)
+	d.settle()
+	d.u.closeTab(0, 0) // as the × does
+	d.settle()
+	if d.u.lister() != l {
+		t.Fatal("the locked tab did not become current")
+	}
+	d.tabDialogIs("Close locked tab")
+	d.u.ws.MoveTab(0, 0, 1) // the tab moves while it asks
+	d.key(key.NameReturn, 0)
+	d.settle()
+	if d.u.ws.Panes[0].Index(l) >= 0 || len(d.u.ws.Panes[0].Tabs) != 1 {
+		t.Fatal("moved tab not closed")
 	}
 }

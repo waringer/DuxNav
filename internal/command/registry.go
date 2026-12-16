@@ -32,6 +32,10 @@ type ArgSpec struct {
 	// Placeholders are what Complete suggests after an open { in a Raw
 	// value, instead of the placeholders of the line.
 	Placeholders []Candidate
+	// Suggest names values the owner of the registry knows (e.g. the names
+	// of its presets): Complete asks for them through Completion.Values
+	// after KEY=. They are not checked; any value is taken.
+	Suggest string
 }
 
 // Spec describes a command.
@@ -53,6 +57,11 @@ type Spec[C Context] struct {
 	// It decides about greying out menu items too, so it must be cheap and
 	// never block (no file system).
 	Enabled func(c C, a Args) error
+	// Checked tells whether the command with arguments a would change
+	// nothing in c because what it sets already holds: a menu item or a
+	// toolbar button with the line shows a check mark or is drawn on. nil
+	// means never. Like Enabled it must be cheap and never block.
+	Checked func(c C, a Args) bool
 	// Each names the flag that binds the line once per item of the
 	// context (e.g. "EACH"): the placeholders of each binding stand for
 	// that item alone (Args.Each). Empty if the command has none.
@@ -283,6 +292,22 @@ func (r *Registry[C]) Run(c C, line string) error {
 func (r *Registry[C]) Check(c C, line string) error {
 	_, _, err := r.prepare(c, line, false)
 	return err
+}
+
+// Checked tells whether line already holds in c (Spec.Checked); false for
+// a line that does not bind (also one waiting for a prompt) and for a
+// command without Checked. Enabled is not asked: a disabled item may still
+// show what holds.
+func (r *Registry[C]) Checked(c C, line string) bool {
+	call, err := Parse(line)
+	if err != nil {
+		return false
+	}
+	s, args, err := r.bind(c, call, false, false)
+	if err != nil || s.Checked == nil {
+		return false
+	}
+	return s.Checked(c, args)
 }
 
 // Validate checks line without a lister, e.g. a line of keymap.json: its

@@ -42,7 +42,7 @@ func TestAutoShowDue(t *testing.T) {
 		info(4, job.Delete, job.Waiting, 600*time.Millisecond),
 		info(5, job.Move, job.Done, 5*time.Second),
 	}
-	due, next := autoShowDue(snap, t0, shown, nil)
+	due, next := autoShowDue(snap, t0, autoShowAfter, shown, nil)
 	if len(due) != 0 {
 		t.Fatalf("due %v for short or young jobs", due)
 	}
@@ -51,17 +51,17 @@ func TestAutoShowDue(t *testing.T) {
 	}
 
 	// After a second the copy and the waiting delete are due, once.
-	due, next = autoShowDue(snap, t0.Add(time.Second), shown, nil)
+	due, next = autoShowDue(snap, t0.Add(time.Second), autoShowAfter, shown, nil)
 	if !slices.Equal(due, []int{3, 4}) || !next.IsZero() {
 		t.Fatalf("due %v next %v", due, next)
 	}
-	if due, _ = autoShowDue(snap, t0.Add(2*time.Second), shown, nil); len(due) != 0 {
+	if due, _ = autoShowDue(snap, t0.Add(2*time.Second), autoShowAfter, shown, nil); len(due) != 0 {
 		t.Fatalf("due again (window closed by the user): %v", due)
 	}
 
 	// A new long job is due; gone jobs are forgotten.
 	snap = []job.Info{info(6, job.Recycle, job.Running, 2*time.Second)}
-	if due, _ = autoShowDue(snap, t0, shown, nil); !slices.Equal(due, []int{6}) {
+	if due, _ = autoShowDue(snap, t0, autoShowAfter, shown, nil); !slices.Equal(due, []int{6}) {
 		t.Fatalf("due %v for a new job", due)
 	}
 	if len(shown) != 1 || !shown[6] {
@@ -706,6 +706,66 @@ func TestJobWindowItemBarStays(t *testing.T) {
 		}
 		if c > w/4 {
 			t.Fatalf("row %d: %d of %d px differ: the bar of the current item is gone without a size", y, c, w)
+		}
+	}
+}
+
+// TestAutoShowDueDelay: the delay of autoShowDue is a parameter (F9f).
+func TestAutoShowDueDelay(t *testing.T) {
+	t0 := time.Now()
+	snap := []job.Info{{ID: 1, Spec: job.Spec{Kind: job.Copy}, State: job.Running, Started: t0}}
+	shown := map[int]bool{}
+	if due, next := autoShowDue(snap, t0.Add(time.Second), 3*time.Second, shown, nil); len(due) != 0 || !next.Equal(t0.Add(3*time.Second)) {
+		t.Fatalf("3 s after 1 s: due %v, next %v", due, next.Sub(t0))
+	}
+	if due, _ := autoShowDue(snap, t0.Add(3*time.Second), 3*time.Second, shown, nil); !slices.Equal(due, []int{1}) {
+		t.Fatalf("3 s after 3 s: due %v", due)
+	}
+	clear(shown)
+	if due, _ := autoShowDue(snap, t0, 0, shown, nil); !slices.Equal(due, []int{1}) {
+		t.Fatalf("now: due %v", due)
+	}
+}
+
+// TestAutoOpenSetting: jobs.autoOpen sets when job windows open by
+// themselves; never opens none (F9f).
+func TestAutoOpenSetting(t *testing.T) {
+	d, _ := setPanelDriver(t, `{"version": 1, "jobs": {"autoOpen": "nosuch"}}`)
+	u := d.u
+	x := u.toolbarTarget()
+	must := func(line string) {
+		t.Helper()
+		if err := u.runCommandOn(d.gtx(), x, line, nil); err != nil {
+			t.Fatalf("%s: %v", line, err)
+		}
+		d.settle()
+	}
+	t0 := time.Now()
+	snap := []job.Info{{ID: 1, Spec: job.Spec{Kind: job.Copy}, State: job.Running, Started: t0}}
+	due := func(at time.Duration) []int {
+		u.jobs.autoShown = map[int]bool{}
+		got, _ := u.autoOpenDue(snap, t0.Add(at))
+		return got
+	}
+	if after, on := u.settings.Jobs.AutoOpenAfter(); !on || after != time.Second || len(due(time.Second)) != 1 {
+		t.Fatalf("unknown value: %v %v", after, on)
+	}
+	must("Settings jobs.autoOpen=never")
+	if got := due(time.Hour); len(got) != 0 {
+		t.Fatalf("never: due %v", got)
+	}
+	must("Settings jobs.autoOpen=10s")
+	if len(due(3*time.Second)) != 0 || len(due(10*time.Second)) != 1 {
+		t.Fatal("10s: wrong")
+	}
+	must("Settings jobs.autoOpen=now")
+	if len(due(0)) != 1 {
+		t.Fatal("now: not due")
+	}
+	for _, want := range []string{"1s", "3s", "10s", "never", "now"} {
+		must("Settings jobs.autoOpen=cycle")
+		if got := u.settings.Jobs.AutoOpenMode(); got != want {
+			t.Fatalf("cycle: %q, want %q", got, want)
 		}
 	}
 }

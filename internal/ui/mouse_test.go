@@ -80,7 +80,7 @@ func TestKeymapMouseSection(t *testing.T) {
 	}{
 		{"Favorites", "MiddleClick", 0, "Favorite TOGGLE"},
 		{"ListEntry", "MiddleClick", key.ModCtrl, "Go UP"},
-		{"ListEntry", "MiddleClick", key.ModShift, "Open NEWTAB"}, // the default, any modifiers
+		{"ListEntry", "MiddleClick", key.ModShift, "Open NEWTAB BACKGROUND"}, // the default, any modifiers
 		{"Tab", "MiddleClick", 0, ""},
 	} {
 		if l := mouseLine(km.mouse, x.target, x.click, x.mods); l != x.want {
@@ -247,7 +247,7 @@ func TestMouseExtraButtons(t *testing.T) {
 	d.settle()
 	setMouse(t, u, map[string]*string{
 		"Tab Button4":       ptr("Favorite TOGGLE"),
-		"ListEntry Button5": ptr("Open NEWTAB"),
+		"ListEntry Button5": ptr("Open NEWTAB BACKGROUND"),
 		"Favorites Button4": ptr("Favorite TOGGLE"),
 	})
 	tabs := &u.panes[0].tabs // the geometry of the last layout
@@ -324,7 +324,7 @@ func TestRowCtrlDoubleClick(t *testing.T) {
 	if !app.SamePath(l.Path, root) || len(pane.Tabs) != 1 {
 		t.Fatalf("Ctrl+double click without a binding: %q, %d tabs", l.Path, len(pane.Tabs))
 	}
-	setMouse(t, u, map[string]*string{"Ctrl+ListEntry DoubleClick": ptr("Open NEWTAB")})
+	setMouse(t, u, map[string]*string{"Ctrl+ListEntry DoubleClick": ptr("Open NEWTAB BACKGROUND")})
 	double(key.ModCtrl)
 	if !app.SamePath(l.Path, root) || len(pane.Tabs) != 2 {
 		t.Fatalf("Ctrl+double click: %q, %d tabs", l.Path, len(pane.Tabs))
@@ -436,7 +436,7 @@ func TestKeyPanelPages(t *testing.T) {
 	if p.page != pageMouse || p.filter.Text() != "" || !u.setPanel.pages.Focused() {
 		t.Fatalf("Ctrl+Tab: page %d, filter %q, pages focused %v", p.page, p.filter.Text(), u.setPanel.pages.Focused())
 	}
-	if !hasRow(panelRows(u), "List entry", "Middle click", "Open NEWTAB", keySrcDefault) || shownIndex(u, "List", "F8") >= 0 {
+	if !hasRow(panelRows(u), "List entry", "Middle click", "Open NEWTAB BACKGROUND", keySrcDefault) || shownIndex(u, "List", "F8") >= 0 {
 		t.Fatal("page Mouse: no click rows, or keys")
 	}
 	d.toTable()

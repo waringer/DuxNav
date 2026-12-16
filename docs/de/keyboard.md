@@ -21,8 +21,10 @@ Die Tasten innerhalb der Panels (Settings, Rename, Filter, Search, Toolbars) ste
 | Strg+A, Strg+I, Strg+Leertaste | Alles auswählen, Auswahl umkehren, Cursorzeile umschalten |
 | Strg+Plus, Strg+Minus | Per Muster aus- bzw. abwählen |
 | Strg+Shift+S | Dieselben Namen wie im anderen Lister auswählen |
-| Strg+Shift+6, 5, 3, 2 | Ansicht Details, List, Medium icons, Large icons |
-| Strg+Mausrad | Nächstgrößere bzw. -kleinere Ansicht |
+| Strg+Shift+6, 5, 3, 2, 1 | Ansicht Details, List, Medium icons, Large icons, Extra large icons |
+| Strg+Mausrad | Nächstgrößere bzw. -kleinere Ansicht (bis Huge icons, bis Details) |
+| F3 | [Viewer](viewer.md) ein/aus |
+| Shift+F3 | Nächster [Modus des Viewers](viewer.md#modi): Auto, Text, Hex |
 | Strg+H, Strg+Shift+H | Versteckte bzw. System-Dateien ein/aus |
 | Strg+Alt+S | Größe der ausgewählten Ordner berechnen |
 | Strg+F | [Panel „Search“](search.md#panel-search) unter der Liste |
@@ -53,7 +55,7 @@ Die Tasten innerhalb der Panels (Settings, Rename, Filter, Search, Toolbars) ste
 | Spaltenkopf ziehen | Spalte verschieben (Name bleibt vorn) |
 | Rand eines Kopfes ziehen | Breite ändern |
 | Doppelklick auf den Rand eines Kopfes | Diese Spalte an den Inhalt anpassen (`Column FIT=<Spalte>`) |
-| Strg+Doppelklick auf den Rand eines Kopfes | Alle Spalten an den Inhalt anpassen (`Column FIT=ALL`) |
+| Strg+Doppelklick auf den Rand eines Kopfes | Alle Spalten an den Inhalt anpassen (`Column FIT=all`) |
 | Außerhalb der Spalte Name ziehen | Auswahl per Gummiband; Shift fügt hinzu, Strg kehrt um |
 
 ## Tabs und Layout
@@ -72,6 +74,16 @@ Die Tasten innerhalb der Panels (Settings, Rename, Filter, Search, Toolbars) ste
 | F9, Strg+F9 | Zweiter Lister ein/aus, nebeneinander / übereinander |
 | F8 | Ordnerbaum ein/aus |
 | Strg+Shift+E | Fokus in den Ordnerbaum |
+
+## Viewer
+
+| Taste / Maus | Aktion |
+|---|---|
+| F3 | [Viewer](viewer.md) ein/aus (auch im Ordnerbaum) |
+| Shift+F3 | Nächster Modus: Auto, Text, Hex (auch im Ordnerbaum) |
+| Mausrad / Shift+Mausrad über dem Viewer | Text und Hex auf und ab / seitlich scrollen (seitlich nur ohne Umbruch, auch mit einem seitlichen Rad) |
+| Klick auf „Auto“, „Text“, „Hex“ unten im Viewer | Modus wählen; die Liste behält den Fokus |
+| Balken des Viewers ziehen | Größe ändern; bei „Between the lists“ verschiebt der Balken vor dem Viewer ihn |
 
 ## Pfadleiste und Favoriten
 
@@ -177,7 +189,9 @@ Diese Tasten führen Befehle aus. Fest und nicht änderbar sind Esc, die Rückta
 | Strg+Minus | `Select PROMPT DESELECT` |
 | Strg+F | `Search PANEL` |
 | Strg+Shift+F | `Filter PANEL` |
-| Strg+Shift+2, 3, 5, 6 | `Set VIEW=large`, `medium`, `list`, `details` |
+| Strg+Shift+1, 2, 3, 5, 6 | `Set VIEW=xlarge`, `large`, `medium`, `list`, `details` (`huge` hat keine Standardtaste) |
+| F3 | `Set VIEWER=toggle` |
+| Shift+F3 | `Set VIEWERMODE=cycle` |
 | Strg+H | `Set HIDDEN=toggle` |
 | Strg+Shift+H | `Set SYSTEM=toggle` |
 | F9 | `Set DUAL=toggle` |
@@ -224,6 +238,8 @@ Sie wirken auf den Knoten am Cursor. Das Tippen zum Springen ist fest.
 | F2 | `Tree RENAME` |
 | F5 | `Tree REFRESH` |
 | F8 | `Set TREE=toggle` |
+| F3 | `Set VIEWER=toggle` |
+| Shift+F3 | `Set VIEWERMODE=cycle` |
 | Shift+F10 | `ContextMenu` |
 | Entf | `Tree DELETE` |
 | Shift+Entf | `Tree DELETE PERMANENT` |
@@ -241,7 +257,7 @@ Klicks wirken auf den angeklickten Eintrag, Tab bzw. Ordner, nicht auf den Curso
 |---|---|---|---|
 | `Lister` (überall über einem Lister) | Lister | `Button4`, `Button5` | `Go BACK`, `Go FORWARD` |
 | `ListEntry` | List entry | `DoubleClick` | `Open` |
-| | | `MiddleClick` (auf einen Ordner) | `Open NEWTAB` |
+| | | `MiddleClick` (auf einen Ordner) | `Open NEWTAB BACKGROUND` |
 | | | `RightClick`, `Shift+RightClick` | `ContextMenu`, `ContextMenu EXTENDED` |
 | `ListBackground` (freie Fläche der Liste) | List background | `RightClick`, `Shift+RightClick` | `ContextMenu`, `ContextMenu EXTENDED` (Menü des Ordners) |
 | `TreeFolder` | Tree folder | `Click` | `Tree OPEN` |

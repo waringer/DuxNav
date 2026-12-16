@@ -264,15 +264,16 @@ func TestSettingsPanel(t *testing.T) {
 	}
 	// Tab: pages → typeAhead → fullRowSelect → rowRightClick → slowClick → runEachAsk →
 	// confirmRecycle → relativeDates → the filter and the list of sortLanguage →
-	// search → pages; Shift+Tab back.
-	for _, want := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0} {
+	// the thumbnails (show, cacheDir, cacheSize, Clear cache) → the viewer
+	// (position, wrap, textLimit) → search → pages; Shift+Tab back.
+	for _, want := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 0} {
 		d.key(key.NameTab, 0)
 		d.settleFocus()
 		if got := p.focusedStop(); got != want {
 			t.Fatalf("Tab: stop %d, want %d", got, want)
 		}
 	}
-	for range 8 { // over the search back to rowRightClick
+	for range 15 { // over the search, the viewer and the thumbnails back to rowRightClick
 		d.key(key.NameTab, key.ModShift)
 		d.settleFocus()
 	}

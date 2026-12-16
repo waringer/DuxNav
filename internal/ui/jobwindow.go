@@ -29,7 +29,7 @@ import (
 // under jobWindows.mu.
 
 // autoShowAfter is how long a long-running job runs before its window opens
-// by itself.
+// by itself, unless jobs.autoOpen says otherwise (F9f).
 const autoShowAfter = time.Second
 
 // cascade is the offset of a further window opened while others are open.
@@ -604,7 +604,7 @@ func (u *Window) autoShowJobs(gtx layout.Context) {
 			delete(u.jobs.quiet, id)
 		}
 	}
-	due, next := autoShowDue(snap, gtx.Now, u.jobs.autoShown, u.jobs.quiet)
+	due, next := u.autoOpenDue(snap, gtx.Now)
 	for _, id := range due {
 		if k := slices.IndexFunc(snap, func(i job.Info) bool { return i.ID == id }); k >= 0 {
 			u.showJob(snap[k], true)
@@ -613,13 +613,23 @@ func (u *Window) autoShowJobs(gtx layout.Context) {
 	u.wakeAt(next)
 }
 
+// autoOpenDue is autoShowDue with the delay of jobs.autoOpen (F9f): none
+// with never. Jobs ending with errors still open their windows (jobDone).
+func (u *Window) autoOpenDue(snap []job.Info, now time.Time) (due []int, next time.Time) {
+	after, on := u.settings.Jobs.AutoOpenAfter()
+	if !on {
+		return nil, time.Time{}
+	}
+	return autoShowDue(snap, now, after, u.jobs.autoShown, u.jobs.quiet)
+}
+
 // autoShowDue returns the jobs in snap that became due for a window at now:
-// copy, move, delete and recycle jobs unfinished autoShowAfter after they
-// were queued, not due before. Due jobs are marked in shown; jobs gone from
+// copy, move, delete and recycle jobs unfinished after (jobs.autoOpen) once
+// they were queued, not due before. Due jobs are marked in shown; jobs gone from
 // snap are forgotten. next is when the next job becomes due (zero if none).
 // quiet (may be nil) moves the start of a job later, e.g. to the answer of
 // a question asked in the main window.
-func autoShowDue(snap []job.Info, now time.Time, shown map[int]bool, quiet map[int]time.Time) (due []int, next time.Time) {
+func autoShowDue(snap []job.Info, now time.Time, after time.Duration, shown map[int]bool, quiet map[int]time.Time) (due []int, next time.Time) {
 	present := map[int]bool{}
 	for _, i := range snap {
 		present[i.ID] = true
@@ -635,7 +645,7 @@ func autoShowDue(snap []job.Info, now time.Time, shown map[int]bool, quiet map[i
 		if t := quiet[i.ID]; t.After(from) {
 			from = t
 		}
-		at := from.Add(autoShowAfter)
+		at := from.Add(after)
 		if !now.Before(at) {
 			shown[i.ID] = true
 			due = append(due, i.ID)

@@ -51,7 +51,7 @@ var filesArg = command.ArgSpec{Name: "FILES", Kind: command.Path, Files: true}
 func registerFileCommands(r *command.Registry[*cmdCtx]) {
 	r.Register(command.Spec[*cmdCtx]{
 		Name:       "Open",
-		Args:       append(flags("NEWTAB", "OTHER", "CONTAINING", "LINKTARGET"), command.ArgSpec{Name: "PATH", Kind: command.Path, Files: true}),
+		Args:       append(flags("NEWTAB", "BACKGROUND", "OTHER", "CONTAINING", "LINKTARGET"), command.ArgSpec{Name: "PATH", Kind: command.Path, Files: true}),
 		Positional: "PATH",
 		Run:        runOpen,
 		CheckArgs: func(a command.Args) error {
@@ -60,6 +60,9 @@ func registerFileCommands(r *command.Registry[*cmdCtx]) {
 			}
 			if a.Has("LINKTARGET") && a.Has("PATH") {
 				return errLinkTargetPath
+			}
+			if a.Has("BACKGROUND") && !a.Has("NEWTAB") {
+				return errBackgroundNewTab
 			}
 			return nil
 		},
@@ -216,14 +219,22 @@ func registerFileCommands(r *command.Registry[*cmdCtx]) {
 		// steps of a rename preset, with PANEL it loads them in the panel.
 		// RECURSIVE (with PATTERN, PRESET or PANEL) renames the files in the
 		// selected folders and their subfolders instead of the folders; the
-		// panel opens with "Include subfolders" checked.
+		// panel opens with "Include subfolders" checked. PANEL CLOSE closes the
+		// panel.
 		Args: []command.ArgSpec{
 			{Name: "PATTERN", Kind: command.String, Raw: true, Placeholders: renameHints()},
-			{Name: "PRESET", Kind: command.String},
+			{Name: "PRESET", Kind: command.String, Suggest: suggestRename},
 			{Name: "PANEL", Kind: command.Flag},
 			{Name: "RECURSIVE", Kind: command.Flag},
+			{Name: "CLOSE", Kind: command.Flag},
 		},
 		CheckArgs: func(a command.Args) error {
+			if a.Has("CLOSE") {
+				if !a.Has("PANEL") || a.Has("PATTERN") || a.Has("PRESET") || a.Has("RECURSIVE") {
+					return errRenameClose
+				}
+				return nil
+			}
 			if a.Has("PATTERN") && a.Has("PRESET") {
 				_, err := one("Rename", a, "PATTERN", "PRESET")
 				return err
@@ -234,6 +245,10 @@ func registerFileCommands(r *command.Registry[*cmdCtx]) {
 			return nil
 		},
 		Run: func(c *cmdCtx, a command.Args) error {
+			if a.Has("CLOSE") {
+				c.u.closeRenamePanel()
+				return nil
+			}
 			var preset renamePreset
 			if a.Has("PRESET") {
 				p, ok := c.u.renamePresetNamed(a.String("PRESET"))
@@ -282,6 +297,12 @@ func registerFileCommands(r *command.Registry[*cmdCtx]) {
 		Enabled: func(c *cmdCtx, a command.Args) error {
 			// An unknown preset is not grey: Run says so (a key bound to it
 			// would do nothing without a word).
+			if a.Has("CLOSE") {
+				if !c.u.renamePanel.show {
+					return notHere("Rename PANEL CLOSE")
+				}
+				return nil
+			}
 			if a.Has("PATTERN") || a.Has("PRESET") || a.Has("PANEL") {
 				if len(targets(c.p.l)) == 0 {
 					return notHere("Rename")
@@ -481,11 +502,14 @@ func runOpen(c *cmdCtx, a command.Args) error {
 
 var errRenameRecursive = errors.New("RECURSIVE (Rename) needs PATTERN, PRESET or PANEL")
 
+var errRenameClose = errors.New("CLOSE (Rename) goes with PANEL alone")
+
 var errOpenNeedsFolder = errors.New("Open: NEWTAB and OTHER need a folder")
 
 var (
 	errContainingLinkTarget = errors.New("Open: CONTAINING and LINKTARGET exclude each other")
 	errLinkTargetPath       = errors.New("Open: LINKTARGET takes no PATH")
+	errBackgroundNewTab     = errors.New("Open: BACKGROUND needs NEWTAB")
 )
 
 // openPath finds out in the background what Open PATH opens (a variable
@@ -625,7 +649,8 @@ func runPath(p, base string, bare bool) string {
 }
 
 // openFolderIn shows folder path as Open does: in the lister of c, with
-// NEWTAB in a background tab, with OTHER in the other lister.
+// NEWTAB in a new tab (with BACKGROUND behind the current one), with OTHER
+// in the other lister.
 func openFolderIn(c *cmdCtx, a command.Args, path string) {
 	l := c.p.l
 	if !a.Has("NEWTAB") && !a.Has("OTHER") {
@@ -641,12 +666,12 @@ func openFolderIn(c *cmdCtx, a command.Args, path string) {
 		}
 		pane = 1 - pane
 	}
-	c.u.addTab(pane, path, c.u.ws.Panes[pane].Current, false, l) // in the background, like a middle click
+	c.u.addTab(pane, path, c.u.ws.Panes[pane].Current, !a.Has("BACKGROUND"), l)
 }
 
 // revealIn shows the folder of path with the cursor on path (Open
-// CONTAINING): in the lister of c, with NEWTAB in a background tab, with
-// OTHER in the other lister.
+// CONTAINING): in the lister of c, with NEWTAB in a new tab (with
+// BACKGROUND behind the current one), with OTHER in the other lister.
 func revealIn(c *cmdCtx, a command.Args, path string) {
 	l := c.p.l
 	pane := c.p.idx
@@ -660,7 +685,7 @@ func revealIn(c *cmdCtx, a command.Args, path string) {
 	case a.Has("OTHER"):
 		pane = 1 - pane
 	}
-	c.u.addTab(pane, filepath.Dir(path), c.u.ws.Panes[pane].Current, false, l).Reveal(path)
+	c.u.addTab(pane, filepath.Dir(path), c.u.ws.Panes[pane].Current, !a.Has("BACKGROUND"), l).Reveal(path)
 }
 
 // clipboardEnabled: copying needs files, pasting something on the

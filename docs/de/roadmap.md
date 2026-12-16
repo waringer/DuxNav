@@ -9,11 +9,6 @@ Was geplant ist, ungefähr in dieser Reihenfolge. Pläne können sich ändern; n
 - Gruppieren wie im Explorer: nach einer Spalte wie Typ, Datum in Stufen („Today“, „Yesterday“, …) oder Größe in Stufen; Gruppen mit Kopfzeile, auf- und zuklappbar; je Tab einstellbar.
 - Weitere Spalten: Datei-Metadaten, Bilder und Medien, Dokumente, Prüfsummen.
 
-## Vorschau
-
-- Ein Viewer-Panel für Text, Bilder und Hex.
-- Thumbnails mit Cache auf der Platte.
-
 ## Skripting und Plugins
 
 - Eine Skript-Engine (JavaScript) mit Typdefinitionen, ein Plugin-Host und ein SDK.
@@ -33,4 +28,4 @@ Was geplant ist, ungefähr in dieser Reihenfolge. Pläne können sich ändern; n
 - Entfernte Orte (SFTP, FTP, WebDAV, Cloud-Speicher).
 - Sync-Jobs, ein Job-Journal, Prüfung per Hash und Job-Prioritäten.
 - Übernahme von Win+E.
-- Linux und macOS: Plattformschicht, Papierkorb, Zwischenablage, Drag & Drop, eine Instanz, Icons, Spalte für Rechte.
+- Linux und macOS: DuxNav baut schon unter Linux; es fehlen noch Plattformschicht, Papierkorb, Zwischenablage, Drag & Drop, eine Instanz, Icons und eine Spalte für Rechte.

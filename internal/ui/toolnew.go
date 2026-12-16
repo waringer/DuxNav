@@ -323,8 +323,14 @@ func (u *Window) cancelDraftOf(p *toolPanel) {
 }
 
 // cursorTo puts the cursor on the row of the entry at place, if shown;
-// false if it is not.
+// false if it is not. A row in a collapsed branch is revealed (F9g).
 func (p *toolPanel) cursorTo(place toolRow) bool {
+	for k := range p.rows {
+		if p.rows[k].samePlace(place) && p.reveal(k) {
+			p.refilter()
+			break
+		}
+	}
 	for i, k := range p.shown {
 		if p.rows[k].samePlace(place) {
 			p.setCursor(i)
@@ -359,6 +365,7 @@ func (u *Window) toolFreeMenu(p *toolPanel, pos image.Point) {
 	b.subItem(dwidget.MenuItem{Label: "New", Disabled: err != nil},
 		func(b *menuBuilder) { u.toolNewMenuEnd(p, b, true) })
 	p.doc.freeMenu(&b)
+	p.foldMenu(&b, false)
 	if !noCommands(p.doc) {
 		b.sep()
 		b.add(dwidget.MenuItem{Label: "Commands", Shortcut: keyOf("COMMANDS"), Checked: u.toolCmds.show},

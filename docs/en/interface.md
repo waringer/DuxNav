@@ -2,7 +2,7 @@ English | [Deutsch](../de/interface.md)
 
 # The interface
 
-DuxNav's window has, from top to bottom: the toolbars, then the folder tree on the left and one or two listers on the right, each lister with its tab bar, path bar, file list and status bar. All keys and clicks are listed in [Keys and mouse](keyboard.md).
+DuxNav's window has, from top to bottom: the toolbars, then the folder tree on the left and one or two listers on the right, each lister with its tab bar, path bar, file list and status bar. The [viewer](viewer.md) (F3) can be added below, between or beside the listers. All keys and clicks are listed in [Keys and mouse](keyboard.md).
 
 ![Folder tree and a single lister in Details view](../images/single-lister.png)
 
@@ -19,7 +19,7 @@ A lister shows one folder. DuxNav has two of them:
 
 Each lister has its own tabs.
 - **Ctrl+T** opens a copy of the current tab, **Ctrl+W** closes it, **Ctrl+Tab** and **Ctrl+Shift+Tab** switch tabs. A double click on the free part of the tab bar opens a new tab, a middle click on a tab closes it.
-- A middle click on a folder opens it in a background tab.
+- A middle click on a folder opens it in a background tab; “Open in new tab” in its context menu opens it in a tab in front.
 - Drag a tab to reorder it. Drag it onto the other lister's tab bar or list to move it there, with its history, view and columns; hold Ctrl to copy it instead. The last tab of a lister is always copied. Esc cancels the drag. “Move to other lister” in the tab context menu does the same.
 - The mouse wheel scrolls a tab bar that has more tabs than fit.
 - Whether a tab shows its close button ×, and whether a tab name includes the drive, can be set in the panel “Settings”.
@@ -27,6 +27,7 @@ Each lister has its own tabs.
 **Locking a tab** (tab context menu “Lock”):
 - **Locked:** navigating opens a new tab; the locked tab keeps its folder.
 - **Locked, changes allowed:** you can navigate, but when you leave the tab or click it again, it returns to its folder.
+- “Close others” leaves locked tabs open. With the setting “Closing a locked tab” set to “Ask first” (page “Tabs” in [Settings](settings.md#tabs)), ×, middle click, Ctrl+W and “Close” ask before closing a locked tab.
 
 **Tab groups** (tab context menu “Groups”) save the tabs of one or both listers under a name. Loading a group replaces the current tabs; DuxNav first offers to save the current tabs as a group. Groups can be renamed and deleted from the same menu.
 
@@ -38,18 +39,30 @@ On exit DuxNav saves the tabs, layout, window position and tree width, and resto
 
 ### Views
 
-Four views, set per tab:
+Six views, set per tab:
 
 | View | Key | Shows |
 |---|---|---|
 | Details | Ctrl+Shift+6 | One row per entry with columns |
 | List | Ctrl+Shift+5 | Names in columns from top to bottom, scrolled sideways |
-| Medium icons | Ctrl+Shift+3 | Tiles with icon and a two-line name |
-| Large icons | Ctrl+Shift+2 | Larger tiles |
+| Medium icons | Ctrl+Shift+3 | Tiles with a 48 dp icon and a two-line name |
+| Large icons | Ctrl+Shift+2 | Tiles with a 96 dp icon |
+| Extra large icons | Ctrl+Shift+1 | Tiles with a 192 dp icon |
+| Huge icons | – | Tiles with a 256 dp icon |
 
-Ctrl+mouse wheel steps through the views. “View” in the tab context menu or the context menu of the free area also switches them, and “Sort by” there sorts even without column headers.
+Ctrl+mouse wheel steps through the views, from Details up to Huge icons. “View” in the tab context menu, the context menu of the free area or the default toolbar “View” also switches them, and “Sort by” there sorts even without column headers.
+
+The tiles fill the width of the list: as many as fit go into a row, and the space left over is spread evenly. A name that does not fit into two lines shows “…” and its end in the second line, for example the number and the extension.
 
 Entries appear while a folder is still being read, and lists with hundreds of thousands of entries scroll smoothly. Icons are loaded in the background, visible rows first. The list updates by itself when files change, also on network drives.
+
+### Thumbnails
+
+In the tile views, images (JPEG, PNG, GIF, BMP, TIFF, WebP) show a thumbnail instead of the icon of their type, in folders and in search results.
+- The visible tiles come first; until its thumbnail is ready, a tile shows the icon. Photos from phones are turned the right way up.
+- Each row of tiles is only as high as its tallest picture: rows of landscape pictures are flatter. The pictures of a row stand on one line at the bottom, the names directly below. A click hits only the picture and its name.
+- Not for folders, not in the Recycle Bin and in This PC, and not for files that are only online (OneDrive): reading them would download them. A file that cannot be read keeps its icon.
+- Thumbnails are cached on disk and are there at once the next time; a changed file gets a new one. Switch them off, choose the cache folder and its size in the [settings](settings.md#thumbnails).
 
 ### Columns and sorting
 

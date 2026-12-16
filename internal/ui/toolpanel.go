@@ -310,7 +310,9 @@ type toolPanel struct {
 	details     int         // lines kept for the details, the most of any row
 	edit        toolEdit    // the fields of the cursor row being edited (tooledit.go)
 	note        string      // why the cursor row cannot be edited, in the status row; "" none
-	drag        toolDrag    // a row being dragged (tooldrag.go)
+	// collapsed: the rows hiding their children, by foldKey (toolfold.go).
+	collapsed map[string]bool
+	drag      toolDrag // a row being dragged (tooldrag.go)
 
 	// The cursor row before a draft was added, for when it is dropped
 	// (toolnew.go).
@@ -355,7 +357,7 @@ func (p *toolPanel) refilter() {
 	q := strings.ToLower(strings.TrimSpace(p.filter.Text()))
 	keep := make([]bool, len(p.rows))
 	for i, r := range p.rows {
-		hit := q == "" || r.draft || toolRowMatches(r, q)
+		hit := q == "" && !p.foldedAway(i) || r.draft || q != "" && toolRowMatches(r, q)
 		for k := i; hit && k >= 0 && !keep[k]; k = p.rows[k].parent {
 			keep[k] = true
 		}
@@ -468,6 +470,7 @@ func (u *Window) showMenuPage(p *toolPanel) {
 	} else {
 		p.rows = p.loadRows()
 		p.filter.Set("")
+		p.collapseTop()
 		p.refilter()
 	}
 	p.drawn = false
@@ -592,6 +595,13 @@ func (u *Window) toolPanelEvents(gtx layout.Context, p *toolPanel) {
 			}
 		case dwidget.RowDragged, dwidget.RowDragMoved, dwidget.RowDragEnded:
 			u.toolDragEvent(p, ev)
+		case dwidget.RowToggled:
+			if !in || p.edit.on && !u.leaveToolEdit(p) {
+				continue
+			}
+			gtx.Execute(key.FocusCmd{Tag: p.list.Tag()})
+			k := p.shown[ev.Index]
+			p.setFold(k, !p.isCollapsed(k))
 		}
 	}
 	tag := p.list.Tag()
@@ -599,6 +609,7 @@ func (u *Window) toolPanelEvents(gtx layout.Context, p *toolPanel) {
 	filters := append([]event.Filter{key.FocusFilter{Target: tag},
 		k(key.NameUpArrow), k(key.NameDownArrow), k(key.NameHome), k(key.NameEnd),
 		k(key.NamePageUp), k(key.NamePageDown), k(key.NameEscape),
+		k(key.NameLeftArrow), k(key.NameRightArrow),
 		ctrlTabFilter(tag), ctrlFFilter(tag),
 	}, bindingFilters(tag, keys)...)
 	for {
@@ -628,6 +639,8 @@ func (u *Window) toolPanelEvents(gtx layout.Context, p *toolPanel) {
 				u.escapeToolPanel(gtx, p)
 			case e.Modifiers == 0 && panelFixedKeys[e.Name]:
 				p.moveKey(e)
+			case e.Modifiers == 0 && foldKeys[e.Name]:
+				p.foldKeyPress(e.Name == key.NameRightArrow)
 			default:
 				u.runMenusKey(gtx, p, e)
 			}
@@ -796,7 +809,8 @@ func (p *toolPanel) tableRows(th *theme.Theme) dwidget.Rows {
 			}
 			return dwidget.Icon{}
 		},
-		Indent: func(i int) int { return p.rows[p.shown[i]].depth },
+		Indent:   func(i int) int { return p.rows[p.shown[i]].depth },
+		Expander: p.expanderOf,
 		// Toolbars have no icon: their names stand left of their buttons'
 		// icons, so the buttons read as in them. Neither have the problems
 		// outside the entries.

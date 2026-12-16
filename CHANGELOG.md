@@ -4,6 +4,27 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
+## Alpha-2026-12-16.01: viewer, thumbnails, larger icon views
+
+**Breaking changes** for your own `keymap.json`, `toolbars.json` and `contextmenu.json`; lines that need changing are reported when loaded:
+- **`Setting` is now `Settings`:** `Settings appearance.theme=dark`; `Settings` without a path still opens the panel. Old `Setting` lines report “unknown command” ([Commands](docs/en/commands.md#set-or-settings)).
+- **`cycle` instead of `next`:** `Set VIEW`, `Set VIEWERMODE` and `Tab LOCK` go round with `cycle`; `next` and `prev` now stop at the end everywhere. `VIEW=next` and `LOCK=next` report an error ([`next`, `prev` and `cycle`](docs/en/commands.md#next-prev-and-cycle)).
+- **`Open NEWTAB`** opens the new tab in front, `Open NEWTAB BACKGROUND` behind, as with `Go` and `Tree OPEN`. A middle click on a folder still opens it in the background; “Open in new tab” in the context menu now in front.
+
+New and changed:
+- **Viewer:** F3 shows the file at the cursor in a panel: images fitted, text with detection of the encoding, or hex, which shows even very large files at once. Shift+F3 switches between Auto, Text and Hex. The panel stands below, between, right or left of the listers or instead of the other lister; place, size, mode and whether it is open stay after a restart. New button “Viewer” and submenu “Viewer position” in the toolbar “View”; settings in the new section “Viewer” on the page “Lister” ([Viewer](docs/en/viewer.md)).
+- **Larger icon views:** “Extra large icons” (Ctrl+Shift+1) and “Huge icons”, `Set VIEW=xlarge|huge`, also in presets; Ctrl+mouse wheel goes up to Huge. The tiles fill the width of the list, and long names show their end after “…” ([Views](docs/en/interface.md#views)).
+- **Thumbnails:** in the icon views, images (JPEG, PNG, GIF, BMP, TIFF, WebP) show a thumbnail, also in search results, cached on disk. Each row is only as high as its tallest picture. Settings in the section “Thumbnails” on the page “Lister”: on/off, cache folder, cache size and “Clear cache” ([Thumbnails](docs/en/interface.md#thumbnails)).
+- **Check marks and pressed buttons:** buttons and menu entries whose command already holds are shown pressed or with a check mark: view, sort, columns, hidden files, folder tree, tab lock, filter, viewer mode, settings and more, also in your own toolbars and context menu entries ([Toolbars](docs/en/toolbars.md#check-marks-and-pressed-buttons)). Some default entries are renamed for this (“Show hidden files”, “Automatic”, “Stacked”); “Reset to default” brings them into an existing `toolbars.json`, as well as the new button “Viewer”.
+- **Every setting on a button:** `Settings <path>=cycle` goes round, yes/no settings also take `toggle`, `on` and `off` ([Changing settings by command](docs/en/settings.md#changing-settings-by-command)).
+- **Suggestions for values:** after `KEY=` the command line, the Keyboard and Mouse pages and the toolbar editor suggest the options of settings and the names of presets, filters, rename presets, tab groups and toolbars ([Suggestions](docs/en/commands.md#suggestions)).
+- **Job window:** new setting “Open job window” on the page “Jobs”: never, at once, or after 1, 3 or 10 seconds; a job with errors always opens it ([Settings](docs/en/settings.md#jobs)).
+- **Closing a locked tab:** new setting on the page “Tabs”; with “Ask first”, ×, middle click, Ctrl+W and “Close” ask before closing a locked tab ([Settings](docs/en/settings.md#tabs)).
+- **Collapsing on the pages “Toolbars” and “Context menu”:** rows with entries below them can be collapsed with ▸/▾, ← and → or the context menu; toolbars start collapsed, the filter still finds everything ([Collapsing](docs/en/toolbars.md#collapsing)).
+- **Commands:** new `Rename PANEL CLOSE` and `Toolbars FOLD=…`; `Column FIT=all` and `FILL=none` are now suggested in lower case.
+- **Fixed:** clicking the last row of a list in Details made the columns twitch; coming from another window, a click into the inactive lister gave the focus back to the other one.
+- **Linux:** DuxNav now builds on Linux, the user interface included; much is not implemented there yet ([Building on Linux](docs/en/dev/building.md#building-on-linux)).
+
 ## Alpha-2026-12-13.02: version in the file properties
 
 - **Version in Explorer:** right-click `duxnav.exe` → Properties → Details now shows the version (product version `Alpha-2026-12-13.02`, file version `2026.12.13.2`), the description and the copyright, without starting DuxNav. Helpful for a bug report if DuxNav does not start ([Version](docs/en/getting-started.md#version)).

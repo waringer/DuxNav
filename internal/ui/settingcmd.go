@@ -11,40 +11,40 @@ import (
 	"github.com/waringer/DuxNav/internal/command"
 )
 
-// The values of Setting that step through the options of a setting, in the
-// order of the panel, without wrapping around.
+// The values of Settings that step through the options of a setting, in the
+// order of the panel: next and prev without wrapping around, cycle from
+// the last option back to the first (for buttons).
 const (
-	settingNext = "next"
-	settingPrev = "prev"
+	settingNext  = "next"
+	settingPrev  = "prev"
+	settingCycle = "cycle"
 )
 
 // errSettingsLocked: settings.json could not be read, so nothing is saved.
 var errSettingsLocked = errors.New(app.SettingsFile + " cannot be read, so settings cannot be changed")
 
-// settingCmd is the name of the command Setting.
-const settingCmd = "Setting"
+// settingCmd is the name of the command Settings, which changes settings
+// given by their paths (and else opens the panel, registerSettingsCommand).
+const settingCmd = "Settings"
 
-// registerSettingCommand registers Setting: one argument per setting of the
-// panel "Settings", named by its path in settings.json.
-func registerSettingCommand(r *command.Registry[*cmdCtx]) {
+// settingPathArgs returns the arguments of Settings for the settings: one
+// per setting of the panel, named by its path in settings.json.
+func settingPathArgs() []command.ArgSpec {
 	args := make([]command.ArgSpec, 0, len(settingDefs))
 	for _, d := range settingDefs {
 		a := command.ArgSpec{Name: d.path, Kind: command.String}
-		if d.isSwitch() {
+		switch {
+		case d.isSwitch():
 			a.Kind, a.Values = command.Enum, switchArg
+		case !d.field:
+			a.Suggest = suggestSetting
 		}
 		args = append(args, a)
 	}
-	r.Register(command.Spec[*cmdCtx]{
-		Name:      settingCmd,
-		Args:      args,
-		CheckArgs: checkSettingArgs,
-		Run:       runSetting,
-		Enabled:   settingEnabled,
-	})
+	return args
 }
 
-// settingArg is a setting given to Setting with its value.
+// settingArg is a setting given to Settings with its value.
 type settingArg struct {
 	def   settingDef
 	value string
@@ -61,21 +61,13 @@ func settingArgs(a command.Args) []settingArg {
 	return out
 }
 
-// checkSettingArgs checks Setting without a context: a setting is given.
-// The values are checked by Run: in Validate (keymap.json, toolbars.json)
-// a placeholder stands for an example value, and the options of themes
-// and fonts depend on what there is.
-func checkSettingArgs(a command.Args) error {
-	if len(settingArgs(a)) == 0 {
-		return errors.New("a setting is missing, such as appearance.theme=light")
-	}
-	return nil
-}
-
 // settingItems returns the values of v (one, or a list a,b,c) in the
 // spelling of values, the options of d; next and prev only alone.
 func settingItems(d settingDef, values []string, v string) ([]string, error) {
-	if strings.EqualFold(v, settingNext) || strings.EqualFold(v, settingPrev) {
+	if strings.EqualFold(v, settingNext) || strings.EqualFold(v, settingPrev) || strings.EqualFold(v, settingCycle) {
+		return []string{strings.ToLower(v)}, nil
+	}
+	if d.isBool() && slices.Contains(switchArg, strings.ToLower(v)) {
 		return []string{strings.ToLower(v)}, nil
 	}
 	parts := strings.Split(v, ",")
@@ -156,6 +148,11 @@ func settingTarget(s *app.Settings, d settingDef, v string) (any, error) {
 	}
 	cur := d.get(s)
 	switch items[0] {
+	case "on", "off", "toggle": // only for isBool, see settingItems
+		return strconv.FormatBool(switched(cur == "true", items[0])), nil
+	case settingCycle:
+		order := stepOrder(values)
+		return order[(slices.Index(order, cur)+1)%len(order)], nil
 	case settingNext, settingPrev:
 		order := stepOrder(values)
 		i := slices.Index(order, cur)
@@ -194,7 +191,7 @@ func settingTargets(s *app.Settings, a command.Args) ([]settingArg, []any, error
 	return sa, vs, nil
 }
 
-// settingEnabled: Setting is grey where a setting has no effect with the
+// settingEnabled: Settings with paths is grey where a setting has no effect with the
 // others, and where next or prev is at the end of the options.
 func settingEnabled(c *cmdCtx, a command.Args) error {
 	_, _, err := settingTargets(&c.u.settings, a)

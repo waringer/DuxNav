@@ -238,3 +238,33 @@ func TestSyntax(t *testing.T) {
 		}
 	}
 }
+
+// TestCompleteSuggest: after KEY= of an argument with Suggest, the value
+// is a ValueQuery for the owner, unquoted up to the caret, even in quotes;
+// other arguments get none.
+func TestCompleteSuggest(t *testing.T) {
+	r := &Registry[*fakeCtx]{}
+	r.Register(Spec[*fakeCtx]{
+		Name: "Preset",
+		Args: []ArgSpec{{Name: "APPLY", Kind: String, Suggest: "preset"}, {Name: "PATTERN", Kind: String}},
+	})
+	for _, tc := range []struct {
+		line     string
+		want     *ValueQuery
+		from, to int
+	}{
+		{"Preset APPLY=", &ValueQuery{Key: "preset", Arg: "APPLY", From: 13, To: 13}, 13, 13},
+		{"Preset apply=Wi", &ValueQuery{Key: "preset", Arg: "APPLY", Value: "Wi", From: 13, To: 15}, 13, 15},
+		{`Preset APPLY="My pr`, &ValueQuery{Key: "preset", Arg: "APPLY", Value: "My pr", From: 13, To: 19}, 13, 19},
+		{"Preset PATTERN=", nil, 0, 0},
+		{"Preset ", nil, 7, 7},
+	} {
+		c := r.Complete(tc.line, len(tc.line))
+		switch {
+		case tc.want == nil && c.Values != nil:
+			t.Errorf("%q: values %+v", tc.line, c.Values)
+		case tc.want != nil && (c.Values == nil || *c.Values != *tc.want || c.From != tc.from || c.To != tc.to):
+			t.Errorf("%q: [%d,%d) %+v, want %+v", tc.line, c.From, c.To, c.Values, tc.want)
+		}
+	}
+}

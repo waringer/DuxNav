@@ -14,7 +14,6 @@
 package main
 
 import (
-	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -31,14 +30,10 @@ import (
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/diag/pprofsrv"
 	"github.com/waringer/DuxNav/internal/diag/startup"
-	"github.com/waringer/DuxNav/internal/elevate"
-	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/elevation"
 	"github.com/waringer/DuxNav/internal/platform/instance"
-	"github.com/waringer/DuxNav/internal/platform/shell"
 	"github.com/waringer/DuxNav/internal/stage"
 	"github.com/waringer/DuxNav/internal/ui"
-	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
 // config.LogFile in the configuration directory gets the log; above
@@ -51,32 +46,6 @@ const helperLogFile = "duxnav-helper.log"
 
 // logFlushTimeout bounds the wait for the queued log lines on exit.
 const logFlushTimeout = 2 * time.Second
-
-// helperFS is what the elevated helper serves: the local file system,
-// shortcuts and the recycle bin.
-type helperFS struct {
-	local.FS
-	ops *shell.Lane
-}
-
-var (
-	_ elevate.Linker   = (*helperFS)(nil)
-	_ elevate.Recycler = (*helperFS)(nil)
-)
-
-func (*helperFS) Link(ctx context.Context, lnk, target string) error {
-	return platform.CreateLink(ctx, lnk, target)
-}
-
-// Recycle moves paths into the recycle bin; the questions of the shell
-// belong to owner, a window of the main process.
-func (f *helperFS) Recycle(ctx context.Context, paths []string, owner uintptr, done func(orig, bin string)) error {
-	err := f.ops.Recycle(ctx, paths, owner, done)
-	if errors.Is(err, shell.ErrAborted) && ctx.Err() == nil {
-		return elevate.ErrDeclined
-	}
-	return err
-}
 
 // logTo sends the standard log to w, each line with date and time (local,
 // with microseconds). Without a console Gio's init has taken the time off
@@ -94,7 +63,7 @@ func main() {
 			logTo(f)
 			defer f.Close()
 		}
-		if err := elevation.RunHelper(os.Args[2:], &helperFS{ops: shell.NewLane(nil)}); err != nil {
+		if err := elevation.RunHelper(os.Args[2:], newHelperFS()); err != nil {
 			log.Printf("elevated helper: %v", err)
 		}
 		dlog.Flush(logFlushTimeout) // lines of the platform code it ran

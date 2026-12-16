@@ -138,7 +138,7 @@ func presetFits(vp viewPreset, kind int) bool {
 }
 
 // viewNames are the values of Set VIEW, in the order of the menu.
-var viewNames = []string{"details", "list", "medium", "large"}
+var viewNames = []string{"details", "list", "medium", "large", "xlarge", "huge"}
 
 // viewName returns the value of Set VIEW for v.
 func viewName(v app.ViewMode) string {
@@ -148,6 +148,12 @@ func viewName(v app.ViewMode) string {
 		}
 	}
 	return "details"
+}
+
+// nextView returns the value of Set VIEW after v in viewNames, after the
+// last one the first (Set VIEW=cycle).
+func nextView(v app.ViewMode) string {
+	return viewNames[(slices.Index(viewNames, viewName(v))+1)%len(viewNames)]
 }
 
 // loadPresets reads the view presets (readPresetsFile): the presets, or why
@@ -607,9 +613,9 @@ func registerPresetCommand(r *command.Registry[*cmdCtx]) {
 	r.Register(command.Spec[*cmdCtx]{
 		Name: "Preset",
 		Args: append(flags("SAVE"),
-			command.ArgSpec{Name: "APPLY", Kind: command.String},
-			command.ArgSpec{Name: "RENAME", Kind: command.String},
-			command.ArgSpec{Name: "DELETE", Kind: command.String}),
+			command.ArgSpec{Name: "APPLY", Kind: command.String, Suggest: suggestPreset},
+			command.ArgSpec{Name: "RENAME", Kind: command.String, Suggest: suggestPreset},
+			command.ArgSpec{Name: "DELETE", Kind: command.String, Suggest: suggestPreset}),
 		CheckArgs: oneOf("Preset", "SAVE", "APPLY", "RENAME", "DELETE"),
 		Run:       runPreset,
 		Enabled:   presetEnabled,

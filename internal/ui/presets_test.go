@@ -46,17 +46,18 @@ func TestPresetFile(t *testing.T) {
 	presetDir(t, `{"$schema": "./schemas/presets.schema.json", "version": 1, "presets": [
 		{"name": "b", "sort": [{"by": "size", "desc": true}, {"by": "name"}]},
 		{"name": "A", "view": "large", "columns": [{"id": "name", "width": 300}, {"id": "modified"}]},
+		{"name": "H", "view": "huge"},
 	]}`)
 	ps, err := loadPresets()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(ps) != 2 || ps[0].Name != "A" || ps[1].Name != "b" || len(ps[1].Sort) != 2 || ps[0].Columns[0].Width != 300 {
+	if len(ps) != 3 || ps[0].Name != "A" || ps[1].Name != "b" || ps[2].View != "huge" || len(ps[1].Sort) != 2 || ps[0].Columns[0].Width != 300 {
 		t.Fatalf("presets %+v", ps)
 	}
 
 	for body, want := range map[string]string{
-		`{"name": "x", "view": "huge"}`:                                                   `unknown view "huge"`,
+		`{"name": "x", "view": "giant"}`:                                                  `unknown view "giant"`,
 		`{"name": "x", "sort": [{"by": "colour"}]}`:                                       `unknown sort "colour"`,
 		`{"name": "x", "columns": [{"id": "nope"}]}`:                                      `unknown column "nope"`,
 		`{"name": "x", "columns": [{"id": "size"}, {"id": "size"}]}`:                      `"size" is given twice`,

@@ -4,7 +4,9 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
+	"unicode"
 
 	"gioui.org/layout"
 
@@ -32,7 +34,7 @@ type settingDef struct {
 	// jsonValue, if set, turns a value into what is saved (a number or
 	// null instead of the string).
 	jsonValue func(v string) any
-	// free, if set, takes a value of the command Setting that is none of
+	// free, if set, takes a value of the command Settings that is none of
 	// the options but one the file allows (a number), in its spelling.
 	free func(v string) (string, bool)
 	// list shows the choice as a setList (a filter field above a list of
@@ -45,6 +47,9 @@ type settingDef struct {
 	// field what it takes when free does not.
 	field     bool
 	fieldHint string
+	// dir is for a folder: the field has the width of a path and lists
+	// the folders that start with the text, as the path bar does.
+	dir bool
 	// note, if set, is a line below the help that says how things stand,
 	// such as where a server runs; bad shows it as an error.
 	note func(u *Window) (text string, bad bool)
@@ -79,6 +84,12 @@ func (d settingDef) isOff(s *app.Settings, locked bool) bool {
 
 // isSwitch reports whether d is a checkbox.
 func (d settingDef) isSwitch() bool { return d.isOn != nil }
+
+// isBool: a choice of exactly the values true and false (a switch shown as
+// two options); Settings takes on, off and toggle for it as well.
+func (d settingDef) isBool() bool {
+	return d.options == nil && len(d.values) == 2 && slices.Contains(d.values, "true") && slices.Contains(d.values, "false")
+}
 
 // applyTreeVisibility lists the tree again with the hidden and system
 // folders of the settings.
@@ -379,11 +390,20 @@ var settingDefs = []settingDef{
 	},
 	{
 		page: setPageTabs, path: "tabs.closeButton", label: "Close button on tabs",
-		help:   "When a tab shows its ×. On hover it covers the end of the name and takes no room. Middle click, Ctrl+W and Close in the tab menu always close.",
+		help:   "When a tab shows its ×. On hover it covers the end of the name and takes no room. Middle click, Ctrl+W and Close in the tab menu close also without it.",
 		values: []string{app.CloseButtonHover, app.CloseButtonAlways, app.CloseButtonNever},
 		labels: []string{"On hover, over the end of the name", "Always, with room of its own", "Never"},
 		get:    func(s *app.Settings) string { return s.Tabs.CloseButtonOf() },
 		set:    func(s *app.Settings, v string) { s.Tabs.CloseButton = v },
+	},
+	{
+		page: setPageTabs, path: "tabs.confirmCloseLocked", label: "Closing a locked tab",
+		help:      "Whether closing a locked tab (×, middle click, Ctrl+W, Close in the tab menu) asks first. Close others never closes locked tabs.",
+		values:    []string{"false", "true"},
+		labels:    []string{"Without asking", "Ask first"},
+		get:       func(s *app.Settings) string { return strconv.FormatBool(s.Tabs.ConfirmCloseLocked) },
+		set:       func(s *app.Settings, v string) { s.Tabs.ConfirmCloseLocked = v == "true" },
+		jsonValue: func(v string) any { return v == "true" },
 	},
 	{
 		page: setPageUpdates, path: "update.check", label: "Check for new versions on GitHub",
@@ -412,11 +432,147 @@ var settingDefs = []settingDef{
 		apply:  applyUpdateInstall,
 	},
 	{
+		page: setPageJobs, path: "jobs.autoOpen", label: "Open job window",
+		help:   "When a copy, move, delete or rename runs this long, its window opens by itself. A job ending with errors always opens its window; the status bar opens it any time.",
+		values: app.AutoOpenValues,
+		labels: []string{"Never", "At once", "After 1 second", "After 3 seconds", "After 10 seconds"},
+		get:    func(s *app.Settings) string { return s.Jobs.AutoOpenMode() },
+		set:    func(s *app.Settings, v string) { s.Jobs.AutoOpen = v },
+	},
+	{
 		page: setPageJobs, path: "jobs.keepHardLinks", label: "Keep hard links when copying",
 		help:     "Further names of a file copied in the same job become hard links to its first copy; only from local drives.",
 		isOn:     func(s *app.Settings) bool { return s.Jobs.KeepHardLinks },
 		switchTo: func(s *app.Settings, on bool) { s.Jobs.KeepHardLinks = on },
 	},
+	{
+		page: setPageLister, section: sectionThumbs, path: "thumbnails.show", label: "Show thumbnails in the icon views",
+		help:     "Pictures (JPEG, PNG, GIF, BMP, TIFF, WebP) show their content instead of the icon of their type. Not in Details and List, not in the recycle bin.",
+		isOn:     func(s *app.Settings) bool { return s.Thumbnails.ShowOf() },
+		switchTo: func(s *app.Settings, on bool) { s.Thumbnails.Show = &on },
+	},
+	{
+		page: setPageLister, section: sectionThumbs, path: "thumbnails.cacheDir", label: "Folder of the thumbnail cache",
+		help:      "Where thumbnails are kept. Empty is the default; a relative path starts at the configuration folder.",
+		field:     true,
+		column:    "Folder:",
+		dir:       true,
+		fieldHint: "Enter a folder without control characters, or nothing for the default.",
+		options: func(s *app.Settings) (values, labels []string) {
+			return []string{s.Thumbnails.CacheDir}, []string{s.Thumbnails.CacheDir}
+		},
+		get:   func(s *app.Settings) string { return s.Thumbnails.CacheDir },
+		set:   func(s *app.Settings, v string) { s.Thumbnails.CacheDir = v },
+		free:  freeFolder,
+		apply: applyThumbCache,
+		note:  thumbDirNote,
+	},
+	{
+		page: setPageLister, section: sectionThumbs, path: "thumbnails.cacheSize", label: "Size of the thumbnail cache",
+		help:    "The oldest thumbnails are removed when the cache grows larger.",
+		options: thumbSizeOptions,
+		across:  true,
+		column:  "Size:",
+		get:     func(s *app.Settings) string { return strconv.Itoa(s.Thumbnails.CacheSizeOf()) },
+		set: func(s *app.Settings, v string) {
+			if n, err := strconv.Atoi(v); err == nil {
+				s.Thumbnails.CacheSize = &n
+			}
+		},
+		free: freeInt(1, app.MaxThumbCacheSize),
+		jsonValue: func(v string) any {
+			n, _ := strconv.Atoi(v)
+			return n
+		},
+		apply: applyThumbCache,
+	},
+	{
+		page: setPageLister, section: sectionViewer, path: "viewer.position", label: "Place of the viewer",
+		help:   "The viewer (F3) shows the file at the cursor of the active list. Between the lists: between the two lists, below them with one list. Instead of the other list: the window is split as with two lists, the viewer takes the half of the other list while it is open.",
+		values: viewerPositions,
+		labels: viewerPositionLabels,
+		get:    func(s *app.Settings) string { return s.Viewer.PositionOf() },
+		set:    func(s *app.Settings, v string) { s.Viewer.Position = v },
+		apply:  applyViewerPosition,
+	},
+	{
+		page: setPageLister, section: sectionViewer, path: "viewer.wrap", label: "Wrap lines",
+		help:     "Long lines of text continue on the next line. Off, they go on to the right and scroll sideways.",
+		isOn:     func(s *app.Settings) bool { return s.Viewer.WrapOf() },
+		switchTo: func(s *app.Settings, on bool) { s.Viewer.Wrap = &on },
+	},
+	{
+		page: setPageLister, section: sectionViewer, path: "viewer.textLimit", label: "Text read at most",
+		help:    "The viewer shows the start of a text file up to this size.",
+		options: viewerLimitOptions,
+		across:  true,
+		column:  "Size:",
+		get:     func(s *app.Settings) string { return strconv.Itoa(s.Viewer.TextLimitOf()) },
+		set: func(s *app.Settings, v string) {
+			if n, err := strconv.Atoi(v); err == nil {
+				s.Viewer.TextLimit = &n
+			}
+		},
+		free: freeInt(1, app.MaxViewerTextLimit),
+		jsonValue: func(v string) any {
+			n, _ := strconv.Atoi(v)
+			return n
+		},
+		apply: applyViewerText,
+	},
+}
+
+// thumbSizeSteps are the values of thumbnails.cacheSize in the panel (MB).
+var thumbSizeSteps = []int{128, 256, app.DefaultThumbCacheSize, 1024, 4096}
+
+// thumbSizeOptions are the options of thumbnails.cacheSize: the steps and
+// a value of the file that is none of these.
+func thumbSizeOptions(s *app.Settings) (values, labels []string) {
+	for _, n := range thumbSizeSteps {
+		values = append(values, strconv.Itoa(n))
+		labels = append(labels, fmt.Sprintf("%d MB", n))
+	}
+	if v := strconv.Itoa(s.Thumbnails.CacheSizeOf()); !slices.Contains(values, v) {
+		values = append(values, v)
+		labels = append(labels, v+" MB (settings.json)")
+	}
+	return values, labels
+}
+
+// viewerLimitSteps are the values of viewer.textLimit in the panel (KB).
+var viewerLimitSteps = []int{256, app.DefaultViewerTextLimit, 4096, 16384}
+
+// viewerLimitOptions are the options of viewer.textLimit: the steps and a
+// value of the file that is none of these.
+func viewerLimitOptions(s *app.Settings) (values, labels []string) {
+	for _, n := range viewerLimitSteps {
+		values = append(values, strconv.Itoa(n))
+		labels = append(labels, kbLabel(n))
+	}
+	if n := s.Viewer.TextLimitOf(); !slices.Contains(values, strconv.Itoa(n)) {
+		values = append(values, strconv.Itoa(n))
+		labels = append(labels, kbLabel(n)+" (settings.json)")
+	}
+	return values, labels
+}
+
+// kbLabel shows n KB as KB or, in whole MB, as MB.
+func kbLabel(n int) string {
+	if n%1024 == 0 {
+		return fmt.Sprintf("%d MB", n/1024)
+	}
+	return fmt.Sprintf("%d KB", n)
+}
+
+// freeFolder takes a folder typed into a field: trimmed, without control
+// characters; "" is the default. Whether it can be used shows when it is
+// applied (on its own goroutine).
+func freeFolder(v string) (string, bool) {
+	v = strings.TrimSpace(v)
+	if strings.ContainsFunc(v, unicode.IsControl) {
+		return "", false
+	}
+	return v, true
 }
 
 // freeInt returns a settingDef.free that takes whole numbers from lo to hi
@@ -589,16 +745,24 @@ const (
 	sectionDump  = "Goroutine dump"
 )
 
+// sectionThumbs is the section of the thumbnails on the page Lister.
+const sectionThumbs = "Thumbnails"
+
+// sectionViewer is the section of the viewer on the page Lister.
+const sectionViewer = "Viewer"
+
 // setSections are the sections, in their order on the pages.
 var setSections = []setSection{
 	{setPageDiagnostics, sectionPprof},
 	{setPageDiagnostics, sectionLog},
 	{setPageDiagnostics, sectionDump},
+	{setPageLister, sectionThumbs},
+	{setPageLister, sectionViewer},
 }
 
 // setActionCount is the number of setActions (arrays of the panel by it
 // cannot use len: setAction refers to Window).
-const setActionCount = 9
+const setActionCount = 10
 
 // setActions are the buttons of the form, shown in their section or below
 // the settings of their page.
@@ -657,5 +821,16 @@ var setActions = [setActionCount]setAction{
 		button: "What's new", icon: uiicons.MenuOpen,
 		run:     func(_ layout.Context, u *Window) { u.openReleasePage() },
 		enabled: func(u *Window) bool { return u.releaseTag() != "" },
+	},
+	{
+		page: setPageLister, section: sectionThumbs,
+		label: "Thumbnail cache", help: "Removes the thumbnails kept on disk; those on screen are made again.",
+		button: "Clear cache", icon: uiicons.MenuDelete,
+		run: func(_ layout.Context, u *Window) { u.clearThumbs() },
+		enabled: func(u *Window) bool {
+			t := &u.thumbView
+			return t.cache != nil && t.cache.Dir() != "" && !t.clearing
+		},
+		note: thumbUsageNote,
 	},
 }

@@ -21,6 +21,9 @@ import (
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
+// shellMenuBuilt reports whether u has built the shell menu.
+func shellMenuBuilt(u *Window) bool { return u.native.menus != nil }
+
 // waitShell renders frames until the shell part of m is there. A shell that
 // does not answer (an extension hangs on this machine) skips the test once
 // the menu says so for long enough.

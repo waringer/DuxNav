@@ -31,6 +31,8 @@ type gridState struct {
 	tileH      int
 	labelFirst int               // item of handles[0], -1 if none drawn
 	handles    []image.Rectangle // icon and name of the items drawn, relative to their cell
+	nameCuts   map[tileNameKey]tileNameCut
+	tileRows   tileRows
 }
 
 // Mode is how a ColumnList arranges its items.
@@ -47,6 +49,10 @@ const (
 	ModeIcons
 	// ModeLargeIcons is ModeIcons with large icons.
 	ModeLargeIcons
+	// ModeXLargeIcons is ModeIcons with extra large icons.
+	ModeXLargeIcons
+	// ModeHugeIcons is ModeIcons with huge icons.
+	ModeHugeIcons
 )
 
 // The items lie in lines along the scroll axis: rows in ModeDetails,
@@ -71,29 +77,35 @@ const (
 	tileEditW unit.Dp = 160
 )
 
-// tileSpec is the size of the tiles of an icon mode.
+// tileSpec is the size of the tiles of an icon mode: width is the least
+// width; the tiles of a row share what is left of it (layoutTiles).
 type tileSpec struct {
 	icon, width unit.Dp
 }
 
 func tileOf(m Mode) tileSpec {
-	if m == ModeLargeIcons {
-		return tileSpec{icon: 96, width: 136}
+	switch m {
+	case ModeLargeIcons:
+		return tileSpec{icon: 96, width: 112}
+	case ModeXLargeIcons:
+		return tileSpec{icon: 192, width: 208}
+	case ModeHugeIcons:
+		return tileSpec{icon: 256, width: 272}
 	}
-	return tileSpec{icon: 48, width: 88}
+	return tileSpec{icon: 48, width: 64}
 }
 
-// tiles reports whether m is an icon mode.
-func (m Mode) tiles() bool { return m == ModeIcons || m == ModeLargeIcons }
+// Tiles reports whether m is an icon mode.
+func (m Mode) Tiles() bool { return m >= ModeIcons && m <= ModeHugeIcons }
 
 // cellW is the width of an item's cell in ModeList: the column without
 // the gap.
 func (c *ColumnList) cellW() int { return max(c.itemW-c.gapW, 1) }
 
-// cellSize is the size of an item's cell outside ModeDetails.
-func (c *ColumnList) cellSize() image.Point {
-	if c.Mode.tiles() {
-		return image.Pt(max(c.tileW-c.gapW, 1), max(c.tileH-c.gapW, 1))
+// cellSize is the size of the cell of item i outside ModeDetails.
+func (c *ColumnList) cellSize(i int) image.Point {
+	if c.Mode.Tiles() {
+		return image.Pt(max(c.tileW-c.gapW, 1), max(c.lineH(i/c.PerLine())-c.gapW, 1))
 	}
 	return image.Pt(c.cellW(), c.rowH)
 }
@@ -107,7 +119,7 @@ func (c *ColumnList) PerLineOf(m Mode) int {
 	switch {
 	case m == ModeList:
 		return max(c.perLine, 1)
-	case m.tiles():
+	case m.Tiles():
 		return max(c.tilePer, 1)
 	}
 	return 1
@@ -118,7 +130,7 @@ func (c *ColumnList) lineSize() int {
 	switch {
 	case c.Mode == ModeList:
 		return c.itemW
-	case c.Mode.tiles():
+	case c.Mode.Tiles():
 		return c.tileH
 	}
 	return c.rowH
@@ -126,7 +138,7 @@ func (c *ColumnList) lineSize() int {
 
 // slotSize is the size of a place in a line across the scroll axis, px.
 func (c *ColumnList) slotSize() int {
-	if c.Mode.tiles() {
+	if c.Mode.Tiles() {
 		return c.tileW
 	}
 	return c.rowH
@@ -179,7 +191,7 @@ func (c *ColumnList) cellOrigin(i int) (image.Point, bool) {
 	if c.lineSize() <= 0 || i < 0 || line < p.First || (p.Count > 0 && line >= p.First+p.Count) {
 		return image.Point{}, false
 	}
-	main := (line-p.First)*c.lineSize() - p.Offset
+	main := c.lineTop(line) - c.lineTop(p.First) - p.Offset
 	cross := (i % pl) * c.slotSize()
 	if c.Mode == ModeList {
 		return image.Pt(main, cross), true
@@ -213,7 +225,7 @@ func (c *ColumnList) handle(i int) image.Rectangle {
 	if k := i - c.labelFirst; c.labelFirst >= 0 && k >= 0 && k < len(c.handles) {
 		return c.handles[k]
 	}
-	return image.Rectangle{Max: c.cellSize()}
+	return image.Rectangle{Max: c.cellSize(i)}
 }
 
 // setHandle notes the handle of item i while the items are drawn in order.
@@ -226,7 +238,7 @@ func (c *ColumnList) setHandle(i int, r image.Rectangle) {
 		return
 	}
 	for len(c.handles) <= k {
-		c.handles = append(c.handles, image.Rectangle{Max: c.cellSize()})
+		c.handles = append(c.handles, image.Rectangle{Max: c.cellSize(c.labelFirst + len(c.handles))})
 	}
 	c.handles[k] = r
 }
@@ -240,7 +252,7 @@ func (c *ColumnList) gridItemAt(p f32.Point, n int) int {
 	}
 	main := c.contentMain(c.mainOf(p))
 	cross := int(c.crossOf(p))
-	line, slot := main/ls, cross/ss
+	line, slot := c.rowOf(main), cross/ss
 	if main < 0 || slot >= c.PerLine() {
 		return -1
 	}
@@ -248,7 +260,7 @@ func (c *ColumnList) gridItemAt(p f32.Point, n int) int {
 	if i >= n {
 		return -1
 	}
-	in := image.Pt(cross-slot*ss, main-line*ls) // in the cell
+	in := image.Pt(cross-slot*ss, main-c.lineTop(line)) // in the cell
 	if c.Mode == ModeList {
 		in = image.Pt(main-line*ls, cross-slot*ss)
 	}
@@ -431,6 +443,14 @@ func tileLineH(gtx layout.Context, th *theme.Theme) int {
 	return int(math.Ceil(float64(gtx.Sp(th.TextSize)) * 1.25))
 }
 
+// tileGrid returns the tiles per row in avail px for tiles of least pitch
+// minW (gap included) and their pitch: the row is filled, what is left
+// shared by the tiles, as Explorer does (less than per px stays free).
+func tileGrid(avail, minW int) (per, pitch int) {
+	per = max(avail/max(minW, 1), 1)
+	return per, max(avail/per, minW)
+}
+
 // layoutTiles draws the items of the icon modes: rows of tiles with the
 // icon on top and the name below in up to two lines.
 func (c *ColumnList) layoutTiles(gtx layout.Context, th *theme.Theme, rows Rows) layout.Dimensions {
@@ -440,17 +460,20 @@ func (c *ColumnList) layoutTiles(gtx layout.Context, th *theme.Theme, rows Rows)
 	spec := tileOf(c.Mode)
 	pad, iconPx, lineH := gtx.Dp(tilePad), gtx.Dp(spec.icon), tileLineH(gtx, th)
 	c.gapW = gtx.Dp(listGap)
-	c.tileW = gtx.Dp(spec.width) + c.gapW
+	c.tilePer, c.tileW = tileGrid(c.width-c.barW, gtx.Dp(spec.width)+c.gapW)
 	c.tileH = 3*pad + iconPx + tileNameLines*lineH + pad + c.gapW
-	c.tilePer = max((c.width-c.barW)/c.tileW, 1)
+	c.setTileRows(rows, iconPx)
 	pl := c.tilePer
-	cell := c.cellSize()
-	nameY := 2*pad + iconPx
 	lines := (rows.N + pl - 1) / pl
 	c.labelFirst, c.handles = -1, c.handles[:0]
-	editLine, editSlot := -1, 0
+	editLine, editSlot, editY, editW := -1, 0, 0, 0
 	defer c.layoutBand(gtx, th)
 	dims := ls.Layout(gtx, lines, func(gtx layout.Context, line int) layout.Dimensions {
+		// The band of the pictures is as high as the highest one; each
+		// stands at its bottom, the names follow right below it.
+		band := c.bandH(line)
+		cell := image.Pt(max(c.tileW-c.gapW, 1), c.lineH(line)-c.gapW)
+		nameY := 2*pad + band
 		for s := range pl {
 			i := line*pl + s
 			if i >= rows.N {
@@ -459,50 +482,84 @@ func (c *ColumnList) layoutTiles(gtx layout.Context, th *theme.Theme, rows Rows)
 			cl := rows.Cell(i, 0)
 			st := op.Offset(image.Pt(s*c.tileW, 0)).Push(gtx.Ops)
 			c.fillCell(gtx, th, rows, i, cell)
-			iconR := image.Rect((cell.X-iconPx)/2, pad, (cell.X+iconPx)/2, pad+iconPx)
+			h := band
+			if rows.IconHeight != nil {
+				h = min(max(rows.IconHeight(i, iconPx), 1), band)
+			}
+			iconR := image.Rect((cell.X-iconPx)/2, pad+band-h, (cell.X+iconPx)/2, pad+band)
 			if rows.Icon != nil {
-				igtx := gtx
-				igtx.Constraints = layout.Exact(image.Pt(cell.X, iconPx))
-				ist := op.Offset(image.Pt(0, pad)).Push(gtx.Ops)
-				drawIcon(igtx, rows.Icon(i, iconPx), iconR.Min.X, iconPx)
-				ist.Pop()
+				c.drawTileIcon(gtx, rows.Icon(i, iconPx), image.Rect(0, pad, cell.X, pad+band), iconPx)
 			}
 			nameR := image.Rect(iconR.Min.X, nameY, iconR.Max.X, nameY+lineH)
 			if i == c.renameRow {
-				editLine, editSlot = line, s
+				editLine, editSlot, editY, editW = line, s, nameY, cell.X
 			} else {
 				nameR = c.layoutTileName(gtx, th, cl, image.Rect(pad, nameY, cell.X-pad, nameY+tileNameLines*lineH))
 			}
 			c.setHandle(i, iconR.Union(nameR))
 			st.Pop()
 		}
-		return layout.Dimensions{Size: image.Pt(gtx.Constraints.Max.X, c.tileH)}
+		return layout.Dimensions{Size: image.Pt(gtx.Constraints.Max.X, c.lineH(line))}
 	})
 	if p := c.list.Position; editLine >= 0 {
 		// One line over the name, at least tileEditW wide, centred on the
 		// tile and within the list.
-		w := min(max(cell.X, gtx.Dp(tileEditW)), c.width-c.barW)
-		x := editSlot*c.tileW + (cell.X-w)/2
+		w := min(max(editW, gtx.Dp(tileEditW)), c.width-c.barW)
+		x := editSlot*c.tileW + (editW-w)/2
 		x = min(max(x, 0), c.width-c.barW-w)
-		c.deferEditor(gtx, th, image.Pt(x, (editLine-p.First)*c.tileH-p.Offset+nameY), w)
+		c.deferEditor(gtx, th, image.Pt(x, c.lineTop(editLine)-c.lineTop(p.First)-p.Offset+editY), w)
 	}
 	return dims
 }
 
+// drawTileIcon draws ic as px×px (or ic.Size×ic.Size) at the bottom of
+// band, in the middle across, cut to band.
+func (c *ColumnList) drawTileIcon(gtx layout.Context, ic Icon, band image.Rectangle, px int) {
+	s := px
+	if ic.Size > 0 && ic.Size < px {
+		s = ic.Size
+	}
+	defer clip.Rect(band).Push(gtx.Ops).Pop()
+	defer op.Offset(image.Pt(band.Min.X+(band.Dx()-s)/2, band.Max.Y-s)).Push(gtx.Ops).Pop()
+	igtx := gtx
+	igtx.Constraints = layout.Exact(image.Pt(s, s))
+	drawIcon(igtx, ic, 0, s)
+}
+
 // layoutTileName draws the name of a tile centred in box (up to two lines,
 // the rest cut with an ellipsis) and returns the area it covers.
+// A name that does not fit keeps its end: the first line shows the start,
+// the last "…" and the end, where names of a series differ (numbers,
+// extension).
 func (c *ColumnList) layoutTileName(gtx layout.Context, th *theme.Theme, cl Cell, box image.Rectangle) image.Rectangle {
-	lbl := material.Label(th.Theme, th.TextSize, cl.Text)
+	cut := c.tileNameCut(gtx, th, cl, box.Dx())
+	if !cut.cut {
+		return drawTileText(gtx, th, cl, cl.Text, tileNameLines, box)
+	}
+	lineH := box.Dy() / tileNameLines
+	r := drawTileText(gtx, th, cl, cut.head, 1, image.Rect(box.Min.X, box.Min.Y, box.Max.X, box.Min.Y+lineH))
+	return r.Union(drawTileText(gtx, th, cl, cut.tail, 1, image.Rect(box.Min.X, box.Min.Y+lineH, box.Max.X, box.Max.Y)))
+}
+
+// tileLabel is the label of the name of cl in a tile.
+func tileLabel(th *theme.Theme, cl Cell, s string, lines int) material.LabelStyle {
+	lbl := material.Label(th.Theme, th.TextSize, s)
 	lbl.Color = cl.Color
 	if cl.Italic {
 		lbl.Font.Style = font.Italic
 	}
-	lbl.MaxLines = tileNameLines
+	lbl.MaxLines = lines
 	lbl.Alignment = text.Middle
+	return lbl
+}
+
+// drawTileText draws s centred in box in up to lines lines and returns
+// the area it covers.
+func drawTileText(gtx layout.Context, th *theme.Theme, cl Cell, s string, lines int, box image.Rectangle) image.Rectangle {
 	lgtx := gtx
 	lgtx.Constraints = layout.Constraints{Max: box.Size()}
 	m := op.Record(gtx.Ops)
-	d := lbl.Layout(lgtx)
+	d := tileLabel(th, cl, s, lines).Layout(lgtx)
 	call := m.Stop()
 	at := image.Pt(box.Min.X+(box.Dx()-d.Size.X)/2, box.Min.Y)
 	st := op.Offset(at).Push(gtx.Ops)
@@ -511,6 +568,84 @@ func (c *ColumnList) layoutTileName(gtx layout.Context, th *theme.Theme, cl Cell
 	cr.Pop()
 	st.Pop()
 	return image.Rectangle{Min: at, Max: at.Add(d.Size)}
+}
+
+// tileNameKey and tileNameCut are a name of a tile as cut for a width;
+// cut is false for one that fits into tileNameLines lines.
+type (
+	tileNameKey struct {
+		text      string
+		w, size   int
+		italic    bool
+		textScale float32
+	}
+	tileNameCut struct {
+		cut        bool
+		head, tail string
+	}
+)
+
+// maxTileNameCuts bounds the remembered cuts; beyond it they start anew.
+const maxTileNameCuts = 4096
+
+// tileNameCut returns how the name of cl is cut for a box w wide,
+// remembered: measuring it takes several layouts of the text.
+func (c *ColumnList) tileNameCut(gtx layout.Context, th *theme.Theme, cl Cell, w int) tileNameCut {
+	k := tileNameKey{text: cl.Text, w: w, size: gtx.Sp(th.TextSize), italic: cl.Italic, textScale: gtx.Metric.PxPerSp}
+	if r, ok := c.nameCuts[k]; ok {
+		return r
+	}
+	measure := func(s string, lines, w int) image.Point {
+		lgtx := gtx
+		lgtx.Constraints = layout.Constraints{Max: image.Pt(w, 1<<20)}
+		m := op.Record(gtx.Ops)
+		d := tileLabel(th, cl, s, lines).Layout(lgtx)
+		m.Stop()
+		return d.Size
+	}
+	var r tileNameCut
+	if measure(cl.Text, 0, w).Y > measure(cl.Text, tileNameLines, w).Y {
+		r.cut = true
+		r.head, r.tail = cutTileName(cl.Text, w, func(s string) int { return measure(s, 1, 1<<20).X })
+	}
+	if len(c.nameCuts) >= maxTileNameCuts || c.nameCuts == nil {
+		c.nameCuts = make(map[tileNameKey]tileNameCut)
+	}
+	c.nameCuts[k] = r
+	return r
+}
+
+// cutTileName cuts s, which needs more than two lines w wide, into the
+// first line, as much of the start as fits, and the second: "…" and as
+// much of the end as fits, or the rest if it fits whole. width measures a
+// text on one line.
+func cutTileName(s string, w int, width func(string) int) (head, tail string) {
+	rs := []rune(s)
+	// The longest prefix that fits, at least one rune.
+	lo, hi := 1, len(rs)
+	for lo < hi {
+		mid := (lo + hi + 1) / 2
+		if width(string(rs[:mid])) <= w {
+			lo = mid
+		} else {
+			hi = mid - 1
+		}
+	}
+	head, rest := string(rs[:lo]), rs[lo:]
+	if width(string(rest)) <= w {
+		return head, string(rest)
+	}
+	// The longest end that fits after "…", possibly none.
+	lo, hi = 0, len(rest)
+	for lo < hi {
+		mid := (lo + hi + 1) / 2
+		if width("…"+string(rest[len(rest)-mid:])) <= w {
+			lo = mid
+		} else {
+			hi = mid - 1
+		}
+	}
+	return head, "…" + string(rest[len(rest)-lo:])
 }
 
 // renameTextW is the width the editor needs for its text, with room to

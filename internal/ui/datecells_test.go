@@ -38,7 +38,7 @@ func TestRelativeDates(t *testing.T) {
 		t.Fatalf("default: %q, want %q, timer %v", cell(), want, u.dates.wake != nil)
 	}
 
-	d.runOK("Setting lister.relativeDates=true")
+	d.runOK("Settings lister.relativeDates=true")
 	d.frame()
 	if cell() != "Yesterday 12:00" {
 		t.Errorf("on: %q", cell())
@@ -54,7 +54,7 @@ func TestRelativeDates(t *testing.T) {
 		t.Errorf("saved %v: %v", err, doc.Lister)
 	}
 
-	d.runOK("Setting lister.relativeDates=false")
+	d.runOK("Settings lister.relativeDates=false")
 	d.frame()
 	if want := yesterday.Format("02.01.2006 15:04"); cell() != want || u.dates.wake != nil {
 		t.Errorf("off: %q, timer %v", cell(), u.dates.wake != nil)

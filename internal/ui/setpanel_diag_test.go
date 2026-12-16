@@ -155,25 +155,25 @@ func TestDiagnosticsPprof(t *testing.T) {
 	}
 
 	// On: the server answers at the port; off: it is gone.
-	must("Setting diagnostics.pprof=on")
+	must("Settings diagnostics.pprof=on")
 	d.waitFor("server running", func() bool { return u.pprof.addr == pprofsrv.Addr(port) })
 	if !pprofAnswers(port) || saved("pprof") != true || note() != "Running at "+pprofsrv.URL(pprofsrv.Addr(port)) {
 		t.Fatalf("on: answers %v, saved %v, note %q", pprofAnswers(port), saved("pprof"), note())
 	}
 	// Another port moves it.
 	port2 := freePort(t)
-	must("Setting diagnostics.pprofPort=" + strconv.Itoa(port2))
+	must("Settings diagnostics.pprofPort=" + strconv.Itoa(port2))
 	d.waitFor("server moved", func() bool { return u.pprof.addr == pprofsrv.Addr(port2) })
 	if !pprofAnswers(port2) || pprofAnswers(port) || f.edit.Text() != strconv.Itoa(port2) {
 		t.Fatalf("moved: new %v, old %v, field %q", pprofAnswers(port2), pprofAnswers(port), f.edit.Text())
 	}
-	must("Setting diagnostics.pprof=off")
+	must("Settings diagnostics.pprof=off")
 	d.waitFor("server stopped", func() bool { return u.pprof.addr == "" })
 	if pprofAnswers(port2) || saved("pprof") != false {
 		t.Fatalf("off: answers %v, saved %v", pprofAnswers(port2), saved("pprof"))
 	}
-	if err := run("Setting diagnostics.pprofPort=80"); err == nil || !strings.Contains(err.Error(), settingDefs[fi].fieldHint) {
-		t.Fatalf("Setting with port 80: %v", err)
+	if err := run("Settings diagnostics.pprofPort=80"); err == nil || !strings.Contains(err.Error(), settingDefs[fi].fieldHint) {
+		t.Fatalf("Settings with port 80: %v", err)
 	}
 
 	// A port in use: a dialog says why; the note too.
@@ -183,7 +183,7 @@ func TestDiagnosticsPprof(t *testing.T) {
 	}
 	defer ln.Close()
 	busy := ln.Addr().(*net.TCPAddr).Port
-	must("Setting diagnostics.pprofPort=" + strconv.Itoa(busy) + " diagnostics.pprof=on")
+	must("Settings diagnostics.pprofPort=" + strconv.Itoa(busy) + " diagnostics.pprof=on")
 	d.dialogIs("Profiling server")
 	if !strings.Contains(u.dlg.Text, pprofsrv.Addr(busy)) || u.pprof.addr != "" {
 		t.Fatalf("busy: dialog %q, running at %q", u.dlg.Text, u.pprof.addr)
@@ -199,7 +199,7 @@ func TestDiagnosticsPprof(t *testing.T) {
 }
 
 // TestDiagnosticsEnv: with DUXNAV_PPROF set, the settings of the server are
-// grey and Setting does not change them.
+// grey and Settings does not change them.
 func TestDiagnosticsEnv(t *testing.T) {
 	old := pprofEnvAddr
 	pprofEnvAddr = func() string { return "127.0.0.1:6061" }
@@ -218,7 +218,7 @@ func TestDiagnosticsEnv(t *testing.T) {
 	if s, _ := pprofNote(u); !strings.Contains(s, pprofsrv.Env+"=127.0.0.1:6061") {
 		t.Fatalf("note %q", s)
 	}
-	err := u.runCommandOn(d.gtx(), u.toolbarTarget(), "Setting diagnostics.pprof=on", nil)
+	err := u.runCommandOn(d.gtx(), u.toolbarTarget(), "Settings diagnostics.pprof=on", nil)
 	if !errors.Is(err, command.ErrDisabled) || u.settings.Diagnostics.Pprof {
 		t.Fatalf("Setting: %v, on %v", err, u.settings.Diagnostics.Pprof)
 	}
@@ -397,7 +397,7 @@ func TestDiagnosticsLog(t *testing.T) {
 	}
 
 	// Debug: the commands with their source.
-	if err := u.runCommandOn(d.gtx(), x, "Setting diagnostics.logLevel=debug", nil); err != nil {
+	if err := u.runCommandOn(d.gtx(), x, "Settings diagnostics.logLevel=debug", nil); err != nil {
 		t.Fatal(err)
 	}
 	d.settle()
@@ -435,7 +435,7 @@ func TestDiagnosticsLog(t *testing.T) {
 	}
 
 	// Errors: no commands, no notes; errors still.
-	if err := u.runCommandOn(d.gtx(), x, "Setting diagnostics.logLevel=errors", nil); err != nil {
+	if err := u.runCommandOn(d.gtx(), x, "Settings diagnostics.logLevel=errors", nil); err != nil {
 		t.Fatal(err)
 	}
 	d.settle()
@@ -535,7 +535,7 @@ func TestDiagnosticsLayout(t *testing.T) {
 		t.Fatalf("port not in the row of the checkbox (%v, %v) or levels not across", p.stopY[p.fields[port].edit.Tag()], p.stopY[p.checks[sw].Tag()])
 	}
 
-	if err := u.runCommandOn(d.gtx(), u.toolbarTarget(), "Setting diagnostics.pprofPort="+strconv.Itoa(freePort(t))+" diagnostics.pprof=on", nil); err != nil {
+	if err := u.runCommandOn(d.gtx(), u.toolbarTarget(), "Settings diagnostics.pprofPort="+strconv.Itoa(freePort(t))+" diagnostics.pprof=on", nil); err != nil {
 		t.Fatal(err)
 	}
 	d.waitFor("server running", func() bool { return u.pprof.addr != "" })

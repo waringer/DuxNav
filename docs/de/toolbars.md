@@ -8,6 +8,7 @@ Die Toolbars liegen über Ordnerbaum und Listern oder am unteren Fensterrand. Ma
 
 - Ein Klick auf einen Button führt seinen Befehl im aktiven Lister aus, wie eine Taste: Fehler erscheinen als Dialog, `{prompt:…}` fragt nach.
 - Ein Button ist grau, wenn sein Befehl dort nichts zu tun hätte (Delete ohne Einträge, Undo ohne Verlauf).
+- Ein Button, dessen Befehl schon zutrifft, erscheint gedrückt, z. B. „Folder tree“, solange der Baum sichtbar ist; Menüeinträge zeigen einen Haken. Siehe [Haken und gedrückte Buttons](#haken-und-gedrückte-buttons).
 - Der Tooltip nennt die Taste, auf der der Befehl liegt, z. B. „Rename (F2)“.
 - Solange eine [neue Version](updates.md#eine-neue-version-ist-da) wartet, markiert ein kleiner Punkt die Buttons und Menüeinträge, deren Befehl dorthin führt (`About`, `Update …`, `Settings PAGE=updates`), in der Standard-Toolbar das Zahnrad; der Tooltip nennt die Version.
 - Ein **geteilter Button** hat Befehl und Menü: Der Hauptteil führt den Befehl aus, der Pfeil öffnet das Menü. Ein **Menü-Button** öffnet sein Menü, wo man auch klickt.
@@ -57,10 +58,11 @@ Ohne `toolbars.json` gibt es drei Toolbars in einer Zeile. Text haben nur Copy, 
 | Search this folder and below | `Search PANEL` | Suche beenden |
 | Filter | `Filter PANEL` | Filter aufheben, als benannten Filter speichern |
 | Select | – | Alles, nichts, umkehren, per Muster, wie im anderen Lister |
-| View | – | Ansichten, „Sort by“, „Columns“, versteckte und System-Dateien, als Preset speichern |
-| Calculate folder sizes | `Sizes` | Abbrechen, automatisch ein bzw. aus |
+| View | – | Ansichten (auch Extra large und Huge icons), „Sort by“, „Columns“, „Show hidden files“, „Show system files“, als Preset speichern |
+| Calculate folder sizes | `Sizes` | Abbrechen, „Automatic“ |
 | \| Folder tree | `Set TREE=toggle` | – |
-| Second lister | `Set DUAL=toggle` | Nebeneinander bzw. übereinander, dieser Ordner im anderen Lister und umgekehrt, Tab kopieren bzw. verschieben |
+| Second lister | `Set DUAL=toggle` | Nebeneinander bzw. „Stacked“, dieser Ordner im anderen Lister und umgekehrt, Tab kopieren bzw. verschieben, Untermenü „Viewer position“ mit den fünf [Orten des Viewers](viewer.md#ort) |
+| Viewer | `Set VIEWER=toggle` | – |
 | Tabs | – | Neu, duplizieren, andere schließen, „Lock“, Tab-Gruppe speichern |
 
 **„Tools“** (rechts)
@@ -72,7 +74,18 @@ Ohne `toolbars.json` gibt es drei Toolbars in einer Zeile. Text haben nur Copy, 
 | Command line | `CommandLine` | – |
 | Settings | `Settings` | Seiten „Keyboard“/„Mouse“, „Toolbars“ und „Context menu“, dunkel oder hell, About |
 
-Schalter zeigen in den Toolbars und ihren Menüs keinen Zustand. Eine geänderte Standard-Toolbar lässt sich auf der Seite „Toolbars“ zurücksetzen („Reset to default“).
+Buttons und Menüeinträge zeigen ihren Zustand, siehe [Haken und gedrückte Buttons](#haken-und-gedrückte-buttons). Eine geänderte Standard-Toolbar lässt sich auf der Seite „Toolbars“ zurücksetzen („Reset to default“). Eine vorhandene `toolbars.json` bleibt, wie sie ist, wenn DuxNav neue Standardeinträge bekommt (etwa den Button „Viewer“ oder die Ansichten Extra large und Huge); „Reset to default“ für die Toolbar „View“ bringt sie, oder man ergänzt sie selbst auf der Seite „Toolbars“.
+
+### Haken und gedrückte Buttons
+
+Ein Menüeintrag mit genau einer Befehlszeile, die schon zutrifft, zeigt einen Haken. Ein Button mit einer solchen Zeile erscheint gedrückt, solange sie zutrifft; bei einem geteilten Button nur der Hauptteil, ein ausgegrauter Button nie. Das gilt auch für eigene Einträge und das [Kontextmenü](contextmenu.md).
+
+- **Schalter** (`on`, `off`, `toggle`): `on` und `toggle` treffen zu, wenn der Schalter an ist, `off`, wenn er aus ist. Beispiele: `Set HIDDEN=toggle`, solange versteckte Dateien zu sehen sind, `Set TREE=toggle`, solange der Ordnerbaum sichtbar ist, `Set SORTORDER=toggle` bei absteigender Sortierung.
+- **Werte** treffen zu, wenn sie gelten: `Set VIEW=…`, `Set SORT=…`, `Set SORTORDER=asc|desc`, `Set VIEWERMODE=…`, `Tab LOCK=…`, `Filter PRESET=…` (ohne weitere Argumente), `Settings <Pfad>=<Wert>`.
+- **Spalten:** `Column SHOW=…` und `TOGGLE=…`, solange die Spalte sichtbar ist, `HIDE=…`, solange sie ausgeblendet ist, `FILL=…`, solange diese Spalte (`none`: keine) füllt.
+- **Mehrere Argumente** in einer Zeile treffen nur zu, wenn alle zutreffen.
+- **Nie** mit Haken: Befehlsfolgen, `next`, `prev` und `cycle`, Listen bei `Settings`, Zeilen mit `{prompt:…}` und alle Aktionen (Kopieren, Go, `Column RESET` usw.).
+- Dafür heißen die Standardeinträge „Show hidden files“, „Show system files“, „Automatic“ (Ordnergrößen) und „Stacked“. Eine eigene `toolbars.json` behält ihre Texte; „Reset to default“ für eine Toolbar bringt die neuen.
 
 ## toolbars.json
 
@@ -160,8 +173,19 @@ Fehler in der Datei nennt beim Start der Dialog „Configuration“, nach einer 
 
 - Die **Tabelle** zeigt die Toolbars als eingerückten Baum in der Reihenfolge der Datei: jede Toolbar, ihre Buttons, deren Menüeinträge und Untermenüs. Spalten: Name, Kind (Toolbar, Button, Menu button, Split button, Item, Submenu, Separator, Error), Command und Icon. Ausgeblendete Toolbars sind grau, fehlerhafte Einträge rot.
 - **Details** unter der Tabelle zeigen alle Felder der Cursorzeile und bei Fehlern den Grund.
-- **Tippen** filtert über Namen und Befehlszeilen; Treffer bleiben mit ihren Eltern sichtbar. Esc leert erst den Filter und schließt dann das Panel.
+- **Tippen** filtert über Namen und Befehlszeilen; Treffer bleiben mit ihren Eltern sichtbar, auch aus zugeklappten Zeilen. Esc leert erst den Filter und schließt dann das Panel.
 - Jede Änderung wirkt sofort auf die Toolbars und wird im Hintergrund gespeichert.
+
+### Einklappen
+
+Jede Zeile mit Einträgen darunter hat vorn ein ▸ (zugeklappt) bzw. ▾ (aufgeklappt); ein Klick darauf klappt die Zeile zu oder auf, ohne den Cursor zu bewegen.
+
+- **→** klappt die Cursorzeile auf bzw. geht zu ihrem ersten Eintrag, **←** klappt sie zu bzw. geht zur Elternzeile. Im Filterfeld bewegen ← und → die Schreibmarke.
+- Das Kontextmenü einer Zeile hat „Collapse“ bzw. „Expand“, „Collapse all“ und „Expand all“, das der freien Fläche die letzten beiden. `Toolbars FOLD=collapse|expand|toggle|all|none` tut dasselbe (`all` klappt alle Zeilen zu, `none` alle auf).
+- Beim Öffnen des Panels sind die Toolbars zugeklappt, die Menüs darin aufgeklappt. Der Zustand bleibt beim Wechsel der Seite und endet, wenn das Panel schließt.
+- Ein neuer Eintrag, Verschieben, Ziehen, Zurücksetzen und „Edit...“ auf einer Toolbar klappen auf, was den Eintrag verbergen würde.
+- Solange im Filter Text steht, gibt es keine Pfeile, und „Collapse“/„Expand“ sind ausgegraut.
+- ← und → in der Tabelle sind auf dieser Seite und der Seite „Context menu“ fest und lassen sich dort nicht umbelegen.
 
 | Taste | Befehl | Wirkung |
 |---|---|---|
@@ -176,7 +200,7 @@ Die Tasten liegen in der Area „Menus“ und lassen sich umbelegen (siehe [Eige
 
 **Bearbeiten:**
 - Die Felder sind Name bei einer Toolbar; Text, Icon, Tip und Command bei Buttons und Menüeinträgen; Text und Icon bei Untermenüs.
-- **Command** hat eine Befehlszeile je Zeile; Enter beginnt eine neue Zeile, ein leeres Feld entfernt den Befehl. Vorschläge wie in der [Befehlszeile](commands.md#befehlszeile).
+- **Command** hat eine Befehlszeile je Zeile; Enter beginnt eine neue Zeile, ein leeres Feld entfernt den Befehl. Vorschläge wie in der [Befehlszeile](commands.md#vorschläge), auch Werte und Namen nach `KEY=`.
 - **Icon:** „...“ neben dem Feld oder Strg+Leertaste öffnet das Icon-Panel. Klick, Enter oder Leertaste übernehmen ein Icon sofort; „Default“ leert es, „Undo“ stellt das vorige her.
 - Enter (in Command Strg+Enter) übernimmt das Feld, Tab / Shift+Tab übernehmen und gehen zum nächsten bzw. vorigen Feld, Esc verwirft das offene Feld. Ein ungültiger Wert bleibt mit dem Grund darunter im Feld.
 
@@ -184,7 +208,7 @@ Die Tasten liegen in der Area „Menus“ und lassen sich umbelegen (siehe [Eige
 
 **Zeilen ziehen** mit der Maus verschiebt Einträge, auch in Menüs hinein und heraus. Eine Linie markiert die Stelle vor bzw. hinter einer Zeile, ein Rahmen heißt hinein. Ein Button, der in ein Menü gezogen wird, wird zum Menüeintrag und umgekehrt. Wo etwas nicht hin kann, nennt die Statuszeile den Grund.
 
-**Kontextmenü** einer Zeile: „New“, „Edit“, „Move up“, „Move down“, „Remove“, „Duplicate“, „Shown“, „Position“, „Same row“, „Align“, „Reset to default“, „Reset all toolbars…“ und „Commands“.
+**Kontextmenü** einer Zeile: „New“, „Edit“, „Move up“, „Move down“, „Remove“, „Duplicate“, „Shown“, „Position“, „Same row“, „Align“, „Reset to default“, „Reset all toolbars…“, „Collapse“ bzw. „Expand“, „Collapse all“, „Expand all“ und „Commands“.
 
 **Zurücksetzen:**
 - „Reset to default“ (`Toolbars RESET`) setzt die Toolbar der Cursorzeile auf den ausgelieferten Stand zurück. Das geht bei „Files“, „View“ und „Tools“.

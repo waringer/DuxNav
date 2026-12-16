@@ -1,0 +1,370 @@
+package thumbs
+
+import (
+	"bytes"
+	"crypto/sha256"
+	"encoding/binary"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"image"
+	"image/jpeg"
+	"image/png"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"runtime"
+	"slices"
+	"strings"
+	"sync"
+	"time"
+)
+
+// version is the folder below the cache folder; a new layout gets a new
+// one.
+const version = "v1"
+
+// touchAfter: a hit sets the time of its cache file again at most this
+// often; the time is the age for pruning.
+const touchAfter = 24 * time.Hour
+
+// staleTemp: a temporary file older than this is left over from a process
+// that ended while writing; pruning removes it.
+const staleTemp = time.Hour
+
+// jpegQuality is the quality of the thumbnails without transparency.
+const jpegQuality = 85
+
+// DirOf returns the folder of the cache: setting (thumbnails.cacheDir) if
+// it is an absolute path, relative to configDir if it is a relative one,
+// and the folder "thumbs" in cacheDir (config.CacheDir) if it is empty.
+// Environment variables are not replaced.
+func DirOf(setting, configDir, cacheDir string) string {
+	switch {
+	case setting == "":
+		return filepath.Join(cacheDir, "thumbs")
+	case filepath.IsAbs(setting):
+		return filepath.Clean(setting)
+	default:
+		return filepath.Join(configDir, setting)
+	}
+}
+
+// Cache keeps thumbnails in a folder on disk, below the folder "v1". A
+// thumbnail without transparency is a JPEG file, with it a PNG file; a
+// file that cannot be decoded is remembered as an empty ".err" file. The
+// total size is held below a limit by removing the oldest files (by their
+// modification time, which a hit renews) in the background. Several caches,
+// also of several processes, can share a folder.
+type Cache struct {
+	dir string // the folder "v1"; "" without disk
+	err error  // why there is no disk although a folder was given
+
+	mu      sync.Mutex
+	limit   int64
+	usage   int64
+	counted bool // usage is known (the folder was counted)
+	pruning bool
+	gen     int // counts Clear; results of older walks are dropped
+	closed  bool
+	hits    int
+	made    int
+
+	wg sync.WaitGroup
+}
+
+// Open returns the cache in dir with at most limit bytes; dir is made if
+// it is missing. If it cannot be made or written, the cache works without
+// disk (only making the thumbnails) and Err says why; dir "" is a cache
+// without disk on purpose. The size of the files already there is counted
+// in the background.
+func Open(dir string, limit int64) *Cache {
+	c := &Cache{limit: limit}
+	if dir == "" {
+		return c
+	}
+	v := filepath.Join(dir, version)
+	if err := usable(v); err != nil {
+		c.err = fmt.Errorf("thumbnail cache %s: %w", dir, err)
+		return c
+	}
+	c.dir = v
+	c.wg.Add(1)
+	go c.count(c.gen)
+	return c
+}
+
+// usable makes dir and writes a file into it.
+func usable(dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(dir, "*.tmp")
+	if err != nil {
+		return err
+	}
+	f.Close()
+	return os.Remove(f.Name())
+}
+
+// Err returns why the cache works without disk, nil if it uses its folder
+// or was opened without one.
+func (c *Cache) Err() error { return c.err }
+
+// Dir returns the folder of the cache files ("…/v1"), "" without disk.
+func (c *Cache) Dir() string { return c.dir }
+
+// Close waits for counting and pruning, also for a pruning that counting
+// starts; afterwards none start any more.
+func (c *Cache) Close() {
+	c.wg.Wait()
+	c.mu.Lock()
+	c.closed = true
+	c.mu.Unlock()
+	c.wg.Wait() // one started between the two
+}
+
+// Stats returns how many Get calls came from the disk (hits, also
+// remembered failures) and how many made a thumbnail.
+func (c *Cache) Stats() (hits, made int) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.hits, c.made
+}
+
+// Usage returns the size of the cache files in bytes; while they are being
+// counted after Open, what was written since.
+func (c *Cache) Usage() int64 {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return c.usage
+}
+
+// SetLimit sets the largest size in bytes; a smaller one prunes at once
+// in the background.
+func (c *Cache) SetLimit(limit int64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.limit = limit
+	c.maybePrune()
+}
+
+// Clear removes all cache files.
+func (c *Cache) Clear() error {
+	if c.dir == "" {
+		return nil
+	}
+	c.mu.Lock()
+	c.gen++
+	c.usage = 0
+	c.counted = true
+	c.mu.Unlock()
+	if err := os.RemoveAll(c.dir); err != nil {
+		return err
+	}
+	return os.MkdirAll(c.dir, 0o755)
+}
+
+// Get returns the thumbnail of the file path with the given size and
+// modification time, with the longer edge px: from the disk if it is there,
+// else made by Make and stored. A failure that comes from the file itself
+// (ErrUnsupported) is stored too and returned again without decoding;
+// ErrTooLarge and errors reading the file are not.
+func (c *Cache) Get(path string, size int64, mod time.Time, px int) (image.Image, error) {
+	if px < 1 || px > MaxPx {
+		return nil, fmt.Errorf("thumbnail size %d outside 1..%d", px, MaxPx)
+	}
+	var base string
+	if c.dir != "" {
+		k := key(path, size, mod, px)
+		base = filepath.Join(c.dir, k[:2], k)
+		if img, err, ok := c.load(base); ok {
+			c.count1(&c.hits)
+			return img, err
+		}
+	}
+	img, err := Make(path, px)
+	c.count1(&c.made)
+	switch {
+	case err == nil && base == "":
+		return img, nil
+	case err == nil:
+		var buf bytes.Buffer
+		ext := ".png"
+		if img.Opaque() {
+			ext = ".jpg"
+			err = jpeg.Encode(&buf, img, &jpeg.Options{Quality: jpegQuality})
+		} else {
+			err = png.Encode(&buf, img)
+		}
+		if err == nil {
+			c.store(base+ext, buf.Bytes())
+		}
+		return img, nil
+	case base != "" && errors.Is(err, ErrUnsupported):
+		c.store(base+".err", nil)
+	}
+	return nil, err
+}
+
+func (c *Cache) count1(n *int) {
+	c.mu.Lock()
+	*n++
+	c.mu.Unlock()
+}
+
+// key is the name of the cache files of a thumbnail.
+func key(path string, size int64, mod time.Time, px int) string {
+	p := filepath.Clean(path)
+	if runtime.GOOS == "windows" {
+		p = strings.ToLower(p)
+	}
+	h := sha256.New()
+	h.Write([]byte(p))
+	var b [24]byte
+	binary.LittleEndian.PutUint64(b[0:], uint64(size))
+	binary.LittleEndian.PutUint64(b[8:], uint64(mod.UnixNano()))
+	binary.LittleEndian.PutUint64(b[16:], uint64(px))
+	h.Write(b[:])
+	return hex.EncodeToString(h.Sum(nil))
+}
+
+// load reads the cache file of base, if there is one (ok); a damaged one
+// is removed and counts as none.
+func (c *Cache) load(base string) (img image.Image, err error, ok bool) {
+	for _, ext := range []string{".jpg", ".png", ".err"} {
+		name := base + ext
+		data, rerr := os.ReadFile(name)
+		if rerr != nil {
+			continue
+		}
+		if ext == ".err" {
+			img, err = nil, ErrUnsupported
+		} else if img, _, err = image.Decode(bytes.NewReader(data)); err != nil {
+			os.Remove(name)
+			continue
+		}
+		if st, serr := os.Stat(name); serr == nil && time.Since(st.ModTime()) > touchAfter {
+			now := time.Now()
+			os.Chtimes(name, now, now)
+		}
+		return img, err, true
+	}
+	return nil, nil, false
+}
+
+// store writes data to name through a temporary file, so that no other
+// cache reads half a file. Errors are dropped: the thumbnail is made again
+// next time.
+func (c *Cache) store(name string, data []byte) {
+	dir := filepath.Dir(name)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return
+	}
+	f, err := os.CreateTemp(dir, "*.tmp")
+	if err != nil {
+		return
+	}
+	_, werr := f.Write(data)
+	cerr := f.Close()
+	if werr != nil || cerr != nil || os.Rename(f.Name(), name) != nil {
+		os.Remove(f.Name())
+		return
+	}
+	c.mu.Lock()
+	c.usage += int64(len(data))
+	c.maybePrune()
+	c.mu.Unlock()
+}
+
+// maybePrune starts pruning if the size is known and above the limit;
+// c.mu is held.
+func (c *Cache) maybePrune() {
+	if c.dir == "" || !c.counted || c.pruning || c.closed || c.usage <= c.limit {
+		return
+	}
+	c.pruning = true
+	c.wg.Add(1)
+	go c.prune(c.gen, c.usage, c.limit)
+}
+
+// cacheFile is a file found in the cache folder.
+type cacheFile struct {
+	path string
+	size int64
+	mod  time.Time
+}
+
+// walk lists the cache files; temporary files left over are removed.
+func (c *Cache) walk() []cacheFile {
+	var files []cacheFile
+	filepath.WalkDir(c.dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || d.IsDir() {
+			return nil
+		}
+		info, err := d.Info()
+		if err != nil {
+			return nil
+		}
+		if strings.HasSuffix(p, ".tmp") {
+			if time.Since(info.ModTime()) > staleTemp {
+				os.Remove(p)
+			}
+			return nil
+		}
+		files = append(files, cacheFile{p, info.Size(), info.ModTime()})
+		return nil
+	})
+	return files
+}
+
+// count sums the sizes of the files in the folder after Open. Files written
+// meanwhile into a part already counted are missing until the next
+// pruning counts again.
+func (c *Cache) count(gen int) {
+	defer c.wg.Done()
+	var total int64
+	for _, f := range c.walk() {
+		total += f.size
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if gen != c.gen {
+		return
+	}
+	c.usage = total
+	c.counted = true
+	c.maybePrune()
+}
+
+// prune removes the oldest files until 90 % of limit are left. usage is
+// the size when it started: what is written meanwhile is added to what is
+// left.
+func (c *Cache) prune(gen int, usage, limit int64) {
+	defer c.wg.Done()
+	files := c.walk()
+	slices.SortFunc(files, func(a, b cacheFile) int { return a.mod.Compare(b.mod) })
+	var total int64
+	for _, f := range files {
+		total += f.size
+	}
+	keep := limit / 10 * 9
+	for _, f := range files {
+		if total <= keep {
+			break
+		}
+		if err := os.Remove(f.path); err == nil || errors.Is(err, fs.ErrNotExist) {
+			total -= f.size
+		}
+	}
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.pruning = false
+	if gen != c.gen {
+		return
+	}
+	c.usage = total + max(0, c.usage-usage)
+	if c.usage > c.limit && c.limit < limit {
+		c.maybePrune() // the limit became smaller meanwhile
+	}
+}

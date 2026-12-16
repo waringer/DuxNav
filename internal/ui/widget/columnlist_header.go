@@ -311,6 +311,9 @@ func (c *ColumnList) fit(gtx layout.Context, th *theme.Theme, rows Rows, j int) 
 	if j == 0 && rows.Icon != nil {
 		w += iconSlot(gtx, th)
 	}
+	if j == 0 && rows.Expander != nil {
+		w += iconSlot(gtx, th)
+	}
 	if j == 0 && rows.Indent != nil {
 		deepest := 0
 		for i := range rows.N {

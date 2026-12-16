@@ -135,10 +135,10 @@ func TestAutoShowWaitsForQuestion(t *testing.T) {
 	shown := map[int]bool{}
 	// Asked until just now: the window waits another autoShowAfter.
 	quiet := map[int]time.Time{1: t0}
-	if due, next := autoShowDue(snap, t0, shown, quiet); len(due) != 0 || !next.Equal(t0.Add(autoShowAfter)) || shown[1] {
+	if due, next := autoShowDue(snap, t0, autoShowAfter, shown, quiet); len(due) != 0 || !next.Equal(t0.Add(autoShowAfter)) || shown[1] {
 		t.Fatalf("quiet job due %v next %v shown %v", due, next, shown)
 	}
-	if due, _ := autoShowDue(snap, t0.Add(autoShowAfter), shown, quiet); len(due) != 1 {
+	if due, _ := autoShowDue(snap, t0.Add(autoShowAfter), autoShowAfter, shown, quiet); len(due) != 1 {
 		t.Fatalf("due %v a second after the answer", due)
 	}
 }

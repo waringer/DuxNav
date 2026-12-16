@@ -37,7 +37,7 @@ Die Tasten dieser Tabelle lassen sich selbst umbelegen (Area „Keys“); Knöpf
 **Taste aufnehmen:** Das Panel fordert zur Taste auf; Modifier allein zählen nicht, Esc bricht ab. Eine nicht belegbare Taste nennt den Grund, die Aufnahme läuft weiter. Ist die Taste in derselben Area schon belegt, nennt DuxNav den Befehl: Enter ersetzt ihn, Esc bricht ab, eine andere Taste versucht es mit dieser. Esc selbst lässt sich nicht aufnehmen, nur in der Datei belegen.
 
 **Zeile bearbeiten (F2):**
-- **Command** schlägt beim Tippen Namen, Flags, Werte, Platzhalter und Pfade vor, wie die [Befehlszeile](commands.md#befehlszeile). Unten links steht die Syntax des Befehls.
+- **Command** schlägt beim Tippen Namen, Flags, Werte, Platzhalter und Pfade vor, wie die [Befehlszeile](commands.md#vorschläge), auch die Optionen von Einstellungen und die Namen von Presets, Filtern, Tab-Gruppen und Toolbars nach `KEY=`. Unten links steht die Syntax des Befehls.
 - **Key** ist die Taste als Text wie in `keymap.json`, z. B. `Ctrl+Alt+J`.
 - **Area** ist eine Auswahl: Leertaste, Alt+↓ oder ein Klick öffnet sie; L, T, K und M wählen direkt.
 - Tab / Shift+Tab wechseln die Zelle. Enter, ↑ ↓ oder ein Klick außerhalb der Zellen übernehmen die Zeile; Esc verwirft sie.

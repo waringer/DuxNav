@@ -8,7 +8,7 @@ This page is for people who build DuxNav from source or work on its code. For us
 
 - Go 1.27.1 or newer (the version in `go.mod`).
 - Git, for the submodule and for the version shown in the program.
-- Windows 10 or 11. Windows is the only tested platform. The packages without user interface also build for Linux (see [Checks before a pull request](#checks-before-a-pull-request)); running on Linux or macOS is not supported yet.
+- Windows 10 or 11. Windows is the only tested platform. DuxNav also builds on Linux, including the user interface (see [Building on Linux](#building-on-linux)); running it there is not supported yet, and macOS is not covered.
 
 DuxNav uses a fork of [Gio](https://gioui.org) as a Git submodule in `gio/` (repository `github.com/waringer/gio`, branch `DuxNav-Fixes`). `go.mod` points to it with `replace gioui.org => ./gio`. Without the submodule the build fails. What the fork changes is described in [Patches to Gio](gio-patches.md).
 
@@ -37,6 +37,16 @@ Build the program:
 ```powershell
 go build -ldflags "-H windowsgui" -o duxnav.exe ./cmd/duxnav
 ```
+
+### Building on Linux
+
+On Linux, Gio needs cgo and the development packages for Wayland, X11, xkbcommon, EGL and Vulkan; the [Gio documentation](https://gioui.org/doc/install/linux) lists them per distribution. Then build on Linux itself:
+
+```bash
+go build -o duxnav ./cmd/duxnav
+```
+
+The binary starts, but much is not implemented on Linux yet: among others the Recycle Bin, the clipboard, the shell context menu, “Retry as admin” and drag & drop with other programs. Cross-compiling with `GOOS=linux` from Windows does not work for `cmd/duxnav` and `internal/ui`, because cgo is off there (see [Checks before a pull request](#checks-before-a-pull-request)).
 
 Without `-H windowsgui` Windows opens an extra, empty console window next to DuxNav. That can be useful while debugging, because panics then show up there at once; they land in `duxnav.log` either way.
 
@@ -175,7 +185,7 @@ staticcheck ./cmd/... ./internal/...
 ```
 
 - `gofmt -l` lists files that are not formatted; the list must be empty.
-- The Linux build keeps the packages without user interface portable. Platform code sits behind build tags (`_windows.go`, `_other.go`). `cmd/duxnav` and `internal/ui` are expected to fail there, because Gio needs cgo on Linux; all other packages must build.
+- The Linux build keeps the code portable. Platform code sits behind build tags (`_windows.go`, `_other.go`). Cross-compiled from Windows, `cmd/duxnav` and `internal/ui` are expected to fail, because Gio needs cgo on Linux; all other packages must build. Built on Linux itself, everything builds (see [Building on Linux](#building-on-linux)).
 - [staticcheck](https://staticcheck.dev) is installed with `go install honnef.co/go/tools/cmd/staticcheck@latest`.
 
 GitHub runs the same checks for every pull request and every push to `master` (`.github/workflows/ci.yml`). It also builds `duxnav.exe` for x64 and ARM64, and runs `go vet` and the tests once more on a Windows on ARM runner. A new push to a pull request cancels the run still going for it. The workflow can also be started by hand under Actions.

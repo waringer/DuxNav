@@ -2,7 +2,7 @@ English | [Deutsch](../de/settings.md)
 
 # Settings
 
-Settings live in `settings.json` in the [configuration folder](configuration.md). You change them in the “Settings” panel or with the command `Setting`; editing the file by hand works too, and DuxNav picks up the change at once.
+Settings live in `settings.json` in the [configuration folder](configuration.md). You change them in the “Settings” panel or with the command `Settings <path>=<value>`; editing the file by hand works too, and DuxNav picks up the change at once.
 
 ## The Settings panel
 
@@ -52,6 +52,30 @@ Settings with many options (language, font) have a filter field above a list: ty
 | Dates in lists | **Always the date** / Today, Yesterday, 2 days ago: for the last three days the date columns show “Today 14:03” and so on. Sorting is still by time | `lister.relativeDates`: `false` / `true` |
 | Sort names by language | **System language** / Neutral (Unicode order) / a language, also variants such as “German, phone book”: decides, for example, whether “ä” sorts with “a” (German) or after “z” (Swedish). Numbers in names always sort by value | `lister.sortLanguage`: a language tag such as `"sv"` or `"de-u-co-phonebk"`, `"und"` (neutral), or missing |
 
+### Thumbnails
+
+The section “Thumbnails” at the bottom of the page “Lister”.
+
+| Setting | Options | `settings.json` |
+|---|---|---|
+| Show thumbnails in the icon views | Checkbox, **on**: in the tile views (Medium to Huge icons) images show a small picture instead of the icon of their type, see [Thumbnails](interface.md#thumbnails) | `thumbnails.show`: `true` / `false` |
+| Folder of the thumbnail cache | Field “Folder:”, **empty**: where the thumbnails are stored on disk. While you type, a list suggests folders as in the path bar. Empty means the folder `thumbs` in DuxNav's [cache folder](configuration.md#cache-folder); a relative path starts at the configuration folder. Below it, “In use: …” shows the folder used, or in red why none is used. A new folder applies at once; the old one stays where it is | `thumbnails.cacheDir`: a path, or missing |
+| Size of the thumbnail cache | 128 / 256 / **512** / 1024 / 4096 MB: above this, DuxNav removes the oldest thumbnails; a smaller value cleans up at once | `thumbnails.cacheSize`: number in MB, 1 to 65536 |
+
+- **Clear cache** (a button, not a setting) deletes the thumbnails on disk and in memory; the visible ones are made again. Below it, the usage, for example “12.3 MB of 512.0 MB used.”
+- With the cache, thumbnails are there at once the next time. Size and modification time of the file belong to the key: a changed file gets a new thumbnail.
+- If the folder cannot be used (for example it is a file, or there is no write access), a dialog says why; the thumbnails are then made each time without cache.
+
+### Viewer
+
+The section “Viewer” below “Thumbnails” on the page “Lister”. What the viewer shows is described in [Viewer](viewer.md).
+
+| Setting | Options | `settings.json` |
+|---|---|---|
+| Place of the viewer | **Below the lists** / Between the lists / Right of the lists / Left of the lists / Instead of the other list, see [Place](viewer.md#place) | `viewer.position`: `"bottom"` / `"between"` / `"right"` / `"left"` / `"other"` |
+| Wrap lines | Checkbox, **on**: long lines of text wrap at the width of the panel. Off, they continue to the right and scroll sideways | `viewer.wrap`: `true` / `false` |
+| Text read at most | 256 KB / **1 MB** / 4 MB / 16 MB: how much of a text file the viewer reads. A new limit reads the shown file again | `viewer.textLimit`: number in KB, up to 65536 |
+
 ## Tabs
 
 | Setting | Options | `settings.json` |
@@ -62,6 +86,7 @@ Settings with many options (language, font) have a filter field above a list: ty
 | Content search: largest file | 1 / 16 / **64** / 256 / 1024 MB: larger files are not searched for content (see [Content search](search.md#content-search)) | `tabs.searchMaxFileSize`: number in MB |
 | Filter banner in search results | **Show** / Do not show: whether a search result tab with a filter shows the “Filter active” banner | `tabs.filterBanner`: `true` / `false` |
 | Close button on tabs | **On hover, over the end of the name** / Always, with room of its own / Never. Middle click, Ctrl+W and “Close” in the tab menu always work | `tabs.closeButton`: `"hover"` / `"always"` / `"never"` |
+| Closing a locked tab | **Without asking** / Ask first: whether closing a [locked tab](interface.md#tabs) with ×, middle click, Ctrl+W or “Close” in the tab menu asks first. A tab in the background comes to the front for the question. “Close others” leaves locked tabs open anyway | `tabs.confirmCloseLocked`: `false` / `true` |
 
 ## Tree
 
@@ -78,6 +103,7 @@ Settings with many options (language, font) have a filter field above a list: ty
 
 | Setting | Options | `settings.json` |
 |---|---|---|
+| Open job window | Never / At once / **After 1 second** / After 3 seconds / After 10 seconds: when the [window of a job](file-operations.md#job-window) opens by itself, for copying, moving, deleting, recycling, renaming, undo and restore. A job that ends with errors always opens its window, also with “Never”; a click in the status bar opens it at any time | `jobs.autoOpen`: `"never"` / `"now"` / `"1s"` / `"3s"` / `"10s"` |
 | Keep hard links when copying | Checkbox, **off**. If a job copies several names of the same file (copying, or moving to another drive), the second and every further name become hard links to the first copy instead of copies of their own. Only for sources on local drives; applies from the next job. See [Links](links.md#keeping-hard-links-when-copying) | `jobs.keepHardLinks`: `true` / `false` |
 
 ## Appearance
@@ -121,23 +147,29 @@ Below them, “Status” shows the state of the check, with the buttons **Check 
 
 ## Changing settings by command
 
-`Setting` changes settings from a toolbar button, a key or the command line. The key is the path in `settings.json` (case does not matter); several settings fit on one line:
+`Settings` with paths changes settings from a toolbar button, a key or the command line, without opening the panel; `Settings` without a path opens it. Paths cannot be combined with `PAGE`, `SEARCH` or `CLOSE`. The key is the path in `settings.json` (case does not matter); several settings fit on one line:
 
 ```
-Setting appearance.theme=light
-Setting appearance.theme=dark,light
-Setting appearance.fontSize=next
-Setting appearance.fontSize=16 tree.showHidden=toggle
+Settings appearance.theme=light
+Settings appearance.theme=dark,light
+Settings appearance.fontSize=next
+Settings appearance.fontSize=16 tree.showHidden=toggle
+Settings viewer.position=cycle
 ```
 
-- **Paths:** all settings above except the lists `tree.groups` and `tree.userFolders`. The command line suggests them.
+Until version `Alpha-2026-12-13.02` this command was called `Setting`. In your own `keymap.json`, `toolbars.json` and `contextmenu.json`, replace `Setting` with `Settings`; old lines report “unknown command” when loaded.
+
+- **Paths:** all settings above except the lists `tree.groups` and `tree.userFolders`. The command line suggests them, and after `=` their values.
 - **Values:**
-  - **Switches** (`tree.follow`, `tree.showHidden`, `tree.showSystem`, `diagnostics.pprof`, `update.check`): `toggle`, `on` or `off`.
-  - **Choices:** a value as `settings.json` writes it, for example `light`, `jump`, `start`, your theme's folder or a font name (`appearance.font=` for the system font). Numbers as far as the file allows them; `lister.slowClick=nolimit` means no time limit.
+  - **Switches** (`tree.follow`, `tree.showHidden`, `tree.showSystem`, `diagnostics.pprof`, `update.check`, `jobs.keepHardLinks`, `thumbnails.show`, `viewer.wrap`): `toggle`, `on` or `off`.
+  - **Yes/no as two options** (`lister.fullRowSelect`, `lister.confirmRecycle`, `lister.relativeDates`, `tabs.showDrive`, `tabs.filterBanner`, `tabs.confirmCloseLocked`): `true` or `false` as in the file, and like a switch `toggle`, `on` (`true`) or `off` (`false`).
+  - **Choices:** a value as `settings.json` writes it, for example `light`, `jump`, `start`, your theme's folder or a font name (`appearance.font=` for the system font). Numbers as far as the file allows them; `lister.slowClick=nolimit` means no time limit. `thumbnails.cacheDir=` is the default folder; a path with a comma works only in the panel.
   - **A list** `a,b,c`: if the current value is in it, the next one is chosen, after the last one the first again; otherwise the first.
-  - **`next`, `prev`:** the next or previous option of the panel, without wrapping around.
+  - **`next`, `prev`:** the next or previous option of the panel; they stop at the end.
+  - **`cycle`:** the next option like `next`, but after the last one the first again; if the current value is none of the options, the first. Never greyed out.
+- **For buttons** use `toggle` for switches and yes/no settings, and `cycle` for all others except the free fields `diagnostics.pprofPort` and `thumbnails.cacheDir`. With `next`, a button stays greyed out at the end. A button or menu entry with `Settings <path>=<value>` shows as pressed or checked while the setting has that value, see [Check marks and pressed buttons](toolbars.md#check-marks-and-pressed-buttons).
 - The change takes effect at once, is saved like in the panel and shows in the open panel.
 - An invalid value shows a dialog, and none of the settings on the line change.
 - The command is greyed out when it would have no effect (for example `lister.rowRightClick` without whole-row selection, or `next` at the last option). If `settings.json` cannot be read, it changes nothing and says so.
 
-With a toolbar button `Setting appearance.theme=dark,light` switches between dark and light.
+With a toolbar button `Settings appearance.theme=dark,light` switches between dark and light.

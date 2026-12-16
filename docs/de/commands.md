@@ -24,6 +24,12 @@ Beim Tippen schlägt eine Liste über der Leiste Befehlsnamen vor, die noch nich
 - **Pfade:** Bei Pfad-Argumenten (`PATH=`, `TO=`, `FILES=` und Pfaden ohne Namen wie `Go C:\Us`) zeigt die Liste die Einträge des bisher getippten Ordners. Ohne `\` beginnt sie im Ordner des Listers, danach folgen Laufwerke und bekannte Ordner. `\x\` meint das Laufwerk des Lister-Ordners. `%VAR%` und `~` werden aufgelöst. Ordner werden mit `\` am Ende eingesetzt, sodass man weitertippen kann; Pfade mit Leerzeichen kommen von selbst in Anführungszeichen.
 - Nach `{source}` oder `{dest}` zeigt die Liste die Einträge des aktiven bzw. des anderen Listers, z. B. `Go {dest}"\My Docs\"`.
 - **Platzhalter:** Ein `{` in einem Wert zeigt die [Platzhalter](#platzhalter) mit kurzer Beschreibung.
+- **Werte und Namen:** Nach `KEY=` bietet die Liste außerdem an:
+  - bei `Settings <Pfad>=` die Optionen dieser Einstellung, dazu `next`, `prev` und `cycle`; bei Ja/Nein-Einstellungen auch `on`, `off` und `toggle`;
+  - die eigenen Namen bei `Preset APPLY=`, `RENAME=`, `DELETE=`, `Filter PRESET=`, `FilterPreset RENAME=`, `DELETE=`, `Rename PRESET=`, `RenamePreset RENAME=`, `DELETE=`, `TabGroup LOAD=`, `RENAME=`, `DELETE=` und `Toolbar NAME=`;
+  - `all`, `files` und `folders` bei `SHOW=` von `Filter` und `Search`.
+  - Namen mit Leerzeichen, `"`, `{`, `}` oder `=` kommen in Anführungszeichen, z. B. `Preset APPLY="Wide view"`. Freie Werte (Muster, Kriterien wie `SIZE=`, der Ordner von `Settings thumbnails.cacheDir=`) haben keine Vorschläge.
+- Dieselben Vorschläge gibt es in der Spalte „Command“ der [Seiten „Keyboard“ und „Mouse“](keymap.md#seiten-keyboard-und-mouse) und im Toolbar-Editor.
 
 ## Syntax
 
@@ -76,6 +82,18 @@ Set VIEW=list HIDDEN=on
 - Wartet ein Tab auf die Antwort auf eine [Frage](interface.md#fragen-im-tab), tun Befehle, die auf seinen Ordner oder seine Einträge wirken, für diesen Tab nichts; Befehle wie `Tab`, `Focus`, `Settings` oder `Undo` wirken weiter.
 - Scheitert ein Befehl aus Taste, Menü oder Toolbar, erscheint „Command failed“ im Tab, für den er gedacht war, bis man „OK“ drückt.
 
+## `Set` oder `Settings`
+
+- `Set` ändert den Zustand von Tab und Fenster: Ansicht, Sortierung, zweiter Lister, Ordnerbaum, Viewer. Er steht in der Sitzung und in Presets.
+- `Settings <Pfad>=<Wert>` ändert `settings.json`, wie das [Panel „Settings“](settings.md#panel-settings); `Settings` ohne Pfad öffnet dieses Panel.
+- Bis Version `Alpha-2026-12-13.02` hieß der Befehl mit Pfaden `Setting`. In eigenen `keymap.json`, `toolbars.json` und `contextmenu.json` `Setting` durch `Settings` ersetzen; alte Zeilen melden beim Laden „unknown command“.
+
+## `next`, `prev` und `cycle`
+
+- `next` und `prev` gehen zur nächsten bzw. vorigen Option und halten am Ende an; dort ist der Befehl ausgegraut.
+- `cycle` geht im Kreis: nach der letzten Option wieder die erste. Das passt zu Toolbar-Buttons und Tasten.
+- `Settings <Pfad>=` kennt alle drei; `Set VIEW`, `Set VIEWERMODE` und `Tab LOCK` nur `cycle`. Bis `Alpha-2026-12-13.02` gingen diese drei mit `next` im Kreis; solche Zeilen in eigenen Dateien melden jetzt beim Laden einen Fehler, `next` durch `cycle` ersetzen.
+
 ## Befehle
 
 ### Navigation
@@ -92,9 +110,9 @@ Set VIEW=list HIDDEN=on
 | … `OTHER` | Im anderen Lister (auch mit `UP`, `BACK`, `FORWARD`, `REFRESH`) |
 | `Open` | Eintrag am Cursor öffnen: Ordner betreten, Datei mit ihrem Standardprogramm öffnen |
 | `Open PATH=<Pfad>` oder `Open <Pfad>` | Datei mit ihrem Standardprogramm öffnen bzw. Ordner (oder eine Verknüpfung auf einen Ordner) im Lister zeigen. Relative Pfade gelten ab dem Ordner des Listers |
-| `Open NEWTAB`, `Open OTHER`, `Open NEWTAB OTHER` | Den Ordner am Cursor in einem Hintergrund-Tab, im anderen Lister bzw. in einem Tab dort |
-| `Open CONTAINING [PATH=<Pfad>] [NEWTAB] [OTHER]` | Den Ordner von `<Pfad>` (relativ zum Ordner des Tabs) zeigen, mit dem Cursor darauf; ohne `PATH` in Suchergebnissen den Ordner des Treffers am Cursor. So springen die Einträge von [„Other hard links“](links.md#springen) |
-| `Open LINKTARGET [NEWTAB] [OTHER]` | Zum Ziel des symbolischen Links bzw. der Junction am Cursor: Ein Ordner wird geöffnet, eine Datei in ihrem Ordner mit dem Cursor darauf gezeigt („Go to link target“, siehe [Links](links.md#springen)). Fehlt das Ziel, ist das ein Fehler |
+| `Open NEWTAB [BACKGROUND]`, `Open OTHER`, `Open NEWTAB [BACKGROUND] OTHER` | Den Ordner am Cursor in einem neuen Tab, im anderen Lister bzw. in einem neuen Tab dort. Der neue Tab kommt nach vorn; mit `BACKGROUND` bleibt der aktuelle Tab vorn (wie bei `Go` und `Tree OPEN`) |
+| `Open CONTAINING [PATH=<Pfad>] [NEWTAB [BACKGROUND]] [OTHER]` | Den Ordner von `<Pfad>` (relativ zum Ordner des Tabs) zeigen, mit dem Cursor darauf; ohne `PATH` in Suchergebnissen den Ordner des Treffers am Cursor. So springen die Einträge von [„Other hard links“](links.md#springen) |
+| `Open LINKTARGET [NEWTAB [BACKGROUND]] [OTHER]` | Zum Ziel des symbolischen Links bzw. der Junction am Cursor: Ein Ordner wird geöffnet, eine Datei in ihrem Ordner mit dem Cursor darauf gezeigt („Go to link target“, siehe [Links](links.md#springen)). Fehlt das Ziel, ist das ein Fehler |
 | `Focus OTHER`, `TREE`, `PATH`, `LIST` | Anderer Lister, Ordnerbaum, Pfad bearbeiten, Liste |
 
 ### Cursor und Auswahl
@@ -111,16 +129,17 @@ Set VIEW=list HIDDEN=on
 
 | Befehl | Wirkung |
 |---|---|
-| `Set VIEW=details\|list\|medium\|large` | Ansicht des Tabs |
+| `Set VIEW=details\|list\|medium\|large\|xlarge\|huge\|cycle` | Ansicht des Tabs. Die Kacheln von `medium` bis `huge` haben Icons von 48, 96, 192 und 256 dp. `cycle` nimmt die nächste Ansicht in dieser Reihenfolge, nach `huge` wieder `details` |
 | `Set HIDDEN=…`, `SYSTEM=…` | Versteckte bzw. System-Dateien: `toggle`, `on` oder `off` |
 | `Set SORT=name\|size\|type\|modified\|created\|ext\|attr\|origin\|deleted\|folder\|free\|used\|fs` | Nach dieser Spalte sortieren; die Richtung bleibt, weitere Sortierstufen entfallen. `origin` und `deleted` nur im Papierkorb, `folder` nur in Suchergebnissen, `free`, `used` und `fs` nur in This PC (dort sortiert `size` nach der Gesamtgröße) |
 | `Set SORTORDER=asc\|desc\|toggle` | Sortierrichtung |
 | `Set FOLDERSIZES=…` | Ordnergrößen automatisch berechnen (nur lokale Laufwerke): `toggle`, `on` oder `off` |
-| `Set DUAL=…`, `HORIZONTAL=…`, `TREE=…` | Zweiter Lister, übereinander, Ordnerbaum: `toggle`, `on` oder `off` |
+| `Set DUAL=…`, `HORIZONTAL=…`, `TREE=…`, `VIEWER=…` | Zweiter Lister, übereinander, Ordnerbaum, [Viewer](viewer.md): `toggle`, `on` oder `off`. Den Ort des Viewers bestimmt `Settings viewer.position=bottom\|between\|right\|left\|other` |
+| `Set VIEWERMODE=auto\|text\|hex\|cycle` | [Modus des Viewers](viewer.md#modi): `auto` (Bilder als Bild, Binärdateien als Hex, sonst Text), `text`, `hex` oder `cycle` (im Kreis). Öffnet den Viewer, wenn er zu ist; der Modus gilt für alle folgenden Dateien und bleibt nach einem Neustart |
 | `Set TOOLBAR=…` | Alle Toolbars ein- bzw. ausblenden: `toggle`, `on` oder `off` |
 | `Column SHOW=<Spalte>`, `HIDE=<Spalte>`, `TOGGLE=<Spalte>` | Spalte ein- bzw. ausblenden: `size`, `type`, `modified`, `created`, `ext`, `attr`, `links` (nur in Ordnern, siehe [Links](links.md#hardlinks-erkennen)); im Papierkorb auch `origin` und `deleted`, in Suchergebnissen `folder`. In This PC nur `type`, `total`, `free`, `used` und `fs`. `name` bleibt immer |
-| `Column FIT=<Spalte>`, `FIT=ALL` | Eine Spalte bzw. alle Spalten an den Inhalt anpassen (wie ein Doppelklick bzw. Strg+Doppelklick auf den Rand eines Kopfes) |
-| `Column FILL=<Spalte>`, `FILL=NONE` | Diese Spalte füllt die Breite der Liste: Sie wächst und schrumpft mit der Liste, aber nie unter ihre eigene Breite. `NONE`: Keine Spalte füllt. Standard ist `name`; wird die Füllspalte ausgeblendet, füllt `name` |
+| `Column FIT=<Spalte>`, `FIT=all` | Eine Spalte bzw. alle Spalten an den Inhalt anpassen (wie ein Doppelklick bzw. Strg+Doppelklick auf den Rand eines Kopfes) |
+| `Column FILL=<Spalte>`, `FILL=none` | Diese Spalte füllt die Breite der Liste: Sie wächst und schrumpft mit der Liste, aber nie unter ihre eigene Breite. `none`: Keine Spalte füllt. Standard ist `name`; wird die Füllspalte ausgeblendet, füllt `name` |
 | `Column RESET` | Standardspalten; Name füllt die Breite |
 | `Sizes [CANCEL]` | Größen der ausgewählten Ordner berechnen bzw. abbrechen |
 
@@ -160,6 +179,7 @@ Set VIEW=list HIDDEN=on
 | `Rename` | Eintrag am Cursor in der Liste umbenennen |
 | `Rename PATTERN="<Muster>"`, `Rename PRESET=<Name>` | Auswahl nach einem Rename-Muster bzw. mit den Schritten eines Rename-Presets umbenennen; `RECURSIVE` benennt stattdessen die Dateien in ausgewählten Ordnern um |
 | `Rename PANEL [PATTERN=… \| PRESET=…] [RECURSIVE]` | [Panel „Rename“](rename.md#panel-rename) mit Vorschau öffnen |
+| `Rename PANEL CLOSE` | Panel „Rename“ schließen |
 | `RenamePreset SAVE`, `RENAME=<Name>`, `DELETE=<Name>` | Schritte des Panels „Rename“ als Preset speichern, Preset umbenennen bzw. löschen |
 | `CreateFolder [NAME=<Name>]` | Ohne `NAME` der Dialog „New folders“; mit `NAME` den Ordner direkt anlegen (`a\b` verschachtelt) |
 | `Undo` | Letzten Job rückgängig machen |
@@ -206,12 +226,12 @@ Run PATH=%SystemRoot%\regedit.exe ADMIN
 | Befehl | Wirkung |
 |---|---|
 | `Tab NEW`, `DUPLICATE` | Neuer Tab mit dem aktuellen Ordner: hinter dem letzten bzw. direkt hinter dem aktuellen |
-| `Tab CLOSE`, `CLOSEOTHERS` | Aktuellen Tab bzw. alle anderen schließen (der letzte Tab bleibt) |
+| `Tab CLOSE`, `CLOSEOTHERS` | Aktuellen Tab bzw. alle anderen schließen (der letzte Tab bleibt). `CLOSEOTHERS` lässt gesperrte Tabs offen; `CLOSE` fragt bei einem gesperrten Tab vorher, wenn die Einstellung [„Closing a locked tab“](settings.md#tabs) das sagt |
 | `Tab NEXT`, `PREV` | Nächster bzw. vorheriger Tab |
 | `Tab QUESTION` | Zum nächsten Tab mit wartender Frage |
 | `Tab SELECT` | Tab aktivieren; bei einem schon aktiven, mit erlaubten Änderungen gesperrten Tab: zurück in seinen Ordner |
 | `Tab COPYTOOTHER`, `MOVETOOTHER` | Tab im anderen Lister öffnen bzw. dorthin verschieben |
-| `Tab LOCK=off\|locked\|changes` | Sperre: aus, gesperrt, gesperrt mit erlaubten Änderungen |
+| `Tab LOCK=off\|locked\|changes\|cycle` | Sperre: aus, gesperrt, gesperrt mit erlaubten Änderungen; `cycle` geht in dieser Reihenfolge im Kreis |
 | `TabGroup SAVE [BOTH]` | Tabs dieses Listers (`BOTH`: beider Lister) als Gruppe speichern; fragt nach dem Namen |
 | `TabGroup LOAD=<Name>` | Gruppe laden; fragt vorher, ob die bisherigen Tabs gespeichert werden sollen |
 | `TabGroup RENAME=<Name>`, `DELETE=<Name>` | Gruppe umbenennen bzw. löschen |
@@ -252,13 +272,14 @@ Im Baum wirken die Befehle auf den Knoten am Cursor bzw. den, dessen Menü offen
 |---|---|
 | `Toolbar NAME=<Name> [SHOW=toggle\|on\|off] [POSITION=top\|bottom] [ROW=same\|new] [ALIGN=left\|right]` | Die Toolbars dieses Namens ein- bzw. ausblenden, oben oder unten ins Fenster stellen, in die Zeile der Toolbar davor bzw. in eine eigene Zeile, links bzw. rechts ausgerichtet |
 | `Toolbars […]` | [Seite „Toolbars“](toolbars.md#seite-toolbars) des Panels „Settings“ öffnen; die Flags führen die Aktionen der Seite aus (bearbeiten, anlegen, entfernen, verschieben, zurücksetzen) |
+| `Toolbars FOLD=collapse\|expand\|toggle\|all\|none` | Auf den Seiten „Toolbars“ und „Context menu“: die Cursorzeile zu-, aufklappen oder umschalten, alle Zeilen zuklappen (`all`) bzw. alle aufklappen (`none`), siehe [Einklappen](toolbars.md#einklappen) |
 
 ### Einstellungen und Tasten
 
 | Befehl | Wirkung |
 |---|---|
 | `Settings [CLOSE] [PAGE=<Seite>] [SEARCH=<Text>]` | [Panel „Settings“](settings.md#panel-settings) öffnen, auf einer Seite (`lister`, `tabs`, `tree`, `jobs`, `appearance`, `diagnostics`, `updates`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) oder mit einem Suchtext; `CLOSE` schließt es |
-| `Setting <Pfad>=<Wert> …` | Eine Einstellung ändern, siehe [Einstellungen per Befehl](settings.md#einstellungen-per-befehl) |
+| `Settings <Pfad>=<Wert> …` | Eine Einstellung ändern, ohne das Panel zu öffnen, z. B. `Settings appearance.theme=dark,light` oder `Settings viewer.wrap=toggle`; für Buttons `toggle` oder `cycle`. Nicht zusammen mit `PAGE`, `SEARCH` oder `CLOSE`. Siehe [Einstellungen per Befehl](settings.md#einstellungen-per-befehl) |
 | `Keymap [CLOSE\|CHANGE\|EDIT\|ADD\|REMOVE\|RESET\|MENU] [PAGE=keyboard\|mouse\|toggle]` | [Seiten „Keyboard“ und „Mouse“](keymap.md#seiten-keyboard-und-mouse) öffnen; die Flags führen die Aktionen der Seite auf der Cursorzeile aus |
 | `CommandLine` | Befehlszeile öffnen |
 

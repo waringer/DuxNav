@@ -9,7 +9,7 @@ Ein Überblick für alle, die am Code arbeiten: wie die Pakete zusammenhängen, 
 - **Die Oberfläche wartet nie auf die Platte.** Ein langsames Netzlaufwerk, eine hängende Shell-Erweiterung oder ein Ordner mit einer Million Einträgen dürfen das Fenster nicht einfrieren.
 - **Alles ist ein Befehl.** Tasten, Mausklicks, Buttons, Menüs und die Befehlszeile führen dieselben Befehle aus.
 - **Keine nativen Steuerelemente.** DuxNav zeichnet seine ganze Oberfläche selbst mit [Gio](https://gioui.org), im Immediate Mode. Listen sind virtualisiert: Gezeichnet werden nur sichtbare Zeilen.
-- **Plattformcode bleibt am Rand.** Pakete ohne Oberfläche bauen unter Linux, auch wenn heute nur Windows unterstützt wird.
+- **Plattformcode bleibt am Rand.** DuxNav baut unter Linux, die Oberfläche eingeschlossen, auch wenn heute nur Windows unterstützt wird; Code nur für Windows liegt hinter Build-Tags.
 
 ## Pakete
 
