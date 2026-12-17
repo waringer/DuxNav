@@ -13,7 +13,7 @@ Was sich für Nutzer ändert, neueste oben. Versionen heißen `Alpha-<Datum>.<Nu
 - **Jobs kennen ihre Summen früher:** Kopieren, Verschieben und Löschen zählen alle Dateien und Bytes, sobald die Ordner gelesen sind; Fortschritt und Restzeit stimmen so früh ([Dateioperationen](file-operations.md)).
 - **Update-Prüfung hinter einer gemeinsamen IP-Adresse:** Ist GitHubs Grenze für Anfragen verbraucht (60 pro Stunde je IP-Adresse, geteilt von allen Rechnern dahinter), liest DuxNav stattdessen den Release-Feed von `github.com` ([Datenschutz](updates.md#datenschutz)).
 - **Eingabefelder:** Strg+Einfg kopiert, Shift+Einfg fügt ein, Shift+Entf schneidet aus ([Eingabefelder](keyboard.md#eingabefelder)).
-- **Behoben:** Ein Klick in den Ordnerbaum oder den anderen Lister beendete das Umbenennen, holte den Fokus aber in die Liste zurück; Emoji erschienen als Leerzeichen; manche Schriften mit eingebetteten Bitmaps wurden nicht gezeichnet; manche Unicode-Zeichen ließen sich in Eingabefeldern nicht tippen.
+- **Behoben:** Ein Klick in den Ordnerbaum oder den anderen Lister beendete das Umbenennen, holte den Fokus aber in die Liste zurück; Emoji erschienen als Leerzeichen; manche Schriften mit eingebetteten Bitmaps wurden nicht gezeichnet; manche Unicode-Zeichen ließen sich in Eingabefeldern nicht tippen; Thumbnails, die geschrieben wurden, während der Cache gezählt oder aufgeräumt wurde, fehlten in seiner Größe, sodass der Cache auf einem langsamen Rechner über seine Grenze wachsen konnte.
 
 ## Alpha-2026-12-16.01: Viewer, Thumbnails, größere Icon-Ansichten
 

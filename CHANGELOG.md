@@ -13,7 +13,7 @@ What changes for users, newest first. Versions are named `Alpha-<date>.<number>`
 - **Jobs know their totals sooner:** copy, move and delete count all files and bytes as soon as the folders are listed, so progress and remaining time are right early ([File operations](docs/en/file-operations.md)).
 - **Update check behind a shared IP address:** if GitHub's limit for requests is used up (60 an hour per IP address, shared by all computers behind it), DuxNav reads the release feed of `github.com` instead ([Privacy](docs/en/updates.md#privacy)).
 - **Text fields:** Ctrl+Insert copies, Shift+Insert pastes, Shift+Del cuts ([Text fields](docs/en/keyboard.md#text-fields)).
-- **Fixed:** ending a rename with a click into the folder tree or the other lister pulled the focus back into the list; emoji showed as spaces; some fonts with embedded bitmaps were not drawn; some Unicode characters could not be typed in text fields.
+- **Fixed:** ending a rename with a click into the folder tree or the other lister pulled the focus back into the list; emoji showed as spaces; some fonts with embedded bitmaps were not drawn; some Unicode characters could not be typed in text fields; thumbnails written while the cache was being counted or cleaned up were left out of its size, so on a slow computer the cache could grow beyond its limit.
 
 ## Alpha-2026-12-16.01: viewer, thumbnails, larger icon views
 
