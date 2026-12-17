@@ -288,6 +288,10 @@ func (c *Cache) maybePrune() {
 	go c.prune(c.gen, c.usage, c.limit)
 }
 
+// afterWalk is called by tests after counting (false) or pruning (true)
+// has listed the files.
+var afterWalk func(pruning bool)
+
 // cacheFile is a file found in the cache folder.
 type cacheFile struct {
 	path string
@@ -327,12 +331,17 @@ func (c *Cache) count(gen int) {
 	for _, f := range c.walk() {
 		total += f.size
 	}
+	if afterWalk != nil {
+		afterWalk(false)
+	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if gen != c.gen {
 		return
 	}
-	c.usage = total
+	// What was written meanwhile may be counted twice; too much only starts
+	// a pruning, which counts again exactly.
+	c.usage += total
 	c.counted = true
 	c.maybePrune()
 }
@@ -343,6 +352,9 @@ func (c *Cache) count(gen int) {
 func (c *Cache) prune(gen int, usage, limit int64) {
 	defer c.wg.Done()
 	files := c.walk()
+	if afterWalk != nil {
+		afterWalk(true)
+	}
 	slices.SortFunc(files, func(a, b cacheFile) int { return a.mod.Compare(b.mod) })
 	var total int64
 	for _, f := range files {
@@ -363,8 +375,11 @@ func (c *Cache) prune(gen int, usage, limit int64) {
 	if gen != c.gen {
 		return
 	}
-	c.usage = total + max(0, c.usage-usage)
-	if c.usage > c.limit && c.limit < limit {
-		c.maybePrune() // the limit became smaller meanwhile
+	written := max(0, c.usage-usage)
+	c.usage = total + written
+	// Again if the limit became smaller or files were written meanwhile;
+	// not if only files that cannot be removed are left.
+	if c.usage > c.limit && (c.limit < limit || written > 0) {
+		c.maybePrune()
 	}
 }

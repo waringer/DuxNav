@@ -307,10 +307,34 @@ func (k *keeper) has(path string) bool {
 	return k.keep[path]
 }
 
-// scan sends the tops and everything below them (depth first, folders
-// before their contents, links not followed) to out and counts them.
-func (j *job) scan(tops []item, out chan<- item, bytes bool, kept *keeper) {
-	defer close(out)
+// scanInto starts the scan of tops and returns the items in scan order.
+// The scan runs ahead into an unbounded queue, so the totals are known as
+// soon as every folder is listed, not only near the end of the work.
+func (j *job) scanInto(tops []item, bytes bool, kept *keeper) <-chan item {
+	q := newItemQueue()
+	go j.guarded(tops[0].src, func() { j.scan(tops, q, bytes, kept) })
+	out := make(chan item)
+	go func() {
+		defer close(out)
+		for {
+			it, ok := q.pop(j.ctx)
+			if !ok {
+				return
+			}
+			select {
+			case out <- it:
+			case <-j.ctx.Done():
+				return
+			}
+		}
+	}()
+	return out
+}
+
+// scan pushes the tops and everything below them (depth first, folders
+// before their contents, links not followed) to q and counts them.
+func (j *job) scan(tops []item, q *itemQueue, bytes bool, kept *keeper) {
+	defer q.close()
 	defer j.scanning.Store(false)
 	j.scanning.Store(true)
 	send := func(it item) bool {
@@ -320,12 +344,8 @@ func (j *job) scan(tops []item, out chan<- item, bytes bool, kept *keeper) {
 				j.bytes.Add(it.e.Size)
 			}
 		}
-		select {
-		case out <- it:
-			return true
-		case <-j.ctx.Done():
-			return false
-		}
+		q.push(it)
+		return j.ctx.Err() == nil
 	}
 	var walk func(it item) bool
 	walk = func(parent item) bool {
@@ -377,8 +397,7 @@ func (j *job) scan(tops []item, out chan<- item, bytes bool, kept *keeper) {
 // workers.
 func (j *job) copyTree(tops []item, dv platform.Volume, move bool) {
 	var kept keeper
-	items := make(chan item, 256)
-	go j.guarded(tops[0].src, func() { j.scan(tops, items, true, &kept) })
+	items := j.scanInto(tops, true, &kept)
 
 	work := make(chan item)
 	var wg sync.WaitGroup
@@ -734,8 +753,7 @@ func (j *job) delete() {
 		return
 	}
 	var kept keeper
-	items := make(chan item, 256)
-	go j.guarded(tops[0].src, func() { j.scan(tops, items, false, &kept) })
+	items := j.scanInto(tops, false, &kept)
 	work := make(chan item)
 	var wg sync.WaitGroup
 	for range j.q.lim.width(tops[0].sv) {

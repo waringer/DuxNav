@@ -148,6 +148,10 @@ func TestSearchFS(t *testing.T) {
 		// SIZE and EXT are about files: no folders.
 		{"size", map[string]string{"SIZE": ">=20"}, Visibility{}, []string{"sub|c.go", "|b.txt"}},
 		{"ext", map[string]string{"EXT": "go"}, Visibility{}, []string{"sub|c.go", "|a.go"}},
+		// A NAME without wildcards also matches the name without its
+		// extension (F9h), for folders too.
+		{"stem", map[string]string{"NAME": "c", "EXT": "go"}, Visibility{}, []string{"sub|c.go"}},
+		{"stem folder", map[string]string{"NAME": "d"}, Visibility{}, []string{"sub|d.go"}},
 		// No criteria: everything there is.
 		{"all", nil, Visibility{}, []string{"sub|c.go", "sub|d.go", "|a.go", "|b.txt", "|deny", "|lnk", "|sub"}},
 	} {

@@ -20,7 +20,7 @@ import (
 // advFields are the criteria of the panel "Filter" with a text field, in
 // the order of the fields: row by row, left then right.
 var advFields = [...]struct{ key, label, help string }{
-	{"NAME", "Name", "*.txt, report*, re:^a.*z$"},
+	{"NAME", "Name", "report, *.txt, report*, re:^a.*z$"},
 	{"EXT", "Extensions", "jpg,png, jp*, *.htm?"},
 	{"SIZE", "Size", ">1MB, <=500KB, 1MB..10MB"},
 	{"ATTR", "Attributes", "+r -h +s +a"},

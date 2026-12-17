@@ -4,6 +4,17 @@
 
 Was sich für Nutzer ändert, neueste oben. Versionen heißen `Alpha-<Datum>.<Nummer>`, etwa `Alpha-2026-12-09.01` für die erste Version dieses Tages.
 
+## Alpha-2026-12-17.01: Zurück behält die Stelle in der Liste
+
+- **Zurück, Vor und Hoch behalten die Stelle:** Zurück und Vor setzen den Cursor wieder auf den Eintrag, auf dem er stand, auf derselben Höhe in der Liste wie vorher, in jeder Ansicht. Hoch tut das ebenso, wenn man von dort heruntergekommen ist ([Pfadleiste](interface.md#pfadleiste)).
+- **Name ohne Endung:** In Filtern und Suchen passt ein Name ohne `*`, `?` und `re:` auch auf Namen ohne ihre Endung: `NAME=claude` findet `claude.exe` ([Werte der Filter](commands.md#filter-und-suche)).
+- **Esc schließt die Panels:** Esc in der Liste schließt ein offenes Panel „Search“ oder „Filter“, sobald kein Schnellfilter, keine Suche und keine Ordnergröße mehr zu beenden ist ([Tastatur](keyboard.md#lister)).
+- **Such-Tabs** zeigen eine Lupe im Tab und in der Pfadleiste ([Ergebnis-Tab](search.md#ergebnis-tab)).
+- **Jobs kennen ihre Summen früher:** Kopieren, Verschieben und Löschen zählen alle Dateien und Bytes, sobald die Ordner gelesen sind; Fortschritt und Restzeit stimmen so früh ([Dateioperationen](file-operations.md)).
+- **Update-Prüfung hinter einer gemeinsamen IP-Adresse:** Ist GitHubs Grenze für Anfragen verbraucht (60 pro Stunde je IP-Adresse, geteilt von allen Rechnern dahinter), liest DuxNav stattdessen den Release-Feed von `github.com` ([Datenschutz](updates.md#datenschutz)).
+- **Eingabefelder:** Strg+Einfg kopiert, Shift+Einfg fügt ein, Shift+Entf schneidet aus ([Eingabefelder](keyboard.md#eingabefelder)).
+- **Behoben:** Ein Klick in den Ordnerbaum oder den anderen Lister beendete das Umbenennen, holte den Fokus aber in die Liste zurück; Emoji erschienen als Leerzeichen; manche Schriften mit eingebetteten Bitmaps wurden nicht gezeichnet; manche Unicode-Zeichen ließen sich in Eingabefeldern nicht tippen; Thumbnails, die geschrieben wurden, während der Cache gezählt oder aufgeräumt wurde, fehlten in seiner Größe, sodass der Cache auf einem langsamen Rechner über seine Grenze wachsen konnte.
+
 ## Alpha-2026-12-16.01: Viewer, Thumbnails, größere Icon-Ansichten
 
 **Inkompatible Änderungen** für eigene `keymap.json`, `toolbars.json` und `contextmenu.json`; Zeilen, die angepasst werden müssen, werden beim Laden gemeldet:

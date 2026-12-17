@@ -387,6 +387,8 @@ func (c *ColumnList) layoutListItems(gtx layout.Context, th *theme.Theme, rows R
 		slot = iconSlot(gtx, th)
 	}
 	defer c.layoutBand(gtx, th)
+	c.anchorBefore()
+	defer c.anchorAfter()
 	dims := ls.Layout(gtx, lines, func(gtx layout.Context, line int) layout.Dimensions {
 		for s := range pl {
 			i := line*pl + s
@@ -468,6 +470,8 @@ func (c *ColumnList) layoutTiles(gtx layout.Context, th *theme.Theme, rows Rows)
 	c.labelFirst, c.handles = -1, c.handles[:0]
 	editLine, editSlot, editY, editW := -1, 0, 0, 0
 	defer c.layoutBand(gtx, th)
+	c.anchorBefore()
+	defer c.anchorAfter()
 	dims := ls.Layout(gtx, lines, func(gtx layout.Context, line int) layout.Dimensions {
 		// The band of the pictures is as high as the highest one; each
 		// stands at its bottom, the names follow right below it.

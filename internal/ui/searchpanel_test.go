@@ -584,3 +584,53 @@ func TestSearchPanelEntries(t *testing.T) {
 		t.Fatalf("button: open %v, name focused %v", s.open, d.focusedOn(s.fields[searchCrit0].Tag()))
 	}
 }
+
+// TestSearchPanelListEsc: with the focus in the list, Esc closes the panel
+// "Search" once nothing else is to cancel (jump, search, quick filter,
+// sizes), before it clears the selection (F9j).
+func TestSearchPanelListEsc(t *testing.T) {
+	d := searchDriver(t, searchRoot(t))
+	s := d.openSearchPanel()
+	d.u.focusList = true
+	d.settleFocus()
+	l := d.u.lister()
+	l.SelectAll()
+	n := len(l.SelectedNames())
+	if n == 0 || !d.tv().listFocused {
+		t.Fatalf("selected %d, list focused %v", n, d.tv().listFocused)
+	}
+	d.key(key.NameEscape, 0)
+	d.settleFocus()
+	if s.open || len(l.SelectedNames()) != n || !d.tv().listFocused {
+		t.Fatalf("Esc: open %v, selected %d of %d, list focused %v", s.open, len(l.SelectedNames()), n, d.tv().listFocused)
+	}
+	d.key(key.NameEscape, 0)
+	d.settle()
+	if len(l.SelectedNames()) != 0 {
+		t.Fatalf("2nd Esc: selected %v", l.SelectedNames())
+	}
+
+	// A quick filter goes first, then the panel.
+	d.openSearchPanel()
+	d.u.focusList = true
+	d.settleFocus()
+	d.typeText("a")
+	if l.Filter != "a" {
+		t.Fatalf("quick filter %q", l.Filter)
+	}
+	d.u.focusList = true // the list itself, not the field of the filter
+	d.settleFocus()
+	if !d.tv().listFocused || l.Filter != "a" {
+		t.Fatalf("list focused %v, filter %q", d.tv().listFocused, l.Filter)
+	}
+	d.key(key.NameEscape, 0)
+	d.settleFocus()
+	if l.Filter != "" || !s.open {
+		t.Fatalf("Esc: filter %q, open %v", l.Filter, s.open)
+	}
+	d.key(key.NameEscape, 0)
+	d.settleFocus()
+	if s.open {
+		t.Fatal("2nd Esc: still open")
+	}
+}

@@ -339,6 +339,8 @@ func (u *Window) layoutPane(gtx layout.Context, i int) layout.Dimensions {
 	active := i == u.ws.Active
 	tv.list.Mode = listMode(l.View)
 	tv.list.SlowWindow = u.slowWindow()
+	// Where the line of the cursor was drawn last: the history keeps it.
+	l.CursorTop, l.HasCursorTop = tv.list.ItemTop(l.Cursor)
 	u.syncBinColumns(l, tv)
 	u.listEvents(gtx, p)
 	u.filterEvents(gtx, p)
@@ -346,8 +348,12 @@ func (u *Window) layoutPane(gtx layout.Context, i int) layout.Dimensions {
 	u.followRename(p)
 	editing, patternOpen, cmdOpen, promptOpen, advOpen := tv.crumb.Editing, tv.pattern.Open, tv.cmdBar.Open, tv.promptBar.Open, tv.adv.open || tv.search.open
 	if l.ScrollTo >= 0 {
-		tv.list.EnsureVisible(l.ScrollTo)
-		l.ScrollTo = -1
+		if l.Anchored {
+			tv.list.AnchorItem(l.ScrollTo, l.ScrollAnchor) // Back: as it was
+		} else {
+			tv.list.EnsureVisible(l.ScrollTo)
+		}
+		l.ScrollTo, l.Anchored = -1, false
 	}
 	tv.list.Sorts = sortMarks(tv.list.Columns, l.Sort, tv.list.Sorts[:0])
 
@@ -720,6 +726,10 @@ func (u *Window) listKey(gtx layout.Context, p paneParts, e key.Event) {
 		case l.Filter != "":
 			l.SetFilter("")
 		case l.CancelSizes():
+		case p.tv.search.open:
+			u.closeSearchPanel(p)
+		case p.tv.adv.open:
+			u.closeAdvPanel(p)
 		default:
 			l.ClearSelection()
 		}

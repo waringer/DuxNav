@@ -95,6 +95,7 @@ The IDs name the element the icon belongs to; the schema suggests them with the 
 | `list.missing` | `tabler:folder-x` |
 | `list.filter` | `tabler:alert-triangle` |
 | `list.hardlink` | `tabler:link` |
+| `location.search` | `tabler:search` |
 | `job.up`, `job.down` | `tabler:arrow-up`, `arrow-down` |
 | `job.start`, `job.cancel` | `tabler:player-play`, `x` |
 | `job.grip` | `tabler:grip-vertical` |

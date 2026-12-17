@@ -36,7 +36,7 @@ The search looks through a folder and all folders below it and shows the hits in
 ## The results tab
 
 - **Where:** by default a new tab next to the current one. The setting “Search results” (page “Tabs” in [Settings](settings.md#tabs)) makes the search replace the current tab instead; `Search NEWTAB` and `Search HERE` choose for a single search.
-- **While searching** the tab fills up; the status bar shows “searching… N found”, then “N found”. The tab is named after the search, for example “Search: \*.go”.
+- **While searching** the tab fills up; the status bar shows “searching… N found”, then “N found”. The tab is named after the search, for example “Search: \*.go”; tab and path bar show a magnifier instead of a folder icon.
 - **Stop:** Esc in the list or `Search STOP` ends a running search; the hits found so far stay.
 - **Skipped folders** that cannot be read are counted in the status bar (“N folders skipped”); a click lists them.
 - **Columns:** Name, Folder (relative to the start folder), Size, Type and Modified; others can be shown. By default sorted by folder, then name.

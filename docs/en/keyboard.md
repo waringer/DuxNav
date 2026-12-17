@@ -17,7 +17,7 @@ Keys inside the panels (Settings, Rename, Filter, Search, Toolbars) are describe
 | Alt+←, Alt+→, mouse buttons 4/5 | Back / forward |
 | F5 | Reload |
 | Typing | Quick filter (or jump to the next name, see [Quick filter](interface.md#quick-filter)) |
-| Esc | Clear the quick filter; stop a running search (the results stay); cancel running folder sizes; clear the selection |
+| Esc | One step at a time: stop a running search (the results stay); clear the quick filter; cancel running folder sizes; close the Search or Filter panel; clear the selection |
 | Ctrl+A, Ctrl+I, Ctrl+Space | Select all, invert the selection, toggle the cursor row |
 | Ctrl+Plus, Ctrl+Minus | Select / deselect by pattern |
 | Ctrl+Shift+S | Select the same names as in the other lister |
@@ -156,6 +156,7 @@ Applies to all text fields: path bar, filter field, command line, dialogs, renam
 |---|---|
 | Ctrl+← / Ctrl+→ | To the start of the current or previous / of the next part; with Shift, select |
 | Ctrl+Backspace / Ctrl+Del | Delete up to the previous / next stop; a selection alone |
+| Ctrl+Insert / Shift+Insert / Shift+Del | Copy / paste / cut, as Ctrl+C, Ctrl+V and Ctrl+X |
 | End (when renaming) | First before the extension, a second End to the end; with Shift, select |
 | Home (when renaming) | Inside the extension first to its start, a second Home to the start of the name; with Shift, select |
 | Double click (when renaming in the list) | Select the part of the name under the mouse pointer |

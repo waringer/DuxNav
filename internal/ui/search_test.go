@@ -15,6 +15,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -480,5 +481,31 @@ func TestSearchSkippedFile(t *testing.T) {
 	d.tabDialogIs("1 skipped")
 	if txt := d.tq().Text; !strings.Contains(txt, deny) || !strings.HasPrefix(txt, "These files could not be read") {
 		t.Errorf("dialog %q", txt)
+	}
+}
+
+// TestSearchTabIcon: the tab and the path bar of a search show the
+// magnifier of the theme (F9i); the shell has no icon for a search.
+func TestSearchTabIcon(t *testing.T) {
+	d := searchDriver(t, searchRoot(t))
+	u := d.u
+	if err := d.runOn("Search *.txt"); err != nil {
+		t.Fatal(err)
+	}
+	d.settle()
+	l := u.lister()
+	if !app.IsSearch(l.Path) {
+		t.Fatalf("path %q", l.Path)
+	}
+	const px = 16
+	want, ok := u.th.Icons.Icon(uiicons.LocationSearch, px, u.th.Fg)
+	if !ok {
+		t.Fatal("no magnifier in the theme")
+	}
+	if ic := u.tabItem(d.gtx(), l).Icon(px); !ic.Ok || ic.Op != want {
+		t.Errorf("tab icon %v, want the magnifier", ic.Ok)
+	}
+	if ic := d.tv().crumb.Icon(px); !ic.Ok || ic.Op != want {
+		t.Errorf("path bar icon %v, want the magnifier", ic.Ok)
 	}
 }

@@ -194,8 +194,10 @@ type ColumnList struct {
 	drag    edgeScroll // DragScroll
 	rowTag  int
 	rowH    int
-	width   int // rows area of the last layout, px
-	barW    int // scrollbar width, px
+	width   int          // rows area of the last layout, px
+	barW    int          // scrollbar width, px
+	anchor  scrollAnchor // AnchorItem
+	laidOut bool         // the list was laid out once (ItemTop)
 
 	selected func(i int) bool // Rows.Selected of the last layout
 	press    rowPress
@@ -237,6 +239,7 @@ func (c *ColumnList) PageRows() int { return max(c.list.Position.Count-1, 1) }
 // EnsureVisible scrolls minimally so that row (item) i is fully visible.
 func (c *ColumnList) EnsureVisible(i int) {
 	c.setMode(c.Mode)
+	c.anchor.on = false // the cursor moved: it decides now
 	i /= c.PerLine()
 	p := &c.list.Position
 	if view := c.mainLimit(); view > 0 {

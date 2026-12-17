@@ -41,9 +41,17 @@ type Lister struct {
 	shared      *SortSpec // the VirtualSort in effect, nil if the tab's own
 	Cursor      int
 	ScrollTo    int // row to bring into view, -1 if none; consumed by the UI
-	Filter      string
-	ShowHidden  bool // entries with the hidden attribute
-	ShowSystem  bool // entries with the system attribute
+	// With Anchored, ScrollTo goes ScrollAnchor px below the top of the list
+	// (may be negative: Back puts the list as it was); consumed by the UI.
+	ScrollAnchor int
+	Anchored     bool
+	// CursorTop is how far the line of the cursor is below the top of the
+	// list, px, as the UI drew it last (HasCursorTop); the history keeps it.
+	CursorTop    int
+	HasCursorTop bool
+	Filter       string
+	ShowHidden   bool // entries with the hidden attribute
+	ShowSystem   bool // entries with the system attribute
 	// FolderSizes computes the sizes of the folders shown automatically
 	// (AutoSizes), on local drives.
 	FolderSizes bool
@@ -149,7 +157,8 @@ type Lister struct {
 	target     loadTarget
 	switched   bool
 	wantSelect string
-	wantRow    int // row for the cursor if wantSelect is gone (refresh), -1 if none
+	wantRow    int    // row for the cursor if wantSelect is gone (refresh), -1 if none
+	wantAnchor anchor // ScrollAnchor once wantSelect is found
 	keepSel    bool
 	await      []string // names to select once they appear (SelectWhenAppears)
 	awaitUntil time.Time
@@ -310,8 +319,31 @@ func (l *Lister) redirect(path string) bool {
 
 func (l *Lister) pushHistory() {
 	if l.hasPath {
-		l.hist.Push(l.Path)
+		l.hist.Push(l.here())
 	}
+}
+
+// here is the current location for the history: path, the entry under the
+// cursor and where its line is in the list.
+func (l *Lister) here() HistEntry {
+	h := HistEntry{Path: l.Path, Top: l.CursorTop, HasTop: l.HasCursorTop}
+	if e, ok := l.CursorEntry(); ok {
+		h.Name = e.Name
+	}
+	return h
+}
+
+// returnTo is the target to go back or forward to h, coming from from: the
+// cursor on the entry it had, at the same place in the list; with no entry
+// on the folder we came from.
+func returnTo(h HistEntry, from string) loadTarget {
+	t := loadTarget{path: h.Path, selectName: h.Name, missing: true}
+	if t.selectName == "" {
+		t.selectName = childOf(h.Path, from)
+	} else if h.HasTop {
+		t.anchor = anchor{h.Top, true}
+	}
+	return t
 }
 
 func (l *Lister) CanBack() bool    { _, ok := l.hist.PeekBack(); return ok }
@@ -335,11 +367,12 @@ func (l *Lister) BackTo(i int) {
 	if i < 0 || i >= len(back) {
 		return
 	}
-	p, from := back[i], l.Path
-	if l.redirect(p) {
+	if l.redirect(back[i]) {
 		return
 	}
-	l.load(loadTarget{path: p, selectName: childOf(p, from), onSwitch: func() { l.hist.GoBackN(from, i+1) }, missing: true})
+	t := returnTo(l.hist.BackEntry(i), l.Path)
+	t.onSwitch = func() { l.hist.GoBackN(l.here(), i+1) }
+	l.load(t)
 }
 
 // ForwardTo goes forward i+1 steps (index i of the forward list).
@@ -348,11 +381,12 @@ func (l *Lister) ForwardTo(i int) {
 	if i < 0 || i >= len(fwd) {
 		return
 	}
-	p, from := fwd[i], l.Path
-	if l.redirect(p) {
+	if l.redirect(fwd[i]) {
 		return
 	}
-	l.load(loadTarget{path: p, selectName: childOf(p, from), onSwitch: func() { l.hist.GoForwardN(from, i+1) }, missing: true})
+	t := returnTo(l.hist.ForwardEntry(i), l.Path)
+	t.onSwitch = func() { l.hist.GoForwardN(l.here(), i+1) }
+	l.load(t)
 }
 
 // Up opens the parent folder and selects the folder we came from. The
@@ -374,7 +408,13 @@ func (l *Lister) Up() {
 		l.load(loadTarget{path: parent, selectName: name, fallback: true, orThisPC: true})
 		return
 	}
-	l.load(loadTarget{path: parent, selectName: name, onSwitch: l.pushHistory, missing: true})
+	t := loadTarget{path: parent, selectName: name, onSwitch: l.pushHistory, missing: true}
+	if h, ok := l.hist.PeekBackEntry(); ok && h.HasTop && samePath(h.Path, parent) && strings.EqualFold(h.Name, name) {
+		// We came down from parent through this folder: the list as it
+		// was there.
+		t.anchor = anchor{h.Top, true}
+	}
+	l.load(t)
 }
 
 // Refresh reloads the current location, keeping cursor, selection and

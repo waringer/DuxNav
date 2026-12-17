@@ -142,7 +142,7 @@ func (f *AdvFilter) Set(key, text string) error {
 	case FilterName:
 		g.name = Pattern{}
 		if text != "" {
-			g.name, err = ParsePattern(text)
+			g.name, err = ParseNamePattern(text)
 		}
 	case FilterSize:
 		g.size, err = parseSizeRange(text)

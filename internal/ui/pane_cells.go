@@ -8,6 +8,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/icons"
+	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
@@ -115,6 +116,10 @@ func driveCell(l *app.Lister, e *vfs.Entry, id string, fg, fgDir, dim color.NRGB
 // locationIcon returns the icon of a lister location (tabs, path bar).
 func (u *Window) locationIcon(path string) widget.IconFunc {
 	return func(px int) widget.Icon {
+		if app.IsSearch(path) {
+			op, ok := u.th.Icons.Icon(uiicons.LocationSearch, px, u.th.Fg)
+			return widget.Icon{Op: op, Ok: ok}
+		}
 		if path == app.RecycleBin {
 			op, ok := u.binIcon(px) // full or empty
 			return widget.Icon{Op: op, Ok: ok}

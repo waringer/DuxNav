@@ -81,21 +81,27 @@ func names(es []vfs.Entry) []string {
 
 func TestHistory(t *testing.T) {
 	var h History
-	h.Push("a")
-	h.Push("b") // now at c
+	h.Push(HistEntry{Path: "a"})
+	h.Push(HistEntry{Path: "b", Name: "x", Top: -40, HasTop: true}) // now at c
 	if p, _ := h.PeekBack(); p != "b" {
 		t.Fatalf("PeekBack = %q", p)
 	}
-	h.GoBack("c") // now at b
-	h.GoBack("b") // now at a
+	if e, _ := h.PeekBackEntry(); e != (HistEntry{Path: "b", Name: "x", Top: -40, HasTop: true}) {
+		t.Fatalf("PeekBackEntry = %+v", e) // where the list of b stood
+	}
+	h.GoBack(HistEntry{Path: "c", Name: "y", Top: 7, HasTop: true}) // now at b
+	h.GoBack(HistEntry{Path: "b"})                                  // now at a
 	if p, _ := h.PeekForward(); p != "b" {
 		t.Fatalf("PeekForward = %q", p)
 	}
-	h.GoForward("a") // now at b
+	h.GoForward(HistEntry{Path: "a"}) // now at b
+	if e := h.ForwardEntry(0); e != (HistEntry{Path: "c", Name: "y", Top: 7, HasTop: true}) {
+		t.Fatalf("ForwardEntry(0) = %+v", e)
+	}
 	if !slices.Equal(h.BackList(), []string{"a"}) || !slices.Equal(h.ForwardList(), []string{"c"}) {
 		t.Fatalf("back %v fwd %v", h.BackList(), h.ForwardList())
 	}
-	h.Push("b") // new navigation drops forward
+	h.Push(HistEntry{Path: "b"}) // new navigation drops forward
 	if _, ok := h.PeekForward(); ok {
 		t.Fatal("forward stack not cleared")
 	}
@@ -282,7 +288,8 @@ func TestListerNavigation(t *testing.T) {
 		t.Fatalf("natural order broken: last = %q", l.Entry(l.Len()-1).Name)
 	}
 
-	l.Activate(1) // beta
+	l.Click(1, false, false) // the UI opens the entry under the cursor
+	l.Activate(1)            // beta
 	h.settle(t)
 	if l.Path != filepath.Join(root, "beta") {
 		t.Fatalf("activate: path %q", l.Path)

@@ -160,7 +160,7 @@ Set VIEW=list HIDDEN=on
 | `Search STOP` | Laufende Suche beenden; die Treffer bleiben |
 
 **Werte der Filter:**
-- `NAME`: ein Muster wie bei `Select PATTERN`.
+- `NAME`: ein Muster wie bei `Select PATTERN`. Ohne `*`, `?` und `re:` passt es auch auf den Namen ohne Endung: `NAME=claude` findet `claude` und `claude.exe`, `NAME=claude.*` nur Namen mit Endung.
 - `SIZE`: ein Vergleich (`>1MB`, `>=1MB`, `<500KB`, `=0`) oder ein Bereich `VON..BIS`, eine Seite darf fehlen (`1MB..`, `1MB..10MB`). Einheiten B, KB, MB, GB, TB (1024); Dezimalzahlen sind erlaubt.
 - `MODIFIED`, `CREATED`: Daten `YYYY-MM-DD` (der ganze Tag, Ortszeit) oder Alter `12h`, `7d`, `2w`, `3m` (90 Tage), `1y` (365 Tage). Als Vergleich: `<7d` jünger als 7 Tage, `>30d` älter als 30 Tage, `>2026-01-01` nach diesem Tag, `=2026-01-01` dieser Tag. Als Bereich: `7d..` die letzten 7 Tage, `..30d` älter als 30 Tage, `30d..7d` dazwischen (das Ältere zuerst).
 - `ATTR=+r-h`: `r` schreibgeschützt, `h` versteckt, `s` System, `a` Archiv.

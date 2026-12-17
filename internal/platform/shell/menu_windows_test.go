@@ -487,17 +487,21 @@ func TestShellMenuProperties(t *testing.T) {
 	if err := <-ch; err != nil {
 		t.Fatal(err)
 	}
-	var titles []string
-	for end := time.Now().Add(5 * time.Second); time.Now().Before(end); time.Sleep(100 * time.Millisecond) {
-		if titles = closeOwnWindows(); len(titles) > 0 {
-			break
-		}
-	}
 	// The sheet of both files is titled with the first name and "..." for
 	// the rest ("a.txt, ... Properties"; other languages put words before
 	// it), without the extension if Explorer hides known ones (on the CI
 	// runners: "a, ... Properties").
-	if !slices.ContainsFunc(titles, func(s string) bool { return strings.Contains(s, "a.txt") || strings.Contains(s, "a, ") }) {
+	isSheet := func(s string) bool { return strings.Contains(s, "a.txt") || strings.Contains(s, "a, ") }
+	// The sheet can take well over 5 s on a busy CI runner; wait until it
+	// shows (other own windows are closed on the way).
+	var titles []string
+	for end := time.Now().Add(30 * time.Second); time.Now().Before(end); time.Sleep(100 * time.Millisecond) {
+		titles = append(titles, closeOwnWindows()...)
+		if slices.ContainsFunc(titles, isSheet) {
+			break
+		}
+	}
+	if !slices.ContainsFunc(titles, isSheet) {
 		t.Errorf("no property sheet, windows %q", titles)
 	}
 }

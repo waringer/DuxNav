@@ -150,6 +150,20 @@ func filterIDs(order []int32, es []vfs.Entry, f viewFilter) []int32 {
 type Pattern struct {
 	m  matcher
 	re *regexp.Regexp
+	// stem also lets the name without its extension match (NAME of
+	// filters and searches without wildcards, see ParseNamePattern).
+	stem bool
+}
+
+// ParseNamePattern parses the NAME of a filter or search: as
+// ParsePattern, but a pattern without "re:", '*' and '?' also matches the
+// name without its extension ("claude" matches "claude.exe").
+func ParseNamePattern(s string) (Pattern, error) {
+	p, err := ParsePattern(s)
+	if err == nil && p.re == nil && !strings.ContainsAny(s, "*?") {
+		p.stem = true
+	}
+	return p, err
 }
 
 // ParsePattern parses a selection pattern.
@@ -172,5 +186,13 @@ func (p *Pattern) Match(name string) bool {
 	if p.re != nil {
 		return p.re.MatchString(name)
 	}
-	return p.m.match(name)
+	if p.m.match(name) {
+		return true
+	}
+	if p.stem {
+		if dot := strings.LastIndexByte(name, '.'); dot > 0 {
+			return p.m.match(name[:dot])
+		}
+	}
+	return false
 }

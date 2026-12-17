@@ -122,6 +122,7 @@ Der Baum links hat die Gruppen Favorites, User Folders, This PC und Network. Er 
 - Jedes Segment des Pfads ist klickbar. ❯ hinter einem Segment öffnet ein Menü seiner Unterordner.
 - **Strg+L**, **F4** oder ein Klick auf die freie Fläche der Pfadleiste bearbeitet den Pfad. Beim Tippen erscheinen Vorschläge; ↓ ↑ wählen, Tab oder → übernehmen, Enter geht hin, Esc schließt. `%VAR%` und `~` werden aufgelöst. Ein Dateipfad öffnet den Ordner der Datei mit dem Cursor auf ihr; ausgeführt wird nichts.
 - ← → ↑ ⟳ gehen zurück, vor, eine Ebene hoch und laden neu. Ein Rechtsklick auf ← oder → zeigt den Verlauf. Die Maustasten 4 und 5 gehen ebenfalls zurück und vor.
+- Zurück und Vor setzen den Cursor wieder auf den Eintrag, auf dem er stand, und die Liste dahin, wo sie stand, auch in den Icon-Ansichten. Hoch tut das ebenso, wenn man aus dem übergeordneten Ordner durch diesen Ordner heruntergekommen ist; sonst kommt der Cursor auf den Ordner, aus dem man kommt.
 - ★ öffnet das Favoritenmenü; ein Rechtsklick auf ★ oder **Strg+D** nimmt den aktuellen Ordner in die Favoriten auf bzw. entfernt ihn (siehe [Favoriten](favorites.md)).
 
 ## Menüs

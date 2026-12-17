@@ -244,3 +244,29 @@ func TestFilterPanelNarrow(t *testing.T) {
 		t.Fatalf("narrow: %v %v", r[0], r[1])
 	}
 }
+
+// TestFilterPanelListEsc: with the focus in the list, Esc closes the panel
+// "Filter" before it clears the selection; the filter of the tab stays
+// (F9j).
+func TestFilterPanelListEsc(t *testing.T) {
+	d := searchDriver(t, searchRoot(t))
+	if err := d.runOn("Filter EXT=txt"); err != nil {
+		t.Fatal(err)
+	}
+	a := d.openAdv()
+	d.u.focusList = true
+	d.settleFocus()
+	l := d.u.lister()
+	l.SelectAll()
+	n := len(l.SelectedNames())
+	d.key(key.NameEscape, 0)
+	d.settleFocus()
+	if a.open || n == 0 || len(l.SelectedNames()) != n || l.AdvFilter().Get("EXT") != "txt" || !d.tv().listFocused {
+		t.Fatalf("Esc: open %v, selected %d of %d, filter %q, list focused %v", a.open, len(l.SelectedNames()), n, l.AdvFilter().Get("EXT"), d.tv().listFocused)
+	}
+	d.key(key.NameEscape, 0)
+	d.settle()
+	if len(l.SelectedNames()) != 0 {
+		t.Fatalf("2nd Esc: selected %v", l.SelectedNames())
+	}
+}

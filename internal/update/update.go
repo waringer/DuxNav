@@ -9,12 +9,12 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"net/http"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/waringer/DuxNav/internal/diag/dlog"
 )
 
 // API lists the latest releases of DuxNav, newest first; a variable for
@@ -116,28 +116,19 @@ func Check(ctx context.Context, current string, preReleases bool) (r Release, ok
 	if !IsRelease(current) {
 		return Release{}, false, nil
 	}
-	ctx, cancel := context.WithTimeout(ctx, Timeout)
-	defer cancel()
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, API, nil)
+	data, err := getAnswer(ctx, API, "application/vnd.github+json", current)
+	if errors.Is(err, errLimit) {
+		// The limit is per IP address: behind a company's NAT others use
+		// it up. The release feed of github.com does not count towards it.
+		r, ok, ferr := checkFeed(ctx, current, preReleases)
+		if ferr != nil {
+			return Release{}, false, fmt.Errorf("%w; the release feed failed too: %w", err, ferr)
+		}
+		dlog.Printf("update check: API limit reached, used the release feed")
+		return r, ok, nil
+	}
 	if err != nil {
 		return Release{}, false, err
-	}
-	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "DuxNav/"+current)
-	resp, err := http.DefaultClient.Do(req)
-	if err != nil {
-		return Release{}, false, err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return Release{}, false, fmt.Errorf("GitHub answered %s", resp.Status)
-	}
-	data, err := io.ReadAll(io.LimitReader(resp.Body, maxAnswer+1))
-	if err != nil {
-		return Release{}, false, err
-	}
-	if len(data) > maxAnswer {
-		return Release{}, false, ErrTooLarge
 	}
 	var list []release
 	if err := json.Unmarshal(data, &list); err != nil {
