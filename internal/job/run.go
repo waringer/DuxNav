@@ -63,22 +63,50 @@ func (j *job) run() {
 }
 
 // removeOrigins finishes a staged move (Spec.Origins): the original of
-// each source that was moved completely (it is gone from the staging
-// folder) is removed. A source left over (skipped, failed, cancelled) keeps
-// its original.
+// each source that was moved completely (the job itself removed it from
+// the staging folder, see sourceRemoved) is removed. A source left over
+// (skipped, failed, cancelled) keeps its original, also when something else
+// removed the staging folder: a missing source is no proof of a move.
 func (j *job) removeOrigins() {
 	s := j.spec
 	if s.Kind != Move || len(s.Origins) != len(s.Sources) {
 		return
 	}
 	for i, src := range s.Sources {
-		if _, err := os.Lstat(src); !errors.Is(err, fs.ErrNotExist) {
+		if !j.wasRemoved(src) {
 			continue
 		}
 		if err := os.RemoveAll(s.Origins[i]); err != nil {
 			j.addError(Error{Path: s.Origins[i], Err: err})
 		}
 	}
+}
+
+// sourceRemoved records that the job removed p (renamed or deleted it
+// after copying) if p is one of the sources of a staged move.
+func (j *job) sourceRemoved(p string) {
+	if len(j.spec.Origins) == 0 {
+		return
+	}
+	k := pathKey(p)
+	for _, s := range j.spec.Sources {
+		if pathKey(s) == k {
+			j.mu.Lock()
+			if j.removed == nil {
+				j.removed = map[string]bool{}
+			}
+			j.removed[k] = true
+			j.mu.Unlock()
+			return
+		}
+	}
+}
+
+// wasRemoved reports whether the job removed source p (sourceRemoved).
+func (j *job) wasRemoved(p string) bool {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	return j.removed[pathKey(p)]
 }
 
 // guarded runs f and turns a panic in it into an error of the job at path
@@ -632,6 +660,7 @@ func (j *job) removeRetry(p string, redo Item) bool {
 	for {
 		err := j.fsys().Remove(p)
 		if err == nil {
+			j.sourceRemoved(p)
 			return true
 		}
 		if !j.retry(p, err, redo) {
@@ -656,6 +685,7 @@ func (j *job) moveRename(src, dst string, se vfs.Entry, top bool, copies *[]item
 	}
 	err := j.fsys().Rename(src, dst)
 	if err == nil {
+		j.sourceRemoved(src)
 		j.addUndo(UndoStep{Op: UndoMove, From: src, To: dst})
 		if top {
 			j.addResult(dst)
@@ -692,6 +722,8 @@ func (j *job) moveRename(src, dst string, se vfs.Entry, top bool, copies *[]item
 			if !left {
 				if err := j.fsys().Remove(src); err != nil {
 					j.fail(src, err, Item{Src: src})
+				} else {
+					j.sourceRemoved(src)
 				}
 			}
 		}
@@ -728,6 +760,7 @@ func (j *job) moveRename(src, dst string, se vfs.Entry, top bool, copies *[]item
 	if err != nil {
 		return false
 	}
+	j.sourceRemoved(src)
 	j.addUndo(UndoStep{Op: UndoMove, From: src, To: dst})
 	if top {
 		j.addResult(dst)

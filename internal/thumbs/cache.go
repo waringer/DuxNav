@@ -65,10 +65,14 @@ type Cache struct {
 	usage   int64
 	counted bool // usage is known (the folder was counted)
 	pruning bool
-	gen     int // counts Clear; results of older walks are dropped
+	gen     int // counts Clear; results of older walks and Gets are dropped
 	closed  bool
 	hits    int
 	made    int
+
+	// fsMu keeps Clear and writing apart: store holds it for reading while
+	// it writes a file, Clear for writing while it empties the folder.
+	fsMu sync.RWMutex
 
 	wg sync.WaitGroup
 }
@@ -149,18 +153,24 @@ func (c *Cache) SetLimit(limit int64) {
 	c.maybePrune()
 }
 
-// Clear removes all cache files.
+// Clear removes all cache files. Thumbnails being made meanwhile are not
+// stored. Another process writing into the folder meanwhile can make
+// RemoveAll fail ("directory not empty"); it is tried a second time.
 func (c *Cache) Clear() error {
 	if c.dir == "" {
 		return nil
 	}
+	c.fsMu.Lock()
+	defer c.fsMu.Unlock()
 	c.mu.Lock()
 	c.gen++
 	c.usage = 0
 	c.counted = true
 	c.mu.Unlock()
 	if err := os.RemoveAll(c.dir); err != nil {
-		return err
+		if err = os.RemoveAll(c.dir); err != nil {
+			return err
+		}
 	}
 	return os.MkdirAll(c.dir, 0o755)
 }
@@ -174,6 +184,9 @@ func (c *Cache) Get(path string, size int64, mod time.Time, px int) (image.Image
 	if px < 1 || px > MaxPx {
 		return nil, fmt.Errorf("thumbnail size %d outside 1..%d", px, MaxPx)
 	}
+	c.mu.Lock()
+	gen := c.gen
+	c.mu.Unlock()
 	var base string
 	if c.dir != "" {
 		k := key(path, size, mod, px)
@@ -198,11 +211,11 @@ func (c *Cache) Get(path string, size int64, mod time.Time, px int) (image.Image
 			err = png.Encode(&buf, img)
 		}
 		if err == nil {
-			c.store(base+ext, buf.Bytes())
+			c.store(base+ext, buf.Bytes(), gen)
 		}
 		return img, nil
 	case base != "" && errors.Is(err, ErrUnsupported):
-		c.store(base+".err", nil)
+		c.store(base+".err", nil, gen)
 	}
 	return nil, err
 }
@@ -253,10 +266,25 @@ func (c *Cache) load(base string) (img image.Image, err error, ok bool) {
 	return nil, nil, false
 }
 
+// beforeStore is called by tests when store starts.
+var beforeStore func()
+
 // store writes data to name through a temporary file, so that no other
 // cache reads half a file. Errors are dropped: the thumbnail is made again
-// next time.
-func (c *Cache) store(name string, data []byte) {
+// next time. gen is that of the Get; after a Clear since, nothing is
+// written.
+func (c *Cache) store(name string, data []byte, gen int) {
+	if beforeStore != nil {
+		beforeStore()
+	}
+	c.fsMu.RLock()
+	defer c.fsMu.RUnlock()
+	c.mu.Lock()
+	cleared := gen != c.gen
+	c.mu.Unlock()
+	if cleared {
+		return
+	}
 	dir := filepath.Dir(name)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return

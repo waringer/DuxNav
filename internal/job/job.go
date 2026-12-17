@@ -483,6 +483,7 @@ type job struct {
 	errs      []Error
 	undo      []UndoStep
 	results   []string
+	removed   map[string]bool // sources of a staged move the job removed (pathKey)
 	touched   []string
 	started   time.Time
 	ended     time.Time
