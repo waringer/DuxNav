@@ -81,9 +81,11 @@ type atom struct {
 	} `xml:"entry"`
 }
 
-// checkFeed is Check on the feed. The feed has no flag for pre-releases:
-// the kind of the tag says it (Alpha-, Beta-). The download URLs follow
-// from the tag.
+// checkFeed is Check on the feed. The feed has no flag for pre-releases;
+// the newest release that is none comes from latestTag (a tag may have
+// been made a release on GitHub after it was published as a pre-release).
+// Without it the kind of the tag decides (Alpha-, Beta-), with
+// pre-releases only. The download URLs follow from the tag.
 func checkFeed(ctx context.Context, current string, preReleases bool) (Release, bool, error) {
 	data, err := getAnswer(ctx, Feed, "application/atom+xml", current)
 	if err != nil {
@@ -93,8 +95,12 @@ func checkFeed(ctx context.Context, current string, preReleases bool) (Release, 
 	if err := xml.Unmarshal(data, &f); err != nil {
 		return Release{}, false, fmt.Errorf("the release feed cannot be read: %w", err)
 	}
-	base := strings.TrimSuffix(Feed, ".atom") + "/download/"
+	latest, lerr := latestTag(ctx, current)
+	if lerr != nil && !preReleases {
+		return Release{}, false, lerr
+	}
 	var list []release
+	listed := false
 	for _, e := range f.Entries {
 		href := ""
 		for _, l := range e.Links {
@@ -107,14 +113,75 @@ func checkFeed(ctx context.Context, current string, preReleases bool) (Release, 
 		if err != nil || !IsRelease(tag) {
 			continue
 		}
-		r := release{Tag: tag, Name: e.Title, URL: href, Pre: IsPreRelease(tag)}
-		for _, name := range []string{AssetName(tag), SumsName} {
-			r.Assets = append(r.Assets, struct {
-				Name string `json:"name"`
-				URL  string `json:"browser_download_url"`
-			}{name, base + url.PathEscape(tag) + "/" + url.PathEscape(name)})
+		if tag == latest {
+			listed = true
+		} else if !preReleases {
+			continue
 		}
-		list = append(list, r)
+		list = append(list, feedRelease(tag, e.Title, href, latest))
+	}
+	if latest != "" && !listed {
+		// Older than the entries of the feed (it lists the 10 newest).
+		href := strings.TrimSuffix(Feed, ".atom") + "/tag/" + url.PathEscape(latest)
+		list = append(list, feedRelease(latest, latest, href, latest))
 	}
 	return newest(list, current, preReleases)
+}
+
+// feedRelease makes the release of tag; it is a pre-release unless it is
+// latest or, with latest unknown (""), by the kind of the tag.
+func feedRelease(tag, title, href, latest string) release {
+	pre := tag != latest && IsPreRelease(tag)
+	r := release{Tag: tag, Name: title, URL: href, Pre: pre}
+	base := strings.TrimSuffix(Feed, ".atom") + "/download/"
+	for _, name := range []string{AssetName(tag), SumsName} {
+		r.Assets = append(r.Assets, struct {
+			Name string `json:"name"`
+			URL  string `json:"browser_download_url"`
+		}{name, base + url.PathEscape(tag) + "/" + url.PathEscape(name)})
+	}
+	return r
+}
+
+// noRedirect is a client that returns redirects instead of following them.
+var noRedirect = &http.Client{CheckRedirect: func(*http.Request, []*http.Request) error {
+	return http.ErrUseLastResponse
+}}
+
+// latestTag returns the tag of the newest release that is no pre-release
+// and no draft: github.com redirects …/releases/latest to its page, without
+// counting towards the limit of API. "" if there is none (404, or a
+// redirect to the list of releases).
+func latestTag(ctx context.Context, current string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, Timeout)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, strings.TrimSuffix(Feed, ".atom")+"/latest", nil)
+	if err != nil {
+		return "", err
+	}
+	req.Header.Set("User-Agent", "DuxNav/"+current)
+	resp, err := noRedirect.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer resp.Body.Close()
+	switch {
+	case resp.StatusCode == http.StatusNotFound:
+		return "", nil
+	case resp.StatusCode < 300 || resp.StatusCode > 399:
+		return "", fmt.Errorf("the latest release cannot be found: GitHub answered %s", resp.Status)
+	}
+	loc, err := resp.Location()
+	if err != nil {
+		return "", fmt.Errorf("the latest release cannot be found: %w", err)
+	}
+	dir, name := path.Split(loc.Path)
+	if !strings.HasSuffix(dir, "/releases/tag/") {
+		return "", nil
+	}
+	tag, err := url.PathUnescape(name)
+	if err != nil || !IsRelease(tag) {
+		return "", nil
+	}
+	return tag, nil
 }

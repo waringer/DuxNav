@@ -4,6 +4,10 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
+## Alpha-2026-12-17.02: fixes
+
+- **Fixed:** moving files dragged in from an archiver could delete the originals although they were not moved, if their temporary copies had been removed meanwhile; thumbnails still being made while “Clear cache” ran were written into the emptied cache; when the update check used the release feed, a version switched from pre-release to release on GitHub was not offered with “Releases only” ([Privacy](docs/en/updates.md#privacy)).
+
 ## Alpha-2026-12-17.01: Back keeps the place in the list
 
 - **Back, Forward and Up keep the place:** going back or forward puts the cursor on the entry it was on, at the same height in the list as before, in every view. Up does the same if you came down from there ([Path bar](docs/en/interface.md#path-bar)).

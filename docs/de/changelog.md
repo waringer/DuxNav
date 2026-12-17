@@ -4,6 +4,10 @@
 
 Was sich für Nutzer ändert, neueste oben. Versionen heißen `Alpha-<Datum>.<Nummer>`, etwa `Alpha-2026-12-09.01` für die erste Version dieses Tages.
 
+## Alpha-2026-12-17.02: Fehlerbehebungen
+
+- **Behoben:** Das Verschieben von Dateien, die aus einem Packprogramm hereingezogen wurden, konnte die Originale löschen, obwohl sie nicht verschoben waren, wenn ihre Zwischenkopien inzwischen entfernt worden waren; Thumbnails, die noch entstanden, während „Clear cache“ lief, wurden in den geleerten Cache geschrieben; nutzte die Update-Prüfung den Release-Feed, wurde eine auf GitHub vom Pre-Release zum Release umgeschaltete Version bei „Releases only“ nicht angeboten ([Datenschutz](updates.md#datenschutz)).
+
 ## Alpha-2026-12-17.01: Zurück behält die Stelle in der Liste
 
 - **Zurück, Vor und Hoch behalten die Stelle:** Zurück und Vor setzen den Cursor wieder auf den Eintrag, auf dem er stand, auf derselben Höhe in der Liste wie vorher, in jeder Ansicht. Hoch tut das ebenso, wenn man von dort heruntergekommen ist ([Pfadleiste](interface.md#pfadleiste)).
