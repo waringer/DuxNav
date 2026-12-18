@@ -245,3 +245,18 @@ func TestTreeFavoriteShellEntries(t *testing.T) {
 	q.done(&fakeMenu{}, fakeItems, nil)
 	d.waitFor("shell entries", func() bool { return slices.Contains(d.menuLabels(0), "From shell") })
 }
+
+// With too many workers hanging the shell answers at once that it does not
+// respond: the menu keeps its own entries and says so, without waiting.
+func TestShellMenuNotResponding(t *testing.T) {
+	d, f := fakeShellDriver(t)
+	d.ownMenu()
+	f.next(t).done(nil, nil, shell.ErrNotResponding)
+	want := []string{"Own", "-", shellSilent}
+	d.waitFor("the hint", func() bool { return slices.Equal(d.menuLabels(0), want) })
+	time.Sleep(3 * shellPoll) // the hint stays
+	d.frame()
+	if got := d.menuLabels(0); !slices.Equal(got, want) {
+		t.Fatalf("later %q", got)
+	}
+}

@@ -3,9 +3,12 @@ package job
 import (
 	"errors"
 	"fmt"
+	"io/fs"
 	"path/filepath"
 	"runtime"
 	"strings"
+
+	"github.com/waringer/DuxNav/internal/platform"
 )
 
 func samePath(a, b string) bool {
@@ -41,21 +44,47 @@ func within(path, dir string) bool {
 }
 
 // into reports whether folder dir lies in folder src, by name or because a
-// junction or link on the way leads there. Paths that cannot be resolved
-// (dir does not exist yet) are compared by name only.
-func (j *job) into(dir, src string) bool {
+// junction or link on the way leads there. A dir that does not exist yet is
+// resolved through its nearest existing parent; any other failure to
+// resolve is an error, so that a folder is never copied into itself
+// unnoticed.
+func (j *job) into(dir, src string) (bool, error) {
 	if within(dir, src) {
-		return true
-	}
-	rd, err := j.q.cfg.FinalPath(dir)
-	if err != nil {
-		return false
+		return true, nil
 	}
 	rs, err := j.q.cfg.FinalPath(src)
 	if err != nil {
-		return false
+		return false, err
 	}
-	return within(rd, rs)
+	rd, err := j.finalNear(dir)
+	if err != nil {
+		return false, err
+	}
+	return within(rd, rs), nil
+}
+
+// finalNear resolves path like FinalPath; for a path that does not exist
+// yet it resolves the nearest existing parent and appends the rest.
+func (j *job) finalNear(path string) (string, error) {
+	var rest []string
+	for {
+		r, err := j.q.cfg.FinalPath(path)
+		if err == nil {
+			for i := len(rest) - 1; i >= 0; i-- {
+				r = filepath.Join(r, rest[i])
+			}
+			return r, nil
+		}
+		if !errors.Is(err, fs.ErrNotExist) {
+			return "", err
+		}
+		parent := filepath.Dir(path)
+		if parent == path {
+			return "", err
+		}
+		rest = append(rest, filepath.Base(path))
+		path = parent
+	}
 }
 
 // splitExt splits a file name at its extension; folders have none.
@@ -131,4 +160,25 @@ func reservedName(name string) bool {
 		}
 	}
 	return false
+}
+
+// replaceName names the temp file that replaces name: "name.~duxnav<n>", the
+// name shortened so that it stays within the 255 characters of a name.
+func replaceName(name string) func(int) string {
+	if r := []rune(name); len(r) > 200 {
+		name = string(r[:200])
+	}
+	return func(n int) string { return fmt.Sprintf("%s.~duxnav%d", name, n) }
+}
+
+// oneFile reports whether a and b are names of one file or folder (hard
+// links, or a junction, subst drive or share on the way); false if either
+// cannot be read.
+func oneFile(a, b string) bool {
+	ia, _, err := platform.FileID(a)
+	if err != nil || ia.Ino == 0 {
+		return false
+	}
+	ib, _, err := platform.FileID(b)
+	return err == nil && ia == ib
 }

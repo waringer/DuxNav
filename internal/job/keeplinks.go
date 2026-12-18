@@ -1,6 +1,7 @@
 package job
 
 import (
+	"path/filepath"
 	"sync"
 
 	"github.com/waringer/DuxNav/internal/platform"
@@ -68,10 +69,17 @@ func (j *job) linkShared(f *sharedFile, dst string, overwrite bool) bool {
 	if f.dst == "" || j.gate() != nil {
 		return false
 	}
-	if overwrite {
-		if err := j.fsys().Remove(dst); err != nil {
-			return false
-		}
+	if !overwrite {
+		return j.fsys().HardLink(f.dst, dst) == nil
 	}
-	return j.fsys().HardLink(f.dst, dst) == nil
+	// Replacing dst: link under a temp name, then replace dst in one step.
+	tmp := j.freeName(filepath.Dir(dst), replaceName(filepath.Base(dst)))
+	if j.fsys().HardLink(f.dst, tmp) != nil {
+		return false
+	}
+	if j.fsys().RenameReplace(tmp, dst) != nil {
+		j.fsys().Remove(tmp)
+		return false
+	}
+	return true
 }

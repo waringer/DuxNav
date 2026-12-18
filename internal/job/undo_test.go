@@ -64,8 +64,8 @@ func TestUndo(t *testing.T) {
 		write(t, filepath.Join(root, "x.txt"), "x")
 		q := newQueue(t, Config{})
 		i := run(t, q, Spec{Kind: Rename, Sources: []string{filepath.Join(root, "x.txt")}, Names: []string{"y.txt"}})
-		want := []UndoStep{{UndoMove, filepath.Join(root, "x.txt"), filepath.Join(root, "y.txt")}}
-		if !slices.Equal(i.Undo, want) {
+		want := []UndoStep{{UndoMove, filepath.Join(root, "x.txt"), filepath.Join(root, "y.txt"), nil}}
+		if !slices.Equal(unstamped(i.Undo), want) {
 			t.Fatalf("undo %+v", i.Undo)
 		}
 		noErrors(t, undone(t, q, i))
@@ -92,7 +92,7 @@ func TestUndo(t *testing.T) {
 		i := run(t, q, Spec{Kind: Mkdir, Dest: root, Names: []string{"d"}})
 		write(t, filepath.Join(root, "d", "x.txt"), "x")
 		u := undone(t, q, i)
-		if len(u.Errors) != 1 || u.Errors[0].Redo != nil {
+		if len(u.Errors) != 1 || u.Errors[0].Redo == nil {
 			t.Fatalf("errors %+v", u.Errors)
 		}
 		if got := tree(t, root); !slices.Equal(got, []string{"d/", "d/x.txt=x"}) {
@@ -115,7 +115,7 @@ func TestUndo(t *testing.T) {
 		i := run(t, q, Spec{Kind: Copy, Sources: two(src), Dest: dst})
 		// The new folder as a whole, not its contents.
 		want := []UndoStep{{Op: UndoRecycle, To: filepath.Join(dst, "dir")}, {Op: UndoRecycle, To: filepath.Join(dst, "f.txt")}}
-		if !slices.Equal(i.Undo, want) {
+		if !slices.Equal(unstamped(i.Undo), want) {
 			t.Fatalf("undo %+v", i.Undo)
 		}
 		noErrors(t, undone(t, q, i))
@@ -175,8 +175,8 @@ func TestUndo(t *testing.T) {
 		root, src, dst := setup(t)
 		q := newQueue(t, Config{Volume: byTop(root)})
 		i := run(t, q, Spec{Kind: Move, Sources: two(src), Dest: dst})
-		want := []UndoStep{{UndoMove, filepath.Join(src, "dir"), filepath.Join(dst, "dir")}, {UndoMove, filepath.Join(src, "f.txt"), filepath.Join(dst, "f.txt")}}
-		if !slices.Equal(i.Undo, want) {
+		want := []UndoStep{{UndoMove, filepath.Join(src, "dir"), filepath.Join(dst, "dir"), nil}, {UndoMove, filepath.Join(src, "f.txt"), filepath.Join(dst, "f.txt"), nil}}
+		if !slices.Equal(unstamped(i.Undo), want) {
 			t.Fatalf("undo %+v", i.Undo)
 		}
 		noErrors(t, undone(t, q, i))
@@ -192,7 +192,7 @@ func TestUndo(t *testing.T) {
 		fsys := &brokenFS{bad: "b.txt", ops: "remove"}
 		q := newQueue(t, Config{FS: fsys, Volume: byTop(root), Recycle: removeRecycle})
 		i := run(t, q, Spec{Kind: Move, Sources: two(src), Dest: dst})
-		if len(i.Errors) != 1 || !slices.Contains(i.Undo, UndoStep{Op: UndoRecycle, To: filepath.Join(dst, "dir", "sub", "b.txt")}) {
+		if len(i.Errors) != 1 || !slices.Contains(unstamped(i.Undo), UndoStep{Op: UndoRecycle, To: filepath.Join(dst, "dir", "sub", "b.txt")}) {
 			t.Fatalf("errors %v undo %+v", i.Errors, i.Undo)
 		}
 		// The copy of the file left at the source goes first; then the
@@ -303,7 +303,7 @@ func TestCompactUndo(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 	// Renames all stay: a folder and an entry in it.
-	want = []UndoStep{{UndoRename, `D:\b`, `D:\n`}, {UndoRename, `D:\b\c`, `D:\n\m`}}
+	want = []UndoStep{{UndoRename, `D:\b`, `D:\n`, nil}, {UndoRename, `D:\b\c`, `D:\n\m`, nil}}
 	if got := compactUndo(want); !slices.Equal(got, want) {
 		t.Fatalf("renames: %+v", got)
 	}
@@ -323,4 +323,13 @@ func TestDeepestFirst(t *testing.T) {
 	if !slices.Equal(got, []string{`C:\a\b\c`, `C:\a\b`, `C:\a`}) {
 		t.Fatalf("%v", got)
 	}
+}
+
+// unstamped returns steps without their stamps, for comparing paths.
+func unstamped(steps []UndoStep) []UndoStep {
+	out := slices.Clone(steps)
+	for k := range out {
+		out[k].Stamp = nil
+	}
+	return out
 }

@@ -504,7 +504,7 @@ func TestRecycleBinRestore(t *testing.T) {
 	d.waitFor("a.txt restored", func() bool { return exists(a) && !exists(items[0]) })
 	d.waitFor("record dropped", func() bool { return !exists(filepath.Join(filepath.Dir(items[0]), "$I"+filepath.Base(items[0])[2:])) })
 	d.waitFor("bin read again", func() bool { return l.IndexOf(items[0]) < 0 && l.Len() == 1 })
-	if n := len(u.jobs.undo); n != 1 || !slices.Equal(u.jobs.undo[0], []job.UndoStep{{Op: job.UndoRecycle, To: a}}) {
+	if n := len(u.jobs.undo); n != 1 || !slices.Equal(unstampedUI(u.jobs.undo[0]), []job.UndoStep{{Op: job.UndoRecycle, To: a}}) {
 		t.Fatalf("undo %+v", u.jobs.undo)
 	}
 
@@ -738,5 +738,17 @@ func TestRecycleBinJobLabels(t *testing.T) {
 	}
 	if got := jobCount(one); got != "1 item" {
 		t.Errorf("count %q", got)
+	}
+}
+
+// TestUndoJobNotStacked: the steps of an Undo job never go onto the stack,
+// also of one retried (Retry failed), which has no follow of its own.
+func TestUndoJobNotStacked(t *testing.T) {
+	d, _ := binDriver(t, `C:\a.txt`)
+	d.useQueue(&fakeRecycle{})
+	d.u.jobDone(job.Info{Spec: job.Spec{Kind: job.Undo}, Undo: []job.UndoStep{{Op: job.UndoRestore, From: `C:\a.txt`, To: `C:\$R1.txt`}}})
+	d.settle()
+	if n := len(d.u.jobs.undo); n != 0 {
+		t.Fatalf("%d on the stack", n)
 	}
 }

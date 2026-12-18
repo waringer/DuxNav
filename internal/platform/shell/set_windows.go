@@ -31,22 +31,40 @@ var (
 // created through COM in another apartment makes the shell load it in the
 // base menu again, past the refused class.
 type Set struct {
-	base   *Worker
-	refuse refusal // base thread
-	names  map[string]Extension
-	hidden bool // names are refused (base thread)
-
 	listed chan struct{} // closed once list is there
 	list   []Extension
 
 	// Replaced in tests.
-	query  func(context.Context, Request) (*Menu, error) // base thread
-	create func(Extension) (unsafe.Pointer, error)       // IUnknown, on the worker of it
+	query  func(*baseWorker, context.Context, Request) (*Menu, error) // base thread
+	create func(Extension) (unsafe.Pointer, error)                    // IUnknown, on the worker of it
 
 	mu     sync.Mutex
+	base   *baseWorker
+	lost   map[*Worker]bool // base workers given up that still run
 	exts   map[string]*extWorker
 	closed bool
 }
+
+// baseWorker is a worker of base menus with the refusals of its apartment:
+// they hold only there, so a new worker refuses the extensions anew.
+type baseWorker struct {
+	w      *Worker
+	refuse refusal // its thread
+	names  map[string]Extension
+	hidden bool // names are refused (its thread)
+
+	running *baseQuery // the query it runs now (Set.mu); nil between queries
+}
+
+// baseQuery is a query running on a base worker.
+type baseQuery struct {
+	ctx   context.Context
+	start time.Time
+}
+
+// baseGiveUp is how long a query of a menu that is gone may hang on the base
+// worker before the next menu gets a new worker. Variable for the tests.
+var baseGiveUp = 10 * time.Second
 
 // NewSet starts the worker of the base menu and, in the background, the list
 // of the extensions. Until that is there menus come in one part, as the
@@ -59,8 +77,9 @@ func newSet(list func() []Extension) (*Set, error) {
 		return nil, err
 	}
 	s := &Set{
-		base:   w,
-		query:  w.query,
+		base:   &baseWorker{w: w},
+		lost:   map[*Worker]bool{},
+		query:  func(b *baseWorker, ctx context.Context, r Request) (*Menu, error) { return b.w.query(ctx, r) },
 		create: createExtension,
 		listed: make(chan struct{}),
 		exts:   map[string]*extWorker{},
@@ -75,11 +94,11 @@ func newSet(list func() []Extension) (*Set, error) {
 // Invoking reports whether a command of the extension id, or of a base menu
 // if id is empty, is running now.
 func (s *Set) Invoking(id string) bool {
-	if id == "" {
-		return s.base.Invoking()
-	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
+	if id == "" {
+		return s.base.w.Invoking()
+	}
 	x := s.exts[id]
 	return x != nil && x.w != nil && x.w.Invoking()
 }
@@ -91,10 +110,23 @@ func (s *Set) Invoking(id string) bool {
 // was not asked (ctx cancelled, set closed). Without a base menu there are no
 // parts. A cancelled ctx skips what is left.
 func (s *Set) Query(ctx context.Context, r Request, base func(*Menu, []Item, []Extension, error), part func(Extension, *Menu, []Item, error)) {
-	if !s.base.do(func() {
-		s.hide()
-		s.refuse.asked = nil
-		m, err := s.query(ctx, r)
+	b, err := s.baseFor()
+	if err != nil {
+		go base(nil, nil, nil, err)
+		return
+	}
+	if !b.w.do(func() {
+		s.hide(b)
+		b.refuse.asked = nil
+		if ctx.Err() == nil {
+			s.mu.Lock()
+			b.running = &baseQuery{ctx: ctx, start: time.Now()}
+			s.mu.Unlock()
+		}
+		m, err := s.query(b, ctx, r)
+		s.mu.Lock()
+		b.running = nil
+		s.mu.Unlock()
 		if err == nil && ctx.Err() != nil { // went away during the query
 			m.release()
 			err = ctx.Err()
@@ -104,8 +136,8 @@ func (s *Set) Query(ctx context.Context, r Request, base func(*Menu, []Item, []E
 			return
 		}
 		var exts []Extension
-		for _, id := range s.refuse.asked {
-			exts = append(exts, s.names[id])
+		for _, id := range b.refuse.asked {
+			exts = append(exts, b.names[id])
 		}
 		base(m, m.read(m.hmenu), exts, nil)
 		for _, e := range exts {
@@ -116,9 +148,44 @@ func (s *Set) Query(ctx context.Context, r Request, base func(*Menu, []Item, []E
 	}
 }
 
-// hide refuses the extensions once their list is there.
-func (s *Set) hide() {
-	if s.hidden {
+// baseFor returns the base worker for a new query. A worker whose query hangs
+// for baseGiveUp after its menu went away is given up first (its thread ends
+// once the query returns), unless maxLost of them hang already.
+func (s *Set) baseFor() (*baseWorker, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if s.closed {
+		return nil, ErrClosed
+	}
+	q := s.base.running
+	if q == nil || q.ctx.Err() == nil || time.Since(q.start) < baseGiveUp {
+		return s.base, nil
+	}
+	if len(s.lost) >= maxLost {
+		return nil, ErrNotResponding
+	}
+	w, err := NewWorker()
+	if err != nil {
+		return nil, err
+	}
+	old := s.base.w
+	dlog.Errorf("shell menu: base worker hangs for %v, replaced", time.Since(q.start).Round(time.Second))
+	old.Stop()
+	s.lost[old] = true
+	go func() {
+		<-old.done
+		s.mu.Lock()
+		delete(s.lost, old)
+		s.mu.Unlock()
+	}()
+	s.base = &baseWorker{w: w}
+	return s.base, nil
+}
+
+// hide refuses the extensions in the apartment of b once their list is there
+// (thread of b).
+func (s *Set) hide(b *baseWorker) {
+	if b.hidden {
 		return
 	}
 	select {
@@ -126,14 +193,14 @@ func (s *Set) hide() {
 	default:
 		return
 	}
-	s.hidden = true
-	s.names = map[string]Extension{}
+	b.hidden = true
+	b.names = map[string]Extension{}
 	for _, e := range s.list {
-		if err := s.refuse.refuse(e.ID); err != nil {
+		if err := b.refuse.refuse(e.ID); err != nil {
 			dlog.Errorf("shell extension %s: %v", e.Name, err) // stays in the base menu
 			continue
 		}
-		s.names[e.ID] = e
+		b.names[e.ID] = e
 	}
 }
 
@@ -166,7 +233,7 @@ func (s *Set) Wait(d time.Duration) {
 func (s *Set) workers() []*Worker {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	ws := []*Worker{s.base}
+	ws := []*Worker{s.base.w}
 	for _, e := range s.exts {
 		if e.w != nil {
 			ws = append(ws, e.w)

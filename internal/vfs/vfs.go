@@ -134,6 +134,9 @@ type Writer interface {
 	RenameReplace(from, to string) error
 	// Remove deletes a file, a link or an empty folder, read-only ones too.
 	Remove(path string) error
+	// Flush writes the content of the file at path to the disk, so that it
+	// survives a power loss (before a move removes the source).
+	Flush(path string) error
 	// CopyFile copies a file with its times, attributes and alternate data
 	// streams; a link to a file is copied as link. dst must not exist unless
 	// overwrite is set. progress (may be nil) receives the bytes copied so

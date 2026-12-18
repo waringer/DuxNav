@@ -250,7 +250,7 @@ func TestSettingsAllButtonable(t *testing.T) {
 	u := d.u
 	x := u.toolbarTarget()
 	for _, def := range settingDefs {
-		if def.field {
+		if def.field || def.external() { // external: TestExplorerSetting
 			continue
 		}
 		v := settingCycle
@@ -258,14 +258,14 @@ func TestSettingsAllButtonable(t *testing.T) {
 			v = "toggle"
 		}
 		line := "Settings " + def.path + "=" + v
-		if def.enabled != nil && !def.enabled(&u.settings) {
-			continue
+		if def.enabled != nil && !def.enabled(&u.settings) || def.greyWhen != nil && def.greyWhen(u) {
+			continue // grey here: TestAutostartSetting
 		}
 		if err := commands.Check(&cmdCtx{cmdTarget: x, u: u}, line); err != nil {
 			t.Errorf("%s: %v", line, err)
 			continue
 		}
-		if _, err := settingTarget(&u.settings, def, v); err != nil {
+		if _, err := settingTarget(u, def, v); err != nil {
 			t.Errorf("%s: %v", line, err)
 		}
 	}

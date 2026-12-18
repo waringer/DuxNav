@@ -75,14 +75,11 @@ func main() {
 		flag.PrintDefaults()
 	}
 	updatedFrom := takeUpdatedFrom()
+	var atSignIn bool
+	os.Args, atSignIn = takeAutostart(os.Args)
 	flag.Parse()
 
-	start := flag.Arg(0)
-	if start != "" {
-		if abs, err := filepath.Abs(start); err == nil {
-			start = abs
-		}
-	}
+	start := startArg(flag.Arg(0))
 	home, _ := os.UserHomeDir()
 
 	key, err := config.Dir()
@@ -102,7 +99,11 @@ func main() {
 		paths = []string{start}
 	}
 	remote := make(chan []string, 16)
-	primary, forwarded, err := instance.Start(key, paths, func(m instance.Message) { remote <- m.Paths })
+	primary, forwarded, err := instance.Start(key, instance.Message{Paths: paths, Quiet: atSignIn}, func(m instance.Message) {
+		if p, ok := remotePaths(m); ok {
+			remote <- p
+		}
+	})
 	switch {
 	case forwarded:
 		return
@@ -143,7 +144,7 @@ func main() {
 			gioapp.Size(unit.Dp(1200), unit.Dp(800)),
 			gioapp.MinSize(unit.Dp(ui.MinWindowWidth), unit.Dp(ui.MinWindowHeight)),
 		)
-		restart, err := ui.Run(w, start, home, updatedFrom, remote)
+		restart, err := ui.Run(w, start, home, updatedFrom, remote, atSignIn)
 		if primary != nil {
 			primary.Close()
 		}

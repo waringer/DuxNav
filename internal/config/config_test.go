@@ -2,6 +2,7 @@ package config
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -123,7 +124,9 @@ func TestQuarantine(t *testing.T) {
 	dir := t.TempDir()
 	SetDir(dir)
 	t.Cleanup(func() { SetDir("") })
-	for _, data := range []string{"first", "second"} {
+	// An older copy is kept: the second one gets the next free name.
+	names := []string{"s.json.bad", "s.json.2.bad"}
+	for i, data := range []string{"first", "second"} {
 		if err := os.WriteFile(filepath.Join(dir, "s.json"), []byte(data), 0o644); err != nil {
 			t.Fatal(err)
 		}
@@ -131,15 +134,33 @@ func TestQuarantine(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if got, _ := os.ReadFile(bad); string(got) != data || filepath.Base(bad) != "s.json.bad" {
+		if got, _ := os.ReadFile(bad); string(got) != data || filepath.Base(bad) != names[i] {
 			t.Fatalf("%s holds %q", bad, got)
 		}
 		if _, err := os.Stat(filepath.Join(dir, "s.json")); err == nil {
 			t.Fatal("original still there")
 		}
 	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "s.json.bad")); string(got) != "first" {
+		t.Fatalf("first copy holds %q", got)
+	}
 	if _, err := Quarantine("missing.json"); err == nil {
 		t.Fatal("quarantine of a missing file")
+	}
+	// All names taken: an error, the file stays.
+	for n := 3; n <= maxQuarantined; n++ {
+		if err := os.WriteFile(filepath.Join(dir, fmt.Sprintf("s.json.%d.bad", n)), nil, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := os.WriteFile(filepath.Join(dir, "s.json"), []byte("third"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Quarantine("s.json"); err == nil {
+		t.Fatal("quarantine with all names taken")
+	}
+	if got, _ := os.ReadFile(filepath.Join(dir, "s.json")); string(got) != "third" {
+		t.Fatalf("file holds %q after a failed quarantine", got)
 	}
 }
 

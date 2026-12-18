@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"github.com/waringer/DuxNav/internal/config"
 )
@@ -166,6 +167,20 @@ func TestThumbCacheSizeOf(t *testing.T) {
 	} {
 		if got := (ThumbnailsSettings{CacheSize: c.v}).CacheSizeOf(); got != c.want {
 			t.Errorf("%v: %d, want %d", c.v, got, c.want)
+		}
+	}
+}
+
+func TestElevatedIdleOf(t *testing.T) {
+	for _, c := range []struct {
+		v    string
+		want time.Duration
+	}{
+		{"", 30 * time.Second}, {"bogus", 30 * time.Second}, {"5s", 30 * time.Second},
+		{"0s", 0}, {"30s", 30 * time.Second}, {"2m", 2 * time.Minute}, {"10m", 10 * time.Minute},
+	} {
+		if got := (JobsSettings{ElevatedIdle: c.v}).ElevatedIdleOf(); got != c.want {
+			t.Errorf("ElevatedIdleOf(%q) = %v, want %v", c.v, got, c.want)
 		}
 	}
 }

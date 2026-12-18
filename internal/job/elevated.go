@@ -35,7 +35,7 @@ func (j *job) canElevate(err error, canRetry bool) bool {
 
 // elevate switches the job to the elevated helper.
 func (j *job) elevate() error {
-	fsys, release, err := j.q.cfg.Elevate(j.ctx)
+	fsys, release, err := j.q.cfg.Elevate(j.ctx, j.spec.roots())
 	if err != nil {
 		return err
 	}
@@ -92,6 +92,7 @@ func (f elevatedFS) Mkdir(path string) error             { return mark(f.FS.Mkdi
 func (f elevatedFS) Rename(from, to string) error        { return mark(f.FS.Rename(from, to)) }
 func (f elevatedFS) RenameReplace(from, to string) error { return mark(f.FS.RenameReplace(from, to)) }
 func (f elevatedFS) Remove(path string) error            { return mark(f.FS.Remove(path)) }
+func (f elevatedFS) Flush(path string) error             { return mark(f.FS.Flush(path)) }
 func (f elevatedFS) CopyDirLink(src, dst string) error   { return mark(f.FS.CopyDirLink(src, dst)) }
 func (f elevatedFS) CopyMeta(src, dst string) error      { return mark(f.FS.CopyMeta(src, dst)) }
 func (f elevatedFS) HardLink(src, dst string) error      { return mark(f.FS.HardLink(src, dst)) }

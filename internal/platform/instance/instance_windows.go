@@ -36,10 +36,12 @@ type Server struct {
 
 // Start makes this process the primary instance for key and calls handle
 // (on its own goroutine) for every message of a later start. If another
-// instance already runs, Start sends paths to it and returns forwarded.
+// instance already runs, Start sends m (with the PID of this process) to
+// it and returns forwarded.
 // On ErrUnreachable the caller decides whether to start anyway.
-func Start(key string, paths []string, handle func(Message)) (s *Server, forwarded bool, err error) {
+func Start(key string, m Message, handle func(Message)) (s *Server, forwarded bool, err error) {
 	name := pipeName(key)
+	m.PID = os.Getpid()
 	deadline := time.Now().Add(Timeout)
 	for {
 		h, err := createPipe(name, true)
@@ -52,7 +54,7 @@ func Start(key string, paths []string, handle func(Message)) (s *Server, forward
 			return nil, false, err
 		}
 		// Another instance owns the name.
-		if err := send(name, Message{Paths: paths, PID: os.Getpid()}, deadline); err == nil {
+		if err := send(name, m, deadline); err == nil {
 			return nil, true, nil
 		}
 		if time.Now().After(deadline) {

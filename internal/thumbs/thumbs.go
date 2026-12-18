@@ -18,7 +18,10 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
+
+	"github.com/waringer/DuxNav/internal/diag/dlog"
 
 	_ "golang.org/x/image/bmp"
 	xdraw "golang.org/x/image/draw"
@@ -62,10 +65,11 @@ func Supported(name string) bool {
 // turned upright by their EXIF orientation; of a GIF the first frame.
 // Errors: ErrTooLarge, ErrUnsupported (wrapped, with the reason) or the
 // error reading the file.
-func Make(path string, px int) (*image.RGBA, error) {
+func Make(path string, px int) (img *image.RGBA, err error) {
 	if px < 1 || px > MaxPx {
 		return nil, fmt.Errorf("thumbnail size %d outside 1..%d", px, MaxPx)
 	}
+	defer guard(path, &err)
 	f, h, err := openHead(path)
 	if err != nil {
 		return nil, err
@@ -84,10 +88,11 @@ func Make(path string, px int) (*image.RGBA, error) {
 // Fit decodes the image file path for a viewer: upright by its EXIF
 // orientation and fitted into w×h, never larger than the image. It also
 // returns the size of the whole image as shown. Errors as of Make.
-func Fit(path string, w, h int) (*image.RGBA, image.Point, error) {
+func Fit(path string, w, h int) (img *image.RGBA, full image.Point, err error) {
 	if w < 1 || h < 1 {
 		return nil, image.Point{}, fmt.Errorf("viewer size %dx%d", w, h)
 	}
+	defer guard(path, &err)
 	f, hd, err := openHead(path)
 	if err != nil {
 		return nil, image.Point{}, err
@@ -106,7 +111,7 @@ func Fit(path string, w, h int) (*image.RGBA, image.Point, error) {
 		w, h = h, w // fit the stored image into the turned box
 	}
 	nw, nh := fitIn(sw, sh, w, h)
-	full := image.Pt(sw, sh)
+	full = image.Pt(sw, sh)
 	if turned {
 		full = image.Pt(sh, sw)
 	}
@@ -151,7 +156,8 @@ func openHead(path string) (*os.File, head, error) {
 }
 
 // readHead reads the header of the image file f.
-func readHead(f *os.File) (head, error) {
+func readHead(f *os.File) (hd head, err error) {
+	defer guard(f.Name(), &err)
 	st, err := f.Stat()
 	if err != nil {
 		return head{}, err
@@ -177,6 +183,18 @@ func readHead(f *os.File) (head, error) {
 		h.orient = tiffOrientation(f, 0, st.Size())
 	}
 	return h, nil
+}
+
+// guard, deferred, turns a panic while the image file path is decoded or
+// scaled into ErrUnsupported in *err, with the stack in the log: the files
+// come from anywhere, and a bug in a decoder must cost the picture, not the
+// program. It does not help against a decoder that takes too much memory or
+// never ends.
+func guard(path string, err *error) {
+	if r := recover(); r != nil {
+		dlog.Errorf("image %s: panic: %v\n%s", path, r, debug.Stack())
+		*err = fmt.Errorf("%w: internal error: %v", ErrUnsupported, r)
+	}
 }
 
 // decodeErr wraps an error of a decoder in ErrUnsupported; an error

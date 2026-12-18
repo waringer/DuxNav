@@ -243,8 +243,8 @@ func (u *Window) setPanelEvents(gtx layout.Context) {
 		d := settingDefs[i]
 		if d.isSwitch() {
 			c := &p.checks[i]
-			c.Checked = d.isOn(&u.settings) // as it is now
-			if c.Update(gtx, d.isOff(&u.settings, off)) {
+			c.Checked = d.on(u) // as it is now
+			if c.Update(gtx, d.greyIn(u, off)) {
 				u.setSetting(d, c.Checked)
 			}
 			continue

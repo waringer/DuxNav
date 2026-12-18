@@ -253,7 +253,7 @@ func (c *Cache) load(base string) (img image.Image, err error, ok bool) {
 		}
 		if ext == ".err" {
 			img, err = nil, ErrUnsupported
-		} else if img, _, err = image.Decode(bytes.NewReader(data)); err != nil {
+		} else if img, err = decodeCached(name, data); err != nil {
 			os.Remove(name)
 			continue
 		}
@@ -264,6 +264,13 @@ func (c *Cache) load(base string) (img image.Image, err error, ok bool) {
 		return img, err, true
 	}
 	return nil, nil, false
+}
+
+// decodeCached decodes the data of the cache file name.
+func decodeCached(name string, data []byte) (img image.Image, err error) {
+	defer guard(name, &err)
+	img, _, err = image.Decode(bytes.NewReader(data))
+	return img, err
 }
 
 // beforeStore is called by tests when store starts.

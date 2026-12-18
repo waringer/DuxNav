@@ -41,6 +41,9 @@ const ExeName = "duxnav.exe"
 // where they lie next to the executable.
 var docFiles = []string{"LICENSE", "THIRD_PARTY_LICENSES", "README.md", "CHANGELOG.md"}
 
+// knownFiles are the names a stage may hold: the executable and docFiles.
+func knownFiles() []string { return append([]string{ExeName}, docFiles...) }
+
 // AllowHTTP lets downloads use http; for tests, which serve on localhost.
 var AllowHTTP bool
 
@@ -227,7 +230,7 @@ func unpack(path, dir string) (sum string, names []string, err error) {
 		return "", nil, fmt.Errorf("the download cannot be unpacked: %w", err)
 	}
 	defer z.Close()
-	known := append([]string{ExeName}, docFiles...)
+	known := knownFiles()
 	done := make([]bool, len(known))
 	for _, f := range z.File {
 		i := slices.Index(known, f.Name)

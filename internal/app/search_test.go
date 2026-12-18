@@ -523,3 +523,28 @@ func TestSearchFSContains(t *testing.T) {
 		t.Errorf("default limit: %v", got)
 	}
 }
+
+// A file that grew since it was listed is read only up to the limit: a
+// hit behind it does not count, the file is in the report (R12).
+func TestContentSearchGrown(t *testing.T) {
+	f := contentFS{
+		denyFS: denyFS{dirs: map[string][]vfs.Entry{
+			`X:\r`: {fileE("grew.txt", 10), fileE("ok.txt", 10)},
+		}},
+		files: map[string]string{
+			`X:\r\grew.txt`: strings.Repeat(" ", 150) + "needle",
+			`X:\r\ok.txt`:   "needle",
+		},
+	}
+	s := SearchFS{Base: f, Slots: 1, MaxContent: func() int64 { return 100 }}
+	got, r, err := runSearch(t, s, FormatSearchPath(SearchQuery{From: `X:\r`, Contains: "needle"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Equal(got, []string{"|ok.txt"}) {
+		t.Errorf("hits %v", got)
+	}
+	if n, list := r.Skipped(); n != 1 || len(list) != 1 || !strings.Contains(list[0], "grew.txt") || !strings.Contains(list[0], "grew beyond") {
+		t.Errorf("skipped %d %v", n, list)
+	}
+}

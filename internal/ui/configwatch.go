@@ -279,6 +279,9 @@ func (u *Window) reloadSettings(r settingsRead) {
 
 // settingValue returns the value of setting d in s, as a string.
 func settingValue(d settingDef, s *app.Settings) string {
+	if d.external() {
+		return "" // not in settings.json
+	}
 	if d.isSwitch() {
 		return fmt.Sprint(d.isOn(s))
 	}

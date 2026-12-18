@@ -33,6 +33,19 @@ func (FS) Rename(from, to string) error {
 // RenameReplace moves from to to, replacing a file to in one step.
 func (FS) RenameReplace(from, to string) error { return rename(from, to) }
 
+// Flush writes the content of the file at path to the disk.
+func (FS) Flush(path string) error {
+	f, err := os.OpenFile(path, os.O_WRONLY, 0)
+	if err != nil {
+		return err
+	}
+	err = f.Sync()
+	if cerr := f.Close(); err == nil {
+		err = cerr
+	}
+	return err
+}
+
 func rename(from, to string) error {
 	err := os.Rename(from, to)
 	var le *os.LinkError

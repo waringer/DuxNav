@@ -331,11 +331,11 @@ func runDiagnostics(c *cmdCtx, a command.Args) error {
 		if url == "" {
 			return errors.New("the profiling server is not running")
 		}
-		return c.later(func() (func() error, error) {
+		return c.laterWait(func() (func() error, error) {
 			return func() error { return nil }, app.OpenURL(url)
 		})
 	case a.Has("LOG"):
-		return c.later(func() (func() error, error) {
+		return c.laterWait(func() (func() error, error) {
 			path, err := config.LogPath()
 			if err == nil {
 				_, err = app.OpenPath(path, true)

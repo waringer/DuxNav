@@ -10,6 +10,7 @@ import (
 	"os"
 	"path/filepath"
 	"runtime"
+	"slices"
 	"strings"
 
 	"github.com/waringer/DuxNav/internal/config"
@@ -59,6 +60,14 @@ func Load(dir string) (Stage, error) {
 	if !IsRelease(st.Tag) || st.Exe == "" || st.Sum == "" {
 		return Stage{}, fmt.Errorf("%s: incomplete", stageFile)
 	}
+	// Only names the download writes: Install joins them to paths, so
+	// anything else (a folder, "..", a drive) could reach other files.
+	known := knownFiles()
+	for _, name := range st.Files {
+		if !slices.Contains(known, name) {
+			return Stage{}, fmt.Errorf("%s: unknown file %q", stageFile, name)
+		}
+	}
 	st.dir = dir
 	return st, nil
 }
@@ -97,6 +106,10 @@ func Pending(dir, exe, current string) (Stage, bool) {
 	}
 	return st, true
 }
+
+// afterCopy, if set, runs after Install copied the executable to path;
+// tests change the copy with it.
+var afterCopy func(path string)
 
 // MarkFailed notes in the stage why installing it failed, so it is not
 // tried again.
@@ -144,8 +157,8 @@ func copyFile(src, dst string) error {
 }
 
 // Install replaces exe with the executable of st: it checks its SHA256,
-// copies it next to exe as exe.new, renames exe to exe.old (Windows allows
-// that for a running program) and exe.new to exe. The other files of the
+// copies it next to exe as exe.new, checks the copy, renames exe to
+// exe.old (Windows allows that for a running program) and exe.new to exe. The other files of the
 // release replace those next to exe that exist; a failure there is only
 // logged. The stage is removed afterwards.
 func (st Stage) Install(exe string) error {
@@ -159,6 +172,17 @@ func (st Stage) Install(exe string) error {
 	}
 	newExe, oldExe := exe+".new", exe+".old"
 	if err := copyFile(filepath.Join(src, ExeName), newExe); err != nil {
+		return err
+	}
+	if afterCopy != nil {
+		afterCopy(newExe)
+	}
+	// Check the copy too: it is what runs from now on.
+	if sum, err := fileSum(newExe); err != nil || sum != st.Sum {
+		os.Remove(newExe)
+		if err == nil {
+			err = ErrDamaged
+		}
 		return err
 	}
 	if err := os.Remove(oldExe); err != nil && !errors.Is(err, os.ErrNotExist) {

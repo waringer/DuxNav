@@ -21,15 +21,18 @@ import (
 const bigFile = 1 << 20
 
 var (
-	errIntoItself   = errors.New("cannot copy or move a folder into itself")
-	errDriveRoot    = errors.New("cannot copy, move or delete a whole drive")
-	errUnsupported  = errors.New("not supported on this system")
-	errTypeClash    = errors.New("a file and a folder of the same name")
-	errNotInBin     = errors.New("no longer in the recycle bin")
-	errHardLinkDir  = errors.New("cannot create a hard link to a folder")
-	errHardLinkVol  = errors.New("hard links only work within one drive")
-	errJunctionFile = errors.New("junctions only point to folders")
-	errJunctionNet  = errors.New("junctions cannot point to a network folder")
+	errIntoItself    = errors.New("cannot copy or move a folder into itself")
+	errDriveRoot     = errors.New("cannot copy, move or delete a whole drive")
+	errUnsupported   = errors.New("not supported on this system")
+	errTypeClash     = errors.New("a file and a folder of the same name")
+	errNotInBin      = errors.New("no longer in the recycle bin")
+	errHardLinkDir   = errors.New("cannot create a hard link to a folder")
+	errHardLinkVol   = errors.New("hard links only work within one drive")
+	errJunctionFile  = errors.New("junctions only point to folders")
+	errJunctionNet   = errors.New("junctions cannot point to a network folder")
+	errSameFile      = errors.New("source and target are the same file")
+	errSourceChanged = errors.New("source changed during the copy; it was kept")
+	errChangedSince  = errors.New("changed since the job")
 )
 
 // item is one entry of a scanned source tree.
@@ -230,9 +233,16 @@ func (j *job) transfer(move bool) {
 			j.fail(src, err, redo)
 			return
 		}
-		if se.IsDir() && j.into(filepath.Dir(target), src) {
-			j.fail(src, errIntoItself, Item{})
-			return
+		if se.IsDir() {
+			in, err := j.into(filepath.Dir(target), src)
+			if err != nil {
+				j.fail(src, fmt.Errorf("cannot check whether the target lies inside the folder: %w", err), redo)
+				return
+			}
+			if in {
+				j.fail(src, errIntoItself, Item{})
+				return
+			}
 		}
 		if next || samePath(src, target) {
 			if move {
@@ -544,6 +554,11 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 			j.skipped(it, move, kept)
 			return
 		}
+		if oneFile(it.src, dst) { // another name of it: replacing would lose it
+			j.fail(dst, errSameFile, Item{it.src, it.dst})
+			j.skipped(it, move, kept)
+			return
+		}
 		switch j.resolve(it.src, it.e, dst, de) {
 		case Skip:
 			j.skipped(it, move, kept)
@@ -561,13 +576,26 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 	} else if f != nil && j.linkShared(f, dst, overwrite) {
 		j.bytesDone.Add(it.e.Size)
 		j.filesDone.Add(1)
-		j.copied(it, dst, overwrite, move, kept)
+		j.copied(it, dst, overwrite, move, kept, nil) // checked with the first name
 		return
+	}
+	// Replacing dst: copy to a temp file next to it, then replace dst in one
+	// step, so that a failed or cancelled copy leaves dst as it was.
+	replace, target := overwrite, dst
+	if replace {
+		target = j.freeName(filepath.Dir(dst), replaceName(filepath.Base(dst)))
+		overwrite = false
+		defer func() {
+			if replace { // not done: the temp file goes
+				j.fsys().Remove(target)
+			}
+		}()
 	}
 	if it.e.Size >= bigFile {
 		j.big.Lock() // before the slots, or two workers could wait for each other
 		defer j.big.Unlock()
 	}
+	var pre *platform.FileStamp // the source before the copy, for a move
 	var err error
 	release := func() {}
 	defer func() { release() }() // after a panic too; releasing twice is harmless
@@ -579,11 +607,14 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 		}
 		var reported int64
 		skip := false
+		if move && !it.e.IsDir() {
+			pre = j.stamp(it.src)
+		}
 		if it.e.IsDir() {
 			err = j.fsys().CopyDirLink(it.src, dst)
 		} else {
 			fctx, done := j.fileCtx()
-			err = j.fsys().CopyFile(fctx, it.src, dst, overwrite, func(done, total int64) {
+			err = j.fsys().CopyFile(fctx, it.src, target, overwrite, func(done, total int64) {
 				j.bytesDone.Add(done - reported)
 				reported = done
 				j.fileProgress(tok, done)
@@ -605,8 +636,8 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 		release()
 		if skip { // Queue.Skip: leave the file out like a skipped conflict
 			j.bytesDone.Add(-reported)
-			if _, ok := j.exists(dst); ok && !overwrite {
-				j.fsys().Remove(dst) // a partial copy the provider kept
+			if _, ok := j.exists(target); ok && !overwrite {
+				j.fsys().Remove(target) // a partial copy the provider kept
 			}
 			j.skipped(it, move, kept)
 			return
@@ -620,8 +651,16 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 			j.bytesDone.Add(it.e.Size)
 			break
 		}
-		if _, ok := j.exists(dst); ok && !overwrite && !errors.Is(err, fs.ErrExist) {
+		if _, ok := j.exists(target); ok && !overwrite && !errors.Is(err, fs.ErrExist) {
 			overwrite = true // the rest of the failed attempt, not a new file
+		}
+	}
+	for err == nil && replace {
+		err = j.fsys().RenameReplace(target, dst)
+		if err == nil {
+			replace = false // done: nothing left to remove
+		} else if j.retry(dst, err, Item{it.src, it.dst}) {
+			err = nil
 		}
 	}
 	j.filesDone.Add(1)
@@ -630,12 +669,14 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 		return
 	}
 	shared = dst
-	j.copied(it, dst, overwrite, move, kept)
+	j.copied(it, dst, target != dst, move, kept, pre)
 }
 
 // copied completes a copy of it to dst: the result, the source removed
-// by a move, the step of Undo; overwrite: dst was there before.
-func (j *job) copied(it item, dst string, overwrite, move bool, kept *keeper) {
+// by a move, the step of Undo; overwrite: dst was there before. A move
+// removes the source only after dst is on the disk and, with pre, only if
+// the source is still what was copied.
+func (j *job) copied(it item, dst string, overwrite, move bool, kept *keeper, pre *platform.FileStamp) {
 	if it.top {
 		j.addResult(dst)
 	}
@@ -643,15 +684,56 @@ func (j *job) copied(it item, dst string, overwrite, move bool, kept *keeper) {
 	case !move:
 		if !overwrite {
 			j.addUndo(UndoStep{Op: UndoRecycle, To: dst})
+		} else {
+			j.restamp(dst) // a step of this job for dst stays valid
 		}
-	case j.removeRetry(it.src, Item{Src: it.src}):
+	case j.settled(it, dst, pre) && j.removeRetry(it.src, Item{Src: it.src}):
 		j.addUndo(UndoStep{Op: UndoMove, From: it.src, To: dst})
 	default:
 		kept.add(it.src)
 		if !overwrite { // only copied: the source is still there
 			j.addUndo(UndoStep{Op: UndoRecycle, To: dst})
+		} else {
+			j.restamp(dst)
 		}
 	}
+}
+
+// stamp reads the stamp of path; nil if it cannot be read (what depends on
+// it goes on unchecked: a move removes the source, an Undo takes back).
+func (j *job) stamp(path string) *platform.FileStamp {
+	s, err := platform.Stamp(path)
+	if err != nil {
+		dlog.Printf("job %d: no stamp of %s, unchecked: %v", j.id, path, err)
+		return nil
+	}
+	return &s
+}
+
+// settled tells whether a move may remove the source of it now that it is
+// copied to dst: dst is written to the disk (asking about errors), and the
+// source is unchanged since pre. Otherwise the source stays; a change is
+// reported with the move to repeat.
+func (j *job) settled(it item, dst string, pre *platform.FileStamp) bool {
+	if !it.e.Has(vfs.AttrLink) {
+		for {
+			err := j.fsys().Flush(dst)
+			if err == nil {
+				break
+			}
+			if !j.retry(dst, err, Item{it.src, it.dst}) {
+				return false
+			}
+		}
+	}
+	if pre == nil {
+		return true
+	}
+	if now, err := platform.Stamp(it.src); err != nil || !platform.SameEntry(*pre, now) {
+		j.fail(it.src, errSourceChanged, Item{it.src, it.dst})
+		return false
+	}
+	return true
 }
 
 // removeRetry removes p, asking about errors; it reports success. redo
@@ -731,6 +813,10 @@ func (j *job) moveRename(src, dst string, se vfs.Entry, top bool, copies *[]item
 	}
 	if srcTree || dstTree {
 		j.fail(dst, errTypeClash, Item{src, dst})
+		return false
+	}
+	if oneFile(src, dst) { // another name of it: replacing would lose it
+		j.fail(dst, errSameFile, Item{src, dst})
 		return false
 	}
 	rename := func(a, b string) error { return j.fsys().Rename(a, b) }

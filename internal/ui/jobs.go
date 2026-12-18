@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"gioui.org/layout"
@@ -75,6 +76,9 @@ type jobsState struct {
 	// elevMu guards it (jobs ask for it from their goroutines).
 	elevMu sync.Mutex
 	elev   *elevation.Manager
+	// elevIdle is jobs.elevatedIdle (applyElevatedIdle), read by the
+	// manager from job goroutines.
+	elevIdle atomic.Int64
 }
 
 // queuedDialog is a dialog waiting for the open one to close.
@@ -117,16 +121,21 @@ func (u *Window) closeJobs() {
 	u.jobs.elevMu.Unlock()
 }
 
+// elevatedIdle is how long the elevated helper lives after the last job.
+func (u *Window) elevatedIdle() time.Duration {
+	return time.Duration(u.jobs.elevIdle.Load())
+}
+
 // elevate is job.Config.Elevate: the elevated helper of this window,
 // started on first use (from a job goroutine).
-func (u *Window) elevate(ctx context.Context) (job.FS, func(), error) {
+func (u *Window) elevate(ctx context.Context, roots []string) (job.FS, func(), error) {
 	u.jobs.elevMu.Lock()
 	if u.jobs.elev == nil {
-		u.jobs.elev = elevation.NewManager(u.hwnd)
+		u.jobs.elev = elevation.NewManager(u.hwnd, u.elevatedIdle)
 	}
 	m := u.jobs.elev
 	u.jobs.elevMu.Unlock()
-	fsys, release, err := m.Get(ctx)
+	fsys, release, err := m.Get(ctx, roots)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -142,6 +151,9 @@ func (u *Window) addJob(s job.Spec, f jobFollow) int {
 		s.KeepHardLinks = u.settings.Jobs.KeepHardLinks
 	}
 	id := u.queue().Add(s)
+	if id == 0 {
+		return 0 // the queue is closed (on exit)
+	}
 	if seq := u.seqForJob(); seq != nil {
 		seq.jobAdded(id)
 		f.seq = seq
@@ -508,6 +520,12 @@ func failureQuestion(id int, k job.Kind, f *job.Failure) jobQuestion {
 			def = 1
 		}
 	}
+	if f.CanForce {
+		// Taking back what changed since is not the default: Skip is.
+		buttons = append([]string{"Undo anyway"}, buttons...)
+		actions = append([]job.ErrorAction{job.Force}, actions...)
+		def++
+	}
 	text := f.Error.Error()
 	if f.ElevateErr != nil {
 		text += "\n\nRunning as administrator failed: " + f.ElevateErr.Error() + "."
@@ -581,7 +599,7 @@ func (u *Window) jobDone(i job.Info) {
 	for _, d := range i.Touched {
 		u.sizes.Invalidate(d) // the folder, those below and above
 	}
-	if !f.undo && len(i.Undo) > 0 {
+	if !f.undo && i.Spec.Kind != job.Undo && len(i.Undo) > 0 { // also an Undo retried
 		u.jobs.undo = append(u.jobs.undo, i.Undo)
 		if n := len(u.jobs.undo); n > undoMax {
 			u.jobs.undo = u.jobs.undo[n-undoMax:]

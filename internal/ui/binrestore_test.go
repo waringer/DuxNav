@@ -69,7 +69,7 @@ func TestRecycleBinRestoreOther(t *testing.T) {
 	if exists(filepath.Join(src, "a.txt")) {
 		t.Fatal("restored to the original place too")
 	}
-	if n := len(u.jobs.undo); n != 1 || !slices.Equal(u.jobs.undo[0], []job.UndoStep{{Op: job.UndoRecycle, To: a}}) {
+	if n := len(u.jobs.undo); n != 1 || !slices.Equal(unstampedUI(u.jobs.undo[0]), []job.UndoStep{{Op: job.UndoRecycle, To: a}}) {
 		t.Fatalf("undo %+v", u.jobs.undo)
 	}
 

@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"path/filepath"
+	"strings"
 	"time"
 
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -196,6 +198,9 @@ type Failure struct {
 	// CanElevate: the error is a missing right and the rest of the job can
 	// run elevated (RetryElevated).
 	CanElevate bool
+	// CanForce: the step can be done all the same (Force), e.g. an Undo of
+	// an entry changed since the job.
+	CanForce bool
 	// ElevateErr is why the last RetryElevated failed (the UAC prompt was
 	// declined, say); nil if it was not tried.
 	ElevateErr error
@@ -211,6 +216,7 @@ const (
 	// RetryElevated runs the rest of the job elevated, beginning with the
 	// failed step (only if CanElevate).
 	RetryElevated
+	Force // do the step all the same (only if CanForce)
 )
 
 // Info is a snapshot of a job.
@@ -270,4 +276,52 @@ func (i *Info) Progress() float64 {
 		return min(float64(i.FilesDone)/float64(i.Files), 1)
 	}
 	return 0
+}
+
+// roots are the folders the elevated helper may touch for the job: the
+// target folder and the staging folder themselves, every other path of
+// the spec with its folder (renames in place, temporary names next to a
+// target, "Keep both" names, the $I records of the recycle bin). The root
+// of a drive or share is not added as such a folder, so that an entry
+// right below it does not open the whole drive; only a Rename or
+// BulkRename, whose new names lie next to the old ones, gets it.
+func (s Spec) roots() []string {
+	var out []string
+	seen := map[string]bool{}
+	add := func(p string) {
+		if p != "" && !seen[strings.ToLower(p)] {
+			seen[strings.ToLower(p)] = true
+			out = append(out, p)
+		}
+	}
+	inFolder := func(p string) {
+		if p == "" {
+			return
+		}
+		add(p)
+		dir := filepath.Dir(p)
+		if dir == p {
+			return // a root itself
+		}
+		if filepath.Dir(dir) != dir || s.Kind == Rename || s.Kind == BulkRename {
+			add(dir)
+		}
+	}
+	add(s.Dest)
+	add(s.Staged)
+	for _, p := range s.Sources {
+		inFolder(p)
+	}
+	for _, p := range s.Origins {
+		inFolder(p)
+	}
+	for _, it := range s.Items {
+		inFolder(it.Src)
+		inFolder(it.Dst)
+	}
+	for _, u := range s.Undo {
+		inFolder(u.From)
+		inFolder(u.To)
+	}
+	return out
 }

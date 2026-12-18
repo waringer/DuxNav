@@ -47,7 +47,7 @@ func TestRestore(t *testing.T) {
 			t.Fatalf("bin %v", got)
 		}
 		want := []UndoStep{{Op: UndoRecycle, To: filepath.Join(src, "dir")}, {Op: UndoRecycle, To: filepath.Join(src, "f.txt")}}
-		if !slices.Equal(i.Undo, want) {
+		if !slices.Equal(unstamped(i.Undo), want) {
 			t.Fatalf("undo %+v", i.Undo)
 		}
 		// Taken back, both are in the recycle bin again, with records.

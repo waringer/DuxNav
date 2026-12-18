@@ -68,12 +68,23 @@ type settingDef struct {
 	isOn     func(s *app.Settings) bool
 	switchTo func(s *app.Settings, on bool)
 
+	// extOn, extSet and extReady make a switch that is not in
+	// settings.json but kept elsewhere (explorerSetting): extOn tells
+	// whether it is on, extSet switches it, and it is grey until extReady.
+	extOn    func(u *Window) bool
+	extSet   func(u *Window, on bool)
+	extReady func(u *Window) bool
+
 	// apply makes a change take effect where u.settings is not read
 	// every frame (the tree); nil if nothing is needed.
 	apply func(u *Window)
 	// enabled, if set, reports whether the setting has an effect with the
 	// others; if not, it is grey and cannot be changed.
 	enabled func(s *app.Settings) bool
+	// greyWhen, if set, makes the setting grey and unchangeable while it
+	// has no effect because of something outside settings.json (the start
+	// with Windows).
+	greyWhen func(u *Window) bool
 }
 
 // isOff reports whether d is grey in s: the file is locked or d has no
@@ -83,7 +94,30 @@ func (d settingDef) isOff(s *app.Settings, locked bool) bool {
 }
 
 // isSwitch reports whether d is a checkbox.
-func (d settingDef) isSwitch() bool { return d.isOn != nil }
+func (d settingDef) isSwitch() bool { return d.isOn != nil || d.extOn != nil }
+
+// external reports whether d is not in settings.json (extOn).
+func (d settingDef) external() bool { return d.extOn != nil }
+
+// on reports whether switch d is on in u.
+func (d settingDef) on(u *Window) bool {
+	if d.extOn != nil {
+		return d.extOn(u)
+	}
+	return d.isOn(&u.settings)
+}
+
+// greyIn reports whether d is grey in u; locked: settings.json is
+// locked, which an external setting does not mind.
+func (d settingDef) greyIn(u *Window, locked bool) bool {
+	if d.extOn != nil {
+		return !d.extReady(u)
+	}
+	if d.greyWhen != nil && d.greyWhen(u) {
+		return true
+	}
+	return d.isOff(&u.settings, locked)
+}
 
 // isBool: a choice of exactly the values true and false (a switch shown as
 // two options); Settings takes on, off and toggle for it as well.
@@ -431,6 +465,9 @@ var settingDefs = []settingDef{
 		set:    func(s *app.Settings, v string) { s.Update.Install = v },
 		apply:  applyUpdateInstall,
 	},
+	explorerSetting,
+	autostartSetting,
+	startMinimizedSetting,
 	{
 		page: setPageJobs, path: "jobs.autoOpen", label: "Open job window",
 		help:   "When a copy, move, delete or rename runs this long, its window opens by itself. A job ending with errors always opens its window; the status bar opens it any time.",
@@ -438,6 +475,15 @@ var settingDefs = []settingDef{
 		labels: []string{"Never", "At once", "After 1 second", "After 3 seconds", "After 10 seconds"},
 		get:    func(s *app.Settings) string { return s.Jobs.AutoOpenMode() },
 		set:    func(s *app.Settings, v string) { s.Jobs.AutoOpen = v },
+	},
+	{
+		page: setPageJobs, path: "jobs.elevatedIdle", label: "Keep elevated helper after a job",
+		help:   "A job that runs elevated starts a helper with administrator rights (UAC prompt). This long after the last such job it keeps running, and further elevated jobs need no prompt; meanwhile programs of your account could use it too.",
+		values: app.ElevatedIdleValues,
+		labels: []string{"End at once", "30 seconds", "2 minutes", "10 minutes"},
+		get:    func(s *app.Settings) string { return s.Jobs.ElevatedIdleMode() },
+		set:    func(s *app.Settings, v string) { s.Jobs.ElevatedIdle = v },
+		apply:  applyElevatedIdle,
 	},
 	{
 		page: setPageJobs, path: "jobs.keepHardLinks", label: "Keep hard links when copying",
@@ -621,6 +667,12 @@ func searchMaxOptions(s *app.Settings) (values, labels []string) {
 		labels = append(labels, v+" MB (settings.json)")
 	}
 	return values, labels
+}
+
+// applyElevatedIdle passes jobs.elevatedIdle to the elevated helper (read
+// at the end of each job that used it).
+func applyElevatedIdle(u *Window) {
+	u.jobs.elevIdle.Store(int64(u.settings.Jobs.ElevatedIdleOf()))
 }
 
 // applySearchMax passes tabs.searchMaxFileSize to the searches.

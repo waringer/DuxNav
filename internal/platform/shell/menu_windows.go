@@ -14,6 +14,7 @@ import (
 	"time"
 	"unsafe"
 
+	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/com"
 )
@@ -141,6 +142,7 @@ type Worker struct {
 	mu     sync.Mutex
 	jobs   []func()
 	closed bool // Close was called: no job is taken any more
+	woken  bool // a wake-up is posted and drain has not emptied jobs since
 	tid    uintptr
 	done   chan struct{}
 
@@ -201,11 +203,13 @@ func (w *Worker) run(ready chan<- error) {
 
 // drain runs all queued jobs. Wake-ups posted while a job runs a modal loop
 // may be lost (thread messages are dropped there); the loop picks up those
-// jobs when the job returns.
+// jobs when the job returns. Only an empty queue clears woken, so a lost
+// wake-up never strands a job.
 func (w *Worker) drain() {
 	for {
 		w.mu.Lock()
 		if len(w.jobs) == 0 {
+			w.woken = false
 			w.mu.Unlock()
 			return
 		}
@@ -225,9 +229,35 @@ func (w *Worker) do(f func()) bool {
 		return false
 	}
 	w.jobs = append(w.jobs, f)
-	w.mu.Unlock()
-	procPostThreadMessage.Call(w.tid, wmJob, 0, 0)
+	w.wakeLocked()
 	return true
+}
+
+// wakeLocked posts a wake-up unless one is pending, and unlocks w.mu. At most
+// one wake-up per worker stands in its message queue, however many jobs wait:
+// a worker that hangs does not fill the queue. A failed post is logged; the
+// next job tries again.
+func (w *Worker) wakeLocked() {
+	if w.woken {
+		w.mu.Unlock()
+		return
+	}
+	w.woken = true
+	w.mu.Unlock()
+	if err := postWake(w.tid); err != nil {
+		dlog.Errorf("shell worker: wake-up: %v", err)
+		w.mu.Lock()
+		w.woken = false
+		w.mu.Unlock()
+	}
+}
+
+// postWake posts the wake-up to the thread tid; replaced in tests.
+var postWake = func(tid uintptr) error {
+	if r, _, err := procPostThreadMessage.Call(tid, wmJob, 0, 0); r == 0 {
+		return err
+	}
+	return nil
 }
 
 // Close stops the worker after the queued jobs and takes no more. It waits
@@ -250,10 +280,11 @@ func (w *Worker) Stop() {
 		if w.props != nil {
 			w.props.Stop() // a sheet ends with the process
 		}
-		procPostThreadMessage.Call(w.tid, wmQuit, 0, 0)
+		if r, _, err := procPostThreadMessage.Call(w.tid, wmQuit, 0, 0); r == 0 {
+			dlog.Errorf("shell worker: quit: %v", err)
+		}
 	})
-	w.mu.Unlock()
-	procPostThreadMessage.Call(w.tid, wmJob, 0, 0)
+	w.wakeLocked()
 }
 
 // Wait waits for the thread to end after Stop, for at most d.
@@ -489,7 +520,7 @@ func tidySeparators(items []Item) []Item {
 // Some submenus (Send to, Open with, New) are only filled now; a menu that
 // was closed meanwhile asks for nothing.
 func (m *Menu) Expand(sub uintptr, done func([]Item)) {
-	m.w.do(func() {
+	if !m.w.do(func() {
 		if m.closed || m.gone.Load() {
 			done(nil)
 			return
@@ -502,7 +533,9 @@ func (m *Menu) Expand(sub uintptr, done func([]Item)) {
 			com.Call(m.cm2, 6, wmInitMenuPopup, sub, 0)
 		}
 		done(m.read(sub))
-	})
+	}) {
+		go done(nil)
+	}
 }
 
 // InvokeOptions describe how a command is invoked.
@@ -517,7 +550,7 @@ func (m *Menu) Invoke(cmd int, o InvokeOptions, done func(error)) {
 	if done == nil {
 		done = func(error) {}
 	}
-	m.w.do(func() {
+	if !m.w.do(func() {
 		if m.closed {
 			done(errors.New("shell menu closed"))
 			return
@@ -536,7 +569,9 @@ func (m *Menu) Invoke(cmd int, o InvokeOptions, done func(error)) {
 			return
 		}
 		done(err)
-	})
+	}) {
+		go done(ErrClosed)
+	}
 }
 
 func (m *Menu) invoke(cmd int, o InvokeOptions) error {
@@ -570,10 +605,14 @@ func (m *Menu) invoke(cmd int, o InvokeOptions) error {
 	return com.Check("InvokeCommand", com.Call(m.cm, 4, uintptr(unsafe.Pointer(&ici))))
 }
 
-// Close releases the menu after the queued commands ran.
+// Close releases the menu after the queued commands ran. On a worker that
+// was closed it releases nothing: the objects belong to its thread, which
+// ends with its apartment.
 func (m *Menu) Close() {
 	m.gone.Store(true)
-	m.w.do(m.release)
+	if !m.w.do(m.release) {
+		dlog.Debugf("shell menu: worker closed, menu not released")
+	}
 }
 
 func (m *Menu) release() {

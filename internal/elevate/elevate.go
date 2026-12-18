@@ -12,6 +12,7 @@ import (
 	"io"
 	"io/fs"
 	"os"
+	"slices"
 	"sync"
 	"syscall"
 	"time"
@@ -50,6 +51,16 @@ type ACLInheriter interface {
 // ErrGone is returned by calls after the connection to the helper ended.
 var ErrGone = errors.New("the elevated helper has ended")
 
+// ErrDevicePath, ErrOutsideJob and ErrNotLeased are the refusals of the
+// helper: a path of a form no job uses (device and volume paths, relative
+// paths, ".." elements), a path outside the folders of the job that leased
+// the helper, a call without a valid lease.
+var (
+	ErrDevicePath = errors.New("path form not allowed in the elevated helper")
+	ErrOutsideJob = errors.New("path is not part of the job")
+	ErrNotLeased  = errors.New("no lease of the elevated helper")
+)
+
 // ErrDeclined is returned by Recycle when the user answered a question of
 // the shell with no (delete permanently?); a Recycler returns it, or an
 // error that matches it, for that.
@@ -76,10 +87,14 @@ const (
 	opHardLink
 	opSymlink
 	opJunction
+	opFlush
+	opLease   // Paths: the folders of a job; the answer carries the lease
+	opUnlease // ends the lease
 )
 
 type request struct {
 	ID          uint64
+	Lease       uint64 // the lease the call runs under
 	Op          opCode
 	Path, Path2 string
 	Data        []byte   // Create
@@ -98,6 +113,7 @@ type response struct {
 	Entries     []vfs.Entry
 	Done, Total int64  // progress of a CopyFile
 	Orig, Bin   string // an entry gone in a Recycle
+	Lease       uint64 // opLease: the new lease
 	Err         *wireError
 }
 
@@ -118,6 +134,9 @@ const (
 	kindExist
 	kindUnsupported
 	kindDeclined
+	kindDevicePath
+	kindOutsideJob
+	kindNotLeased
 )
 
 // wireError is an error on the wire. The job queue tells errors apart
@@ -153,6 +172,12 @@ func toWire(err error) *wireError {
 		w.Kind = kindCanceled
 	case errors.Is(err, ErrDeclined):
 		w.Kind = kindDeclined
+	case errors.Is(err, ErrDevicePath):
+		w.Kind = kindDevicePath
+	case errors.Is(err, ErrOutsideJob):
+		w.Kind = kindOutsideJob
+	case errors.Is(err, ErrNotLeased):
+		w.Kind = kindNotLeased
 	case errors.Is(err, vfs.ErrCrossVolume):
 		w.Kind = kindCrossVolume
 	case errors.Is(err, fs.ErrPermission):
@@ -188,6 +213,12 @@ func (w *wireError) err() error {
 		return ErrDeclined
 	case kindCrossVolume:
 		return &sentinelError{w.Msg, vfs.ErrCrossVolume}
+	case kindDevicePath:
+		return &sentinelError{w.Msg, ErrDevicePath}
+	case kindOutsideJob:
+		return &sentinelError{w.Msg, ErrOutsideJob}
+	case kindNotLeased:
+		return &sentinelError{w.Msg, ErrNotLeased}
 	}
 	var inner error
 	switch {
@@ -215,7 +246,8 @@ func (w *wireError) err() error {
 	return inner
 }
 
-// Client is the file system of the other side. Calls may run in parallel.
+// Client is the connection to the other side. Its file system is reached
+// through a Lease, which binds the calls to the folders of one job.
 type Client struct {
 	conn io.Closer
 	wmu  sync.Mutex
@@ -226,8 +258,6 @@ type Client struct {
 	next  uint64
 	done  chan struct{} // closed when the connection ended
 }
-
-var _ FS = (*Client)(nil)
 
 // NewClient starts reading the answers from conn.
 func NewClient(conn io.ReadWriteCloser) *Client {
@@ -318,58 +348,94 @@ func (c *Client) call(ctx context.Context, r request, part func(response)) (resp
 	}
 }
 
-func (c *Client) List(ctx context.Context, dir string, out func([]vfs.Entry)) error {
-	_, err := c.call(ctx, request{Op: opList, Path: dir}, func(a response) { out(a.Entries) })
+// Lease is the file system of the other side for one job: the helper
+// accepts only paths in the folders given to Client.Lease. Calls may run
+// in parallel.
+type Lease struct {
+	c  *Client
+	id uint64
+}
+
+var _ FS = (*Lease)(nil)
+
+// Lease asks the other side for a lease on roots (absolute paths): calls
+// through it may touch these paths and what lies below them.
+func (c *Client) Lease(roots []string) (*Lease, error) {
+	a, err := c.call(context.Background(), request{Op: opLease, Paths: roots}, nil)
+	if err != nil {
+		return nil, err
+	}
+	return &Lease{c: c, id: a.Lease}, nil
+}
+
+// Close ends the lease; the connection stays.
+func (l *Lease) Close() error {
+	_, err := l.c.call(context.Background(), request{Op: opUnlease, Lease: l.id}, nil)
 	return err
 }
 
-func (c *Client) Stat(dir, name string) (vfs.Entry, error) {
-	a, err := c.call(context.Background(), request{Op: opStat, Path: dir, Path2: name}, nil)
+// Done is closed when the connection has ended.
+func (l *Lease) Done() <-chan struct{} { return l.c.done }
+
+// call is Client.call under the lease.
+func (l *Lease) call(ctx context.Context, r request, part func(response)) (response, error) {
+	r.Lease = l.id
+	return l.c.call(ctx, r, part)
+}
+
+func (l *Lease) List(ctx context.Context, dir string, out func([]vfs.Entry)) error {
+	_, err := l.call(ctx, request{Op: opList, Path: dir}, func(a response) { out(a.Entries) })
+	return err
+}
+
+func (l *Lease) Stat(dir, name string) (vfs.Entry, error) {
+	a, err := l.call(context.Background(), request{Op: opStat, Path: dir, Path2: name}, nil)
 	return a.Entry, err
 }
 
-func (c *Client) Remove(path string) error {
-	_, err := c.call(context.Background(), request{Op: opRemove, Path: path}, nil)
+func (l *Lease) Remove(path string) error {
+	_, err := l.call(context.Background(), request{Op: opRemove, Path: path}, nil)
 	return err
 }
 
-func (c *Client) Mkdir(path string) error { return c.simple(request{Op: opMkdir, Path: path}) }
-func (c *Client) Rename(from, to string) error {
-	return c.simple(request{Op: opRename, Path: from, Path2: to})
+func (l *Lease) Mkdir(path string) error { return l.simple(request{Op: opMkdir, Path: path}) }
+func (l *Lease) Rename(from, to string) error {
+	return l.simple(request{Op: opRename, Path: from, Path2: to})
 }
-func (c *Client) RenameReplace(from, to string) error {
-	return c.simple(request{Op: opRenameReplace, Path: from, Path2: to})
+func (l *Lease) RenameReplace(from, to string) error {
+	return l.simple(request{Op: opRenameReplace, Path: from, Path2: to})
 }
-func (c *Client) CopyDirLink(src, dst string) error {
-	return c.simple(request{Op: opCopyDirLink, Path: src, Path2: dst})
+func (l *Lease) Flush(path string) error { return l.simple(request{Op: opFlush, Path: path}) }
+func (l *Lease) CopyDirLink(src, dst string) error {
+	return l.simple(request{Op: opCopyDirLink, Path: src, Path2: dst})
 }
-func (c *Client) CopyMeta(src, dst string) error {
-	return c.simple(request{Op: opCopyMeta, Path: src, Path2: dst})
+func (l *Lease) CopyMeta(src, dst string) error {
+	return l.simple(request{Op: opCopyMeta, Path: src, Path2: dst})
 }
-func (c *Client) Create(path string, data []byte) error {
-	return c.simple(request{Op: opCreate, Path: path, Data: data})
+func (l *Lease) Create(path string, data []byte) error {
+	return l.simple(request{Op: opCreate, Path: path, Data: data})
 }
-func (c *Client) HardLink(src, dst string) error {
-	return c.simple(request{Op: opHardLink, Path: src, Path2: dst})
+func (l *Lease) HardLink(src, dst string) error {
+	return l.simple(request{Op: opHardLink, Path: src, Path2: dst})
 }
-func (c *Client) Symlink(target, dst string, dir bool) error {
-	return c.simple(request{Op: opSymlink, Path: target, Path2: dst, Flag: dir})
+func (l *Lease) Symlink(target, dst string, dir bool) error {
+	return l.simple(request{Op: opSymlink, Path: target, Path2: dst, Flag: dir})
 }
-func (c *Client) Junction(target, dst string) error {
-	return c.simple(request{Op: opJunction, Path: target, Path2: dst})
+func (l *Lease) Junction(target, dst string) error {
+	return l.simple(request{Op: opJunction, Path: target, Path2: dst})
 }
 
 // Link creates the shortcut lnk to target in the helper; ErrUnsupported if
 // the helper's file system cannot.
-func (c *Client) Link(ctx context.Context, lnk, target string) error {
-	_, err := c.call(ctx, request{Op: opLink, Path: lnk, Path2: target}, nil)
+func (l *Lease) Link(ctx context.Context, lnk, target string) error {
+	_, err := l.call(ctx, request{Op: opLink, Path: lnk, Path2: target}, nil)
 	return err
 }
 
 // Recycle moves paths into the recycle bin in the helper; ErrUnsupported
 // if the helper's file system cannot. done runs here.
-func (c *Client) Recycle(ctx context.Context, paths []string, owner uintptr, done func(orig, bin string)) error {
-	_, err := c.call(ctx, request{Op: opRecycle, Paths: paths, Owner: uint64(owner)}, func(a response) {
+func (l *Lease) Recycle(ctx context.Context, paths []string, owner uintptr, done func(orig, bin string)) error {
+	_, err := l.call(ctx, request{Op: opRecycle, Paths: paths, Owner: uint64(owner)}, func(a response) {
 		if done != nil {
 			done(a.Orig, a.Bin)
 		}
@@ -379,27 +445,27 @@ func (c *Client) Recycle(ctx context.Context, paths []string, owner uintptr, don
 
 // InheritACL makes path take the inherited rights of its folder again in
 // the helper; ErrUnsupported if the helper's file system cannot.
-func (c *Client) InheritACL(path string) error {
-	return c.simple(request{Op: opInheritACL, Path: path})
+func (l *Lease) InheritACL(path string) error {
+	return l.simple(request{Op: opInheritACL, Path: path})
 }
 
 // simple is a call without a context or parts.
-func (c *Client) simple(r request) error {
-	_, err := c.call(context.Background(), r, nil)
+func (l *Lease) simple(r request) error {
+	_, err := l.call(context.Background(), r, nil)
 	return err
 }
 
 // CopyFile copies in the helper (the data does not pass the connection).
 // progress runs here; while it blocks, the copy in the helper waits.
-func (c *Client) CopyFile(ctx context.Context, src, dst string, overwrite bool, progress func(done, total int64)) error {
-	_, err := c.call(ctx, request{Op: opCopyFile, Path: src, Path2: dst, Flag: overwrite}, func(a response) {
+func (l *Lease) CopyFile(ctx context.Context, src, dst string, overwrite bool, progress func(done, total int64)) error {
+	_, err := l.call(ctx, request{Op: opCopyFile, Path: src, Path2: dst, Flag: overwrite}, func(a response) {
 		if progress != nil {
 			progress(a.Done, a.Total)
 		}
 		if ctx.Err() != nil {
 			return // the cancel follows; no step more after it
 		}
-		c.send(request{ID: a.ID, Op: opAck}) // a broken connection ends the call
+		l.c.send(request{ID: a.ID, Op: opAck}) // a broken connection ends the call
 	})
 	return err
 }
@@ -422,6 +488,8 @@ func Serve(conn io.ReadWriteCloser, fsys FS) error {
 	}
 	var mu sync.Mutex
 	calls := map[uint64]*serverCall{}
+	leases := map[uint64][]string{} // the roots of each lease
+	var nextLease uint64
 	var wg sync.WaitGroup
 	defer func() {
 		mu.Lock()
@@ -454,6 +522,26 @@ func Serve(conn io.ReadWriteCloser, fsys FS) error {
 			mu.Unlock()
 			continue
 		}
+		if r.Op == opLease || r.Op == opUnlease {
+			a := response{ID: r.ID, Final: true}
+			mu.Lock()
+			switch {
+			case r.Op == opUnlease:
+				delete(leases, r.Lease)
+			case validRoots(r.Paths) != nil:
+				a.Err = toWire(validRoots(r.Paths))
+			default:
+				nextLease++
+				leases[nextLease] = slices.Clone(r.Paths)
+				a.Lease = nextLease
+			}
+			mu.Unlock()
+			reply(a)
+			continue
+		}
+		mu.Lock()
+		roots, leased := leases[r.Lease]
+		mu.Unlock()
 		ctx, cancel := context.WithCancel(context.Background())
 		sc := &serverCall{cancel: cancel, ack: make(chan struct{}, 1)}
 		mu.Lock()
@@ -462,7 +550,12 @@ func Serve(conn io.ReadWriteCloser, fsys FS) error {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			a := handle(ctx, fsys, r, sc.ack, reply)
+			var a response
+			if err := checkRequest(r, roots, leased); err != nil {
+				a.Err = toWire(err)
+			} else {
+				a = handle(ctx, fsys, r, sc.ack, reply)
+			}
 			a.ID, a.Final = r.ID, true
 			mu.Lock()
 			delete(calls, r.ID)
@@ -495,6 +588,8 @@ func handle(ctx context.Context, fsys FS, r request, ack <-chan struct{}, reply 
 		err = fsys.Rename(r.Path, r.Path2)
 	case opRenameReplace:
 		err = fsys.RenameReplace(r.Path, r.Path2)
+	case opFlush:
+		err = fsys.Flush(r.Path)
 	case opCopyDirLink:
 		err = fsys.CopyDirLink(r.Path, r.Path2)
 	case opCopyMeta:

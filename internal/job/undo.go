@@ -7,6 +7,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/elevate"
+	"github.com/waringer/DuxNav/internal/platform"
 )
 
 // UndoOp is the kind of an Undo step.
@@ -26,12 +27,38 @@ const (
 type UndoStep struct {
 	Op       UndoOp
 	From, To string
+	// Stamp is To as the job left it; the Undo asks before it takes back
+	// an entry changed since. nil: not checked.
+	Stamp *platform.FileStamp
 }
 
+// addUndo records u with the stamp of its To (Move, Recycle, Rename).
 func (j *job) addUndo(u UndoStep) {
+	switch u.Op {
+	case UndoMove, UndoRecycle, UndoRename:
+		u.Stamp = j.stamp(u.To)
+	}
 	j.mu.Lock()
+	j.restampLocked(u.To, u.Stamp)
 	j.undo = append(j.undo, u)
 	j.mu.Unlock()
+}
+
+// restamp renews the stamps of the steps whose To is dst: the job wrote
+// dst again (overwritten within the job).
+func (j *job) restamp(dst string) {
+	s := j.stamp(dst)
+	j.mu.Lock()
+	j.restampLocked(dst, s)
+	j.mu.Unlock()
+}
+
+func (j *job) restampLocked(dst string, s *platform.FileStamp) {
+	for k, u := range j.undo {
+		if u.Stamp != nil && samePath(u.To, dst) {
+			j.undo[k].Stamp = s
+		}
+	}
 }
 
 // compactUndo drops the Move and Recycle steps whose To lies within the To
@@ -115,7 +142,7 @@ func (j *job) restoreBin() {
 	j.mu.Lock()
 	for k, u := range j.undo {
 		if u.Op == UndoMove {
-			j.undo[k] = UndoStep{Op: UndoRecycle, To: u.To}
+			j.undo[k] = UndoStep{Op: UndoRecycle, To: u.To, Stamp: u.Stamp}
 		}
 	}
 	j.mu.Unlock()
@@ -127,6 +154,19 @@ func (j *job) takeBack() {
 	var rec, rm []string
 	var renames []Item
 	for _, u := range j.spec.Undo {
+		if j.ctx.Err() != nil {
+			return
+		}
+		switch u.Op {
+		case UndoRecycle, UndoRename:
+			redo := Item{Src: u.To}
+			if u.Op == UndoRename {
+				redo = Item{} // taken back together with the others
+			}
+			if !j.unchanged(u, redo) {
+				continue
+			}
+		}
 		switch u.Op {
 		case UndoRecycle:
 			rec = append(rec, u.To)
@@ -145,6 +185,7 @@ func (j *job) takeBack() {
 		j.bulkRename(renames)
 	}
 	j.spec.Items = j.inBin(j.spec.Items)
+	j.spec.Items = j.unchangedMoves(j.spec.Items)
 	if len(j.spec.Items) > 0 && j.ctx.Err() == nil {
 		j.transfer(true)
 		j.dropBinInfo()
@@ -152,6 +193,50 @@ func (j *job) takeBack() {
 	if len(rm) > 0 && j.ctx.Err() == nil {
 		j.rmdirList(rm)
 	}
+}
+
+// unchangedMoves drops the moves back (UndoMove) from items whose entry
+// changed since the job and is not to be moved back all the same.
+func (j *job) unchangedMoves(items []Item) []Item {
+	var out []Item
+	for _, it := range items {
+		if u, ok := j.moveStep(it); ok && !j.unchanged(u, it) {
+			continue
+		}
+		out = append(out, it)
+	}
+	return out
+}
+
+// moveStep returns the UndoMove step of item it of an Undo.
+func (j *job) moveStep(it Item) (UndoStep, bool) {
+	for _, u := range j.spec.Undo {
+		if u.Op == UndoMove && u.To == it.Src && u.From == it.Dst {
+			return u, true
+		}
+	}
+	return UndoStep{}, false
+}
+
+// unchanged reports whether step u of an Undo is to be taken back: its To
+// is still what the job left (or cannot be read: the step then fails as
+// it would have), or it is to be taken back all the same (Force). A step
+// skipped is counted and reported with redo.
+func (j *job) unchanged(u UndoStep, redo Item) bool {
+	if u.Stamp == nil {
+		return true
+	}
+	now, err := platform.Stamp(u.To)
+	if err != nil || platform.SameEntry(*u.Stamp, now) {
+		return true
+	}
+	j.setCurrent(u.To)
+	if j.ask(u.To, errChangedSince, false, true, redo) {
+		return true
+	}
+	j.files.Add(1)
+	j.filesDone.Add(1)
+	return false
 }
 
 // inBin drops the restores (UndoRestore) from items whose entry is no

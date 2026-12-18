@@ -32,9 +32,10 @@ type FS interface {
 type Config struct {
 	FS FS
 	// Elevate returns the file system of the elevated helper, starting it
-	// (with a UAC prompt) if needed; release ends the job's use of it. nil:
+	// (with a UAC prompt) if needed; release ends the job's use of it. The
+	// helper accepts only paths in roots and below them (Spec.roots). nil:
 	// jobs cannot run elevated.
-	Elevate func(ctx context.Context) (fsys FS, release func(), err error)
+	Elevate func(ctx context.Context, roots []string) (fsys FS, release func(), err error)
 	// Volume identifies the volume of a path (platform.VolumeOf).
 	Volume func(path string) (platform.Volume, error)
 	// FinalPath resolves junctions and links on the way to an existing
@@ -84,6 +85,7 @@ type Queue struct {
 	jobs   []*job
 	nextID int
 	lanes  map[string]*lane // one running copy per target volume
+	closed bool             // Close began: no job starts any more
 
 	wg    sync.WaitGroup
 	dirty chan struct{}
@@ -113,14 +115,20 @@ func New(cfg Config) *Queue {
 	return q
 }
 
-// Add queues a job and returns its ID.
+// Add queues a job and returns its ID; after Close began no job starts
+// and it returns 0.
 func (q *Queue) Add(s Spec) int { return q.add(s, 0) }
 
 // add queues a job; a finished job replace (if not 0) is dropped at the
 // same time.
 func (q *Queue) add(s Spec, replace int) int {
-	ctx, cancel := context.WithCancel(context.Background())
 	q.mu.Lock()
+	if q.closed {
+		q.mu.Unlock()
+		dlog.Printf("jobs: not started, the queue is closed: %v", s.Kind)
+		return 0
+	}
+	ctx, cancel := context.WithCancel(context.Background())
 	q.nextID++
 	j := &job{q: q, id: q.nextID, spec: s, ctx: ctx, cancel: cancel, policy: s.Policy,
 		answer: make(chan Resolution, 1), errAnswer: make(chan ErrorAction, 1), started: time.Now()}
@@ -302,7 +310,17 @@ func (q *Queue) RetryFailed(id int) (int, bool) {
 	if s.Kind == Restore {
 		r := RestoreSpec(items)
 		r.Policy, r.AskErrors = s.Policy, s.AskErrors
-		return q.add(r, id), true
+		nid := q.add(r, id)
+		return nid, nid != 0
+	}
+	if s.Kind == Undo {
+		u, ok := UndoSpec(redoSteps(i.Spec.Undo, items))
+		if !ok {
+			return 0, false
+		}
+		u.Policy, u.AskErrors = s.Policy, s.AskErrors
+		nid := q.add(u, id)
+		return nid, nid != 0
 	}
 	for _, it := range items {
 		s.Sources = append(s.Sources, it.Src)
@@ -310,7 +328,28 @@ func (q *Queue) RetryFailed(id int) (int, bool) {
 	if s.Kind == Copy || s.Kind == Move {
 		s.Items = items
 	}
-	return q.add(s, id), true
+	nid := q.add(s, id)
+	return nid, nid != 0
+}
+
+// redoSteps returns the steps of an Undo that items (its Redo items)
+// repeat: a step of its own with its stamp, checked again; an entry within
+// the To of a step, a step of the same kind for it, unchecked.
+func redoSteps(steps []UndoStep, items []Item) []UndoStep {
+	var out []UndoStep
+	for _, it := range items {
+		for _, u := range steps {
+			if samePath(u.To, it.Src) {
+				out = append(out, u)
+				break
+			}
+			if (u.Op == UndoMove || u.Op == UndoRecycle) && within(it.Src, u.To) {
+				out = append(out, UndoStep{Op: u.Op, From: it.Dst, To: it.Src})
+				break
+			}
+		}
+	}
+	return out
 }
 
 // redoItems returns the Redo items of errs without duplicates and without
@@ -358,8 +397,11 @@ func (q *Queue) Wait(timeout time.Duration) bool {
 // Close cancels all jobs, waits for them (at most timeout) and stops the
 // queue. It removes the staging folders of the jobs only when all ended: a
 // job still running may read from them; stage.Sweep removes them on the next
-// start.
+// start. No job starts after Close began (Add returns 0).
 func (q *Queue) Close(timeout time.Duration) {
+	q.mu.Lock()
+	q.closed = true
+	q.mu.Unlock()
 	q.CancelAll()
 	ended := q.Wait(timeout)
 	q.once.Do(func() { close(q.stop) })
@@ -638,6 +680,13 @@ func (j *job) retry(path string, err error, redo Item) bool {
 }
 
 func (j *job) report(path string, err error, canRetry bool, redo Item) bool {
+	return j.ask(path, err, canRetry, false, redo)
+}
+
+// ask reports the error err of path, asking about it if the job asks; it
+// reports whether to go on with the step: a Retry (canRetry) or, with
+// canForce, a Force.
+func (j *job) ask(path string, err error, canRetry, canForce bool, redo Item) bool {
 	if j.ctx.Err() != nil && errors.Is(err, context.Canceled) {
 		return false // not an error of the entry
 	}
@@ -650,7 +699,7 @@ func (j *job) report(path string, err error, canRetry bool, redo Item) bool {
 		return j.ctx.Err() == nil
 	}
 	e := Error{Path: path, Err: err}
-	if redo.Src != "" && j.spec.Kind != Undo { // an Undo is not repeated
+	if redo.Src != "" {
 		e.Redo = &redo
 	}
 	// Without AskErrors a missing right is asked about all the same: the
@@ -676,7 +725,7 @@ func (j *job) report(path string, err error, canRetry bool, redo Item) bool {
 	j.mu.Lock()
 	noSkip := j.noSkip
 	j.mu.Unlock()
-	f := &Failure{Error: e, CanRetry: canRetry, NoSkip: noSkip, CanElevate: j.canElevate(err, canRetry)}
+	f := &Failure{Error: e, CanRetry: canRetry, NoSkip: noSkip, CanElevate: j.canElevate(err, canRetry), CanForce: canForce}
 	var a ErrorAction
 	for {
 		select { // a stale answer
@@ -714,6 +763,10 @@ func (j *job) report(path string, err error, canRetry bool, redo Item) bool {
 		j.skipErrs = true
 	}
 	j.mu.Unlock()
+	if a == Force && canForce && j.ctx.Err() == nil {
+		j.q.changed()
+		return true
+	}
 	if a == Retry && canRetry && j.ctx.Err() == nil {
 		j.q.changed()
 		return true
