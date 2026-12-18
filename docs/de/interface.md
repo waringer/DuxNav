@@ -129,6 +129,8 @@ Der Baum links hat die Gruppen Favorites, User Folders, This PC und Network. Er 
 
 DuxNav zeichnet seine Menüs selbst. Das Kontextmenü von Dateien und Ordnern verbindet die Einträge von DuxNav mit dem echten Windows-Kontextmenü (Senden an, Öffnen mit, Neu und Erweiterungen anderer Programme). Shift+Rechtsklick zeigt die erweiterten Einträge von Windows. Menüs haben keine Buchstabentasten; man bedient sie mit den Cursortasten und Enter.
 
+Hängt eine Shell-Erweiterung eines anderen Programms, fehlen meist nur ihre eigenen Einträge („… is not responding…“). Hält sie den ganzen Windows-Teil auf, zeigt das Menü neben den Einträgen von DuxNav „Shell extensions are not responding…“; schließt man es und hängt die Abfrage seit 10 Sekunden, fragt das nächste Menü Windows neu. Hängen vier solche Abfragen noch, zeigen Menüs diese Zeile sofort.
+
 ## Fragen im Tab
 
 Bestätigungen und Meldungen, die von einem Tab ausgehen (Löschen, Papierkorb leeren, gescheiterte Navigation, ein Konflikt in einem Job ohne Job-Fenster), erscheinen nur über diesem Tab. Der andere Lister und die anderen Tabs bleiben bedienbar.

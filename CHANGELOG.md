@@ -4,6 +4,21 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
+## Alpha-2026-12-18.01: in place of Explorer, start with Windows, safer file jobs
+
+- **Replace the Explorer:** on request, folders and drives that Windows or other programs open, and Win+E, open in DuxNav. Switch on the new page “System” of the settings, or `Settings shell.replaceExplorer=on`; only for your own user account, without administrator rights, and it can be switched off at any time ([Replacing the Explorer](docs/en/explorer.md)).
+- **Start with Windows**, if you like minimized in the taskbar: also on the page “System” ([Settings](docs/en/settings.md#system)).
+- **Folders from outside** select the tab of the active lister that already shows them instead of opening a second one ([Getting started](docs/en/getting-started.md#starting-duxnav)).
+- **Overwriting keeps the old file until the new one is complete:** a failed or cancelled copy no longer leaves a damaged file behind ([Conflicts](docs/en/file-operations.md#conflicts)).
+- **Moving to another drive** removes the source only once the copy is written to the disk, and keeps it if it changed meanwhile. Many small files take somewhat longer ([Moving to another drive](docs/en/file-operations.md#moving-to-another-drive)).
+- **Undo asks** before it takes back an entry that changed since the job, and “Retry failed” repeats failed steps ([Undo](docs/en/file-operations.md#undo)).
+- **Retry as admin:** the elevated helper now ends 30 seconds after the last job instead of 10 minutes, so the UAC prompt can come more often; the new setting “Keep elevated helper after a job” changes the time. The helper also works only in the folders of the job ([Retry as admin](docs/en/file-operations.md#retry-as-admin)).
+- **Drives that do not answer:** a command waits at most 30 seconds for one and then fails, instead of starting something much later ([Commands](docs/en/commands.md#when-a-command-has-nothing-to-do)); the page “Favorites” marks missing folders one by one.
+- **Hanging shell extensions** no longer keep the Windows entries out of all later context menus ([Menus](docs/en/interface.md#menus)).
+- **Configuration files:** before an older file is upgraded, a copy is kept as `.bak`; older `.bad` copies of the session stay; files over 16 MiB are not read ([Configuration](docs/en/configuration.md#files-that-cannot-be-read)).
+- **Security:** Go and the libraries for images, text and network are updated to versions without the known vulnerabilities; a crafted TIFF or WebP image could crash DuxNav or use a lot of memory. An update is checked against its checksum once more right before it is installed ([Updates](docs/en/updates.md#installing-an-update)).
+- **Fixed:** an image that makes its decoder fail crashed DuxNav, now only its picture is missing; a configuration file with `null` or an invalid `version` crashed DuxNav; a folder could be copied into itself by way of a junction if the target did not exist yet; the content search read files without limit that grew during the search; release tags without a valid date counted as versions.
+
 ## Alpha-2026-12-17.02: fixes
 
 - **Fixed:** moving files dragged in from an archiver could delete the originals although they were not moved, if their temporary copies had been removed meanwhile; thumbnails still being made while “Clear cache” ran were written into the emptied cache; when the update check used the release feed, a version switched from pre-release to release on GitHub was not offered with “Releases only” ([Privacy](docs/en/updates.md#privacy)).

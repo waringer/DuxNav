@@ -32,6 +32,8 @@ internal/platform/   platform code (drives, known folders, links, rights), Windo
   platform/instance    one instance per configuration folder, passing on paths
   platform/elevation   starting and securing the helper process (UAC, named pipe)
   platform/shell       shell context menu, Recycle Bin
+  platform/shellreg    registry entries that open folders, drives and Win+E in DuxNav
+  platform/autostart   start with Windows (Run key)
   platform/dnd         drag & drop (OLE)
   platform/clip        clipboard
   platform/com         COM helpers
@@ -57,7 +59,7 @@ Dependencies point down: `ui` uses `app`, `command`, `job` and the rest; `app`, 
 - `Window.post(f)` queues `f` to run on the UI goroutine before the next frame and asks for a redraw. It may be called from any goroutine.
 - Background work in `app` (listing, sorting, filtering, watching) puts its results into a mutex-protected inbox, which `Update` empties once per frame.
 
-Commands that need the disk, for example to check a target folder, use `cmdCtx.later`: the check runs in a goroutine; if it succeeds, the action runs on the UI goroutine. The command line stays open until then.
+Commands that need the disk, for example to check a target folder, use `cmdCtx.later`: the check runs in a goroutine; if it succeeds, the action runs on the UI goroutine. The command line stays open until then. A check without an answer after 30 seconds fails the command, and a late answer is dropped; `cmdCtx.laterWait` has no limit, for what Windows itself opens.
 
 Some more rules follow from this:
 - **Listing** runs in one goroutine per load, can be cancelled, and streams entries in batches. The list shows them while the folder is still being read.
@@ -98,7 +100,7 @@ All file operations are jobs in one queue (`internal/job`): copy, move, delete, 
 - Conflicts and errors block only the entry concerned; the rest of the job goes on.
 - Each finished job leaves undo steps (`job.UndoStep`). Undo is itself a job.
 - The UI reads snapshots of the jobs and learns about changes through callbacks; `job` knows nothing about the UI.
-- “Retry as admin” runs the failed entries again through `internal/elevate`: the job's file system calls go over a named pipe to a helper process started with UAC. The pipe can only be opened by the user, and the helper must prove a random token.
+- “Retry as admin” runs the failed entries again through `internal/elevate`: the job's file system calls go over a named pipe to a helper process started with UAC. The pipe can only be opened by the user, and the helper must prove a random token. Each job registers its folders with the helper (a lease); the helper refuses calls outside them, as well as device and volume paths and `..`.
 - Batch renames come from the rename engine (`internal/rename`), which computes the new names and finds conflicts without touching the disk. The job renames all or nothing: chains and swaps work, and a failure or cancel restores the old names.
 
 ## Commands

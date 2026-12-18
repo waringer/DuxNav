@@ -12,7 +12,9 @@ Pass a folder to open it as a new tab in the active lister (on the very first st
 duxnav.exe C:\Windows
 ```
 
-Relative paths are resolved against the current directory of the shell.
+Relative paths are resolved against the current directory of the shell. If a tab of the active lister already shows the folder, that tab is selected instead.
+
+DuxNav can also start when you sign in to Windows ([Settings](settings.md#system)) and open the folders that Windows and other programs open ([Replacing the Explorer](explorer.md)).
 
 ## One instance at a time
 

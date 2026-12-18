@@ -9,7 +9,7 @@ DuxNav keeps its files in `%APPDATA%\DuxNav`. In [portable mode](getting-started
 You rarely need to edit the files by hand: almost everything can be changed in the panel “Settings” (Ctrl+,), and changes there take effect immediately. If you do edit them, note:
 - DuxNav reads JSON with comments (`//`, `/* */`) and trailing commas.
 - When DuxNav saves a file itself, it writes plain JSON, so comments in that file are lost.
-- Every file has a `version` field. Files from older versions are upgraded when read.
+- Every file has a `version` field. Files from older versions are upgraded when read; DuxNav first keeps the old file as `<file>.v<old version>.bak`.
 
 ## Cache folder
 
@@ -43,8 +43,8 @@ Each log is renamed to `….log.1` when it grows beyond 1 MB, and a new one is s
 
 ## Files that cannot be read
 
-If a file cannot be read on start (a syntax error, or a version newer than the program), a dialog names the file and the reason.
-- **`session.json`** is kept as `session.json.bad` and replaced by a new session.
+If a file cannot be read on start (a syntax error, an invalid `version` or one newer than the program, or a file larger than 16 MiB), a dialog names the file and the reason.
+- **`session.json`** is kept as `session.json.bad` and replaced by a new session. If there is such a copy already, the next one is called `session.json.2.bad`, then `.3.bad` and so on.
 - **`settings.json`, `favorites.json`, `tabgroups.json`, `keymap.json` and `toolbars.json`** are left as they are. The defaults apply instead (no favorites or groups, the default keys, the default toolbar), and DuxNav does not save changes to that file, so your file is not overwritten. Toolbars cannot be edited at all until `toolbars.json` can be read again.
 - **Single bad entries** in `keymap.json` and `toolbars.json` (an unknown key, command or field) are listed in the dialog; all other entries apply. Bad toolbar entries are kept as they are when DuxNav saves the file. The same holds for `contextmenu.json`; if it cannot be read at all, there are no context menu entries of your own and the page “Context menu” cannot edit them.
 - **`presets.json`, `filters.json` and `rename-presets.json`** are checked strictly: a single error makes the whole file unusable, and the dialog names the entry and the reason. There are then no presets or named filters, and DuxNav does not write the file.

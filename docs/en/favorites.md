@@ -16,7 +16,7 @@ Favorites are folders you reach quickly: from the menu of ★ in the path bar, f
 “Manage favorites…” in the menu of ★, the command `Favorite MANAGE` or `Settings PAGE=favorites` open the last page of the [Settings panel](settings.md#the-settings-panel). The cursor is on the favorite of the current folder, if it is one.
 
 - The **table** lists the favorites in their order, with Name (with icon) and Path. It follows at once when favorites are added or removed via ★ or the tree.
-- **Missing folders** are shown in red, with “Error: Not found” in the details. DuxNav checks this in the background when the page opens. Missing also means a drive that is not plugged in or a server that cannot be reached.
+- **Missing folders** are shown in red, with “Error: Not found” in the details. DuxNav checks this in the background when the page opens, each favorite on its own, so a server that does not answer does not hold up the others. Missing also means a drive that is not plugged in or a server that cannot be reached.
 - **Details** below the table show Name, Path and Icon.
 - **Typing** filters by name and path; Esc first clears the filter, then closes the panel.
 

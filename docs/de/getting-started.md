@@ -12,7 +12,9 @@ Ein übergebener Ordner öffnet sich als neuer Tab im aktiven Lister (beim aller
 duxnav.exe C:\Windows
 ```
 
-Relative Pfade gelten ab dem aktuellen Ordner der Shell.
+Relative Pfade gelten ab dem aktuellen Ordner der Shell. Zeigt ein Tab des aktiven Listers den Ordner schon, wird stattdessen dieser Tab aktiv.
+
+DuxNav kann auch bei der Anmeldung an Windows starten ([Einstellungen](settings.md#system)) und die Ordner öffnen, die Windows und andere Programme öffnen ([Explorer ersetzen](explorer.md)).
 
 ## Nur eine Instanz
 
