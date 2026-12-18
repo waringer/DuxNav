@@ -26,6 +26,7 @@ An open-source file manager for Windows, built as a replacement for Explorer and
 - **Links:** hard links are marked and counted; create shortcuts, hard links, symbolic links and junctions, and keep hard links when copying.
 - **Commands for everything:** a command line with completion of commands, values and names, freely assignable keys and mouse clicks, custom toolbars and context menu entries whose buttons and entries show their state.
 - **Batch rename** with patterns and presets, **filters**, **recursive search** including file contents, **view presets**, **themes**.
+- **In place of Explorer, if you like:** folders and drives opened by Windows or other programs, and Win+E, open in DuxNav; it can start with Windows.
 - **Portable mode:** all settings next to the program.
 - **Updates:** checks GitHub for new versions (if you agree) and installs them on request or at the next start.
 
@@ -42,6 +43,7 @@ An open-source file manager for Windows, built as a replacement for Explorer and
 - [Settings](docs/en/settings.md)
 - [Themes and icons](docs/en/theme.md), [Toolbars](docs/en/toolbars.md), [Context menu](docs/en/contextmenu.md), [Favorites](docs/en/favorites.md)
 - [Rename](docs/en/rename.md), [Filter](docs/en/filter.md), [Search](docs/en/search.md), [View presets](docs/en/presets.md)
+- [Replacing the Explorer](docs/en/explorer.md): folders, drives and Win+E in DuxNav
 - [Updates](docs/en/updates.md): checking for new versions, installing them, privacy
 - [Troubleshooting](docs/en/troubleshooting.md): log, hangs, bug reports
 - [Configuration](docs/en/configuration.md): configuration folder and files

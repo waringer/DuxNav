@@ -526,7 +526,7 @@ func openPathCmd(c *cmdCtx, a command.Args) error {
 	if !ok {
 		return nil // being opened already
 	}
-	return c.later(func() (func() error, error) {
+	return c.laterWait(func() (func() error, error) {
 		dir, err := openPath(path, !folderOnly)
 		end()
 		switch {

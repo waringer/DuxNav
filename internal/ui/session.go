@@ -71,6 +71,12 @@ type Session struct {
 	// ThisPC is the view of the drives, the same in all tabs (L1a);
 	// missing: its default columns and sort.
 	ThisPC *BinState `json:"thisPC,omitempty"`
+	// ExplorerKeep is the program that the Explorer replacement runs and
+	// that the start check was told to keep (W1b).
+	ExplorerKeep string `json:"explorerKeep,omitempty"`
+	// AutostartKeep is the same for the program Windows starts at sign-in
+	// (W1c).
+	AutostartKeep string `json:"autostartKeep,omitempty"`
 }
 
 // IconPanelState is the icon panel of a Session: its width and the icon
@@ -95,6 +101,8 @@ type WindowPlacement struct {
 	Width     int  `json:"width"`
 	Height    int  `json:"height"`
 	Maximized bool `json:"maximized,omitempty"`
+	// Minimized: open minimized (start with Windows, W1c); not saved.
+	Minimized bool `json:"-"`
 }
 
 // windowHook connects to the native window (hook_windows.go).
@@ -242,6 +250,8 @@ func (u *Window) Snapshot() Session {
 
 		NewFoldersMulti: u.newFoldersMulti,
 		ToolbarHidden:   u.toolbarOff,
+		ExplorerKeep:    u.explorer.keep,
+		AutostartKeep:   u.autostart.keep,
 	}
 	s.Tree = &TreeState{
 		Show:          u.tree.show,
@@ -310,6 +320,8 @@ func (u *Window) Restore(s Session) {
 	u.jobPlacement = s.JobWindow
 	u.newFoldersMulti = s.NewFoldersMulti
 	u.toolbarOff = s.ToolbarHidden
+	u.explorer.keep = s.ExplorerKeep
+	u.autostart.keep = s.AutostartKeep
 	if t := s.Tree; t != nil {
 		u.setTreeShown(t.Show)
 		if t.Width > 0 {
@@ -578,6 +590,7 @@ func (u *Window) loadSettings() []string {
 	}
 	u.settings = s
 	applySearchMax(u)
+	applyElevatedIdle(u)
 	u.systemDark = readSystemDark() // at start: may read the registry
 	customThemes = readThemeList().themes
 	if issue := u.setTheme(); issue.text != "" {
@@ -688,15 +701,32 @@ func (u *Window) loadSettings() []string {
 }
 
 // openRemote opens the paths of a later start as new tabs in the active
-// pane and brings the window to the front.
+// pane and brings the window to the front; a path that a tab of the pane
+// already shows makes that tab current instead (W1b).
 func (u *Window) openRemote(paths []string) {
 	for _, p := range paths {
-		u.addTab(u.ws.Active, p, u.ws.Panes[u.ws.Active].Current, true, u.lister())
+		pane := u.ws.Panes[u.ws.Active]
+		if i := openTab(pane.Tabs, p); i >= 0 {
+			u.ws.SelectTab(u.ws.Active, i)
+			continue
+		}
+		u.addTab(u.ws.Active, p, pane.Current, true, u.lister())
 	}
 	u.focusList = true
 	if u.hook != nil {
 		u.hook.activate()
 	}
+}
+
+// openTab returns the index of the tab that shows path, or -1.
+func openTab(tabs []*app.Lister, path string) int {
+	path = filepath.Clean(path)
+	for i, l := range tabs {
+		if app.SamePath(filepath.Clean(l.Path), path) {
+			return i
+		}
+	}
+	return -1
 }
 
 // tabSort returns the sort of a saved tab; unknown further levels are

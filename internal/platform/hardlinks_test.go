@@ -7,6 +7,7 @@ import (
 	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // TestLinkCount checks the number of names of a file as hard links are
@@ -117,5 +118,71 @@ func TestFileID(t *testing.T) {
 	}
 	if _, _, err := FileID(filepath.Join(dir, "missing")); err == nil {
 		t.Fatal("no error for a missing file")
+	}
+}
+
+// TestStamp: the stamp of a file stays while it is left alone and changes
+// when it is written, touched or replaced by another file.
+func TestStamp(t *testing.T) {
+	dir := t.TempDir()
+	p := filepath.Join(dir, "x.txt")
+	old := time.Date(2025, 1, 2, 3, 4, 5, 0, time.UTC)
+	reset := func() {
+		if err := os.WriteFile(p, []byte("data"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		os.Chtimes(p, old, old)
+	}
+	stamp := func() FileStamp {
+		s, err := Stamp(p)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	reset()
+	a := stamp()
+	if b := stamp(); a != b || a.Size != 4 {
+		t.Fatalf("unchanged: %+v, %+v", a, b)
+	}
+	for name, change := range map[string]func(){
+		"written": func() { os.WriteFile(p, []byte("dat"), 0o644); os.Chtimes(p, old, old) },
+		"touched": func() { os.Chtimes(p, old, old.Add(time.Second)) },
+		"replaced": func() {
+			tmp := p + ".tmp"
+			os.WriteFile(tmp, []byte("data"), 0o644)
+			os.Chtimes(tmp, old, old)
+			os.Rename(tmp, p)
+		},
+	} {
+		reset()
+		before := stamp()
+		change()
+		if after := stamp(); after == before {
+			t.Errorf("%s: stamp unchanged %+v", name, after)
+		}
+	}
+}
+
+// TestSameEntryFolder: a folder stays the same entry when something is put
+// into it; another folder of the same name does not.
+func TestSameEntryFolder(t *testing.T) {
+	dir := filepath.Join(t.TempDir(), "d")
+	if err := os.Mkdir(dir, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	was, err := Stamp(dir)
+	if err != nil || !was.Dir {
+		t.Fatalf("stamp %+v, %v", was, err)
+	}
+	time.Sleep(20 * time.Millisecond)
+	os.WriteFile(filepath.Join(dir, "x"), []byte("x"), 0o644)
+	if now, _ := Stamp(dir); !SameEntry(was, now) {
+		t.Errorf("folder with a new file: %+v, was %+v", now, was)
+	}
+	os.RemoveAll(dir)
+	os.Mkdir(dir, 0o755)
+	if now, _ := Stamp(dir); SameEntry(was, now) {
+		t.Errorf("another folder of the same name is the same entry")
 	}
 }

@@ -29,7 +29,7 @@ type fakeElevate struct {
 	err             error
 }
 
-func (f *fakeElevate) get(ctx context.Context) (FS, func(), error) {
+func (f *fakeElevate) get(ctx context.Context, _ []string) (FS, func(), error) {
 	f.calls.Add(1)
 	if f.err != nil {
 		return nil, nil, f.err
@@ -137,12 +137,14 @@ func (writeDenyFS) CopyFile(ctx context.Context, src, dst string, ow bool, pr fu
 
 // pipeElevate hands out the helper's file system over the elevate
 // protocol, as the real helper does (without a process).
-func pipeElevate(t *testing.T) func(context.Context) (FS, func(), error) {
+func pipeElevate(t *testing.T) func(context.Context, []string) (FS, func(), error) {
 	return pipeElevateFS(t, local.FS{})
 }
 
-// pipeElevateFS is pipeElevate with fsys on the helper's side.
-func pipeElevateFS(t *testing.T, fsys elevate.FS) func(context.Context) (FS, func(), error) {
+// pipeElevateFS is pipeElevate with fsys on the helper's side. Each job
+// leases the helper on its roots, as the elevation manager does: a path
+// outside them fails the test's job.
+func pipeElevateFS(t *testing.T, fsys elevate.FS) func(context.Context, []string) (FS, func(), error) {
 	a, b := net.Pipe()
 	served := make(chan struct{})
 	go func() {
@@ -155,15 +157,21 @@ func pipeElevateFS(t *testing.T, fsys elevate.FS) func(context.Context) (FS, fun
 		c.Close()
 		<-served
 	})
-	return func(context.Context) (FS, func(), error) { return clientFS{c}, func() {}, nil }
+	return func(_ context.Context, roots []string) (FS, func(), error) {
+		l, err := c.Lease(roots)
+		if err != nil {
+			return nil, nil, err
+		}
+		return clientFS{l}, func() { l.Close() }, nil
+	}
 }
 
 // clientFS is the client side as the elevation manager hands it out: the
 // recycle bin without an owner window.
-type clientFS struct{ *elevate.Client }
+type clientFS struct{ *elevate.Lease }
 
 func (c clientFS) Recycle(ctx context.Context, paths []string, done func(orig, bin string)) error {
-	return c.Client.Recycle(ctx, paths, 0, done)
+	return c.Lease.Recycle(ctx, paths, 0, done)
 }
 
 // binFS is the helper's file system with a recycle bin in a folder (see
@@ -359,7 +367,7 @@ func TestRetryElevatedRecycle(t *testing.T) {
 	i := wait(t, q, id)
 	noErrors(t, i)
 	r := filepath.Join(bin, "$R000001.txt")
-	if want := []UndoStep{{UndoRestore, p, r}}; !slices.Equal(i.Undo, want) {
+	if want := []UndoStep{{UndoRestore, p, r, nil}}; !slices.Equal(unstamped(i.Undo), want) {
 		t.Fatalf("undo %+v, want %+v", i.Undo, want)
 	}
 	if _, err := os.Stat(r); err != nil {
@@ -421,7 +429,7 @@ func TestRetryElevatedUndo(t *testing.T) {
 }
 
 // deniedFS is an elevated file system that is denied all the same.
-func (f *fakeElevate) getDenied(ctx context.Context) (FS, func(), error) {
+func (f *fakeElevate) getDenied(ctx context.Context, _ []string) (FS, func(), error) {
 	f.calls.Add(1)
 	return denyFS{}, func() {}, nil
 }

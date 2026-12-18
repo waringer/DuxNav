@@ -10,7 +10,7 @@ Settings live in `settings.json` in the [configuration folder](configuration.md)
 
 - **Header:** “Settings”, the path of `settings.json`, the button ⓘ for the “About DuxNav” dialog, and ×.
 - **Left** is the list of pages, **right** the settings of the chosen page: each with a name, one line of explanation and its options. Drag the bar between them to change the width of the page list.
-- **Pages:** “Lister”, “Tabs”, “Tree”, “Jobs”, “Appearance”, “Diagnostics”, “Updates”, then [Keyboard and Mouse](keymap.md#the-keyboard-and-mouse-pages), [Toolbars](toolbars.md#the-toolbars-page), [Context menu](contextmenu.md#the-context-menu-page) and [Favorites](favorites.md#the-favorites-page).
+- **Pages:** “Lister”, “Tabs”, “Tree”, “Jobs”, “Appearance”, “Diagnostics”, “Updates”, “System”, then [Keyboard and Mouse](keymap.md#the-keyboard-and-mouse-pages), [Toolbars](toolbars.md#the-toolbars-page), [Context menu](contextmenu.md#the-context-menu-page) and [Favorites](favorites.md#the-favorites-page).
 - **A change takes effect at once** for all listers, tab bars and the folder tree, and is saved in the background. Only the changed value is replaced in the file; unknown fields stay, comments are lost. If saving fails, a dialog says why.
 - If `settings.json` cannot be read, a red line says so. At start the defaults apply, after a change from outside the previous values stay. The settings are greyed out and nothing is written, so your file is not overwritten. Once the file is readable again, it applies at once.
 
@@ -104,6 +104,7 @@ The section “Viewer” below “Thumbnails” on the page “Lister”. What t
 | Setting | Options | `settings.json` |
 |---|---|---|
 | Open job window | Never / At once / **After 1 second** / After 3 seconds / After 10 seconds: when the [window of a job](file-operations.md#job-window) opens by itself, for copying, moving, deleting, recycling, renaming, undo and restore. A job that ends with errors always opens its window, also with “Never”; a click in the status bar opens it at any time | `jobs.autoOpen`: `"never"` / `"now"` / `"1s"` / `"3s"` / `"10s"` |
+| Keep elevated helper after a job | End at once / **30 seconds** / 2 minutes / 10 minutes: how long the elevated helper process keeps running after the last job with [Retry as admin](file-operations.md#retry-as-admin). While it runs, another “Retry as admin” needs no UAC prompt, but other programs of your user account could use it too. Applies from the end of the next elevated job | `jobs.elevatedIdle`: `"0s"` / `"30s"` / `"2m"` / `"10m"` |
 | Keep hard links when copying | Checkbox, **off**. If a job copies several names of the same file (copying, or moving to another drive), the second and every further name become hard links to the first copy instead of copies of their own. Only for sources on local drives; applies from the next job. See [Links](links.md#keeping-hard-links-when-copying) | `jobs.keepHardLinks`: `true` / `false` |
 
 ## Appearance
@@ -145,6 +146,16 @@ The page is useful when DuxNav misbehaves or hangs; the files help in a bug repo
 
 Below them, “Status” shows the state of the check, with the buttons **Check now**, **Update** (or **Restart now**) and **What's new**. Not in the panel: `update.dismissed`, the version whose bar was closed with ×. See [Updates](updates.md).
 
+## System
+
+| Setting | Options | `settings.json` |
+|---|---|---|
+| Replace the Explorer | Checkbox, **off**. Folders and drives that Windows or other programs open, and Win+E, open in DuxNav. See [Replacing the Explorer](explorer.md) | not in the file; by command `shell.replaceExplorer` |
+| Start with Windows | Checkbox, **off**. DuxNav starts when you sign in to Windows; the Task Manager lists it under the startup apps. If it is disabled there, the checkbox is off with a red hint, and switching it on enables the entry again | not in the file; by command `system.autostart` |
+| Start minimized | Checkbox, **off**. When Windows starts DuxNav at sign-in, the window opens minimized in the taskbar without taking the focus; restored, it has its saved size. A start by hand opens it as usual. Greyed out while “Start with Windows” is off | `system.startMinimized`: `true` / `false` |
+
+“Replace the Explorer” and “Start with Windows” are available only on Windows, apply only to your own user account and need no administrator rights. They show what Windows has registered: DuxNav reads that in the background at start and when the page opens, and until then they are greyed out. “Start with Windows” is the entry `DuxNav` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; switching it off removes the entry.
+
 ## Changing settings by command
 
 `Settings` with paths changes settings from a toolbar button, a key or the command line, without opening the panel; `Settings` without a path opens it. Paths cannot be combined with `PAGE`, `SEARCH` or `CLOSE`. The key is the path in `settings.json` (case does not matter); several settings fit on one line:
@@ -161,7 +172,7 @@ Until version `Alpha-2026-12-13.02` this command was called `Setting`. In your o
 
 - **Paths:** all settings above except the lists `tree.groups` and `tree.userFolders`. The command line suggests them, and after `=` their values.
 - **Values:**
-  - **Switches** (`tree.follow`, `tree.showHidden`, `tree.showSystem`, `diagnostics.pprof`, `update.check`, `jobs.keepHardLinks`, `thumbnails.show`, `viewer.wrap`): `toggle`, `on` or `off`.
+  - **Switches** (`tree.follow`, `tree.showHidden`, `tree.showSystem`, `diagnostics.pprof`, `update.check`, `jobs.keepHardLinks`, `thumbnails.show`, `viewer.wrap`, `shell.replaceExplorer`, `system.autostart`, `system.startMinimized`): `toggle`, `on` or `off`.
   - **Yes/no as two options** (`lister.fullRowSelect`, `lister.confirmRecycle`, `lister.relativeDates`, `tabs.showDrive`, `tabs.filterBanner`, `tabs.confirmCloseLocked`): `true` or `false` as in the file, and like a switch `toggle`, `on` (`true`) or `off` (`false`).
   - **Choices:** a value as `settings.json` writes it, for example `light`, `jump`, `start`, your theme's folder or a font name (`appearance.font=` for the system font). Numbers as far as the file allows them; `lister.slowClick=nolimit` means no time limit. `thumbnails.cacheDir=` is the default folder; a path with a comma works only in the panel.
   - **A list** `a,b,c`: if the current value is in it, the next one is chosen, after the last one the first again; otherwise the first.

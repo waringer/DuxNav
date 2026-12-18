@@ -197,3 +197,26 @@ func TestCheckChannel(t *testing.T) {
 		}
 	}
 }
+
+// Tags with a date that is no real day, or day number 00, are no release
+// tags (R12).
+func TestIsReleaseDate(t *testing.T) {
+	for v, want := range map[string]bool{
+		"Alpha-2026-12-18.01":   true,
+		"Release-2024-02-29.10": true,
+		"Alpha-9999-99-99.99":   false,
+		"Beta-2026-02-30.01":    false,
+		"Release-2026-12-18.00": false,
+		"Alpha-2026-00-10.01":   false,
+	} {
+		if got := IsRelease(v); got != want {
+			t.Errorf("IsRelease(%s) = %v", v, got)
+		}
+		if _, _, ok := FileVersion(v); ok != want {
+			t.Errorf("FileVersion(%s) ok = %v", v, ok)
+		}
+	}
+	if Newer("Alpha-9999-99-99.99", "Alpha-2026-12-18.01") {
+		t.Error("an invalid tag is newer")
+	}
+}

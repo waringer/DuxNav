@@ -4,7 +4,7 @@
 
 Fast alles, was DuxNav tut, ist ein **Befehl**: eine Zeile wie `Go UP` oder `Copy TO=D:\Backup`. Tasten, Mausklicks, Menüs und Toolbar-Buttons führen Befehle aus, und in der Befehlszeile tippt man sie selbst.
 
-Diese Seite ist die Referenz: Befehlszeile, Syntax, Platzhalter und alle Befehle. Welche Taste welchen Befehl ausführt, steht unter [Tastatur und Maus](keyboard.md#standardbelegung); wie man eigene Tasten belegt, unter [Eigene Tasten und Klicks](keymap.md); die Einstellungen unter [Einstellungen](settings.md).
+Diese Seite ist die Referenz: Befehlszeile, Syntax, Platzhalter und alle Befehle. Welche Taste welchen Befehl ausführt, steht unter [Tastatur und Maus](keyboard.md#standardbelegung); wie man eigene Tasten belegt, unter [Eigene Tasten und Klicks](keymap.md); die Einstellungen unter [Einstellungen](settings.md). Wie Ordner aus Windows und Win+E in DuxNav öffnen, steht unter [Explorer ersetzen](explorer.md).
 
 ## Befehlszeile
 
@@ -81,6 +81,7 @@ Set VIEW=list HIDDEN=on
 - Menüeinträge sind ausgegraut, wenn ihr Befehl nichts zu tun hätte. Die Taste neben einem Eintrag ist seine Standardtaste.
 - Wartet ein Tab auf die Antwort auf eine [Frage](interface.md#fragen-im-tab), tun Befehle, die auf seinen Ordner oder seine Einträge wirken, für diesen Tab nichts; Befehle wie `Tab`, `Focus`, `Settings` oder `Undo` wirken weiter.
 - Scheitert ein Befehl aus Taste, Menü oder Toolbar, erscheint „Command failed“ im Tab, für den er gedacht war, bis man „OK“ drückt.
+- Ein Befehl, der erst ein Laufwerk oder einen Ordner prüfen muss, wartet höchstens 30 Sekunden. Danach scheitert er mit „no answer after 30 s“, und eine späte Antwort startet nichts mehr. Wird der Tab inzwischen geschlossen, entfällt der Befehl. Für `Open`, `Diagnostics PPROF`, `Diagnostics LOG` und `Delete RECYCLEBIN` gilt diese Grenze nicht.
 
 ## `Set` oder `Settings`
 
@@ -182,7 +183,7 @@ Set VIEW=list HIDDEN=on
 | `Rename PANEL CLOSE` | Panel „Rename“ schließen |
 | `RenamePreset SAVE`, `RENAME=<Name>`, `DELETE=<Name>` | Schritte des Panels „Rename“ als Preset speichern, Preset umbenennen bzw. löschen |
 | `CreateFolder [NAME=<Name>]` | Ohne `NAME` der Dialog „New folders“; mit `NAME` den Ordner direkt anlegen (`a\b` verschachtelt) |
-| `Undo` | Letzten Job rückgängig machen |
+| `Undo` | Letzten Job rückgängig machen; fragt vorher bei Einträgen, die sich seitdem geändert haben. Siehe [Rückgängig](file-operations.md#rückgängig) |
 | `Clipboard COPY`, `CUT` | Dateien in die Zwischenablage kopieren bzw. ausschneiden |
 | `Clipboard PASTE [TO=<Ordner>]` | Dateien, Text (`Clipboard.txt`) oder Bild (`Clipboard.png`) einfügen; ohne `TO` in den aktuellen Ordner |
 | `Clipboard PASTELINK [TYPE=shortcut\|hard\|symbolic\|junction] [RELATIVE] [TO=<Ordner>]` | Verknüpfungen auf die Einträge der Zwischenablage anlegen; mit `TYPE` stattdessen [Hardlinks](links.md#hardlinks-anlegen) (nur Dateien auf demselben Laufwerk), [symbolische Links oder Junctions](links.md#symbolische-links-und-junctions-anlegen) (Junctions nur zu lokalen Ordnern). `RELATIVE`: symbolische Links mit relativem Ziel, wo möglich; nur mit `TYPE=symbolic` |
@@ -278,7 +279,7 @@ Im Baum wirken die Befehle auf den Knoten am Cursor bzw. den, dessen Menü offen
 
 | Befehl | Wirkung |
 |---|---|
-| `Settings [CLOSE] [PAGE=<Seite>] [SEARCH=<Text>]` | [Panel „Settings“](settings.md#panel-settings) öffnen, auf einer Seite (`lister`, `tabs`, `tree`, `jobs`, `appearance`, `diagnostics`, `updates`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) oder mit einem Suchtext; `CLOSE` schließt es |
+| `Settings [CLOSE] [PAGE=<Seite>] [SEARCH=<Text>]` | [Panel „Settings“](settings.md#panel-settings) öffnen, auf einer Seite (`lister`, `tabs`, `tree`, `jobs`, `appearance`, `diagnostics`, `updates`, `system`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) oder mit einem Suchtext; `CLOSE` schließt es |
 | `Settings <Pfad>=<Wert> …` | Eine Einstellung ändern, ohne das Panel zu öffnen, z. B. `Settings appearance.theme=dark,light` oder `Settings viewer.wrap=toggle`; für Buttons `toggle` oder `cycle`. Nicht zusammen mit `PAGE`, `SEARCH` oder `CLOSE`. Siehe [Einstellungen per Befehl](settings.md#einstellungen-per-befehl) |
 | `Keymap [CLOSE\|CHANGE\|EDIT\|ADD\|REMOVE\|RESET\|MENU] [PAGE=keyboard\|mouse\|toggle]` | [Seiten „Keyboard“ und „Mouse“](keymap.md#seiten-keyboard-und-mouse) öffnen; die Flags führen die Aktionen der Seite auf der Cursorzeile aus |
 | `CommandLine` | Befehlszeile öffnen |

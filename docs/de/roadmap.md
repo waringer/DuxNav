@@ -27,5 +27,4 @@ Was geplant ist, ungefähr in dieser Reihenfolge. Pläne können sich ändern; n
 - Archive als Ordner (zip, 7z, tar) mit Jobs zum Packen und Entpacken.
 - Entfernte Orte (SFTP, FTP, WebDAV, Cloud-Speicher).
 - Sync-Jobs, ein Job-Journal, Prüfung per Hash und Job-Prioritäten.
-- Übernahme von Win+E.
 - Linux und macOS: DuxNav baut schon unter Linux; es fehlen noch Plattformschicht, Papierkorb, Zwischenablage, Drag & Drop, eine Instanz, Icons und eine Spalte für Rechte.

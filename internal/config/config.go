@@ -12,6 +12,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"io/fs"
+	"math"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -19,6 +22,8 @@ import (
 	"testing"
 
 	"github.com/tailscale/hujson"
+
+	"github.com/waringer/DuxNav/internal/diag/dlog"
 )
 
 // PortableMarker is the file next to the executable that enables portable
@@ -169,68 +174,148 @@ func fileExists(p string) bool {
 // migrations to files older than len(migrations). A missing file returns
 // an error matching fs.ErrNotExist.
 func Load(name string, v any, migrations []Migration) error {
-	dir, err := Dir()
-	if err != nil {
-		return err
-	}
-	data, err := os.ReadFile(filepath.Join(dir, name))
-	if err != nil {
-		return err
-	}
-	return decode(data, v, migrations)
+	_, err := load(name, v, migrations, false)
+	return err
 }
 
 // LoadPlain is Load and also reports whether the file is plain JSON: false
 // if it has comments or trailing commas, which Save does not keep.
 func LoadPlain(name string, v any, migrations []Migration) (plain bool, err error) {
+	return load(name, v, migrations, true)
+}
+
+// maxConfigSize is the largest configuration file Load reads (a variable
+// for the tests).
+var maxConfigSize int64 = 16 << 20
+
+// load reads name like Load; with plain it also reports whether the file is
+// plain JSON. A file that is migrated is first kept as name.v<old>.bak.
+func load(name string, v any, migrations []Migration, plain bool) (bool, error) {
 	dir, err := Dir()
 	if err != nil {
 		return false, err
 	}
-	data, err := os.ReadFile(filepath.Join(dir, name))
+	path := filepath.Join(dir, name)
+	data, err := readLimited(path, maxConfigSize)
 	if err != nil {
 		return false, err
 	}
-	if std, err := hujson.Standardize(bytes.Clone(data)); err == nil {
-		plain = bytes.Equal(std, data)
+	isPlain := false
+	if plain {
+		if std, err := hujson.Standardize(bytes.Clone(data)); err == nil {
+			isPlain = bytes.Equal(std, data)
+		}
 	}
-	return plain, decode(data, v, migrations)
+	// decode standardizes in place: the copy keeps the bytes as read.
+	from, err := decode(bytes.Clone(data), v, migrations)
+	if from >= 0 {
+		backup(fmt.Sprintf("%s.v%d.bak", path, from), data)
+	}
+	return isPlain, err
+}
+
+// readLimited reads the file path, failing if it is larger than limit.
+func readLimited(path string, limit int64) ([]byte, error) {
+	f, err := os.Open(path)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	data, err := io.ReadAll(io.LimitReader(f, limit+1))
+	if err != nil {
+		return nil, err
+	}
+	if int64(len(data)) > limit {
+		return nil, fmt.Errorf("file is larger than %d MiB", limit>>20)
+	}
+	return data, nil
+}
+
+// backup writes data to path unless a file is already there: the first
+// copy of a version is kept. A failure is logged only.
+func backup(path string, data []byte) {
+	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	if errors.Is(err, fs.ErrExist) {
+		return
+	}
+	if err != nil {
+		dlog.Errorf("config: backup before migration: %v", err)
+		return
+	}
+	_, werr := f.Write(data)
+	if err := errors.Join(werr, f.Close()); err != nil {
+		dlog.Errorf("config: backup before migration: %v", err)
+	}
 }
 
 // Decode reads JSONC data into v like Load, for files that do not come from
 // the configuration directory (e.g. embedded defaults).
 func Decode(data []byte, v any, migrations []Migration) error {
-	return decode(data, v, migrations)
+	_, err := decode(data, v, migrations)
+	return err
 }
 
-func decode(data []byte, v any, migrations []Migration) error {
+// decode reads JSONC data into v. from is the version the data was migrated
+// from, -1 if it was not.
+func decode(data []byte, v any, migrations []Migration) (from int, err error) {
 	std, err := hujson.Standardize(data)
 	if err != nil {
-		return fmt.Errorf("parse: %w", err)
+		return -1, fmt.Errorf("parse: %w", err)
 	}
 	var m map[string]any
 	if err := json.Unmarshal(std, &m); err != nil {
-		return fmt.Errorf("parse: %w", err)
+		return -1, fmt.Errorf("parse: %w", err)
 	}
-	ver := 0
-	if f, ok := m["version"].(float64); ok {
-		ver = int(f)
+	if m == nil { // null
+		return -1, errNotObject
+	}
+	ver, err := version(m)
+	if err != nil {
+		return -1, err
 	}
 	if ver > len(migrations) {
-		return fmt.Errorf("version %d is newer than this program (%d)", ver, len(migrations))
+		return -1, fmt.Errorf("version %d is newer than this program (%d)", ver, len(migrations))
 	}
+	from = -1
 	if ver < len(migrations) {
+		from = ver
 		for ; ver < len(migrations); ver++ {
 			if err := migrations[ver](m); err != nil {
-				return fmt.Errorf("migrate from version %d: %w", ver, err)
+				return -1, fmt.Errorf("migrate from version %d: %w", ver, err)
 			}
 		}
 		m["version"] = ver
 		if std, err = json.Marshal(m); err != nil {
-			return err
+			return -1, err
 		}
 	}
-	return json.Unmarshal(std, v)
+	return from, json.Unmarshal(std, v)
+}
+
+// errNotObject: the file holds null or no JSON object.
+var errNotObject = errors.New("not an object")
+
+// version reads the "version" field of m: missing is 0; anything but a
+// whole number ≥ 0 is an error (a negative one would index the migrations).
+func version(m map[string]any) (int, error) {
+	v, ok := m["version"]
+	if !ok {
+		return 0, nil
+	}
+	f, ok := v.(float64)
+	if !ok || f < 0 || f != math.Trunc(f) || f > math.MaxInt32 {
+		return 0, fmt.Errorf("version must be a whole number ≥ 0, not %s", jsonText(v))
+	}
+	return int(f), nil
+}
+
+// jsonText shows v as it was written, for messages.
+func jsonText(v any) string {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return fmt.Sprint(v)
+	}
+	return string(b)
 }
 
 // Save writes v as name into the configuration directory, atomically: a
@@ -267,17 +352,31 @@ func Save(name string, v any) error {
 	return nil
 }
 
-// Quarantine renames name in the configuration directory to name.bad (an
-// older one is replaced), so that a file that cannot be read is kept when
-// a new one is written. It returns the new path.
+// Quarantine renames name in the configuration directory to name.bad, or
+// name.2.bad and so on if that is taken (older copies are kept), so that a
+// file that cannot be read is kept when a new one is written. It returns
+// the new path.
 func Quarantine(name string) (string, error) {
 	dir, err := Dir()
 	if err != nil {
 		return "", err
 	}
-	bad := filepath.Join(dir, name+".bad")
-	if err := os.Rename(filepath.Join(dir, name), bad); err != nil {
-		return "", err
+	for n := 1; n <= maxQuarantined; n++ {
+		bad := filepath.Join(dir, name+".bad")
+		if n > 1 {
+			bad = filepath.Join(dir, fmt.Sprintf("%s.%d.bad", name, n))
+		}
+		// Rename would replace a file that is there.
+		if _, err := os.Lstat(bad); !errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err := os.Rename(filepath.Join(dir, name), bad); err != nil {
+			return "", err
+		}
+		return bad, nil
 	}
-	return bad, nil
+	return "", fmt.Errorf("too many quarantined copies of %s", name)
 }
+
+// maxQuarantined is the most copies Quarantine keeps of one file.
+const maxQuarantined = 99

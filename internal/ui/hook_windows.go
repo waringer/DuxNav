@@ -26,7 +26,7 @@ func (n nativeHook) placement() *WindowPlacement {
 }
 
 func (n nativeHook) setPlacement(p WindowPlacement) {
-	n.h.SetPlacement(win.Placement{X: p.X, Y: p.Y, Width: p.Width, Height: p.Height, Maximized: p.Maximized})
+	n.h.SetPlacement(win.Placement{X: p.X, Y: p.Y, Width: p.Width, Height: p.Height, Maximized: p.Maximized, Minimized: p.Minimized})
 }
 
 func (n nativeHook) activate() { n.h.Activate() }

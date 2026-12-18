@@ -82,6 +82,8 @@ type Settings struct {
 	Thumbnails ThumbnailsSettings `json:"thumbnails"`
 
 	Viewer ViewerSettings `json:"viewer"`
+
+	System SystemSettings `json:"system"`
 }
 
 // ThumbnailsSettings configure the thumbnails of the tile views and their
@@ -170,6 +172,15 @@ func (s ViewerSettings) PositionOf() string {
 	return ViewerBottom
 }
 
+// SystemSettings are about DuxNav in Windows (page System). Whether it
+// replaces the Explorer or starts with Windows is kept by Windows, not
+// here.
+type SystemSettings struct {
+	// StartMinimized opens the window minimized when Windows starts DuxNav
+	// at sign-in (the switch --autostart); a start by hand is not affected.
+	StartMinimized bool `json:"startMinimized,omitempty"`
+}
+
 // UpdateSettings configure the check for new versions on GitHub.
 type UpdateSettings struct {
 	// Check turns the check on or off; missing (also null) is not asked
@@ -233,6 +244,10 @@ type JobsSettings struct {
 	// window opens by itself: one of the AutoOpen values; "" and unknown
 	// values mean AutoOpen1s.
 	AutoOpen string `json:"autoOpen,omitempty"`
+	// ElevatedIdle is how long the elevated helper lives after the last job
+	// that used it: one of the ElevatedIdle values; "" and unknown values
+	// mean ElevatedIdle30s.
+	ElevatedIdle string `json:"elevatedIdle,omitempty"`
 }
 
 // Values of JobsSettings.AutoOpen, in the order of the panel.
@@ -243,6 +258,31 @@ const (
 	AutoOpen3s    = "3s"
 	AutoOpen10s   = "10s"
 )
+
+// Values of JobsSettings.ElevatedIdle, in the order of the panel.
+const (
+	ElevatedIdle0s  = "0s"
+	ElevatedIdle30s = "30s"
+	ElevatedIdle2m  = "2m"
+	ElevatedIdle10m = "10m"
+)
+
+// ElevatedIdleValues are the values of JobsSettings.ElevatedIdle.
+var ElevatedIdleValues = []string{ElevatedIdle0s, ElevatedIdle30s, ElevatedIdle2m, ElevatedIdle10m}
+
+// ElevatedIdleMode is ElevatedIdle, ElevatedIdle30s if unset or unknown.
+func (s JobsSettings) ElevatedIdleMode() string {
+	if slices.Contains(ElevatedIdleValues, s.ElevatedIdle) {
+		return s.ElevatedIdle
+	}
+	return ElevatedIdle30s
+}
+
+// ElevatedIdleOf is ElevatedIdleMode as a duration.
+func (s JobsSettings) ElevatedIdleOf() time.Duration {
+	d, _ := time.ParseDuration(s.ElevatedIdleMode())
+	return d
+}
 
 // AutoOpenValues are the values of JobsSettings.AutoOpen.
 var AutoOpenValues = []string{AutoOpenNever, AutoOpenNow, AutoOpen1s, AutoOpen3s, AutoOpen10s}

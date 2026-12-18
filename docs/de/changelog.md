@@ -4,6 +4,21 @@
 
 Was sich für Nutzer ändert, neueste oben. Versionen heißen `Alpha-<Datum>.<Nummer>`, etwa `Alpha-2026-12-09.01` für die erste Version dieses Tages.
 
+## Alpha-2026-12-18.01: Anstelle des Explorers, Start mit Windows, sicherere Dateijobs
+
+- **Explorer ersetzen:** Auf Wunsch öffnen Ordner und Laufwerke, die Windows oder andere Programme öffnen, und Win+E DuxNav. Schalter auf der neuen Seite „System“ der Einstellungen oder `Settings shell.replaceExplorer=on`; nur für das eigene Benutzerkonto, ohne Administratorrechte und jederzeit wieder abschaltbar ([Explorer ersetzen](explorer.md)).
+- **Start mit Windows**, auf Wunsch minimiert in der Taskleiste: ebenfalls auf der Seite „System“ ([Einstellungen](settings.md#system)).
+- **Ordner von außen** wählen den Tab des aktiven Listers, der sie schon zeigt, statt einen zweiten zu öffnen ([Erste Schritte](getting-started.md#duxnav-starten)).
+- **Überschreiben behält die alte Datei, bis die neue vollständig ist:** Eine gescheiterte oder abgebrochene Kopie hinterlässt keine beschädigte Datei mehr ([Konflikte](file-operations.md#konflikte)).
+- **Verschieben auf ein anderes Laufwerk** entfernt die Quelle erst, wenn die Kopie auf der Platte steht, und behält sie, wenn sie sich inzwischen geändert hat. Viele kleine Dateien dauern etwas länger ([Auf ein anderes Laufwerk verschieben](file-operations.md#auf-ein-anderes-laufwerk-verschieben)).
+- **Rückgängig fragt**, bevor es einen Eintrag zurücknimmt, der sich seit dem Job geändert hat, und „Retry failed“ wiederholt gescheiterte Schritte ([Rückgängig](file-operations.md#rückgängig)).
+- **Retry as admin:** Der erhöhte Hilfsprozess endet jetzt 30 Sekunden nach dem letzten Job statt nach 10 Minuten, die UAC-Abfrage kann also öfter kommen; die neue Einstellung „Keep elevated helper after a job“ ändert die Zeit. Außerdem arbeitet er nur in den Ordnern des Jobs ([Retry as admin](file-operations.md#retry-as-admin)).
+- **Laufwerke, die nicht antworten:** Ein Befehl wartet höchstens 30 Sekunden darauf und scheitert dann, statt viel später noch etwas zu starten ([Befehle](commands.md#wenn-ein-befehl-nichts-zu-tun-hat)); die Seite „Favorites“ markiert fehlende Ordner einzeln.
+- **Hängende Shell-Erweiterungen** halten die Einträge von Windows nicht mehr aus allen späteren Kontextmenüs heraus ([Menüs](interface.md#menüs)).
+- **Konfigurationsdateien:** Bevor eine ältere Datei umgestellt wird, bleibt eine Kopie als `.bak`; ältere `.bad`-Kopien der Sitzung bleiben; Dateien über 16 MiB werden nicht gelesen ([Konfiguration](configuration.md#dateien-die-sich-nicht-lesen-lassen)).
+- **Sicherheit:** Go und die Bibliotheken für Bilder, Text und Netzwerk sind auf Versionen ohne die bekannten Schwachstellen aktualisiert; ein präpariertes TIFF- oder WebP-Bild konnte DuxNav abstürzen lassen oder viel Speicher belegen. Ein Update wird direkt vor dem Installieren noch einmal gegen seine Prüfsumme geprüft ([Updates](updates.md#update-installieren)).
+- **Behoben:** Ein Bild, an dem sein Decoder scheitert, ließ DuxNav abstürzen, jetzt fehlt nur das Bild; eine Konfigurationsdatei mit `null` oder ungültiger `version` ließ DuxNav abstürzen; ein Ordner ließ sich über eine Junction in sich selbst kopieren, wenn es das Ziel noch nicht gab; die Inhaltssuche las Dateien, die während der Suche wuchsen, ohne Grenze; „Clear cache“ konnte scheitern, während der Thumbnail-Cache gezählt oder aufgeräumt wurde oder ein anderes Programm seinen Ordner kurz offen hatte; Release-Tags ohne gültiges Datum zählten als Versionen.
+
 ## Alpha-2026-12-17.02: Fehlerbehebungen
 
 - **Behoben:** Das Verschieben von Dateien, die aus einem Packprogramm hereingezogen wurden, konnte die Originale löschen, obwohl sie nicht verschoben waren, wenn ihre Zwischenkopien inzwischen entfernt worden waren; Thumbnails, die noch entstanden, während „Clear cache“ lief, wurden in den geleerten Cache geschrieben; nutzte die Update-Prüfung den Release-Feed, wurde eine auf GitHub vom Pre-Release zum Release umgeschaltete Version bei „Releases only“ nicht angeboten ([Datenschutz](updates.md#datenschutz)).

@@ -107,7 +107,7 @@ func settingChecked(c *cmdCtx, a command.Args) bool {
 	}
 	for _, x := range sa {
 		if x.def.isSwitch() {
-			if !switchHolds(x.def.isOn(&c.u.settings), x.value) {
+			if !switchHolds(x.def.on(c.u), x.value) {
 				return false
 			}
 			continue

@@ -80,11 +80,15 @@ func (s *started) waitExit(within time.Duration) {
 
 func TestHelperRoundTrip(t *testing.T) {
 	s := &started{t: t}
-	c, err := launchWith(context.Background(), s.start("ok", false))
+	cl, err := launchWith(context.Background(), s.start("ok", false))
 	if err != nil {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
+	c, err := cl.Lease([]string{dir})
+	if err != nil {
+		t.Fatal(err)
+	}
 	p := filepath.Join(dir, "a.txt")
 	if err := os.WriteFile(p, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
@@ -117,7 +121,10 @@ func TestHelperRoundTrip(t *testing.T) {
 	if calls == 0 {
 		t.Error("no progress over the pipe")
 	}
-	c.Close()
+	if err := c.Remove(filepath.Join(filepath.Dir(dir), "x")); !errors.Is(err, elevate.ErrOutsideJob) {
+		t.Errorf("Remove outside the lease = %v, want ErrOutsideJob", err)
+	}
+	cl.Close()
 	s.waitExit(10 * time.Second)
 }
 
@@ -154,15 +161,15 @@ func TestHelperNeverConnects(t *testing.T) {
 
 func TestManagerIdle(t *testing.T) {
 	s := &started{t: t}
-	m := &Manager{Idle: 200 * time.Millisecond, launch: func(ctx context.Context) (*elevate.Client, error) {
+	m := &Manager{Idle: func() time.Duration { return 200 * time.Millisecond }, launch: func(ctx context.Context) (*elevate.Client, error) {
 		return launchWith(ctx, s.start("ok", false))
 	}}
 	defer m.Close()
-	_, release, err := m.Get(context.Background())
+	_, release, err := m.Get(context.Background(), []string{`C:\`})
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, release2, err := m.Get(context.Background())
+	_, release2, err := m.Get(context.Background(), []string{`C:\`})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -181,7 +188,7 @@ func TestManagerIdle(t *testing.T) {
 		t.Fatal("the manager still reports the helper")
 	}
 	// The next Get starts a new helper.
-	if _, release, err = m.Get(context.Background()); err != nil {
+	if _, release, err = m.Get(context.Background(), []string{`C:\`}); err != nil {
 		t.Fatal(err)
 	}
 	release()
@@ -191,8 +198,8 @@ func TestManagerIdle(t *testing.T) {
 }
 
 func TestManagerDeclined(t *testing.T) {
-	m := &Manager{Idle: time.Minute, launch: func(context.Context) (*elevate.Client, error) { return nil, ErrDeclined }}
-	if _, _, err := m.Get(context.Background()); !errors.Is(err, ErrDeclined) {
+	m := &Manager{Idle: func() time.Duration { return time.Minute }, launch: func(context.Context) (*elevate.Client, error) { return nil, ErrDeclined }}
+	if _, _, err := m.Get(context.Background(), []string{`C:\`}); !errors.Is(err, ErrDeclined) {
 		t.Fatalf("Get = %v, want ErrDeclined", err)
 	}
 }

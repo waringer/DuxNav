@@ -35,12 +35,27 @@ var tag = regexp.MustCompile(`^(Alpha|Beta|Release)-(\d{4}-\d{2}-\d{2}\.\d{2})$`
 
 // IsRelease reports whether v is the version of a release build: only
 // those look for updates.
-func IsRelease(v string) bool { return tag.MatchString(v) }
+func IsRelease(v string) bool { return parseTag(v) != nil }
+
+// parseTag matches v against the pattern of release tags and also checks
+// the date (a real day) and the number of the day (01 or higher); nil if v
+// is no release tag.
+func parseTag(v string) []string {
+	m := tag.FindStringSubmatch(v)
+	if m == nil {
+		return nil
+	}
+	day, num, _ := strings.Cut(m[2], ".")
+	if _, err := time.Parse("2006-01-02", day); err != nil || num == "00" {
+		return nil
+	}
+	return m
+}
 
 // IsPreRelease reports whether v is the version of a pre-release build
 // (Alpha-…, Beta-…): those look for pre-releases unless told otherwise.
 func IsPreRelease(v string) bool {
-	m := tag.FindStringSubmatch(v)
+	m := parseTag(v)
 	return m != nil && m[1] != "Release"
 }
 
@@ -48,7 +63,7 @@ func IsPreRelease(v string) bool {
 // release after a pre-release. The parts have fixed widths, so keys
 // compare as strings. "" for no release tag.
 func key(v string) string {
-	m := tag.FindStringSubmatch(v)
+	m := parseTag(v)
 	if m == nil {
 		return ""
 	}
@@ -62,7 +77,7 @@ func key(v string) string {
 // release tag v (Alpha-2026-12-13.01: 2026.12.13.1) and whether it is a
 // pre-release; ok is false for no release tag.
 func FileVersion(v string) (n [4]uint16, pre, ok bool) {
-	m := tag.FindStringSubmatch(v)
+	m := parseTag(v)
 	if m == nil {
 		return n, false, false
 	}

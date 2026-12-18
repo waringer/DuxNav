@@ -10,7 +10,7 @@ Die Einstellungen stehen in `settings.json` im [Konfigurationsordner](configurat
 
 - **Kopfzeile:** „Settings“, der Pfad von `settings.json`, der Knopf ⓘ für den Dialog „About DuxNav“ und ×.
 - **Links** steht die Liste der Seiten, **rechts** die Einstellungen der gewählten Seite: je eine mit Name, einer Zeile Erklärung und ihren Optionen. Der Balken dazwischen ändert die Breite der Seitenliste.
-- **Seiten:** „Lister“, „Tabs“, „Tree“, „Jobs“, „Appearance“, „Diagnostics“, „Updates“, dann [Keyboard und Mouse](keymap.md#seiten-keyboard-und-mouse), [Toolbars](toolbars.md#seite-toolbars), [Context menu](contextmenu.md#seite-context-menu) und [Favorites](favorites.md#seite-favorites).
+- **Seiten:** „Lister“, „Tabs“, „Tree“, „Jobs“, „Appearance“, „Diagnostics“, „Updates“, „System“, dann [Keyboard und Mouse](keymap.md#seiten-keyboard-und-mouse), [Toolbars](toolbars.md#seite-toolbars), [Context menu](contextmenu.md#seite-context-menu) und [Favorites](favorites.md#seite-favorites).
 - **Eine Änderung gilt sofort** für alle Lister, Tab-Leisten und den Ordnerbaum und wird im Hintergrund gespeichert. In der Datei wird nur der geänderte Wert ersetzt; unbekannte Felder bleiben, Kommentare gehen verloren. Scheitert das Speichern, nennt ein Dialog den Grund.
 - Ist `settings.json` nicht lesbar, sagt das eine rote Zeile. Beim Start gelten dann die Standardwerte, nach einer Änderung von außen bleiben die bisherigen. Die Einstellungen sind grau, und nichts wird geschrieben, damit die Datei nicht überschrieben wird. Ist sie wieder lesbar, gilt sie sofort.
 
@@ -104,6 +104,7 @@ Der Abschnitt „Viewer“ unter „Thumbnails“ auf der Seite „Lister“. Wa
 | Einstellung | Optionen | `settings.json` |
 |---|---|---|
 | Open job window | Never / At once / **After 1 second** / After 3 seconds / After 10 seconds: wann sich das [Fenster eines Jobs](file-operations.md#job-fenster) von selbst öffnet, beim Kopieren, Verschieben, Löschen, Papierkorb, Umbenennen, Rückgängig und Wiederherstellen. Ein Job, der mit Fehlern endet, öffnet sein Fenster immer, auch bei „Never“; ein Klick in die Statusleiste öffnet es jederzeit | `jobs.autoOpen`: `"never"` / `"now"` / `"1s"` / `"3s"` / `"10s"` |
+| Keep elevated helper after a job | End at once / **30 seconds** / 2 minutes / 10 minutes: wie lange der erhöhte Hilfsprozess nach dem letzten Job mit [Retry as admin](file-operations.md#retry-as-admin) weiterläuft. Solange er läuft, braucht ein weiteres „Retry as admin“ keine UAC-Abfrage, aber auch andere Programme des eigenen Benutzerkontos könnten ihn nutzen. Gilt ab dem Ende des nächsten erhöhten Jobs | `jobs.elevatedIdle`: `"0s"` / `"30s"` / `"2m"` / `"10m"` |
 | Keep hard links when copying | Checkbox, **aus**. Kopiert ein Job mehrere Namen derselben Datei (Kopieren oder Verschieben auf ein anderes Laufwerk), werden der zweite und jeder weitere Name Hardlinks auf die erste Kopie statt eigener Kopien. Nur für Quellen auf lokalen Laufwerken; gilt ab dem nächsten Job. Siehe [Links](links.md#hardlinks-beim-kopieren-erhalten) | `jobs.keepHardLinks`: `true` / `false` |
 
 ## Appearance
@@ -145,6 +146,16 @@ Die Seite hilft, wenn DuxNav sich seltsam verhält oder hängt; die Dateien helf
 
 Darunter zeigt „Status“ den Stand der Prüfung, mit den Knöpfen **Check now**, **Update** (bzw. **Restart now**) und **What's new**. Nicht im Panel: `update.dismissed`, die Version, deren Leiste mit × geschlossen wurde. Siehe [Updates](updates.md).
 
+## System
+
+| Einstellung | Optionen | `settings.json` |
+|---|---|---|
+| Replace the Explorer | Checkbox, **aus**. Ordner und Laufwerke, die Windows oder andere Programme öffnen, und Win+E öffnen DuxNav. Siehe [Explorer ersetzen](explorer.md) | nicht in der Datei; per Befehl `shell.replaceExplorer` |
+| Start with Windows | Checkbox, **aus**. DuxNav startet bei der Anmeldung an Windows; der Task-Manager zeigt es unter den Autostart-Apps. Ist es dort deaktiviert, ist die Checkbox aus, mit einem roten Hinweis, und Einschalten gibt den Eintrag wieder frei | nicht in der Datei; per Befehl `system.autostart` |
+| Start minimized | Checkbox, **aus**. Startet Windows DuxNav bei der Anmeldung, öffnet sich das Fenster minimiert in der Taskleiste, ohne den Fokus zu nehmen; wiederhergestellt hat es seine gespeicherte Größe. Ein Start von Hand öffnet es wie sonst. Grau, solange „Start with Windows“ aus ist | `system.startMinimized`: `true` / `false` |
+
+„Replace the Explorer“ und „Start with Windows“ gibt es nur unter Windows; sie gelten nur für das eigene Benutzerkonto und brauchen keine Administratorrechte. Sie zeigen, was Windows eingetragen hat: DuxNav liest das im Hintergrund beim Start und beim Öffnen der Seite, bis dahin sind sie grau. „Start with Windows“ ist der Eintrag `DuxNav` unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; Ausschalten entfernt ihn.
+
 ## Einstellungen per Befehl
 
 `Settings` mit Pfaden ändert Einstellungen von einem Toolbar-Button, einer Taste oder der Befehlszeile aus, ohne das Panel zu öffnen; `Settings` ohne Pfad öffnet es. Pfade gehen nicht zusammen mit `PAGE`, `SEARCH` oder `CLOSE`. Der Schlüssel ist der Pfad in `settings.json` (Groß- und Kleinschreibung egal); mehrere Einstellungen passen in eine Zeile:
@@ -161,7 +172,7 @@ Bis Version `Alpha-2026-12-13.02` hieß dieser Befehl `Setting`. In eigenen `key
 
 - **Pfade:** alle Einstellungen oben außer den Listen `tree.groups` und `tree.userFolders`. Die Befehlszeile schlägt sie vor, nach `=` auch ihre Werte.
 - **Werte:**
-  - **Schalter** (`tree.follow`, `tree.showHidden`, `tree.showSystem`, `diagnostics.pprof`, `update.check`, `jobs.keepHardLinks`, `thumbnails.show`, `viewer.wrap`): `toggle`, `on` oder `off`.
+  - **Schalter** (`tree.follow`, `tree.showHidden`, `tree.showSystem`, `diagnostics.pprof`, `update.check`, `jobs.keepHardLinks`, `thumbnails.show`, `viewer.wrap`, `shell.replaceExplorer`, `system.autostart`, `system.startMinimized`): `toggle`, `on` oder `off`.
   - **Ja/Nein als zwei Optionen** (`lister.fullRowSelect`, `lister.confirmRecycle`, `lister.relativeDates`, `tabs.showDrive`, `tabs.filterBanner`, `tabs.confirmCloseLocked`): `true` oder `false` wie in der Datei, und wie ein Schalter `toggle`, `on` (`true`) oder `off` (`false`).
   - **Auswahl:** ein Wert, wie ihn `settings.json` schreibt, z. B. `light`, `jump`, `start`, der Ordner eines eigenen Themes oder der Name einer Schrift (`appearance.font=` für die Systemschrift). Zahlen, soweit die Datei sie erlaubt; `lister.slowClick=nolimit` heißt ohne Zeitgrenze. `thumbnails.cacheDir=` ist der Standardordner; ein Pfad mit Komma geht nur im Panel.
   - **Eine Liste** `a,b,c`: Ist der aktuelle Wert darin, wird der nächste gewählt, nach dem letzten wieder der erste; sonst der erste.

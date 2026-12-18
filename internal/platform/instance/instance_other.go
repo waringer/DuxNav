@@ -13,7 +13,7 @@ type Server struct{}
 
 // Start always makes this process the primary instance (not implemented
 // outside Windows yet).
-func Start(key string, paths []string, handle func(Message)) (*Server, bool, error) {
+func Start(key string, m Message, handle func(Message)) (*Server, bool, error) {
 	return &Server{}, false, nil
 }
 

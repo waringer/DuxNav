@@ -32,6 +32,8 @@ internal/platform/   Plattformcode (Laufwerke, bekannte Ordner, Verknüpfungen, 
   platform/instance    eine Instanz je Konfigurationsordner, Pfade weiterreichen
   platform/elevation   Start und Absicherung des Hilfsprozesses (UAC, Named Pipe)
   platform/shell       Shell-Kontextmenü, Papierkorb
+  platform/shellreg    Registry-Einträge, die Ordner, Laufwerke und Win+E in DuxNav öffnen
+  platform/autostart   Start mit Windows (Run-Schlüssel)
   platform/dnd         Drag & Drop (OLE)
   platform/clip        Zwischenablage
   platform/com         COM-Hilfen
@@ -57,7 +59,7 @@ Abhängigkeiten zeigen nach unten: `ui` nutzt `app`, `command`, `job` und den Re
 - `Window.post(f)` reiht `f` ein, damit es vor dem nächsten Frame auf der UI-Goroutine läuft, und fordert ein Neuzeichnen an. Es darf von jeder Goroutine aus aufgerufen werden.
 - Hintergrundarbeit in `app` (Lesen, Sortieren, Filtern, Beobachten) legt ihre Ergebnisse in einen mit Mutex geschützten Eingang, den `Update` einmal je Frame leert.
 
-Befehle, die die Platte brauchen, etwa um einen Zielordner zu prüfen, nutzen `cmdCtx.later`: Die Prüfung läuft in einer Goroutine; gelingt sie, läuft die Aktion auf der UI-Goroutine. Die Befehlszeile bleibt bis dahin offen.
+Befehle, die die Platte brauchen, etwa um einen Zielordner zu prüfen, nutzen `cmdCtx.later`: Die Prüfung läuft in einer Goroutine; gelingt sie, läuft die Aktion auf der UI-Goroutine. Die Befehlszeile bleibt bis dahin offen. Antwortet die Prüfung nach 30 Sekunden nicht, scheitert der Befehl, und eine späte Antwort wird verworfen; `cmdCtx.laterWait` hat keine Grenze, für das, was Windows selbst öffnet.
 
 Daraus folgen weitere Regeln:
 - **Ordner lesen** läuft in einer Goroutine je Ladevorgang, ist abbrechbar und liefert die Einträge in Blöcken. Die Liste zeigt sie, während der Ordner noch gelesen wird.
@@ -98,7 +100,7 @@ Alle Dateioperationen sind Jobs in einer Queue (`internal/job`): Kopieren, Versc
 - Konflikte und Fehler halten nur den betroffenen Eintrag auf; der Rest des Jobs läuft weiter.
 - Jeder fertige Job hinterlässt Undo-Schritte (`job.UndoStep`). Undo ist selbst ein Job.
 - Die Oberfläche liest Momentaufnahmen der Jobs und erfährt über Callbacks von Änderungen; `job` weiß nichts von der Oberfläche.
-- „Retry as admin“ führt die gescheiterten Einträge über `internal/elevate` erneut aus: Die Dateisystem-Aufrufe des Jobs gehen über eine Named Pipe an einen Hilfsprozess, der mit UAC gestartet wurde. Die Pipe kann nur der Nutzer öffnen, und der Hilfsprozess muss ein zufälliges Token kennen.
+- „Retry as admin“ führt die gescheiterten Einträge über `internal/elevate` erneut aus: Die Dateisystem-Aufrufe des Jobs gehen über eine Named Pipe an einen Hilfsprozess, der mit UAC gestartet wurde. Die Pipe kann nur der Nutzer öffnen, und der Hilfsprozess muss ein zufälliges Token kennen. Jeder Job meldet dem Hilfsprozess seine Ordner an (ein Lease); Aufrufe außerhalb davon lehnt er ab, ebenso Geräte- und Volume-Pfade und `..`.
 - Massen-Umbenennungen kommen aus der Rename-Engine (`internal/rename`), die die neuen Namen berechnet und Konflikte findet, ohne die Platte anzufassen. Der Job benennt alles oder nichts um: Ketten und Tausch funktionieren, ein Fehler oder Abbruch stellt die alten Namen wieder her.
 
 ## Befehle

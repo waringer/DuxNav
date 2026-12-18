@@ -38,7 +38,7 @@ The search looks through a folder and all folders below it and shows the hits in
 - **Where:** by default a new tab next to the current one. The setting “Search results” (page “Tabs” in [Settings](settings.md#tabs)) makes the search replace the current tab instead; `Search NEWTAB` and `Search HERE` choose for a single search.
 - **While searching** the tab fills up; the status bar shows “searching… N found”, then “N found”. The tab is named after the search, for example “Search: \*.go”; tab and path bar show a magnifier instead of a folder icon.
 - **Stop:** Esc in the list or `Search STOP` ends a running search; the hits found so far stay.
-- **Skipped folders** that cannot be read are counted in the status bar (“N folders skipped”); a click lists them.
+- **Skipped folders** that cannot be read are counted in the status bar (“N folders skipped”); a click lists them. A content search also counts files it could not read, and files that grew beyond the size limit during the search (“N skipped”).
 - **Columns:** Name, Folder (relative to the start folder), Size, Type and Modified; others can be shown. By default sorted by folder, then name.
 - **Filter:** a new results tab starts without the extended filter of the tab you searched from. If a results tab has an extended filter, a banner “Filter active” above the list shows it, with “Clear filter” and “Edit filter…”. The setting “Filter banner in search results” turns the banner off.
 - **Search again:** the tab stores the search, not the hits. F5 searches again, as do Back and Forward to a search and a results tab restored from the session. Alt+↑ goes to the start folder.

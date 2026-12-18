@@ -28,7 +28,7 @@ func TestIntoItselfThroughJunction(t *testing.T) {
 	before := tree(t, a)
 
 	q := newQueue(t, Config{})
-	for _, dest := range []string{j, filepath.Join(j, "sub")} {
+	for _, dest := range []string{j, filepath.Join(j, "sub"), filepath.Join(j, "new")} {
 		for _, k := range []Kind{Copy, Move} {
 			i := run(t, q, Spec{Kind: k, Sources: []string{a}, Dest: dest})
 			if len(i.Errors) != 1 || !errors.Is(i.Errors[0].Err, errIntoItself) {

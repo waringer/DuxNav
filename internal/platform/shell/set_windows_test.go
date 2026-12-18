@@ -113,14 +113,14 @@ func fakeSet(t *testing.T, exts ...*fakeExt) *Set {
 	}
 	t.Cleanup(s.Close)
 	<-s.listed
-	s.query = func(ctx context.Context, r Request) (*Menu, error) {
+	s.query = func(b *baseWorker, ctx context.Context, r Request) (*Menu, error) {
 		if err := ctx.Err(); err != nil {
 			return nil, err
 		}
 		for _, e := range list {
-			s.refuse.asked = append(s.refuse.asked, e.ID)
+			b.refuse.asked = append(b.refuse.asked, e.ID)
 		}
-		m := &Menu{w: s.base, cm: fakeContextMenu(func() {})}
+		m := &Menu{w: b.w, cm: fakeContextMenu(func() {})}
 		m.hmenu, _, _ = procCreatePopupMenu.Call()
 		appendItem(m.hmenu, idFirst, "base")
 		return m, nil
@@ -441,19 +441,19 @@ func TestSetNoList(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	s.query = func(context.Context, Request) (*Menu, error) {
-		return &Menu{w: s.base, cm: fakeContextMenu(func() {})}, nil
+	s.query = func(b *baseWorker, _ context.Context, _ Request) (*Menu, error) {
+		return &Menu{w: b.w, cm: fakeContextMenu(func() {})}, nil
 	}
 	if base, exts, _ := ask(t, s, context.Background(), Request{}); base.err != nil || len(exts) != 0 {
 		t.Errorf("%+v %v", base, exts)
 	}
-	if s.hidden {
+	if s.base.hidden {
 		t.Error("hidden without a list")
 	}
 	close(release)
 	<-s.listed
 	ask(t, s, context.Background(), Request{})
-	if !s.hidden {
+	if !s.base.hidden {
 		t.Error("not hidden with the list")
 	}
 }

@@ -131,7 +131,7 @@ func (u *Window) removeFromBin(l *app.Lister, paths []string) {
 // the tab of the command.
 func (u *Window) emptyBin(c *cmdCtx) error {
 	list, l := binSource(u), c.p.l
-	return c.later(func() (func() error, error) {
+	return c.laterWait(func() (func() error, error) {
 		paths, err := list(context.Background())
 		if err != nil {
 			return nil, err

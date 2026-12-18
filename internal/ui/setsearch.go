@@ -184,7 +184,7 @@ const (
 func (p *setPanel) formItems() []int {
 	pages := []int{p.pages.Value}
 	if p.searching() {
-		pages = []int{setPageLister, setPageTabs, setPageTree, setPageJobs, setPageAppearance, setPageDiagnostics, setPageUpdates}
+		pages = []int{setPageLister, setPageTabs, setPageTree, setPageJobs, setPageAppearance, setPageDiagnostics, setPageUpdates, setPageSystem}
 	}
 	var items []int
 	for _, page := range pages {

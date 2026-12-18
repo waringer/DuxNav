@@ -28,6 +28,7 @@ Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Kn�
 - **Links:** Hardlinks werden markiert und gezählt; Verknüpfungen, Hardlinks, symbolische Links und Junctions anlegen, Hardlinks beim Kopieren erhalten.
 - **Befehle für alles:** eine Befehlszeile mit Vervollständigung von Befehlen, Werten und Namen, frei belegbare Tasten und Mausklicks, eigene Toolbars und Kontextmenü-Einträge, deren Buttons und Einträge ihren Zustand zeigen.
 - **Massen-Umbenennen** mit Mustern und Presets, **Filter**, **rekursive Suche** auch im Dateiinhalt, **Ansichts-Presets**, **Themes**.
+- **Auf Wunsch anstelle des Explorers:** Ordner und Laufwerke, die Windows oder andere Programme öffnen, und Win+E öffnen DuxNav; es kann mit Windows starten.
 - **Portable-Modus:** alle Einstellungen neben dem Programm.
 - **Updates:** sieht auf GitHub nach neuen Versionen (wenn man zustimmt) und installiert sie auf Klick oder beim nächsten Start.
 
@@ -44,6 +45,7 @@ Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Kn�
 - [Einstellungen](docs/de/settings.md)
 - [Themes und Icons](docs/de/theme.md), [Toolbars](docs/de/toolbars.md), [Kontextmenü](docs/de/contextmenu.md), [Favoriten](docs/de/favorites.md)
 - [Umbenennen](docs/de/rename.md), [Filter](docs/de/filter.md), [Suche](docs/de/search.md), [Ansichts-Presets](docs/de/presets.md)
+- [Explorer ersetzen](docs/de/explorer.md): Ordner, Laufwerke und Win+E in DuxNav
 - [Updates](docs/de/updates.md): Prüfung auf neue Versionen, Installieren, Datenschutz
 - [Fehlersuche](docs/de/troubleshooting.md): Log, Hänger, Fehler melden
 - [Konfiguration](docs/de/configuration.md): Konfigurationsordner und Dateien

@@ -29,7 +29,7 @@ func TestRenameQuestionTakesKeys(t *testing.T) {
 	u.jobs.q = job.New(job.Config{
 		FS:       renameDeniedFS{},
 		Volume:   func(string) (platform.Volume, error) { return platform.Volume{ID: "v", Kind: platform.VolumeSSD}, nil },
-		Elevate:  func(context.Context) (job.FS, func(), error) { return local.FS{}, func() {}, nil },
+		Elevate:  func(context.Context, []string) (job.FS, func(), error) { return local.FS{}, func() {}, nil },
 		OnChange: func() { u.post(u.jobsChanged) },
 		OnDone:   func(i job.Info) { u.post(func() { u.jobDone(i) }) },
 	})
@@ -65,7 +65,7 @@ func TestRenameMoveQuestionTakesKeys(t *testing.T) {
 	u.jobs.q = job.New(job.Config{
 		FS:       renameDeniedFS{},
 		Volume:   func(string) (platform.Volume, error) { return platform.Volume{ID: "v", Kind: platform.VolumeSSD}, nil },
-		Elevate:  func(context.Context) (job.FS, func(), error) { return local.FS{}, func() {}, nil },
+		Elevate:  func(context.Context, []string) (job.FS, func(), error) { return local.FS{}, func() {}, nil },
 		OnChange: func() { u.post(u.jobsChanged) },
 		OnDone:   func(i job.Info) { u.post(func() { u.jobDone(i) }) },
 	})
@@ -114,7 +114,7 @@ func TestRenameMoveSkipKeepsKeys(t *testing.T) {
 	u.jobs.q = job.New(job.Config{
 		FS:       renameDeniedFS{},
 		Volume:   func(string) (platform.Volume, error) { return platform.Volume{ID: "v", Kind: platform.VolumeSSD}, nil },
-		Elevate:  func(context.Context) (job.FS, func(), error) { return local.FS{}, func() {}, nil },
+		Elevate:  func(context.Context, []string) (job.FS, func(), error) { return local.FS{}, func() {}, nil },
 		OnChange: func() { u.post(u.jobsChanged) },
 		OnDone:   func(i job.Info) { u.post(func() { u.jobDone(i) }) },
 	})

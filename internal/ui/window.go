@@ -5,6 +5,7 @@ package ui
 import (
 	"context"
 	"image"
+	"runtime"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -23,6 +24,8 @@ import (
 	"github.com/waringer/DuxNav/internal/diag/startup"
 	"github.com/waringer/DuxNav/internal/icons"
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/autostart"
+	"github.com/waringer/DuxNav/internal/platform/shellreg"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
@@ -70,6 +73,8 @@ type Window struct {
 	dates      dateClock               // time and midnight redraw of the date columns (datecells.go)
 	pprof      pprofCtl                // the profiling server of the settings (setpanel_diag.go)
 	upd        updateCheck             // the check for new versions (updatecheck.go)
+	explorer   explorerState           // the replacement of the Explorer (explorer.go)
+	autostart  autostartState          // the start with Windows (autostart.go)
 	jw         jobWindows              // open job windows (jobwindow.go)
 	jobWindows bool                    // real job windows may open (off in tests)
 	onShowJob  func(id int, auto bool) // tests: replaces opening a job window
@@ -373,7 +378,9 @@ func (u *Window) Open(start string) {
 // new tabs, and the window comes to the front. updatedFrom is the version
 // an update just replaced ("" if none): a line says so once. restart
 // reports that the window closed to install an update and start anew.
-func Run(w *gioapp.Window, start, home, updatedFrom string, remote <-chan []string) (restart bool, err error) {
+// atSignIn: Windows started DuxNav at sign-in (--autostart); with the
+// setting Start minimized the window opens minimized.
+func Run(w *gioapp.Window, start, home, updatedFrom string, remote <-chan []string, atSignIn bool) (restart bool, err error) {
 	u := New(w.Invalidate, func(t string) { w.Option(gioapp.Title(t)) })
 	u.persist = true
 	u.jobWindows = true
@@ -385,6 +392,14 @@ func Run(w *gioapp.Window, start, home, updatedFrom string, remote <-chan []stri
 	}
 	u.queue()
 	widget.DoubleClickTime = platform.DoubleClickTime()
+	if runtime.GOOS == "windows" {
+		u.explorer.reg = shellreg.User
+		u.explorer.check = true // after the session: it holds explorerKeep
+		u.autostart.reg = autostart.User
+		u.autostart.check = true // one question for both (checkStartExe)
+		u.readExplorer()
+		u.readAutostart()
+	}
 	u.Start(start, home)
 	go writeSchemas() // for editors of the configuration (schema.go)
 	if remote != nil {
@@ -394,8 +409,14 @@ func Run(w *gioapp.Window, start, home, updatedFrom string, remote <-chan []stri
 			}
 		}()
 	}
-	if p := u.placement; p != nil && p.Maximized {
-		// Set before the native window exists, so it opens maximized.
+	// Set before the native window exists, so it opens that way.
+	switch startMode(atSignIn, u.settings.System.StartMinimized, u.placement) {
+	case gioapp.Minimized:
+		w.Option(gioapp.Minimized.Option())
+		if u.placement != nil {
+			u.placement.Minimized = true // the hook keeps it minimized
+		}
+	case gioapp.Maximized:
 		w.Option(gioapp.Maximized.Option())
 	}
 	defer u.closeWork() // registered first, so it runs last
@@ -730,3 +751,16 @@ const (
 	MinWindowWidth  = 900
 	MinWindowHeight = 520
 )
+
+// startMode is how the window opens: minimized when Windows started DuxNav
+// (autostart) and the setting Start minimized is on, else maximized if it
+// was so at the end of the last session (p), else windowed.
+func startMode(autostart, minimized bool, p *WindowPlacement) gioapp.WindowMode {
+	switch {
+	case autostart && minimized:
+		return gioapp.Minimized
+	case p != nil && p.Maximized:
+		return gioapp.Maximized
+	}
+	return gioapp.Windowed
+}

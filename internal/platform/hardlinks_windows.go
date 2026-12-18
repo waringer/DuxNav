@@ -33,6 +33,22 @@ func FileID(path string) (FileIdentity, uint32, error) {
 	return FileIdentity{Dev: uint64(fi.VolumeSerialNumber), Ino: uint64(fi.FileIndexHigh)<<32 | uint64(fi.FileIndexLow)}, fi.NumberOfLinks, nil
 }
 
+// Stamp returns the identity, size and last write time of the file at
+// path, to notice a change between two reads; like FileID it does not open
+// the content.
+func Stamp(path string) (FileStamp, error) {
+	fi, err := fileInfo(path)
+	if err != nil {
+		return FileStamp{}, err
+	}
+	return FileStamp{
+		ID:    FileIdentity{Dev: uint64(fi.VolumeSerialNumber), Ino: uint64(fi.FileIndexHigh)<<32 | uint64(fi.FileIndexLow)},
+		Size:  int64(fi.FileSizeHigh)<<32 | int64(fi.FileSizeLow),
+		Write: int64(fi.LastWriteTime.HighDateTime)<<32 | int64(fi.LastWriteTime.LowDateTime),
+		Dir:   fi.FileAttributes&windows.FILE_ATTRIBUTE_DIRECTORY != 0,
+	}, nil
+}
+
 // fileInfo reads the information of the file at path through a handle
 // without access to its content.
 func fileInfo(path string) (windows.ByHandleFileInformation, error) {

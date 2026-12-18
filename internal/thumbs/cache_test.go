@@ -54,6 +54,9 @@ func TestCacheHits(t *testing.T) {
 	if c.Err() != nil || c.Dir() == "" {
 		t.Fatal(c.Err())
 	}
+	// Counting ends first: a file written meanwhile may be counted twice, and
+	// the usage is compared exactly below.
+	c.wg.Wait()
 	p := write(t, src, "a.png", encoded(t, func(w io.Writer) error { return png.Encode(w, quad(400, 200)) }))
 	mod := time.Date(2026, 1, 2, 3, 4, 5, 6, time.UTC)
 	for i, want := range []string{"0/1", "1/1"} {

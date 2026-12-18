@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -558,7 +559,13 @@ func (c *contentScan) holds(ctx context.Context, path string) bool {
 		return false
 	}
 	defer f.Close()
-	ok, err := c.m.match(ctx, f)
+	// Read at most max bytes (and one more to notice a file that grew
+	// since it was listed): the size limit holds for what is read.
+	r := &countReader{r: io.LimitReader(f, c.max+1)}
+	ok, err := c.m.match(ctx, r)
+	if err == nil && r.n > c.max {
+		err, ok = errGrown, false
+	}
 	if err != nil {
 		if ctx.Err() == nil {
 			c.report.skip(path, true, err)
@@ -566,6 +573,21 @@ func (c *contentScan) holds(ctx context.Context, path string) bool {
 		return false
 	}
 	return ok
+}
+
+// errGrown: a file was larger than the limit when its content was read.
+var errGrown = errors.New("file grew beyond the size limit while searching")
+
+// countReader counts the bytes read through it.
+type countReader struct {
+	r io.Reader
+	n int64
+}
+
+func (c *countReader) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.n += int64(n)
+	return n, err
 }
 
 // searchOrigin is the folder d relative to from, "" for from itself.

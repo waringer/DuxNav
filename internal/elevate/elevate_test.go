@@ -9,6 +9,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -18,8 +19,15 @@ import (
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
-// pair connects a client to Serve(fsys) over an in-memory pipe.
-func pair(t *testing.T, fsys FS) *Client {
+// testRoot is the root the test paths lie in (tp), leased by pair.
+var testRoot = map[bool]string{true: `C:\`, false: "/"}[windowsPaths]
+
+// tp returns the test path name: in testRoot.
+func tp(name string) string { return testRoot + name }
+
+// pair connects a client to Serve(fsys) over an in-memory pipe and returns
+// a lease on testRoot and the temp folder.
+func pair(t *testing.T, fsys FS) *Lease {
 	t.Helper()
 	a, b := net.Pipe()
 	served := make(chan struct{})
@@ -33,7 +41,11 @@ func pair(t *testing.T, fsys FS) *Client {
 		c.Close()
 		<-served
 	})
-	return c
+	l, err := c.Lease([]string{testRoot, os.TempDir()})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return l
 }
 
 func TestRoundTrip(t *testing.T) {
@@ -85,14 +97,14 @@ func TestErrorIdentity(t *testing.T) {
 		t.Fatalf("Stat missing = %v (%T), want ErrNotExist as PathError", err, err)
 	}
 	for _, want := range []error{fs.ErrPermission, fs.ErrExist, vfs.ErrCrossVolume, errors.ErrUnsupported} {
-		c := pair(t, errFS{err: &fs.PathError{Op: "remove", Path: `C:\x`, Err: want}})
-		err := c.Remove(`C:\x`)
+		c := pair(t, errFS{err: &fs.PathError{Op: "remove", Path: tp("x"), Err: want}})
+		err := c.Remove(tp("x"))
 		if !errors.Is(err, want) {
 			t.Errorf("Remove = %v, want %v", err, want)
 		}
 	}
 	c = pair(t, errFS{err: errors.New("odd")})
-	if err := c.Remove(`C:\x`); err == nil || err.Error() != "odd" {
+	if err := c.Remove(tp("x")); err == nil || err.Error() != "odd" {
 		t.Errorf("Remove = %v, want odd", err)
 	}
 }
@@ -118,7 +130,7 @@ func TestCancel(t *testing.T) {
 		cancel()
 	}()
 	done := make(chan error, 1)
-	go func() { done <- c.List(ctx, `C:\`, func([]vfs.Entry) {}) }()
+	go func() { done <- c.List(ctx, testRoot, func([]vfs.Entry) {}) }()
 	select {
 	case err := <-done:
 		if !errors.Is(err, context.Canceled) {
@@ -146,7 +158,7 @@ func TestParallel(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			name := fmt.Sprintf("%0*d", 20-i, i) // later ones answer sooner
-			e, err := c.Stat("d", name)
+			e, err := c.Stat(tp("d"), name)
 			if err != nil || e.Name != name {
 				errs <- fmt.Errorf("Stat %s = %q, %v", name, e.Name, err)
 			}
@@ -164,7 +176,10 @@ func TestGone(t *testing.T) {
 	c := NewClient(a)
 	b.Close()
 	<-c.Done()
-	if err := c.Remove(`C:\x`); !errors.Is(err, ErrGone) {
+	if _, err := c.Lease([]string{testRoot}); !errors.Is(err, ErrGone) {
+		t.Fatalf("Lease after the end = %v, want ErrGone", err)
+	}
+	if err := (&Lease{c: c}).Remove(tp("x")); !errors.Is(err, ErrGone) {
 		t.Fatalf("Remove after the end = %v, want ErrGone", err)
 	}
 }
@@ -192,6 +207,7 @@ func (f *recordFS) HardLink(a, b string) error      { return f.add("hardlink " +
 func (f *recordFS) Symlink(a, b string, dir bool) error {
 	return f.add(fmt.Sprintf("symlink %s %s %v", a, b, dir))
 }
+func (f *recordFS) Flush(p string) error       { return f.add("flush " + p) }
 func (f *recordFS) Junction(a, b string) error { return f.add("junction " + a + " " + b) }
 func (f *recordFS) Create(p string, data []byte) error {
 	return f.add("create " + p + " " + string(data))
@@ -201,14 +217,15 @@ func TestWriterCalls(t *testing.T) {
 	f := &recordFS{}
 	c := pair(t, f)
 	for _, err := range []error{
-		c.Mkdir("a"), c.Rename("a", "b"), c.RenameReplace("c", "d"),
-		c.CopyDirLink("e", "f"), c.CopyMeta("g", "h"), c.Create("i", []byte("data")), c.HardLink("j", "k"), c.Symlink("l", "m", true), c.Junction("n", "o"),
+		c.Mkdir(tp("a")), c.Rename(tp("a"), tp("b")), c.RenameReplace(tp("c"), tp("d")),
+		c.CopyDirLink(tp("e"), tp("f")), c.CopyMeta(tp("g"), tp("h")), c.Create(tp("i"), []byte("data")), c.HardLink(tp("j"), tp("k")), c.Symlink("l", tp("m"), true), c.Junction("n", tp("o")),
 	} {
 		if err != nil {
 			t.Fatal(err)
 		}
 	}
-	want := "[mkdir a rename a b replace c d link e f meta g h create i data hardlink j k symlink l m true junction n o]"
+	want := strings.NewReplacer("A", tp("a"), "B", tp("b"), "C", tp("c"), "D", tp("d"), "E", tp("e"), "F", tp("f"), "G", tp("g"), "H", tp("h"), "I", tp("i"), "J", tp("j"), "K", tp("k"), "M", tp("m"), "O", tp("o")).
+		Replace("[mkdir A rename A B replace C D link E F meta G H create I data hardlink J K symlink l M true junction n O]")
 	if got := fmt.Sprint(f.calls); got != want {
 		t.Fatalf("calls %s, want %s", got, want)
 	}
@@ -255,9 +272,9 @@ func (linkErrFS) CopyFile(ctx context.Context, src, dst string, ow bool, pr func
 
 func TestLinkErrorIdentity(t *testing.T) {
 	c := pair(t, linkErrFS{})
-	err := c.CopyFile(context.Background(), `C:\a`, `C:\b`, false, nil)
+	err := c.CopyFile(context.Background(), tp("a"), tp("b"), false, nil)
 	var le *os.LinkError
-	if !errors.Is(err, fs.ErrPermission) || !errors.As(err, &le) || le.Old != `C:\a` || le.New != `C:\b` {
+	if !errors.Is(err, fs.ErrPermission) || !errors.As(err, &le) || le.Old != tp("a") || le.New != tp("b") {
 		t.Fatalf("CopyFile = %v (%T), want a LinkError with ErrPermission", err, err)
 	}
 }
@@ -290,7 +307,7 @@ func TestCopyFilePause(t *testing.T) {
 	var calls int
 	done := make(chan error, 1)
 	go func() {
-		done <- c.CopyFile(context.Background(), "a", "b", false, func(d, t int64) {
+		done <- c.CopyFile(context.Background(), tp("a"), tp("b"), false, func(d, t int64) {
 			calls++
 			if calls == 1 {
 				close(first)
@@ -321,7 +338,7 @@ func TestCopyFileCancelWhilePaused(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
 	go func() {
-		done <- c.CopyFile(ctx, "a", "b", false, func(d, t int64) {
+		done <- c.CopyFile(ctx, tp("a"), tp("b"), false, func(d, t int64) {
 			cancel()     // Skip while paused:
 			<-ctx.Done() // the job's pause gate returns on the file's context
 		})
@@ -357,10 +374,10 @@ func (f linkFS) Link(ctx context.Context, lnk, target string) error {
 func TestLink(t *testing.T) {
 	f := linkFS{got: make(chan string, 1)}
 	c := pair(t, f)
-	if err := c.Link(t.Context(), `C:\a.lnk`, `C:\a`); err != nil {
+	if err := c.Link(t.Context(), tp("a.lnk"), tp("a")); err != nil {
 		t.Fatal(err)
 	}
-	if got := <-f.got; got != `C:\a.lnk -> C:\a` {
+	if got := <-f.got; got != tp("a.lnk")+` -> C:\a` {
 		t.Fatalf("linked %s", got)
 	}
 	// The cancel reaches the helper; so does the end of the connection
@@ -368,15 +385,15 @@ func TestLink(t *testing.T) {
 	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
 	time.AfterFunc(50*time.Millisecond, cancel)
 	t0 := time.Now()
-	if err := c.Link(ctx, `C:\a.lnk`, "block"); !errors.Is(err, context.Canceled) || time.Since(t0) > 3*time.Second {
+	if err := c.Link(ctx, tp("a.lnk"), "block"); !errors.Is(err, context.Canceled) || time.Since(t0) > 3*time.Second {
 		t.Fatalf("cancelled: %v after %v", err, time.Since(t0))
 	}
 	<-f.got
-	go c.Link(context.Background(), `C:\a.lnk`, "block")
+	go c.Link(context.Background(), tp("a.lnk"), "block")
 	<-f.got
 	// A helper whose file system cannot create shortcuts.
 	c = pair(t, local.FS{})
-	if err := c.Link(t.Context(), `C:\a.lnk`, `C:\a`); !errors.Is(err, errors.ErrUnsupported) {
+	if err := c.Link(t.Context(), tp("a.lnk"), tp("a")); !errors.Is(err, errors.ErrUnsupported) {
 		t.Fatalf("Link = %v, want ErrUnsupported", err)
 	}
 }
@@ -391,6 +408,7 @@ type recycleFS struct {
 func (f recycleFS) Recycle(ctx context.Context, paths []string, owner uintptr, done func(orig, bin string)) error {
 	f.owner <- owner
 	for _, p := range paths {
+		p = strings.TrimPrefix(p, testRoot)
 		switch p {
 		case "no":
 			return fmt.Errorf("shell: %w", ErrDeclined)
@@ -407,25 +425,25 @@ func TestRecycle(t *testing.T) {
 	f := recycleFS{owner: make(chan uintptr, 4)}
 	c := pair(t, f)
 	var got []string
-	err := c.Recycle(context.Background(), []string{"a", "b"}, 42, func(orig, bin string) { got = append(got, orig+">"+bin) })
+	err := c.Recycle(context.Background(), []string{tp("a"), tp("b")}, 42, func(orig, bin string) { got = append(got, orig+">"+bin) })
 	if err != nil || fmt.Sprint(got) != `[a>bin\a b>bin\b]` {
 		t.Fatalf("Recycle = %v, done %v", err, got)
 	}
 	if o := <-f.owner; o != 42 {
 		t.Errorf("owner %d, want 42", o)
 	}
-	if err := c.Recycle(context.Background(), []string{"no"}, 0, nil); !errors.Is(err, ErrDeclined) {
+	if err := c.Recycle(context.Background(), []string{tp("no")}, 0, nil); !errors.Is(err, ErrDeclined) {
 		t.Errorf("declined: Recycle = %v, want ErrDeclined", err)
 	}
 	<-f.owner
 	ctx, cancel := context.WithCancel(context.Background())
 	go func() { <-f.owner; cancel() }()
-	if err := c.Recycle(ctx, []string{"block"}, 0, nil); !errors.Is(err, context.Canceled) {
+	if err := c.Recycle(ctx, []string{tp("block")}, 0, nil); !errors.Is(err, context.Canceled) {
 		t.Errorf("cancelled: Recycle = %v, want Canceled", err)
 	}
 	// A helper whose file system has no recycle bin.
 	c = pair(t, local.FS{})
-	if err := c.Recycle(context.Background(), []string{"a"}, 0, nil); !errors.Is(err, errors.ErrUnsupported) {
+	if err := c.Recycle(context.Background(), []string{tp("a")}, 0, nil); !errors.Is(err, errors.ErrUnsupported) {
 		t.Fatalf("Recycle = %v, want ErrUnsupported", err)
 	}
 }
@@ -444,15 +462,15 @@ func (f aclFS) InheritACL(path string) error {
 func TestInheritACL(t *testing.T) {
 	f := aclFS{got: make(chan string, 1)}
 	c := pair(t, f)
-	if err := c.InheritACL(`C:\a`); err != nil {
+	if err := c.InheritACL(tp("a")); err != nil {
 		t.Fatal(err)
 	}
-	if got := <-f.got; got != `C:\a` {
+	if got := <-f.got; got != tp("a") {
 		t.Fatalf("InheritACL(%s)", got)
 	}
 	// A helper whose file system cannot.
 	c = pair(t, struct{ FS }{local.FS{}})
-	if err := c.InheritACL(`C:\a`); !errors.Is(err, errors.ErrUnsupported) {
+	if err := c.InheritACL(tp("a")); !errors.Is(err, errors.ErrUnsupported) {
 		t.Fatalf("InheritACL = %v, want ErrUnsupported", err)
 	}
 }

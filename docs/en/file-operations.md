@@ -29,7 +29,15 @@ Keys in the job window are listed in [Keys and mouse](keyboard.md#job-window).
 
 If a file already exists at the destination, DuxNav asks: **Overwrite**, **Only if newer**, **Only if larger**, **Skip** or **Keep both**. “Do this for all further conflicts of this job” (Alt+A) applies the answer to the rest of the job.
 
+**Overwrite** replaces the old file only once the new one is complete: DuxNav copies to a temporary file `<name>.~duxnav<n>` next to it and swaps the two in one step. If the copy fails or is cancelled, the old file stays as it was. If source and target turn out to be the same file (through a hard link, a junction or a share), the job reports “source and target are the same file” and changes nothing.
+
 Copying into the same folder creates “Name - Copy”.
+
+## Moving to another drive
+
+Moving to another drive copies first and then removes the source. DuxNav removes a source file only once its copy is written to the disk, not just to the cache, so many small files take somewhat longer. If the source changed during the copy, it stays, and the job reports “source changed during the copy; it was kept”.
+
+A folder cannot be copied or moved into itself, also not by way of a junction. If DuxNav cannot check this, it asks like for any other error instead of copying.
 
 ## Errors
 
@@ -41,7 +49,7 @@ Conflict and error questions appear in the job window while the job has one. Oth
 
 When an operation fails with “Access denied”, the error question offers **Retry as admin**. This works for every file operation, including undo. After you confirm the Windows UAC prompt, the rest of the job runs through an elevated helper process, and the job window shows “(admin)”.
 
-The helper stays for 10 minutes after the last elevated job, so another “Retry as admin” within that time does not ask UAC again.
+The helper stays for 30 seconds after the last elevated job, so another “Retry as admin” within that time does not ask UAC again. The setting “Keep elevated helper after a job” (page “Jobs” in [Settings](settings.md#jobs)) changes this time. For a job, the helper works only in the folders that belong to that job.
 
 ## Undo
 
@@ -55,6 +63,8 @@ The helper stays for 10 minutes after the last elevated job, so another “Retry
 | Copy | Moves the new copies to the recycle bin |
 | Delete to the recycle bin | Restores at the old place, with the folder's permissions, as Explorer's “Restore” does |
 | Restore from the recycle bin | Moves back to the recycle bin |
+
+If an entry changed since the job, for example a copy you have edited meanwhile, undo asks first (“changed since the job”): **Skip** (preselected) leaves it as it is, **Undo anyway** takes it back all the same. If a step of the undo fails, **Retry failed** in the job window repeats it.
 
 Entries deleted permanently and files that were overwritten cannot be restored.
 

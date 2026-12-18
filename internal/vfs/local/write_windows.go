@@ -79,6 +79,31 @@ func (FS) RenameReplace(from, to string) error {
 	return moveFile(from, to, windows.MOVEFILE_REPLACE_EXISTING)
 }
 
+// Flush writes the content of the file at path to the disk. Read-only
+// files lose the attribute while the handle is open, since flushing needs
+// write access.
+func (FS) Flush(path string) error {
+	p, err := utf16(path)
+	if err != nil {
+		return err
+	}
+	if attrs, err := windows.GetFileAttributes(p); err == nil && attrs&windows.FILE_ATTRIBUTE_READONLY != 0 {
+		windows.SetFileAttributes(p, attrs&^windows.FILE_ATTRIBUTE_READONLY)
+		defer windows.SetFileAttributes(p, attrs)
+	}
+	h, err := windows.CreateFile(p, windows.GENERIC_WRITE,
+		windows.FILE_SHARE_READ|windows.FILE_SHARE_WRITE|windows.FILE_SHARE_DELETE,
+		nil, windows.OPEN_EXISTING, 0, 0)
+	if err != nil {
+		return &os.PathError{Op: "flush", Path: path, Err: err}
+	}
+	defer windows.CloseHandle(h)
+	if err := windows.FlushFileBuffers(h); err != nil {
+		return &os.PathError{Op: "flush", Path: path, Err: err}
+	}
+	return nil
+}
+
 func moveFile(from, to string, flags uint32) error {
 	f, err := utf16(from)
 	if err != nil {

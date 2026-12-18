@@ -2,14 +2,18 @@ package ui
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 	"strings"
+	"sync/atomic"
+	"time"
 
 	"gioui.org/layout"
 	"gioui.org/op"
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -101,25 +105,85 @@ func (c *cmdCtx) cursor() (int, bool) {
 // outcome reaches cmdCtx.done.
 var errPending = errors.New("pending")
 
+// laterLimit is how long later waits for its check (a variable for the
+// tests): a drive that does not answer must not start something minutes
+// later, nor keep a sequence waiting.
+var laterLimit = 30 * time.Second
+
+// errNoAnswer is the outcome of a check that did not answer in time.
+type errNoAnswer time.Duration
+
+func (e errNoAnswer) Error() string {
+	return fmt.Sprintf("no answer after %v", time.Duration(e).Round(time.Second))
+}
+
 // later runs check off the UI thread, which never touches the file system
 // itself (the UI stays responsive). If check succeeds, act runs on the UI
 // thread; the outcome of both goes to c.done. later returns errPending.
+//
+// A check that takes longer than laterLimit ends with errNoAnswer; its
+// answer, if it still comes, is dropped (logged), act never runs. act does
+// not run either if the tab of the command was closed meanwhile.
 func (c *cmdCtx) later(check func() (act func() error, err error)) error {
+	return c.laterFor(laterLimit, check)
+}
+
+// laterWait is later without a time limit, for what Windows itself opens
+// (Open, the log): Unopened shows it waiting, and a program slow to start
+// is no error.
+func (c *cmdCtx) laterWait(check func() (act func() error, err error)) error {
+	return c.laterFor(0, check)
+}
+
+func (c *cmdCtx) laterFor(limit time.Duration, check func() (act func() error, err error)) error {
 	u, done, owner := c.u, c.done, c.owner
-	go func() {
-		act, err := check()
-		u.post(func() {
-			if err == nil {
-				u.jobOwner = owner // jobs act starts belong to the sequence
-				err = act()
-				u.jobOwner = nil
-			}
-			if done != nil {
-				done(err)
+	var l *app.Lister
+	if !c.tree {
+		l = c.p.l
+	}
+	var decided atomic.Bool // the first of answer and time limit wins
+	finish := func(err error) {
+		if done != nil {
+			done(err)
+		}
+	}
+	if limit > 0 {
+		t := time.AfterFunc(limit, func() {
+			if decided.CompareAndSwap(false, true) {
+				u.post(func() { finish(errNoAnswer(limit)) })
 			}
 		})
+		go func() {
+			act, err := check()
+			if !decided.CompareAndSwap(false, true) {
+				dlog.Printf("command: late answer dropped (err %v)", err)
+				return
+			}
+			t.Stop()
+			u.post(func() { u.laterDone(l, owner, act, err, finish) })
+		}()
+		return errPending
+	}
+	go func() {
+		act, err := check()
+		u.post(func() { u.laterDone(l, owner, act, err, finish) })
 	}()
 	return errPending
+}
+
+// laterDone runs act of a check that answered (err nil), unless tab l was
+// closed meanwhile, and hands the outcome to finish; on the UI thread.
+func (u *Window) laterDone(l *app.Lister, owner *cmdSeq, act func() error, err error, finish func(error)) {
+	if err == nil {
+		if l != nil && !u.tabOpen(l) {
+			dlog.Printf("command: tab closed, result dropped")
+		} else {
+			u.jobOwner = owner // jobs act starts belong to the sequence
+			err = act()
+			u.jobOwner = nil
+		}
+	}
+	finish(err)
 }
 
 // Source is the folder of the lister; none for search results, whose

@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
-	"sync"
 
 	"gioui.org/layout"
 
@@ -25,12 +24,12 @@ import (
 type favDoc struct{ u *Window }
 
 // favState is what the page "Favorites" knows beyond the favorites: the
-// folders found missing by the last check (favDoc.shown), the path of the
-// file and the favorite being added.
+// folders found missing (favDoc.check), the path of the file and the
+// favorite being added.
 type favState struct {
-	missing map[string]bool
-	path    string // of favorites.json, "" until the first check
-	gen     int    // of the last check; an older result is dropped
+	missing  map[string]bool
+	checking map[string]bool // folders being checked: not checked again
+	path     string          // of favorites.json, "" until the page was shown
 
 	// draft is the place of the favorite being added (button: its row),
 	// draftFav what it has so far, draftPath whether its Path is set
@@ -126,75 +125,76 @@ func favRows(items []app.Favorite, missing map[string]bool) []toolRow {
 }
 
 // shown checks in the background which folders are missing; the page
-// shows them red once it is known.
+// shows each red once it is known.
 func (d favDoc) shown() {
-	st := d.st()
-	st.gen++
-	gen := st.gen
+	st, u := d.st(), d.u
 	var paths []string
 	for _, f := range d.items() {
 		paths = append(paths, f.Path)
 	}
-	d.check(paths, func(missing map[string]bool, file string) {
-		if gen != st.gen {
-			return
-		}
-		st.missing, st.path = missing, file
-	})
-}
-
-// checkPath checks the folder path, just given to a favorite, in the
-// background; its row turns red, or normal again, once it is known.
-func (d favDoc) checkPath(path string) {
-	st := d.st()
-	d.check([]string{path}, func(missing map[string]bool, _ string) {
-		if st.missing == nil {
-			st.missing = map[string]bool{}
-		}
-		st.missing[path] = missing[path]
-	})
-}
-
-// check stats the folders of paths (not This PC and the virtual ones) in
-// the background, at once each; done gets the missing ones and the path
-// of favorites.json on the UI goroutine, then the page shows them.
-func (d favDoc) check(all []string, done func(missing map[string]bool, file string)) {
-	u := d.u
-	var paths []string
-	for _, p := range all {
-		if p != app.ThisPC && app.VirtualName(p) == "" {
-			paths = append(paths, p)
-		}
-	}
+	d.check(paths)
 	go func() {
-		gone := make([]bool, len(paths))
-		var wg sync.WaitGroup
-		for i, p := range paths {
-			wg.Add(1)
-			go func() { // a share that is away must not hold up the others
-				defer wg.Done()
-				_, err := os.Stat(p)
-				gone[i] = errors.Is(err, fs.ErrNotExist)
-			}()
-		}
 		file := app.FavoritesFile
 		if dir, err := config.Dir(); err == nil {
 			file = filepath.Join(dir, app.FavoritesFile)
 		}
-		wg.Wait()
-		missing := map[string]bool{}
-		for i, p := range paths {
-			if gone[i] {
-				missing[p] = true
-			}
-		}
-		u.post(func() {
-			done(missing, file)
-			if p := &u.favPanel; p.show {
-				p.setRows(p.loadRows())
-			}
-		})
+		u.post(func() { st.path = file })
 	}()
+}
+
+// checkPath checks the folder path, just given to a favorite, in the
+// background; its row turns red, or normal again, once it is known.
+func (d favDoc) checkPath(path string) { d.check([]string{path}) }
+
+// favStat is os.Stat for the check of the favorites (a variable for the
+// tests).
+var favStat = os.Stat
+
+// check stats the folders of paths (not This PC and the virtual ones) in
+// the background, each on its own: a share that is away holds up only its
+// own row. A folder still being checked is not checked again; its answer
+// serves. Each answer reaches the page on the UI goroutine as it comes,
+// unless no favorite (nor the draft) has the folder any more.
+func (d favDoc) check(all []string) {
+	st, u := d.st(), d.u
+	if st.checking == nil {
+		st.checking = map[string]bool{}
+	}
+	for _, p := range all {
+		if p == app.ThisPC || app.VirtualName(p) != "" || st.checking[p] {
+			continue
+		}
+		st.checking[p] = true
+		go func() {
+			_, err := favStat(p)
+			gone := errors.Is(err, fs.ErrNotExist)
+			u.post(func() {
+				delete(st.checking, p)
+				if !d.hasPath(p) {
+					return
+				}
+				if st.missing == nil {
+					st.missing = map[string]bool{}
+				}
+				if gone {
+					st.missing[p] = true
+				} else {
+					delete(st.missing, p)
+				}
+				if fp := &u.favPanel; fp.show {
+					fp.setRows(fp.loadRows())
+				}
+			})
+		}()
+	}
+}
+
+// hasPath reports whether a favorite or the draft has folder path.
+func (d favDoc) hasPath(path string) bool {
+	if st := d.st(); st.draft != nil && st.draftPath && st.draftFav.Path == path {
+		return true
+	}
+	return slices.ContainsFunc(d.items(), func(f app.Favorite) bool { return f.Path == path })
 }
 
 // index returns the index of the favorite of r, -1 if it is none (the

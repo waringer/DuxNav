@@ -38,7 +38,7 @@ Die Suche durchsucht einen Ordner und alle Ordner darunter und zeigt die Treffer
 - **Wo:** standardmäßig ein neuer Tab neben dem aktuellen. Die Einstellung „Search results“ (Seite „Tabs“ der [Einstellungen](settings.md#tabs)) lässt die Suche stattdessen den aktuellen Tab ersetzen; `Search NEWTAB` und `Search HERE` wählen für eine einzelne Suche.
 - **Während der Suche** füllt sich der Tab; die Statusleiste zeigt „searching… N found“, danach „N found“. Der Tab heißt nach der Suche, z. B. „Search: \*.go“; Tab und Pfadleiste zeigen eine Lupe statt eines Ordner-Icons.
 - **Stop:** Esc in der Liste oder `Search STOP` beendet eine laufende Suche; die bisherigen Treffer bleiben.
-- **Übersprungene Ordner**, die sich nicht lesen lassen, zählt die Statusleiste („N folders skipped“); ein Klick listet sie.
+- **Übersprungene Ordner**, die sich nicht lesen lassen, zählt die Statusleiste („N folders skipped“); ein Klick listet sie. Eine Inhaltssuche zählt auch Dateien, die sie nicht lesen konnte, und solche, die während der Suche über die Größengrenze gewachsen sind („N skipped“).
 - **Spalten:** Name, Folder (relativ zum Startordner), Size, Type und Modified; weitere lassen sich einblenden. Standardmäßig sortiert nach Folder, dann Name.
 - **Filter:** Ein neuer Ergebnis-Tab beginnt ohne den erweiterten Filter des Tabs, aus dem gesucht wurde. Hat ein Ergebnis-Tab einen erweiterten Filter, zeigt ihn ein Banner „Filter active“ über der Liste, mit „Clear filter“ und „Edit filter…“. Die Einstellung „Filter banner in search results“ schaltet das Banner ab.
 - **Neu suchen:** Der Tab speichert die Suche, nicht die Treffer. F5 sucht neu, ebenso Back und Forward zu einer Suche und ein Ergebnis-Tab aus der Sitzung. Alt+↑ führt zum Startordner.

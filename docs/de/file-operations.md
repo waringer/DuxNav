@@ -29,7 +29,15 @@ Die Tasten im Job-Fenster stehen unter [Tastatur und Maus](keyboard.md#job-fenst
 
 Gibt es eine Datei am Ziel schon, fragt DuxNav: **Overwrite**, **Only if newer**, **Only if larger**, **Skip** oder **Keep both**. „Do this for all further conflicts of this job“ (Alt+A) gilt für den Rest des Jobs.
 
+**Overwrite** ersetzt die alte Datei erst, wenn die neue vollständig ist: DuxNav kopiert in eine temporäre Datei `<Name>.~duxnav<n>` daneben und tauscht beide in einem Schritt. Scheitert die Kopie oder wird sie abgebrochen, bleibt die alte Datei, wie sie war. Sind Quelle und Ziel in Wahrheit dieselbe Datei (über einen Hardlink, eine Junction oder eine Freigabe), meldet der Job „source and target are the same file“ und ändert nichts.
+
 Kopieren in denselben Ordner legt „Name - Copy“ an.
+
+## Auf ein anderes Laufwerk verschieben
+
+Verschieben auf ein anderes Laufwerk kopiert zuerst und entfernt dann die Quelle. DuxNav entfernt eine Quelldatei erst, wenn ihre Kopie auf der Platte steht, nicht nur im Cache; viele kleine Dateien dauern deshalb etwas länger. Hat sich die Quelle während der Kopie geändert, bleibt sie, und der Job meldet „source changed during the copy; it was kept“.
+
+Ein Ordner lässt sich nicht in sich selbst kopieren oder verschieben, auch nicht auf dem Umweg über eine Junction. Kann DuxNav das nicht prüfen, fragt es wie bei jedem anderen Fehler, statt zu kopieren.
 
 ## Fehler
 
@@ -41,7 +49,7 @@ Konflikt- und Fehlerfragen erscheinen im Job-Fenster, solange der Job eines hat.
 
 Scheitert eine Operation mit „Access denied“, bietet die Fehlerfrage **Retry as admin** an. Das geht bei jeder Dateioperation, auch beim Rückgängigmachen. Nach der Bestätigung der UAC-Abfrage von Windows läuft der Rest des Jobs über einen erhöhten Hilfsprozess, und das Job-Fenster zeigt „(admin)“.
 
-Der Hilfsprozess bleibt 10 Minuten nach dem letzten erhöhten Job bestehen; ein weiteres „Retry as admin“ in dieser Zeit fragt nicht noch einmal per UAC.
+Der Hilfsprozess bleibt 30 Sekunden nach dem letzten erhöhten Job bestehen; ein weiteres „Retry as admin“ in dieser Zeit fragt nicht noch einmal per UAC. Die Einstellung „Keep elevated helper after a job“ (Seite „Jobs“ in den [Einstellungen](settings.md#jobs)) ändert diese Zeit. Der Hilfsprozess arbeitet für einen Job nur in den Ordnern, die zu diesem Job gehören.
 
 ## Rückgängig
 
@@ -55,6 +63,8 @@ Der Hilfsprozess bleibt 10 Minuten nach dem letzten erhöhten Job bestehen; ein 
 | Kopieren | Legt die neuen Kopien in den Papierkorb |
 | Löschen in den Papierkorb | Stellt am alten Ort wieder her, mit den Rechten des Ordners, wie „Wiederherstellen“ im Explorer |
 | Wiederherstellen aus dem Papierkorb | Legt zurück in den Papierkorb |
+
+Hat sich ein Eintrag seit dem Job geändert, etwa eine Kopie, die man inzwischen bearbeitet hat, fragt das Rückgängigmachen vorher („changed since the job“): **Skip** (vorausgewählt) lässt ihn, wie er ist, **Undo anyway** nimmt ihn trotzdem zurück. Scheitert ein Schritt dabei, wiederholt ihn **Retry failed** im Job-Fenster.
 
 Endgültig Gelöschtes und überschriebene Dateien kommen nicht zurück.
 

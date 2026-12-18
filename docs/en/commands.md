@@ -4,7 +4,7 @@ English | [Deutsch](../de/commands.md)
 
 Almost everything DuxNav does is a **command**: a line such as `Go UP` or `Copy TO=D:\Backup`. Keys, mouse clicks, menus and toolbar buttons all run commands, and you can type them yourself in the command line.
 
-This page is the reference: the command line, the syntax, placeholders and all commands. Which key runs which command is in [Keys and mouse](keyboard.md#default-bindings); how to bind your own keys is in [Custom keys and clicks](keymap.md); settings are in [Settings](settings.md).
+This page is the reference: the command line, the syntax, placeholders and all commands. Which key runs which command is in [Keys and mouse](keyboard.md#default-bindings); how to bind your own keys is in [Custom keys and clicks](keymap.md); settings are in [Settings](settings.md). How folders from Windows and Win+E open in DuxNav is in [Replacing the Explorer](explorer.md).
 
 ## Command line
 
@@ -81,6 +81,7 @@ Set VIEW=list HIDDEN=on
 - Menu entries are greyed out when their command has nothing to do. The key shown next to an entry is its default key.
 - While a tab is waiting for an answer to a [question](interface.md#questions-in-a-tab), commands that act on its folder or entries do nothing for that tab; commands such as `Tab`, `Focus`, `Settings` or `Undo` still work.
 - If a command from a key, menu or toolbar fails, a “Command failed” message appears in the tab it was meant for, until you press “OK”.
+- A command that first has to check a drive or folder waits at most 30 seconds. After that it fails with “no answer after 30 s”, and a late answer starts nothing any more. If you close the tab meanwhile, the command is dropped. `Open`, `Diagnostics PPROF`, `Diagnostics LOG` and `Delete RECYCLEBIN` have no such limit.
 
 ## `Set` or `Settings`
 
@@ -182,7 +183,7 @@ Set VIEW=list HIDDEN=on
 | `Rename PANEL CLOSE` | Close the “Rename” panel |
 | `RenamePreset SAVE`, `RENAME=<name>`, `DELETE=<name>` | Save the steps of the “Rename” panel as a preset, rename or delete a preset |
 | `CreateFolder [NAME=<name>]` | Without `NAME` the “New folders” dialog; with `NAME` create the folder directly (`a\b` nested) |
-| `Undo` | Undo the last job |
+| `Undo` | Undo the last job; asks first for entries that changed since. See [Undo](file-operations.md#undo) |
 | `Clipboard COPY`, `CUT` | Copy or cut files to the clipboard |
 | `Clipboard PASTE [TO=<folder>]` | Paste files, text (`Clipboard.txt`) or an image (`Clipboard.png`); without `TO` into the current folder |
 | `Clipboard PASTELINK [TYPE=shortcut\|hard\|symbolic\|junction] [RELATIVE] [TO=<folder>]` | Create shortcuts to the entries on the clipboard; with `TYPE` [hard links](links.md#creating-hard-links) (files on the same drive only), [symbolic links or junctions](links.md#creating-symbolic-links-and-junctions) (junctions to local folders only) instead. `RELATIVE`: symbolic links with a relative target where possible; only with `TYPE=symbolic` |
@@ -278,7 +279,7 @@ In the tree, commands act on the node at the cursor or the node whose menu is op
 
 | Command | Effect |
 |---|---|
-| `Settings [CLOSE] [PAGE=<page>] [SEARCH=<text>]` | Open the [Settings panel](settings.md#the-settings-panel), on a page (`lister`, `tabs`, `tree`, `jobs`, `appearance`, `diagnostics`, `updates`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) or with a search text; `CLOSE` closes it |
+| `Settings [CLOSE] [PAGE=<page>] [SEARCH=<text>]` | Open the [Settings panel](settings.md#the-settings-panel), on a page (`lister`, `tabs`, `tree`, `jobs`, `appearance`, `diagnostics`, `updates`, `system`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) or with a search text; `CLOSE` closes it |
 | `Settings <path>=<value> …` | Change a setting without opening the panel, for example `Settings appearance.theme=dark,light` or `Settings viewer.wrap=toggle`; for buttons `toggle` or `cycle`. Not together with `PAGE`, `SEARCH` or `CLOSE`. See [Changing settings by command](settings.md#changing-settings-by-command) |
 | `Keymap [CLOSE\|CHANGE\|EDIT\|ADD\|REMOVE\|RESET\|MENU] [PAGE=keyboard\|mouse\|toggle]` | Open the [Keyboard and Mouse pages](keymap.md#the-keyboard-and-mouse-pages); the flags run the page's actions on the cursor row |
 | `CommandLine` | Open the command line |

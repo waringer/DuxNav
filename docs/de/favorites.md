@@ -16,7 +16,7 @@ Favoriten sind Ordner, die man schnell erreicht: über das Menü von ★ in der 
 „Manage favorites…“ im Menü von ★, der Befehl `Favorite MANAGE` oder `Settings PAGE=favorites` öffnen die letzte Seite des [Panels „Settings“](settings.md#panel-settings). Der Cursor steht auf dem Favoriten des aktuellen Ordners, wenn er einer ist.
 
 - Die **Tabelle** listet die Favoriten in ihrer Reihenfolge, mit Name (mit Icon) und Path. Sie folgt sofort, wenn Favoriten über ★ oder den Baum dazukommen oder wegfallen.
-- **Fehlende Ordner** stehen rot da, in den Details mit „Error: Not found“. DuxNav prüft das im Hintergrund, wenn die Seite aufgeht. Als fehlend gilt auch ein Laufwerk, das nicht eingesteckt ist, oder ein Server, der nicht erreichbar ist.
+- **Fehlende Ordner** stehen rot da, in den Details mit „Error: Not found“. DuxNav prüft das im Hintergrund, wenn die Seite aufgeht, jeden Favoriten für sich; ein Server, der nicht antwortet, hält die anderen nicht auf. Als fehlend gilt auch ein Laufwerk, das nicht eingesteckt ist, oder ein Server, der nicht erreichbar ist.
 - **Details** unter der Tabelle zeigen Name, Path und Icon.
 - **Tippen** filtert über Name und Pfad; Esc leert erst den Filter und schließt dann das Panel.
 

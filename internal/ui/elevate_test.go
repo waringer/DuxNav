@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -28,7 +29,7 @@ func TestJobViewRetryAsAdmin(t *testing.T) {
 	q := job.New(job.Config{
 		FS:     deniedFS{},
 		Volume: func(string) (platform.Volume, error) { return platform.Volume{ID: "v", Kind: platform.VolumeSSD}, nil },
-		Elevate: func(context.Context) (job.FS, func(), error) {
+		Elevate: func(context.Context, []string) (job.FS, func(), error) {
 			return local.FS{}, func() {}, nil // the helper, without UAC
 		},
 	})
@@ -67,4 +68,22 @@ func TestFailureQuestionButtons(t *testing.T) {
 	if el.def >= len(el.dlg.Buttons) || el.dlg.Buttons[el.def] != "Retry as admin" {
 		t.Errorf("with CanElevate: buttons %v, default %d", el.dlg.Buttons, el.def)
 	}
+}
+
+// TestFailureQuestionForce: a step changed since its job offers Undo
+// anyway, but Skip is the default.
+func TestFailureQuestionForce(t *testing.T) {
+	q := failureQuestion(1, job.Undo, &job.Failure{CanForce: true, Error: job.Error{Err: errors.New("changed since the job")}})
+	if q.dlg.Buttons[0] != "Undo anyway" || q.dlg.Buttons[q.def] != "Skip" {
+		t.Fatalf("buttons %v, default %d", q.dlg.Buttons, q.def)
+	}
+}
+
+// unstampedUI returns steps without their stamps, for comparing paths.
+func unstampedUI(steps []job.UndoStep) []job.UndoStep {
+	out := slices.Clone(steps)
+	for k := range out {
+		out[k].Stamp = nil
+	}
+	return out
 }

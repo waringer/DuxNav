@@ -7,6 +7,7 @@ import (
 	"errors"
 	"net"
 	"slices"
+	"strings"
 	"sync"
 	"testing"
 	"time"
@@ -162,11 +163,12 @@ type laneFS struct {
 }
 
 func (f laneFS) Recycle(ctx context.Context, paths []string, _ uintptr, done func(orig, bin string)) error {
-	if paths[0] == "hang" {
+	name := strings.TrimPrefix(paths[0], `C:\`) // the helper takes absolute paths only
+	if name == "hang" {
 		return f.l.recycle(ctx, done, hangRecycle(f.started, f.gate, f.late))
 	}
 	return f.l.recycle(ctx, done, func(_ context.Context, done func(orig, bin string)) error {
-		done(paths[0], "r"+paths[0])
+		done(name, "r"+name)
 		return nil
 	})
 }
@@ -179,8 +181,12 @@ func TestLaneRecycleHelper(t *testing.T) {
 	a, b := net.Pipe()
 	served := make(chan struct{})
 	go func() { defer close(served); elevate.Serve(b, f); b.Close() }()
-	c := elevate.NewClient(a)
-	defer func() { c.Close(); <-served }()
+	cl := elevate.NewClient(a)
+	defer func() { cl.Close(); <-served }()
+	c, err := cl.Lease([]string{`C:\`})
+	if err != nil {
+		t.Fatal(err)
+	}
 	release := sync.OnceFunc(func() { close(f.gate) })
 	defer release()
 
@@ -188,14 +194,14 @@ func TestLaneRecycleHelper(t *testing.T) {
 	defer cancel()
 	var d doneLog
 	ch := make(chan error, 1)
-	go func() { ch <- c.Recycle(ctx, []string{"hang"}, 0, d.add) }()
+	go func() { ch <- c.Recycle(ctx, []string{`C:\hang`}, 0, d.add) }()
 	<-f.started
 	cancel()
 	if err := answer(t, ch); !errors.Is(err, context.Canceled) {
 		t.Error(err)
 	}
 	var d2 doneLog
-	go func() { ch <- c.Recycle(bg, []string{"x"}, 0, d2.add) }()
+	go func() { ch <- c.Recycle(bg, []string{`C:\x`}, 0, d2.add) }()
 	if err := answer(t, ch); err != nil || !d2.is("x>rx") {
 		t.Errorf("next call: %v, done %v", err, d2.got)
 	}

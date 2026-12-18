@@ -129,6 +129,8 @@ The tree on the left has the groups Favorites, User Folders, This PC and Network
 
 DuxNav draws its own menus. The context menu of files and folders combines DuxNav's entries with the real Windows shell menu (Send to, Open with, New, and third-party extensions). Shift+right click shows the extended shell entries. Menus have no letter keys; use the cursor keys and Enter.
 
+If a shell extension of another program hangs, usually only its own entries are missing (“… is not responding…”). If it holds up the whole Windows part, the menu shows “Shell extensions are not responding…” next to DuxNav's entries; close it, and once the query has hung for 10 seconds, the next menu asks Windows afresh. With four such queries still hanging, menus show that line at once.
+
 ## Questions in a tab
 
 Confirmations and messages that come from one tab (deleting, emptying the Recycle Bin, a failed navigation, a conflict in a job without job window) appear over that tab only. The other lister and the other tabs stay usable.

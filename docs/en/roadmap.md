@@ -27,5 +27,4 @@ What is planned, roughly in this order. Plans can change; nothing here is a prom
 - Archives as folders (zip, 7z, tar) with pack and unpack jobs.
 - Remote locations (SFTP, FTP, WebDAV, cloud storage).
 - Sync jobs, a job journal, hash verification and job priorities.
-- Taking over Win+E.
 - Linux and macOS: DuxNav already builds on Linux; still missing are the platform layer, recycle bin, clipboard, drag & drop, single instance, icons and a permissions column.

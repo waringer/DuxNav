@@ -157,6 +157,12 @@ func TestSettingsSchemaRejects(t *testing.T) {
 func TestSettingsSchemaCoversDefs(t *testing.T) {
 	root := settingsSchema()
 	for _, d := range settingDefs {
+		if d.external() {
+			if root.Properties["shell"] != nil {
+				t.Errorf("%s is in the schema of settings.json", d.path)
+			}
+			continue
+		}
 		sec, key, _ := strings.Cut(d.path, ".")
 		p := root.Properties[sec].Properties[key]
 		if p == nil || !strings.Contains(p.Description, d.label) || !strings.Contains(p.Description, d.help) {

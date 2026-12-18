@@ -27,3 +27,19 @@ func FileID(path string) (FileIdentity, uint32, error) {
 	}
 	return FileIdentity{Dev: uint64(st.Dev), Ino: uint64(st.Ino)}, uint32(st.Nlink), nil
 }
+
+// Stamp returns the identity, size and last write time of the file at
+// path, to notice a change between two reads; a symbolic link itself is
+// asked.
+func Stamp(path string) (FileStamp, error) {
+	var st unix.Stat_t
+	if err := unix.Lstat(path, &st); err != nil {
+		return FileStamp{}, err
+	}
+	return FileStamp{
+		ID:    FileIdentity{Dev: uint64(st.Dev), Ino: uint64(st.Ino)},
+		Size:  st.Size,
+		Write: st.Mtim.Nano(),
+		Dir:   st.Mode&unix.S_IFMT == unix.S_IFDIR,
+	}, nil
+}

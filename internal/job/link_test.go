@@ -57,7 +57,7 @@ func TestLinkCancel(t *testing.T) {
 		if late == nil {
 			want = append(want, UndoStep{Op: UndoRecycle, To: filepath.Join(dest, "b - Shortcut.lnk")})
 		}
-		if !slices.Equal(i.Undo, want) {
+		if !slices.Equal(unstamped(i.Undo), want) {
 			t.Errorf("%v: undo %v", late, i.Undo)
 		}
 		noErrors(t, run(t, q, Spec{Kind: Link, Sources: srcs[:1], Dest: dest}))

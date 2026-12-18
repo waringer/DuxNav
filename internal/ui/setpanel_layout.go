@@ -396,7 +396,7 @@ func (u *Window) layoutSettingsForm(gtx layout.Context, off string) layout.Dimen
 				st := op.Offset(image.Pt(pad, fy+(rowH-lineH)/2)).Push(gtx.Ops)
 				g := gtx
 				g.Constraints = layout.Exact(image.Pt(max(fw, 0), lineH))
-				dims := p.checks[i].Layout(g, th, d.label, d.isOff(&u.settings, off != ""))
+				dims := p.checks[i].Layout(g, th, d.label, d.greyIn(u, off != ""))
 				st.Pop()
 				if field >= 0 {
 					x := pad + dims.Size.X + 2*pad

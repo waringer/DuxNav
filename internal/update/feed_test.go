@@ -27,6 +27,11 @@ const feedBody = `<?xml version="1.0" encoding="UTF-8"?>
     <author><name>waringer</name></author>
   </entry>
   <entry>
+    <id>tag:github.com,2008:Repository/1/Alpha-9999-99-99.99</id>
+    <link rel="alternate" type="text/html" href="https://github.com/waringer/DuxNav/releases/tag/Alpha-9999-99-99.99"/>
+    <title>Alpha-9999-99-99.99: bogus date</title>
+  </entry>
+  <entry>
     <id>tag:github.com,2008:Repository/1/v9.9.9</id>
     <link rel="alternate" type="text/html" href="https://github.com/waringer/DuxNav/releases/tag/v9.9.9"/>
     <title>other tag</title>

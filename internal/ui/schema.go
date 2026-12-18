@@ -66,8 +66,12 @@ func settingsSchema() *config.Schema {
 		"update":      (&config.Schema{Type: "object", Description: "The check for new versions (page Updates)."}).Closed(),
 		"thumbnails":  (&config.Schema{Type: "object", Description: "The thumbnails of the tile views and their cache (page Lister)."}).Closed(),
 		"viewer":      (&config.Schema{Type: "object", Description: "The viewer panel (page Lister)."}).Closed(),
+		"system":      (&config.Schema{Type: "object", Description: "DuxNav in Windows (page System)."}).Closed(),
 	}
 	for _, d := range settingDefs {
+		if d.external() {
+			continue // not in settings.json
+		}
 		sec, key, _ := strings.Cut(d.path, ".")
 		s := sections[sec]
 		if s.Properties == nil {

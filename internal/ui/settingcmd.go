@@ -137,9 +137,13 @@ var errSettingEnd = errors.New("at the end of the options")
 
 // settingTarget returns the value setting d gets in s from v: a bool for a
 // switch, else the option. errSettingEnd if next or prev has nowhere to go.
-func settingTarget(s *app.Settings, d settingDef, v string) (any, error) {
+func settingTarget(u *Window, d settingDef, v string) (any, error) {
+	s := &u.settings
+	if d.external() && !d.extReady(u) {
+		return nil, notHere(settingCmd + " " + d.path)
+	}
 	if d.isSwitch() {
-		return switched(d.isOn(s), v), nil
+		return switched(d.on(u), v), nil
 	}
 	values, _ := d.choices(s)
 	items, err := settingItems(d, values, v)
@@ -175,14 +179,15 @@ func settingTarget(s *app.Settings, d settingDef, v string) (any, error) {
 
 // settingTargets returns the values the settings of a get in s, in the
 // order of settingDefs; an error if one of them cannot be set.
-func settingTargets(s *app.Settings, a command.Args) ([]settingArg, []any, error) {
+func settingTargets(u *Window, a command.Args) ([]settingArg, []any, error) {
+	s := &u.settings
 	sa := settingArgs(a)
 	vs := make([]any, len(sa))
 	for i, x := range sa {
-		if x.def.enabled != nil && !x.def.enabled(s) {
+		if x.def.enabled != nil && !x.def.enabled(s) || x.def.greyWhen != nil && x.def.greyWhen(u) {
 			return nil, nil, notHere(settingCmd + " " + x.def.path)
 		}
-		v, err := settingTarget(s, x.def, x.value)
+		v, err := settingTarget(u, x.def, x.value)
 		if err != nil {
 			return nil, nil, err
 		}
@@ -194,7 +199,7 @@ func settingTargets(s *app.Settings, a command.Args) ([]settingArg, []any, error
 // settingEnabled: Settings with paths is grey where a setting has no effect with the
 // others, and where next or prev is at the end of the options.
 func settingEnabled(c *cmdCtx, a command.Args) error {
-	_, _, err := settingTargets(&c.u.settings, a)
+	_, _, err := settingTargets(c.u, a)
 	switch {
 	case errors.Is(err, errSettingEnd):
 		return notHere(settingCmd)
@@ -209,17 +214,17 @@ func settingEnabled(c *cmdCtx, a command.Args) error {
 // be set.
 func runSetting(c *cmdCtx, a command.Args) error {
 	u := c.u
-	if u.settingsDoc == nil {
-		return errSettingsLocked
-	}
-	sa, vs, err := settingTargets(&u.settings, a)
+	sa, vs, err := settingTargets(u, a)
 	if err != nil {
 		return err
+	}
+	if u.settingsDoc == nil && slices.ContainsFunc(sa, func(x settingArg) bool { return !x.def.external() }) {
+		return errSettingsLocked
 	}
 	for i, x := range sa {
 		switch v := vs[i].(type) {
 		case bool:
-			if x.def.isOn(&u.settings) == v {
+			if x.def.on(u) == v {
 				continue
 			}
 		case string:

@@ -9,7 +9,7 @@ DuxNav legt seine Dateien in `%APPDATA%\DuxNav` ab, im [Portable-Modus](getting-
 Von Hand bearbeiten muss man die Dateien selten: Fast alles lässt sich im Panel „Settings“ (Strg+,) ändern und wirkt dort sofort. Wer sie doch bearbeitet, beachtet:
 - DuxNav liest JSON mit Kommentaren (`//`, `/* */`) und Kommas am Ende.
 - Speichert DuxNav eine Datei selbst, schreibt es reines JSON; Kommentare in dieser Datei gehen dabei verloren.
-- Jede Datei hat ein Feld `version`. Dateien älterer Versionen werden beim Lesen umgestellt.
+- Jede Datei hat ein Feld `version`. Dateien älterer Versionen werden beim Lesen umgestellt; die alte Datei hebt DuxNav vorher als `<Datei>.v<alte Version>.bak` auf.
 
 ## Cache-Ordner
 
@@ -43,8 +43,8 @@ Wächst ein Protokoll über 1 MB, wird es zu `….log.1` umbenannt und neu begon
 
 ## Dateien, die sich nicht lesen lassen
 
-Lässt sich eine Datei beim Start nicht lesen (Syntaxfehler oder eine Version, die neuer ist als das Programm), nennt ein Dialog die Datei und den Grund.
-- **`session.json`** wird als `session.json.bad` aufgehoben und durch eine neue Sitzung ersetzt.
+Lässt sich eine Datei beim Start nicht lesen (Syntaxfehler, eine ungültige `version` oder eine, die neuer ist als das Programm, oder eine Datei über 16 MiB), nennt ein Dialog die Datei und den Grund.
+- **`session.json`** wird als `session.json.bad` aufgehoben und durch eine neue Sitzung ersetzt. Gibt es eine solche Kopie schon, heißt die nächste `session.json.2.bad`, dann `.3.bad` und so weiter.
 - **`settings.json`, `favorites.json`, `tabgroups.json`, `keymap.json` und `toolbars.json`** bleiben, wie sie sind. Stattdessen gelten die Standardwerte (keine Favoriten oder Gruppen, die Standardtasten, die Standard-Toolbar), und DuxNav speichert keine Änderungen in diese Datei, damit sie nicht überschrieben wird. Toolbars lassen sich gar nicht bearbeiten, bis `toolbars.json` wieder lesbar ist.
 - **Einzelne fehlerhafte Einträge** in `keymap.json` und `toolbars.json` (unbekannte Taste, unbekannter Befehl oder unbekanntes Feld) nennt der Dialog; alle übrigen Einträge gelten. Fehlerhafte Toolbar-Einträge bleiben beim Speichern so stehen, wie sie waren. Dasselbe gilt für `contextmenu.json`; ist sie gar nicht lesbar, gibt es keine eigenen Kontextmenü-Einträge, und die Seite „Context menu“ kann sie nicht bearbeiten.
 - **`presets.json`, `filters.json` und `rename-presets.json`** werden streng geprüft: Ein einzelner Fehler macht die ganze Datei unbrauchbar, und der Dialog nennt Eintrag und Grund. Es gibt dann keine Presets bzw. benannten Filter, und DuxNav schreibt die Datei nicht.

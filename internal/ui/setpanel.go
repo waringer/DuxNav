@@ -27,6 +27,7 @@ const (
 	setPageAppearance
 	setPageDiagnostics
 	setPageUpdates
+	setPageSystem
 	setPageKeyboard
 	setPageMouse
 	setPageToolbars
@@ -35,8 +36,8 @@ const (
 )
 
 var (
-	setPageNames = [...]string{"Lister", "Tabs", "Tree", "Jobs", "Appearance", "Diagnostics", "Updates", "Keyboard", "Mouse", "Toolbars", "Context menu", "Favorites"}
-	setPageArgs  = [...]string{"lister", "tabs", "tree", "jobs", "appearance", "diagnostics", "updates", "keyboard", "mouse", "toolbars", "contextmenu", "favorites"}
+	setPageNames = [...]string{"Lister", "Tabs", "Tree", "Jobs", "Appearance", "Diagnostics", "Updates", "System", "Keyboard", "Mouse", "Toolbars", "Context menu", "Favorites"}
+	setPageArgs  = [...]string{"lister", "tabs", "tree", "jobs", "appearance", "diagnostics", "updates", "system", "keyboard", "mouse", "toolbars", "contextmenu", "favorites"}
 )
 
 // isKeySetPage reports whether page of the panel "Settings" is a page of
@@ -271,6 +272,10 @@ func (u *Window) setSettingsPage(gtx layout.Context, page int) bool {
 	}
 	p.pages.Value = page
 	p.focusReq = true
+	if page == setPageSystem {
+		u.readExplorer()  // Windows may have changed it
+		u.readAutostart() // or the Task Manager
+	}
 	u.invalidate()
 	return true
 }
@@ -280,6 +285,12 @@ func (u *Window) setSettingsPage(gtx layout.Context, page int) bool {
 // options report only a change of value: the file is not written for a
 // click on the chosen one.
 func (u *Window) setSetting(d settingDef, v any) {
+	if d.external() {
+		if on, ok := v.(bool); ok {
+			d.extSet(u, on)
+		}
+		return
+	}
 	if u.settingsDoc == nil {
 		return
 	}

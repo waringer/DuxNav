@@ -75,6 +75,9 @@ type windowPlacement struct {
 type Placement struct {
 	X, Y, Width, Height int
 	Maximized           bool
+	// Minimized shows the window minimized without activating it; with
+	// Maximized it comes back maximized when restored (start with Windows).
+	Minimized bool
 }
 
 // Hook is an attached main window.
@@ -351,6 +354,12 @@ func (h *Hook) apply(p Placement) {
 	}
 	if p.Maximized {
 		wp.showCmd = swShowMaximized
+	}
+	if p.Minimized {
+		wp.showCmd = swShowMinNoActive
+		if p.Maximized {
+			wp.flags = wpfRestoreToMaxed
+		}
 	}
 	procSetWindowPlacement.Call(h.hwnd, uintptr(unsafe.Pointer(&wp)))
 }

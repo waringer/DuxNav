@@ -15,6 +15,9 @@ import (
 type Message struct {
 	Paths []string `json:"paths"` // absolute; empty: just bring the window to the front
 	PID   int      `json:"pid"`   // of the sender (diagnostics)
+	// Quiet: a start by Windows at sign-in found DuxNav running; nothing
+	// to open, the window stays where it is (W1c).
+	Quiet bool `json:"quiet,omitempty"`
 }
 
 // ErrUnreachable is returned when another instance exists but did not

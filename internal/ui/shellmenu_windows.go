@@ -330,6 +330,11 @@ func (p *shellPart) gotBase(sm shellMenu, items []shell.Item, exts []shell.Exten
 	if p.gone(sm) {
 		return
 	}
+	if errors.Is(err, shell.ErrNotResponding) { // too many workers hang
+		p.hint = shellSilent
+		p.render()
+		return
+	}
 	if err != nil {
 		dlog.Errorf("shell menu: %v", err)
 		p.m.Items = p.own

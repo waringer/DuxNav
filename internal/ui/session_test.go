@@ -215,6 +215,16 @@ func TestOpenRemote(t *testing.T) {
 	if len(pane.Tabs) != before+1 || f.activated != 2 {
 		t.Fatal("empty message opened a tab")
 	}
+	// A path that a tab already shows, in other case and with a trailing
+	// separator, makes that tab current instead of opening another (W1b).
+	u.post(func() { u.ws.SelectTab(u.ws.Active, 0) })
+	d.frame()
+	again := strings.ToUpper(dir) + string(filepath.Separator)
+	u.post(func() { u.openRemote([]string{again}) })
+	d.frame()
+	if len(pane.Tabs) != before+1 || !app.SamePath(u.lister().Path, dir) || f.activated != 3 {
+		t.Fatalf("again: tabs %d→%d path %s activated %d", before, len(pane.Tabs), u.lister().Path, f.activated)
+	}
 }
 
 func TestSessionShowSystem(t *testing.T) {
