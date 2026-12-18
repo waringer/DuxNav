@@ -70,8 +70,10 @@ type Cache struct {
 	hits    int
 	made    int
 
-	// fsMu keeps Clear and writing apart: store holds it for reading while
-	// it writes a file, Clear for writing while it empties the folder.
+	// fsMu keeps Clear apart from everything that has the folder or a file
+	// in it open, as Windows does not remove those: load, store, count and
+	// prune hold it for reading, Clear for writing while it empties the
+	// folder. It is locked before mu.
 	fsMu sync.RWMutex
 
 	wg sync.WaitGroup
@@ -153,24 +155,44 @@ func (c *Cache) SetLimit(limit int64) {
 	c.maybePrune()
 }
 
+// clearTries is how often Clear tries to empty the folder, with pauses of
+// clearPause, then twice that and so on (0.6 s in all). Variables for the
+// tests.
+var (
+	clearTries = 6
+	clearPause = 20 * time.Millisecond
+)
+
 // Clear removes all cache files. Thumbnails being made meanwhile are not
-// stored. Another process writing into the folder meanwhile can make
-// RemoveAll fail ("directory not empty"); it is tried a second time.
+// stored; counting and pruning end early. Another program that has the
+// folder or a file open (another DuxNav, a virus scanner) makes RemoveAll
+// fail, mostly for a moment only; it is tried again a few times. It can
+// wait: never call it on the UI goroutine.
 func (c *Cache) Clear() error {
 	if c.dir == "" {
 		return nil
 	}
+	c.mu.Lock()
+	c.gen++ // ends a walk that holds fsMu
+	c.mu.Unlock()
 	c.fsMu.Lock()
 	defer c.fsMu.Unlock()
 	c.mu.Lock()
-	c.gen++
+	c.gen++ // drops what started since
 	c.usage = 0
 	c.counted = true
 	c.mu.Unlock()
-	if err := os.RemoveAll(c.dir); err != nil {
-		if err = os.RemoveAll(c.dir); err != nil {
+	pause := clearPause
+	for try := 1; ; try++ {
+		err := os.RemoveAll(c.dir)
+		if err == nil {
+			break
+		}
+		if try >= clearTries {
 			return err
 		}
+		time.Sleep(pause)
+		pause *= 2
 	}
 	return os.MkdirAll(c.dir, 0o755)
 }
@@ -245,6 +267,8 @@ func key(path string, size int64, mod time.Time, px int) string {
 // load reads the cache file of base, if there is one (ok); a damaged one
 // is removed and counts as none.
 func (c *Cache) load(base string) (img image.Image, err error, ok bool) {
+	c.fsMu.RLock()
+	defer c.fsMu.RUnlock()
 	for _, ext := range []string{".jpg", ".png", ".err"} {
 		name := base + ext
 		data, rerr := os.ReadFile(name)
@@ -334,10 +358,24 @@ type cacheFile struct {
 	mod  time.Time
 }
 
+// duringWalk is called by tests when a walk starts.
+var duringWalk func()
+
 // walk lists the cache files; temporary files left over are removed.
-func (c *Cache) walk() []cacheFile {
+// After a Clear (c.gen is not gen any more) it ends early, as its result
+// is dropped. fsMu is held for reading.
+func (c *Cache) walk(gen int) []cacheFile {
+	if duringWalk != nil {
+		duringWalk()
+	}
 	var files []cacheFile
 	filepath.WalkDir(c.dir, func(p string, d fs.DirEntry, err error) error {
+		c.mu.Lock()
+		cleared := gen != c.gen
+		c.mu.Unlock()
+		if cleared {
+			return filepath.SkipAll
+		}
 		if err != nil || d.IsDir() {
 			return nil
 		}
@@ -363,7 +401,10 @@ func (c *Cache) walk() []cacheFile {
 func (c *Cache) count(gen int) {
 	defer c.wg.Done()
 	var total int64
-	for _, f := range c.walk() {
+	c.fsMu.RLock()
+	files := c.walk(gen)
+	c.fsMu.RUnlock()
+	for _, f := range files {
 		total += f.size
 	}
 	if afterWalk != nil {
@@ -386,7 +427,8 @@ func (c *Cache) count(gen int) {
 // left.
 func (c *Cache) prune(gen int, usage, limit int64) {
 	defer c.wg.Done()
-	files := c.walk()
+	c.fsMu.RLock()
+	files := c.walk(gen)
 	if afterWalk != nil {
 		afterWalk(true)
 	}
@@ -404,6 +446,7 @@ func (c *Cache) prune(gen int, usage, limit int64) {
 			total -= f.size
 		}
 	}
+	c.fsMu.RUnlock()
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.pruning = false
