@@ -110,7 +110,7 @@ go vet ./cmd/... ./internal/...
 ```
 
 ```powershell
-go test ./internal/...
+go test ./cmd/... ./internal/...
 ```
 
 The tests do not touch your configuration, the clipboard or the Recycle Bin: they use temporary folders and fakes. If your temp folder is given with short names (`C:\Users\ABCDEF~1\…`) or lies below a hidden folder (by default `AppData`), the tests use its long form or a folder `DuxNavTest-…` in `%PUBLIC%` instead, which they remove afterwards. A few tests that need the real system run only on request, through environment variables:
@@ -173,7 +173,7 @@ go vet ./cmd/... ./internal/...
 ```
 
 ```powershell
-go test ./internal/...
+go test ./cmd/... ./internal/...
 ```
 
 ```powershell
@@ -186,9 +186,9 @@ staticcheck ./cmd/... ./internal/...
 
 - `gofmt -l` lists files that are not formatted; the list must be empty.
 - The Linux build keeps the code portable. Platform code sits behind build tags (`_windows.go`, `_other.go`). Cross-compiled from Windows, `cmd/duxnav` and `internal/ui` are expected to fail, because Gio needs cgo on Linux; all other packages must build. Built on Linux itself, everything builds (see [Building on Linux](#building-on-linux)).
-- [staticcheck](https://staticcheck.dev) is installed with `go install honnef.co/go/tools/cmd/staticcheck@latest`.
+- [staticcheck](https://staticcheck.dev) is installed with `go install honnef.co/go/tools/cmd/staticcheck@2026.2.2`, the version the CI uses.
 
-GitHub runs the same checks for every pull request and every push to `master` (`.github/workflows/ci.yml`). It also builds `duxnav.exe` for x64 and ARM64, and runs `go vet` and the tests once more on a Windows on ARM runner. A new push to a pull request cancels the run still going for it. The workflow can also be started by hand under Actions.
+GitHub runs the same checks for every pull request and every push to `master` (`.github/workflows/ci.yml`). In addition it runs the tests of `job`, `app`, `update` and `config` with the race detector (`-race`, needs cgo) and [govulncheck](https://go.dev/doc/security/vuln/), and for Linux it builds every package except `cmd/duxnav`, `internal/ui` and `internal/ui/widget`. It also builds `duxnav.exe` for x64 and ARM64, and runs `go vet` and the tests once more on a Windows on ARM runner. A new push to a pull request cancels the run still going for it. The workflow can also be started by hand under Actions.
 
 ## Releases
 

@@ -2,6 +2,8 @@ module github.com/waringer/DuxNav
 
 go 1.27.1
 
+toolchain go1.27.4
+
 require (
 	gioui.org v0.10.3
 	github.com/fsnotify/fsnotify v1.10.1

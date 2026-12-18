@@ -9,8 +9,9 @@ on:
     tags:
       - 'Alpha-*'
 
+# Read only by default; only publish may write (create the release).
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -28,6 +29,7 @@ jobs:
   # the checks passed too.
   build:
     runs-on: windows-latest
+    timeout-minutes: 45
     defaults:
       run:
         shell: pwsh
@@ -44,6 +46,7 @@ jobs:
         with:
           submodules: true
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Check tag name and branch
         run: |
@@ -80,10 +83,13 @@ jobs:
           Set-Content -Encoding utf8 -Path dist/out/notes.md -Value $body
           "title=$title" | Out-File -Encoding utf8 -Append $env:GITHUB_OUTPUT
 
+      # No cache: the release is built from a clean state, not from what
+      # earlier runs on master left behind.
       - name: Set up Go
         uses: actions/setup-go@v6
         with:
           go-version-file: go.mod
+          cache: false
 
       # Version information for Explorer (Properties → Details) in both
       # resource objects; the ones in Git carry none (dev, 0.0.0.0).
@@ -118,6 +124,9 @@ jobs:
   publish:
     needs: [checks, build]
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
     steps:
       - name: Fetch the release files
         uses: actions/download-artifact@v8

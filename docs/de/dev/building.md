@@ -110,7 +110,7 @@ go vet ./cmd/... ./internal/...
 ```
 
 ```powershell
-go test ./internal/...
+go test ./cmd/... ./internal/...
 ```
 
 Die Tests berühren weder die eigene Konfiguration noch die Zwischenablage oder den Papierkorb: Sie nutzen temporäre Ordner und Fakes. Ist der Temp-Ordner mit Kurznamen angegeben (`C:\Users\ABCDEF~1\…`) oder liegt er unter einem versteckten Ordner (standardmäßig `AppData`), nehmen die Tests stattdessen seine Langform oder einen Ordner `DuxNavTest-…` in `%PUBLIC%`, den sie danach wieder löschen. Einige Tests, die das echte System brauchen, laufen nur auf Wunsch, über Umgebungsvariablen:
@@ -173,7 +173,7 @@ go vet ./cmd/... ./internal/...
 ```
 
 ```powershell
-go test ./internal/...
+go test ./cmd/... ./internal/...
 ```
 
 ```powershell
@@ -186,9 +186,9 @@ staticcheck ./cmd/... ./internal/...
 
 - `gofmt -l` nennt Dateien, die nicht formatiert sind; die Liste muss leer sein.
 - Der Linux-Build hält den Code portabel. Plattformcode liegt hinter Build-Tags (`_windows.go`, `_other.go`). Von Windows aus gebaut, scheitern `cmd/duxnav` und `internal/ui` erwartungsgemäß, weil Gio unter Linux cgo braucht; alle anderen Pakete müssen bauen. Unter Linux selbst baut alles (siehe [Unter Linux bauen](#unter-linux-bauen)).
-- [staticcheck](https://staticcheck.dev) wird mit `go install honnef.co/go/tools/cmd/staticcheck@latest` installiert.
+- [staticcheck](https://staticcheck.dev) wird mit `go install honnef.co/go/tools/cmd/staticcheck@2026.2.2` installiert, der Version, die auch die CI nimmt.
 
-GitHub führt dieselben Prüfungen für jeden Pull Request und jeden Push auf `master` aus (`.github/workflows/ci.yml`). Dazu baut es `duxnav.exe` für x64 und ARM64 und führt auf einem Runner mit Windows auf ARM noch einmal `go vet` und die Tests aus. Ein neuer Push auf einen Pull Request bricht den Lauf ab, der für ihn noch läuft. Unter Actions lässt sich der Workflow auch von Hand starten.
+GitHub führt dieselben Prüfungen für jeden Pull Request und jeden Push auf `master` aus (`.github/workflows/ci.yml`). Zusätzlich laufen die Tests von `job`, `app`, `update` und `config` mit dem Race Detector (`-race`, braucht cgo) und [govulncheck](https://go.dev/doc/security/vuln/), und für Linux baut es jedes Paket außer `cmd/duxnav`, `internal/ui` und `internal/ui/widget`. Dazu baut es `duxnav.exe` für x64 und ARM64 und führt auf einem Runner mit Windows auf ARM noch einmal `go vet` und die Tests aus. Ein neuer Push auf einen Pull Request bricht den Lauf ab, der für ihn noch läuft. Unter Actions lässt sich der Workflow auch von Hand starten.
 
 ## Releases
 
