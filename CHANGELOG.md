@@ -17,7 +17,7 @@ What changes for users, newest first. Versions are named `Alpha-<date>.<number>`
 - **Hanging shell extensions** no longer keep the Windows entries out of all later context menus ([Menus](docs/en/interface.md#menus)).
 - **Configuration files:** before an older file is upgraded, a copy is kept as `.bak`; older `.bad` copies of the session stay; files over 16 MiB are not read ([Configuration](docs/en/configuration.md#files-that-cannot-be-read)).
 - **Security:** Go and the libraries for images, text and network are updated to versions without the known vulnerabilities; a crafted TIFF or WebP image could crash DuxNav or use a lot of memory. An update is checked against its checksum once more right before it is installed ([Updates](docs/en/updates.md#installing-an-update)).
-- **Fixed:** an image that makes its decoder fail crashed DuxNav, now only its picture is missing; a configuration file with `null` or an invalid `version` crashed DuxNav; a folder could be copied into itself by way of a junction if the target did not exist yet; the content search read files without limit that grew during the search; release tags without a valid date counted as versions.
+- **Fixed:** an image that makes its decoder fail crashed DuxNav, now only its picture is missing; a configuration file with `null` or an invalid `version` crashed DuxNav; a folder could be copied into itself by way of a junction if the target did not exist yet; the content search read files without limit that grew during the search; “Clear cache” could fail while the thumbnail cache was being counted or cleaned up, or while another program had its folder open for a moment; release tags without a valid date counted as versions.
 
 ## Alpha-2026-12-17.02: fixes
 
