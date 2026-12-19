@@ -96,7 +96,8 @@ func TestCheckFeedFallback(t *testing.T) {
 		dl := strings.TrimSuffix(Feed, ".atom") + "/download/" + tag + "/"
 		if r.Tag != tag || r.Name != tag+": second" || !r.Pre ||
 			r.URL != "https://github.com/waringer/DuxNav/releases/tag/"+tag ||
-			r.Assets[AssetName(tag)] != dl+AssetName(tag) || r.Assets[SumsName] != dl+SumsName {
+			r.Assets[AssetName(tag)] != dl+AssetName(tag) || r.Assets[SumsName] != dl+SumsName ||
+			r.Assets[AttestationName] != dl+AttestationName {
 			t.Fatalf("%d: release %+v", status, r)
 		}
 		// Releases only: the Alpha is passed over.
@@ -167,7 +168,8 @@ func TestCheckFeedPromoted(t *testing.T) {
 	tag := "Alpha-2026-12-10.01"
 	dl := strings.TrimSuffix(Feed, ".atom") + "/download/" + tag + "/"
 	if r := check("not in the feed", false); r.Tag != tag || r.Pre || r.Name != tag ||
-		r.Assets[AssetName(tag)] != dl+AssetName(tag) || r.Assets[SumsName] != dl+SumsName {
+		r.Assets[AssetName(tag)] != dl+AssetName(tag) || r.Assets[SumsName] != dl+SumsName ||
+		r.Assets[AttestationName] != dl+AttestationName {
 		t.Errorf("not in the feed: %+v", r)
 	}
 	if r := check("not in the feed, pre-releases", true); r.Tag != "Alpha-2026-12-20.02" || !r.Pre {

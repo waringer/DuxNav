@@ -4,6 +4,10 @@
 
 Was sich für Nutzer ändert, neueste oben. Versionen heißen `Alpha-<Datum>.<Nummer>`, etwa `Alpha-2026-12-09.01` für die erste Version dieses Tages.
 
+## Alpha-2026-12-19.01: Herkunft der Updates geprüft
+
+- **Herkunft der Updates geprüft:** Die Dateien eines Releases tragen jetzt eine signierte Bescheinigung (Attestation) von GitHub, und DuxNav prüft sie, bevor es ein Update lädt: Die ZIP-Datei muss vom Release-Workflow dieses Repositorys gebaut sein. Scheitert die Prüfung oder fehlt die Attestation, fragt „Update“ nach, mit „Install anyway“ und „Cancel“; im Hintergrund wird dann nichts installiert, und der Grund steht im Status. Es prüft die laufende Version, die Prüfung gilt also erst für das Update nach diesem ([Herkunft prüfen](updates.md#herkunft-prüfen)).
+
 ## Alpha-2026-12-18.01: Anstelle des Explorers, Start mit Windows, sicherere Dateijobs
 
 - **Explorer ersetzen:** Auf Wunsch öffnen Ordner und Laufwerke, die Windows oder andere Programme öffnen, und Win+E DuxNav. Schalter auf der neuen Seite „System“ der Einstellungen oder `Settings shell.replaceExplorer=on`; nur für das eigene Benutzerkonto, ohne Administratorrechte und jederzeit wieder abschaltbar ([Explorer ersetzen](explorer.md)).

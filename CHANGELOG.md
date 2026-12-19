@@ -4,6 +4,10 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
+## Alpha-2026-12-19.01: origin of updates verified
+
+- **Origin of updates verified:** the files of a release now carry a signed attestation from GitHub, and DuxNav checks it before it downloads an update: the ZIP must have been built by the release workflow of this repository. If the check fails or there is no attestation, “Update” asks, with “Install anyway” and “Cancel”; in the background nothing is installed then, and the reason is in the status. The running version does the check, so it first applies to the update after this one ([Checking the origin](docs/en/updates.md#checking-the-origin)).
+
 ## Alpha-2026-12-18.01: in place of Explorer, start with Windows, safer file jobs
 
 - **Replace the Explorer:** on request, folders and drives that Windows or other programs open, and Win+E, open in DuxNav. Switch on the new page “System” of the settings, or `Settings shell.replaceExplorer=on`; only for your own user account, without administrator rights, and it can be switched off at any time ([Replacing the Explorer](docs/en/explorer.md)).

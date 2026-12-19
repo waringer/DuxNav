@@ -20,15 +20,18 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/update"
+	"github.com/waringer/DuxNav/internal/update/attesttest"
 )
 
 // installSrv serves testNewer with a ZIP for this system and its
-// checksum; the ZIP waits while gate is set, and fails with 404 when
+// checksum and an attestation by a test signer, which is the trust
+// meanwhile; the ZIP waits while gate is set, and fails with 404 when
 // missing is set.
 type installSrv struct {
-	gate    atomic.Pointer[chan struct{}]
-	missing atomic.Bool
-	zips    atomic.Int32
+	gate     atomic.Pointer[chan struct{}]
+	missing  atomic.Bool
+	unsigned atomic.Bool // the attestation is missing (404)
+	zips     atomic.Int32
 }
 
 // open lets a waiting download go on.
@@ -51,12 +54,22 @@ func installServer(t *testing.T) (*installSrv, string) {
 	z.Close()
 	data := b.Bytes()
 	sum := sha256.Sum256(data)
+	signer := attesttest.New("https://github.com/waringer/DuxNav", ".github/workflows/release.yml")
+	t.Cleanup(update.SetTrust(update.Trust{Roots: signer.Roots, Intermediates: signer.Intermediates,
+		Rekor: signer.Rekor, Repo: signer.Repo, Workflow: signer.Workflow}))
+	bundle := signer.Bundle(hex.EncodeToString(sum[:]))
 	s := new(installSrv)
 	var base string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case "/sums":
 			w.Write([]byte(hex.EncodeToString(sum[:]) + "  " + update.AssetName(testNewer) + "\n"))
+		case "/bundle":
+			if s.unsigned.Load() {
+				http.NotFound(w, r)
+				return
+			}
+			w.Write(bundle)
 		case "/zip":
 			s.zips.Add(1)
 			if g := s.gate.Load(); g != nil {
@@ -75,7 +88,8 @@ func installServer(t *testing.T) (*installSrv, string) {
 		default:
 			w.Write([]byte(`[{"tag_name": "` + testNewer + `", "name": "newer", "html_url": "` + testPage(testNewer) + `", "assets": [
 				{"name": "` + update.AssetName(testNewer) + `", "browser_download_url": "` + base + `/zip"},
-				{"name": "` + update.SumsName + `", "browser_download_url": "` + base + `/sums"}]}]`))
+				{"name": "` + update.SumsName + `", "browser_download_url": "` + base + `/sums"},
+				{"name": "` + update.BundleName(update.AssetName(testNewer)) + `", "browser_download_url": "` + base + `/bundle"}]}]`))
 		}
 	}))
 	base = srv.URL
@@ -185,6 +199,70 @@ func TestUpdateInstallAsk(t *testing.T) {
 	})
 }
 
+// TestUpdateInstallUnverified: Update of a release whose attestation is
+// missing asks, with Cancel as default; Cancel loads nothing, Install
+// anyway loads it and restarts. A download that runs unasked does not ask
+// and installs nothing: the status has the reason, and Update asks.
+func TestUpdateInstallUnverified(t *testing.T) {
+	ask := func(t *testing.T, d *uiDriver) {
+		t.Helper()
+		d.waitFor("the question", func() bool { return d.u.dlg.IsOpen() })
+		if d.u.dlg.Title != "Update" || !strings.Contains(d.u.dlg.Text, "DuxNav "+testNewer+" could not be verified:\nthe attestation cannot be loaded") ||
+			strings.Contains(d.u.dlg.Text, "origin") || d.u.dlg.Buttons[0] != "Install anyway" || d.u.dlg.Selected() != 1 {
+			t.Fatalf("dialog %q %q %v, selected %d", d.u.dlg.Title, d.u.dlg.Text, d.u.dlg.Buttons, d.u.dlg.Selected())
+		}
+	}
+	t.Run("cancel", func(t *testing.T) {
+		s, dir := installServer(t)
+		s.unsigned.Store(true)
+		d, closes := installDriver(t, `{"version": 1, "update": {"check": true}}`)
+		n := &d.u.upd.news
+		d.waitFor("the line", func() bool { return n.text != "" })
+		d.clickRect("Update", n.actRect)
+		ask(t, d)
+		d.key(key.NameReturn, 0) // Cancel
+		d.idle(100 * time.Millisecond)
+		if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) || s.zips.Load() != 0 || closes.Load() != 0 || d.u.dlg.IsOpen() {
+			t.Fatalf("stage %v, %d downloads, %d closes, dialog %v", err, s.zips.Load(), closes.Load(), d.u.dlg.IsOpen())
+		}
+	})
+	t.Run("install anyway", func(t *testing.T) {
+		s, dir := installServer(t)
+		s.unsigned.Store(true)
+		d, closes := installDriver(t, `{"version": 1, "update": {"check": true}}`)
+		n := &d.u.upd.news
+		d.waitFor("the line", func() bool { return n.text != "" })
+		d.clickRect("Update", n.actRect)
+		ask(t, d)
+		d.key(key.NameLeftArrow, 0)
+		d.key(key.NameReturn, 0) // Install anyway
+		d.waitFor("the restart", func() bool { return closes.Load() == 1 })
+		if s.zips.Load() != 1 || staged(dir) != testNewer || !d.u.upd.inst.restart {
+			t.Fatalf("%d downloads, stage %q, restart %v", s.zips.Load(), staged(dir), d.u.upd.inst.restart)
+		}
+	})
+	t.Run("unasked", func(t *testing.T) {
+		s, dir := installServer(t)
+		s.unsigned.Store(true)
+		d, closes := installDriver(t, `{"version": 1, "update": {"check": true, "install": "start"}}`)
+		n := &d.u.upd.news
+		d.waitFor("the failed download", func() bool { return d.u.upd.inst.err != nil })
+		d.idle(100 * time.Millisecond)
+		if d.u.dlg.IsOpen() || s.zips.Load() != 0 || staged(dir) != "" || closes.Load() != 0 {
+			t.Fatalf("dialog %q, %d downloads, stage %q, %d closes", d.u.dlg.Text, s.zips.Load(), staged(dir), closes.Load())
+		}
+		if st, _, _, _ := d.u.updateStatus(); !strings.Contains(st, "cannot be verified") {
+			t.Errorf("status %q", st)
+		}
+		d.frame()
+		if n.actText != "Update" {
+			t.Fatalf("button %q", n.actText)
+		}
+		d.clickRect("Update", n.actRect)
+		ask(t, d)
+	})
+}
+
 // TestUpdateInstallAtStart: with "start" a release found downloads
 // unasked; the line says it is ready and offers Restart now, which
 // closes the window. Switching to "ask" drops the stage.
@@ -231,7 +309,7 @@ func TestUpdateStageAtStart(t *testing.T) {
 		if err != nil || !ok {
 			t.Fatal(ok, err)
 		}
-		st, err := update.Download(t.Context(), rel, dir, exe, testRelease, nil)
+		st, err := update.Download(t.Context(), rel, dir, exe, testRelease, false, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

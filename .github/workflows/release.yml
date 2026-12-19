@@ -140,11 +140,26 @@ jobs:
       # Signed proof that the files come from this workflow and commit; check
       # with: gh attestation verify <file> --repo waringer/DuxNav
       - name: Attest the release files
+        id: attest
         uses: actions/attest@v4
         with:
           subject-path: |
             out/duxnav-*.zip
             out/SHA256SUMS.txt
+
+      # The bundle of that attestation goes into the release as
+      # attestation.sigstore.json: the updater of DuxNav checks it before it
+      # loads a ZIP, without the attestation API (its rate limit). One bundle
+      # covers all files; the asset name comes from the file name (gh's
+      # "file#name" sets only the label).
+      - name: Keep the attestation bundle
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: |
+          if [ ! -s "$BUNDLE" ] || [ "$(wc -l < "$BUNDLE")" -gt 1 ]; then
+            echo "::error::expected one attestation bundle in '$BUNDLE'"; exit 1
+          fi
+          cp "$BUNDLE" out/attestation.sigstore.json
 
       - name: Publish release
         env:
@@ -156,6 +171,7 @@ jobs:
             "out/duxnav-$TAG-windows-amd64.zip" \
             "out/duxnav-$TAG-windows-arm64.zip" \
             out/SHA256SUMS.txt \
+            out/attestation.sigstore.json \
             --verify-tag --prerelease \
             --title "$TITLE" \
             --notes-file out/notes.md

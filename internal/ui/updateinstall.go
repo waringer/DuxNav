@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 	"sync/atomic"
 	"time"
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/update"
 	"github.com/waringer/DuxNav/internal/version"
 )
@@ -123,13 +125,15 @@ func (u *Window) downloadFound() {
 	if u.settings.Update.InstallMode() != app.InstallAtStart || t == "" || t == c.inst.staged || c.inst.dl != nil {
 		return
 	}
-	u.startDownload(false)
+	u.startDownload(false, false)
 }
 
 // startDownload loads the release found on its own goroutine. manual is
 // the button Update: once done, the window closes and DuxNav starts anew;
-// an error is a dialog. A download that runs already only becomes manual.
-func (u *Window) startDownload(manual bool) {
+// an error is a dialog, one of the attestation a question (askUnverified).
+// unverified loads it although its origin cannot be verified (asked for
+// with Install anyway). A download that runs already only becomes manual.
+func (u *Window) startDownload(manual, unverified bool) {
 	c := &u.upd
 	rel := c.found
 	if !update.IsRelease(appVersion()) || rel.Tag == "" {
@@ -154,7 +158,7 @@ func (u *Window) startDownload(manual bool) {
 			if err != nil {
 				return update.Stage{}, err
 			}
-			return update.Download(ctx, rel, dir, exe, from, func(done, total int64) {
+			return update.Download(ctx, rel, dir, exe, from, unverified, func(done, total int64) {
 				d.done.Store(done)
 				d.total.Store(total)
 				if p := int32(d.percent()); p != d.pct.Load() {
@@ -184,7 +188,9 @@ func (u *Window) downloaded(d *updateDownload, st update.Stage, err error) {
 		dlog.Printf("update: download of %s cancelled", d.tag)
 	case err != nil:
 		dlog.Errorf("update: download of %s: %v", d.tag, err)
-		if d.manual {
+		if d.manual && errors.Is(err, update.ErrUnverified) {
+			u.askUnverified(d.tag, err)
+		} else if d.manual {
 			u.showError("Update", fmt.Sprintf("DuxNav %s cannot be downloaded: %v", d.tag, err))
 		} else {
 			c.inst.err, c.inst.errAt = err, time.Now()
@@ -245,7 +251,26 @@ func (u *Window) runUpdateAction() {
 		restartUpdate(u)
 		return
 	}
-	u.startDownload(true)
+	u.startDownload(true, false)
+}
+
+// askUnverified asks whether to install release tag although its origin
+// cannot be verified (err); Install anyway loads it again without the
+// check, then restarts as Update does. Cancel is the default. A download
+// that ran unasked never gets here: it is only reported in the status, and
+// Update asks.
+func (u *Window) askUnverified(tag string, err error) {
+	u.ask(widget.Dialog{
+		Title: "Update",
+		Text: fmt.Sprintf("DuxNav %s could not be verified:\n%v\n\n"+
+			"It may not have been built by the release workflow of DuxNav. Install anyway?", tag, strings.TrimPrefix(err.Error(), update.ErrUnverified.Error()+": ")),
+		Buttons: []string{"Install anyway", "Cancel"},
+		Cancel:  1,
+	}, 1, func(r widget.DialogResult) {
+		if r.Button == 0 && u.upd.found.Tag == tag {
+			u.startDownload(true, true)
+		}
+	})
 }
 
 // releaseTag is the release the lines and What's new are about: the one

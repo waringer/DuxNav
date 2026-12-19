@@ -15,6 +15,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/waringer/DuxNav/internal/update/attesttest"
 )
 
 const newTag = "Alpha-2026-12-20.01"
@@ -42,11 +44,17 @@ func sumOf(b []byte) string {
 	return hex.EncodeToString(s[:])
 }
 
-// serveRelease serves zip as the download of newTag for this system and a
-// SHA256SUMS.txt with sums (the right one if empty); it counts requests.
+// serveRelease serves zip as the download of newTag for this system, a
+// SHA256SUMS.txt with sums (the right one if empty) and a bundle that
+// attests zip, signed by a test signer that is the trust meanwhile; it
+// counts requests.
 type served struct {
 	Release
-	hits *atomic.Int32
+	hits    *atomic.Int32
+	zip     *atomic.Int32 // requests of the ZIP
+	bundle  *atomic.Pointer[[]byte]
+	signer  *attesttest.Signer
+	cleanup func() // set by a test case, run after it
 }
 
 func serveRelease(t *testing.T, data []byte, sums string) served {
@@ -55,13 +63,20 @@ func serveRelease(t *testing.T, data []byte, sums string) served {
 	if sums == "" {
 		sums = sumOf(data) + "  " + name + "\n" + strings.Repeat("0", 64) + "  other.zip\n"
 	}
-	hits := new(atomic.Int32)
+	s := testSigner(t)
+	bundle := new(atomic.Pointer[[]byte])
+	b := s.Bundle(sumOf(data))
+	bundle.Store(&b)
+	hits, zips := new(atomic.Int32), new(atomic.Int32)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		hits.Add(1)
 		switch r.URL.Path {
 		case "/sums":
 			w.Write([]byte(sums))
+		case "/bundle":
+			w.Write(*bundle.Load())
 		case "/zip":
+			zips.Add(1)
 			w.Write(data)
 		case "/redirect":
 			http.Redirect(w, r, "/zip", http.StatusFound)
@@ -73,8 +88,15 @@ func serveRelease(t *testing.T, data []byte, sums string) served {
 	AllowHTTP = true
 	t.Cleanup(func() { AllowHTTP = false })
 	return served{Release{Tag: newTag, Assets: map[string]string{
-		name: srv.URL + "/redirect", SumsName: srv.URL + "/sums",
-	}}, hits}
+		name: srv.URL + "/redirect", SumsName: srv.URL + "/sums", BundleName(name): srv.URL + "/bundle",
+	}}, hits, zips, bundle, s, nil}
+}
+
+// testSigner makes a signer for DuxNav and sets it as the trust for t.
+func testSigner(t *testing.T) *attesttest.Signer {
+	s := attesttest.New("https://github.com/waringer/DuxNav", ".github/workflows/release.yml")
+	t.Cleanup(SetTrust(Trust{Roots: s.Roots, Intermediates: s.Intermediates, Rekor: s.Rekor, Repo: s.Repo, Workflow: s.Workflow}))
+	return s
 }
 
 // Download unpacks the executable and the known files, skips others and
@@ -86,7 +108,7 @@ func TestDownload(t *testing.T) {
 	r := serveRelease(t, data, "")
 	dir := filepath.Join(t.TempDir(), "update")
 	var last [2]int64
-	st, err := Download(context.Background(), r.Release, dir, `C:\app\duxnav.exe`, "Alpha-2026-12-09.01",
+	st, err := Download(context.Background(), r.Release, dir, `C:\app\duxnav.exe`, "Alpha-2026-12-09.01", false,
 		func(done, total int64) { last = [2]int64{done, total} })
 	if err != nil {
 		t.Fatal(err)
@@ -152,12 +174,18 @@ func TestDownloadErrors(t *testing.T) {
 			if c.edit != nil {
 				c.edit(&r.Release)
 			}
+			if c.name == "damaged" {
+				// The attestation is about the sum in the list, as from a
+				// release whose ZIP was damaged after it was attested.
+				b := r.signer.Bundle(strings.Repeat("ab", 32))
+				r.bundle.Store(&b)
+			}
 			ctx := context.Background()
 			if c.ctx != nil {
 				ctx = c.ctx()
 			}
 			dir := filepath.Join(t.TempDir(), "update")
-			_, err := Download(ctx, r.Release, dir, "x.exe", "Alpha-2026-12-09.01", nil)
+			_, err := Download(ctx, r.Release, dir, "x.exe", "Alpha-2026-12-09.01", false, nil)
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Fatalf("err %v, want %q", err, c.want)
 			}
@@ -184,7 +212,7 @@ func TestDownloadErrors(t *testing.T) {
 			t.Cleanup(func() { *c.limit = old })
 			r := serveRelease(t, good, "")
 			dir := filepath.Join(t.TempDir(), "update")
-			_, err := Download(context.Background(), r.Release, dir, "x.exe", "Alpha-2026-12-09.01", nil)
+			_, err := Download(context.Background(), r.Release, dir, "x.exe", "Alpha-2026-12-09.01", false, nil)
 			if err == nil || !strings.Contains(err.Error(), c.want) {
 				t.Fatalf("err %v, want %q", err, c.want)
 			}
@@ -196,7 +224,7 @@ func TestDownloadErrors(t *testing.T) {
 	t.Run("http", func(t *testing.T) {
 		r := serveRelease(t, good, "")
 		AllowHTTP = false
-		_, err := Download(context.Background(), r.Release, filepath.Join(t.TempDir(), "u"), "x.exe", "Alpha-2026-12-09.01", nil)
+		_, err := Download(context.Background(), r.Release, filepath.Join(t.TempDir(), "u"), "x.exe", "Alpha-2026-12-09.01", false, nil)
 		if err == nil || !strings.Contains(err.Error(), "not https") || r.hits.Load() != 0 {
 			t.Fatalf("err %v, %d requests", err, r.hits.Load())
 		}
@@ -208,7 +236,7 @@ func stageFor(t *testing.T, exe string, files ...[2]string) (Stage, string) {
 	t.Helper()
 	r := serveRelease(t, zipOf(t, files...), "")
 	dir := filepath.Join(t.TempDir(), "update")
-	st, err := Download(context.Background(), r.Release, dir, exe, "Alpha-2026-12-09.01", nil)
+	st, err := Download(context.Background(), r.Release, dir, exe, "Alpha-2026-12-09.01", false, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

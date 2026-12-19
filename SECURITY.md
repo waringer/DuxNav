@@ -16,6 +16,6 @@ DuxNav is maintained by one person. You will get an answer as soon as possible, 
 
 Of particular interest:
 
-- **The update channel:** download, check and replacement of `duxnav.exe` (see [Updates](docs/en/updates.md)). Known limit: `SHA256SUMS.txt` comes from the same release, so the checksum protects against damaged downloads, not against a tampered release.
+- **The update channel:** download, check and replacement of `duxnav.exe` (see [Updates](docs/en/updates.md)). This includes ways around the check of the attestation, which proves that the release workflow of this repository built the ZIP ([Checking the origin](docs/en/updates.md#checking-the-origin)). Known limits: if that check fails, the user can still choose “Install anyway”; versions up to `Alpha-2026-12-18.01` check only `SHA256SUMS.txt`, which comes from the same release and so does not protect against a tampered one; `duxnav.exe` itself is not signed.
 - **File operations** that follow links, junctions or unusual paths to a place the user did not choose.
 - **Configuration files** whose content leads to running unexpected programs.

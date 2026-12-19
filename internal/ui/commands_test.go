@@ -176,6 +176,9 @@ func TestCopyMoveCommands(t *testing.T) {
 // lister's folder. Bad targets are refused at the command bar.
 func TestCopyMoveToPath(t *testing.T) {
 	d, dest := dualFileDriver(t, "a.txt", "b.txt", "c.txt")
+	if err := testClip(t).WriteFiles([]string{d.u.lister().Join("a.txt")}, false); err != nil { // else PASTE is off
+		t.Fatal(err)
+	}
 	l := d.u.lister()
 	tv := d.tv()
 

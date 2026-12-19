@@ -44,7 +44,13 @@ func TestClipboardOffUIThread(t *testing.T) {
 		return exists(filepath.Join(dest, "a.txt")) && !exists(filepath.Join(src, "a.txt"))
 	})
 	d.waitFor("clipboard emptied", func() bool { return !fc.Available().Files })
-	d.waitFor("a.txt listed", func() bool { return d.u.lister().IndexOf("a.txt") >= 0 })
+	// Until the file was looked up after the job, the row is its placeholder,
+	// which Ctrl+C does not copy.
+	d.waitFor("a.txt listed", func() bool {
+		l := d.u.lister()
+		i := l.IndexOf("a.txt")
+		return i >= 0 && !l.Busy(i)
+	})
 
 	// Ctrl+C here and Ctrl+V in the first lister, both while held: the
 	// paste reads what the copy wrote.

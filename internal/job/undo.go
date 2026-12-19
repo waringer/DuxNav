@@ -128,11 +128,12 @@ func RestoreSpec(items []Item) Spec {
 // it moved back goes into the recycle bin again when it is taken back.
 func (j *job) restoreBin() {
 	j.setState(Running)
-	j.spec.Undo = nil
+	var steps []UndoStep
 	for _, it := range j.spec.Items {
-		j.spec.Undo = append(j.spec.Undo, UndoStep{Op: UndoRestore, From: it.Dst, To: it.Src})
+		steps = append(steps, UndoStep{Op: UndoRestore, From: it.Dst, To: it.Src})
 	}
-	j.spec.Items = j.inBin(j.spec.Items)
+	j.setSteps(steps, j.spec.Items)
+	j.setSteps(steps, j.inBin(j.spec.Items))
 	if len(j.spec.Items) > 0 && j.ctx.Err() == nil {
 		j.transfer(true)
 		j.dropBinInfo()
@@ -145,6 +146,15 @@ func (j *job) restoreBin() {
 			j.undo[k] = UndoStep{Op: UndoRecycle, To: u.To, Stamp: u.Stamp}
 		}
 	}
+	j.mu.Unlock()
+}
+
+// setSteps replaces the steps and items of the job. Only its own goroutine
+// does so, while no worker runs: the job reads them without the lock, but
+// info copies the spec at any time.
+func (j *job) setSteps(steps []UndoStep, items []Item) {
+	j.mu.Lock()
+	j.spec.Undo, j.spec.Items = steps, items
 	j.mu.Unlock()
 }
 
@@ -184,8 +194,7 @@ func (j *job) takeBack() {
 	if len(renames) > 0 && j.ctx.Err() == nil {
 		j.bulkRename(renames)
 	}
-	j.spec.Items = j.inBin(j.spec.Items)
-	j.spec.Items = j.unchangedMoves(j.spec.Items)
+	j.setSteps(j.spec.Undo, j.unchangedMoves(j.inBin(j.spec.Items)))
 	if len(j.spec.Items) > 0 && j.ctx.Err() == nil {
 		j.transfer(true)
 		j.dropBinInfo()

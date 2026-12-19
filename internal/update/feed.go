@@ -134,7 +134,8 @@ func feedRelease(tag, title, href, latest string) release {
 	pre := tag != latest && IsPreRelease(tag)
 	r := release{Tag: tag, Name: title, URL: href, Pre: pre}
 	base := strings.TrimSuffix(Feed, ".atom") + "/download/"
-	for _, name := range []string{AssetName(tag), SumsName} {
+	// Not BundleName: attest would prefer it, and no release has it.
+	for _, name := range []string{AssetName(tag), SumsName, AttestationName} {
 		r.Assets = append(r.Assets, struct {
 			Name string `json:"name"`
 			URL  string `json:"browser_download_url"`
