@@ -38,11 +38,21 @@ Only release builds check and install (versions such as `Alpha-2026-12-12.01`; `
 - **Setting** “When a new version is found” on the page “Updates” (`update.install`):
   - **Ask before installing** (default): nothing is downloaded until you click “Update”.
   - **Install at the next start:** DuxNav downloads a new version at once in the background and checks it; the next start installs it. Until then the bar says “DuxNav Alpha-… is ready and will be installed at the next start.” with “Restart now”. Switching back to “Ask” cancels the download and discards a version already downloaded.
-- **“Update”** (bar, About, page “Updates”, or `Update INSTALL`) downloads the new version; the bar shows the progress with “Cancel”. Then DuxNav closes, replaces `duxnav.exe` and starts again; tabs and folders are restored. If jobs are still running, DuxNav asks first, as on closing. If the download fails, a dialog says why and DuxNav keeps running.
+- **“Update”** (bar, About, page “Updates”, or `Update INSTALL`) downloads the new version; the bar shows the progress with “Cancel”. Then DuxNav closes, replaces `duxnav.exe` and starts again; tabs and folders are restored. If jobs are still running, DuxNav asks first, as on closing. If the download fails, a dialog says why and DuxNav keeps running. If the [origin](#checking-the-origin) cannot be verified, DuxNav asks before it downloads the ZIP.
 - **After the update** a bar says once “DuxNav Alpha-… was installed (was Alpha-…).” with “What's new”.
-- **What is downloaded:** the ZIP of the release for this system (`duxnav-<version>-windows-amd64.zip` or `-arm64.zip`) and `SHA256SUMS.txt`. The ZIP must match its checksum, otherwise it is discarded. DuxNav takes `duxnav.exe` from it and replaces `LICENSE`, `THIRD_PARTY_LICENSES`, `README.md` and `CHANGELOG.md` only where they already lie next to the program.
+- **What is downloaded:** the ZIP of the release for this system (`duxnav-<version>-windows-amd64.zip` or `-arm64.zip`), `SHA256SUMS.txt` and the attestation (`attestation.sigstore.json`), which is checked before the ZIP is downloaded. The ZIP must match its checksum, otherwise it is discarded. DuxNav takes `duxnav.exe` from it and replaces `LICENSE`, `THIRD_PARTY_LICENSES`, `README.md` and `CHANGELOG.md` only where they already lie next to the program.
 - **Where:** until it is installed, the download waits in the folder `update` of the [configuration folder](configuration.md). Before installing, DuxNav checks the program against its checksum once more and discards a download that contains files it does not know. On installing, the old program becomes `duxnav.exe.old`, which the next start deletes. If the computer stops exactly between the two steps of the swap, only `duxnav.exe.old` is left; rename it back to `duxnav.exe`.
 - **If installing fails** (for example without write access to the program's folder), the old program stays and a dialog at the start says why. A new attempt begins with the next check.
+
+## Checking the origin
+
+- **What it proves:** releases after `Alpha-2026-12-18.01` carry a signed attestation from GitHub (build provenance through [Sigstore](https://www.sigstore.dev/)). It proves that the workflow `.github/workflows/release.yml` of the repository `waringer/DuxNav` built the ZIP with exactly this checksum.
+- **What DuxNav checks** before it downloads the ZIP: the signature, the certificate up to the root of Sigstore, the repository and workflow named in it, the entry in Sigstore's public log, and that the attestation is about the checksum in `SHA256SUMS.txt`. The downloaded ZIP must then have this checksum too.
+- **No further server:** the keys of Sigstore are built into DuxNav; the attestation comes from the release on `github.com`, like the other files.
+- **If the check fails** or the release has no attestation:
+  - “Update” asks “DuxNav Alpha-… could not be verified: …” with “Install anyway” and “Cancel” (preselected). “Install anyway” installs the version without this check; the checksum must still match.
+  - In the background (“Install at the next start”) DuxNav does not ask and installs nothing. The reason appears in red in the status (About, page “Updates”) and in `duxnav.log`; “Update” then asks.
+- **By hand**, for a ZIP you downloaded yourself, with the [GitHub CLI](https://cli.github.com/): `gh attestation verify duxnav-<version>-windows-amd64.zip --repo waringer/DuxNav`.
 
 ## Privacy
 
@@ -54,7 +64,8 @@ Only release builds check and install (versions such as `Alpha-2026-12-12.01`; `
 ## Limits
 
 - **Write access:** if `duxnav.exe` lies in a folder without write access (such as `C:\Program Files`), installing fails; download the new version from the [releases](https://github.com/waringer/DuxNav/releases) instead. DuxNav does not ask for administrator rights for this.
-- **A checksum is no signature:** `SHA256SUMS.txt` comes from the same release. It protects against damaged or incomplete downloads, not against a tampered release.
+- **Origin, not a signature of the program:** the attestation proves that the ZIP comes from the release workflow, not that the code in it is harmless. `duxnav.exe` itself is not signed, and Windows (SmartScreen) does not know the attestation. The checksum alone protects only against damaged or incomplete downloads, since `SHA256SUMS.txt` comes from the same release.
+- **Keys of Sigstore:** they are built in and not updated separately. If Sigstore changes its keys or its log, the check fails and “Update” asks until a version of DuxNav knows the new ones.
 - **Proxy:** DuxNav takes a proxy only from the environment variables `HTTPS_PROXY` and `NO_PROXY`, not the proxy set in Windows.
 - Releases exist only for Windows (x64 and ARM64).
 - Only the 30 newest releases are seen; with “Releases only”, a release behind more than 29 newer pre-releases is not found. The release feed lists only the 10 newest; the newest release is found anyway.

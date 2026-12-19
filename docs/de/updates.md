@@ -38,11 +38,21 @@ Nur Release-Builds prüfen und installieren (Versionen wie `Alpha-2026-12-12.01`
 - **Einstellung** „When a new version is found“ auf der Seite „Updates“ (`update.install`):
   - **Ask before installing** (Standard): Geladen wird erst nach einem Klick auf „Update“.
   - **Install at the next start:** DuxNav lädt eine neue Version sofort im Hintergrund und prüft sie; der nächste Start installiert sie. Bis dahin steht in der Leiste „DuxNav Alpha-… is ready and will be installed at the next start.“ mit „Restart now“. Der Wechsel zurück auf „Ask“ bricht das Laden ab und verwirft eine schon geladene Version.
-- **„Update“** (Leiste, About, Seite „Updates“ oder `Update INSTALL`) lädt die neue Version; die Leiste zeigt den Fortschritt mit „Cancel“. Danach schließt DuxNav, ersetzt `duxnav.exe` und startet neu; Tabs und Ordner stellen sich wieder her. Laufen noch Jobs, fragt DuxNav vorher wie beim Schließen. Scheitert das Laden, nennt ein Dialog den Grund, und DuxNav läuft weiter.
+- **„Update“** (Leiste, About, Seite „Updates“ oder `Update INSTALL`) lädt die neue Version; die Leiste zeigt den Fortschritt mit „Cancel“. Danach schließt DuxNav, ersetzt `duxnav.exe` und startet neu; Tabs und Ordner stellen sich wieder her. Laufen noch Jobs, fragt DuxNav vorher wie beim Schließen. Scheitert das Laden, nennt ein Dialog den Grund, und DuxNav läuft weiter. Lässt sich die [Herkunft](#herkunft-prüfen) nicht prüfen, fragt DuxNav, bevor es die ZIP-Datei lädt.
 - **Nach dem Update** sagt eine Leiste einmal „DuxNav Alpha-… was installed (was Alpha-…).“ mit „What's new“.
-- **Was geladen wird:** die ZIP-Datei des Releases für dieses System (`duxnav-<Version>-windows-amd64.zip` bzw. `-arm64.zip`) und `SHA256SUMS.txt`. Die ZIP-Datei muss zu ihrer Prüfsumme passen, sonst wird sie verworfen. DuxNav übernimmt daraus `duxnav.exe` und ersetzt `LICENSE`, `THIRD_PARTY_LICENSES`, `README.md` und `CHANGELOG.md` nur dort, wo sie schon neben dem Programm liegen.
+- **Was geladen wird:** die ZIP-Datei des Releases für dieses System (`duxnav-<Version>-windows-amd64.zip` bzw. `-arm64.zip`), `SHA256SUMS.txt` und die Attestation (`attestation.sigstore.json`), die vor dem Laden der ZIP-Datei geprüft wird. Die ZIP-Datei muss zu ihrer Prüfsumme passen, sonst wird sie verworfen. DuxNav übernimmt daraus `duxnav.exe` und ersetzt `LICENSE`, `THIRD_PARTY_LICENSES`, `README.md` und `CHANGELOG.md` nur dort, wo sie schon neben dem Programm liegen.
 - **Wo:** Bis zum Installieren wartet die geladene Version im Ordner `update` des [Konfigurationsordners](configuration.md). Vor dem Installieren prüft DuxNav das Programm noch einmal gegen seine Prüfsumme und verwirft eine geladene Version, die unbekannte Dateien enthält. Beim Installieren wird das alte Programm zu `duxnav.exe.old`; das löscht der nächste Start. Bricht der Rechner genau zwischen den beiden Schritten des Tauschs ab, bleibt nur `duxnav.exe.old`; dann die Datei wieder in `duxnav.exe` umbenennen.
 - **Scheitert das Installieren** (etwa ohne Schreibrecht im Ordner des Programms), bleibt das alte Programm, und ein Dialog beim Start nennt den Grund. Ein neuer Versuch beginnt mit der nächsten Prüfung.
+
+## Herkunft prüfen
+
+- **Was sie belegt:** Releases nach `Alpha-2026-12-18.01` tragen eine signierte Bescheinigung (Attestation) von GitHub (Build Provenance über [Sigstore](https://www.sigstore.dev/)). Sie belegt, dass der Workflow `.github/workflows/release.yml` des Repositorys `waringer/DuxNav` die ZIP-Datei mit genau dieser Prüfsumme gebaut hat.
+- **Was DuxNav prüft**, bevor es die ZIP-Datei lädt: die Signatur, das Zertifikat bis zur Wurzel von Sigstore, Repository und Workflow darin, den Eintrag im öffentlichen Log von Sigstore und dass die Attestation von der Prüfsumme aus `SHA256SUMS.txt` handelt. Diese Prüfsumme muss danach auch die geladene ZIP-Datei haben.
+- **Kein weiterer Server:** Die Schlüssel von Sigstore sind in DuxNav eingebaut; die Attestation kommt wie die übrigen Dateien aus dem Release auf `github.com`.
+- **Scheitert die Prüfung** oder hat das Release keine Attestation:
+  - „Update“ fragt „DuxNav Alpha-… could not be verified: …“ mit „Install anyway“ und „Cancel“ (vorgewählt). „Install anyway“ installiert die Version ohne diese Prüfung; die Prüfsumme muss weiterhin passen.
+  - Im Hintergrund („Install at the next start“) fragt DuxNav nicht und installiert nichts. Der Grund steht rot im Status (About, Seite „Updates“) und in `duxnav.log`; „Update“ fragt dann nach.
+- **Von Hand** geht es für eine selbst geladene ZIP-Datei mit der [GitHub CLI](https://cli.github.com/): `gh attestation verify duxnav-<Version>-windows-amd64.zip --repo waringer/DuxNav`.
 
 ## Datenschutz
 
@@ -54,7 +64,8 @@ Nur Release-Builds prüfen und installieren (Versionen wie `Alpha-2026-12-12.01`
 ## Grenzen
 
 - **Schreibrecht:** Liegt `duxnav.exe` in einem Ordner ohne Schreibrecht (etwa `C:\Program Files`), scheitert das Installieren; dann die neue Version von den [Releases](https://github.com/waringer/DuxNav/releases) laden. DuxNav fragt dafür nicht nach Administratorrechten.
-- **Eine Prüfsumme ist keine Signatur:** `SHA256SUMS.txt` kommt aus demselben Release. Sie schützt gegen beschädigte oder unvollständige Downloads, nicht gegen ein manipuliertes Release.
+- **Herkunft, keine Signatur des Programms:** Die Attestation belegt, dass die ZIP-Datei aus dem Release-Workflow stammt, nicht, dass der Code darin harmlos ist. `duxnav.exe` selbst ist nicht signiert, und Windows (SmartScreen) kennt die Attestation nicht. Die Prüfsumme allein schützt nur gegen beschädigte oder unvollständige Downloads, denn `SHA256SUMS.txt` kommt aus demselben Release.
+- **Schlüssel von Sigstore:** Sie sind eingebaut und werden nicht nachgeladen. Wechselt Sigstore seine Schlüssel oder sein Log, scheitert die Prüfung, und „Update“ fragt nach, bis eine Version von DuxNav die neuen kennt.
 - **Proxy:** DuxNav nimmt einen Proxy nur aus den Umgebungsvariablen `HTTPS_PROXY` und `NO_PROXY`, nicht den in Windows eingestellten.
 - Releases gibt es nur für Windows (x64 und ARM64).
 - Gesehen werden nur die 30 neuesten Releases; bei „Releases only“ fände DuxNav ein Release hinter mehr als 29 neueren Pre-Releases nicht. Der Release-Feed nennt nur die 10 neuesten; das neueste Release wird trotzdem gefunden.
