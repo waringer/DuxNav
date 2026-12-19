@@ -430,3 +430,59 @@ func TestUpdateRestartJobs(t *testing.T) {
 		t.Fatal("no restart")
 	}
 }
+
+// TestUpdateInstallFromAbout: what follows from Update or Restart now in
+// the About dialog takes its place at once instead of waiting behind it,
+// where each further click queued one more.
+func TestUpdateInstallFromAbout(t *testing.T) {
+	// about opens About once the release is found and clicks its link.
+	about := func(t *testing.T, d *uiDriver, staged bool) {
+		t.Helper()
+		d.waitFor("the line", func() bool { return d.u.upd.news.text != "" })
+		if staged {
+			d.u.upd.inst.staged = testNewer
+		}
+		d.runBar("About")
+		d.dialogIs(aboutTip)
+		d.clickRect("the link", d.u.about.installAt.Add(d.u.dlg.BodyOrigin()))
+	}
+	const ask = `{"version": 1, "update": {"check": true}}`
+	t.Run("unverified", func(t *testing.T) {
+		s, _ := installServer(t)
+		s.unsigned.Store(true)
+		d, closes := installDriver(t, ask)
+		about(t, d, false)
+		d.waitFor("the question", func() bool { return d.u.dlg.IsOpen() && d.u.dlg.Title == "Update" })
+		if len(d.u.dlgQueue) != 0 || !strings.Contains(d.u.dlg.Text, "could not be verified") {
+			t.Fatalf("%d queued, dialog %q", len(d.u.dlgQueue), d.u.dlg.Text)
+		}
+		d.frame()
+		d.key(key.NameLeftArrow, 0)
+		d.key(key.NameReturn, 0) // Install anyway
+		d.waitFor("the restart", func() bool { return closes.Load() == 1 })
+	})
+	t.Run("error", func(t *testing.T) {
+		s, _ := installServer(t)
+		s.missing.Store(true)
+		d, _ := installDriver(t, ask)
+		about(t, d, false)
+		d.waitFor("the error", func() bool { return d.u.dlg.IsOpen() && d.u.dlg.Title == "Update" })
+		if len(d.u.dlgQueue) != 0 || !strings.Contains(d.u.dlg.Text, "cannot be downloaded") {
+			t.Fatalf("%d queued, dialog %q", len(d.u.dlgQueue), d.u.dlg.Text)
+		}
+	})
+	t.Run("jobs running", func(t *testing.T) {
+		installServer(t)
+		d, closes := installDriver(t, ask)
+		d.useQueue(&fakeRecycle{block: true})
+		l := d.u.lister()
+		d.u.remove(l, []string{l.Join("a.txt")}, false)
+		d.waitFor("job running", func() bool { return d.u.queue().Active() == 1 })
+		about(t, d, true)
+		d.waitFor("the question", func() bool { return d.u.dlg.IsOpen() && d.u.dlg.Title == "Jobs are running" })
+		d.frame()
+		d.key(key.NameLeftArrow, 0)
+		d.key(key.NameReturn, 0) // Cancel jobs and quit
+		d.waitFor("the restart", func() bool { return closes.Load() == 1 })
+	})
+}

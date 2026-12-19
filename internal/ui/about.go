@@ -89,6 +89,16 @@ func (u *Window) showAbout() {
 	})
 }
 
+// closeAbout closes the About dialog if it is open, for a dialog that
+// follows from its link Update or Restart now: that one would wait unseen
+// until About is closed. Not while the dialog is drawn.
+func (u *Window) closeAbout() {
+	if u.dlg.IsOpen() && u.dlg.Title == aboutTip {
+		u.dlg.Close()
+		u.dlgDone = nil
+	}
+}
+
 // openRepo opens the repository in the browser, off the UI thread
 // (ShellExecute may block).
 func (u *Window) openRepo() {
@@ -113,7 +123,7 @@ func (u *Window) aboutBody(gtx layout.Context, th *theme.Theme) layout.Dimension
 		u.openReleasePage()
 	}
 	if v.install.Clicked(gtx) {
-		u.runUpdateAction()
+		u.post(u.runUpdateAction) // may close this dialog, so not while it is drawn
 	}
 	w := gtx.Constraints.Max.X
 	lines := aboutLines()

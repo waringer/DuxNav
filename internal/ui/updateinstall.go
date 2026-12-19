@@ -188,6 +188,9 @@ func (u *Window) downloaded(d *updateDownload, st update.Stage, err error) {
 		dlog.Printf("update: download of %s cancelled", d.tag)
 	case err != nil:
 		dlog.Errorf("update: download of %s: %v", d.tag, err)
+		if d.manual {
+			u.closeAbout() // the dialog would wait behind it
+		}
 		if d.manual && errors.Is(err, update.ErrUnverified) {
 			u.askUnverified(d.tag, err)
 		} else if d.manual {
@@ -224,6 +227,7 @@ func (u *Window) restartForUpdate() {
 		}
 	}
 	if !u.jobs.quitOK && u.queue().Active() > 0 {
+		u.closeAbout() // confirmQuit does not ask while a dialog is open
 		u.confirmQuit(func() { u.post(restart) })
 		return
 	}

@@ -235,3 +235,22 @@ func TestDownloadAttestation(t *testing.T) {
 		}
 	})
 }
+
+// The attestation of the release Alpha-2026-12-19.01 (one for all its
+// files) holds for both ZIPs with the trust DuxNav ships with, also its
+// repository and workflow.
+func TestVerifyBundleDuxNav(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("testdata", "attest-duxnav.sigstore.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, digest := range []string{
+		"27cbe8eb3239cf18e68a0a835759dc4aab2d192aff12d5f837dc440c4f331115", // amd64
+		"cb07d09b736a184f932bc123dfd4a39ae828ab4b73f5d03e8b4d001692c21a21", // arm64
+	} {
+		if err := verifyBundle(data, digest); err != nil {
+			t.Errorf("%s: %v", digest, err)
+		}
+	}
+	wantUnverified(t, verifyBundle(data, cliDigest), "not about this download")
+}
