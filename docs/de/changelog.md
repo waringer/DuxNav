@@ -4,6 +4,10 @@
 
 Was sich für Nutzer ändert, neueste oben. Versionen heißen `Alpha-<Datum>.<Nummer>`, etwa `Alpha-2026-12-09.01` für die erste Version dieses Tages.
 
+## Unreleased
+
+- **Behoben:** Rückfragen und Fehler nach einem Klick auf „Update“ oder „Restart now“ im Dialog „About DuxNav“ blieben verborgen, bis er geschlossen wurde; jetzt treten sie sofort an seine Stelle.
+
 ## Alpha-2026-12-19.01: Herkunft der Updates geprüft
 
 - **Herkunft der Updates geprüft:** Die Dateien eines Releases tragen jetzt eine signierte Bescheinigung (Attestation) von GitHub, und DuxNav prüft sie, bevor es ein Update lädt: Die ZIP-Datei muss vom Release-Workflow dieses Repositorys gebaut sein. Scheitert die Prüfung oder fehlt die Attestation, fragt „Update“ nach, mit „Install anyway“ und „Cancel“; im Hintergrund wird dann nichts installiert, und der Grund steht im Status. Es prüft die laufende Version, die Prüfung gilt also erst für das Update nach diesem ([Herkunft prüfen](updates.md#herkunft-prüfen)).

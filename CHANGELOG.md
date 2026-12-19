@@ -4,6 +4,10 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
+## Unreleased
+
+- **Fixed:** questions and errors after a click on “Update” or “Restart now” in the dialog “About DuxNav” stayed hidden until it was closed; now they take its place at once.
+
 ## Alpha-2026-12-19.01: origin of updates verified
 
 - **Origin of updates verified:** the files of a release now carry a signed attestation from GitHub, and DuxNav checks it before it downloads an update: the ZIP must have been built by the release workflow of this repository. If the check fails or there is no attestation, “Update” asks, with “Install anyway” and “Cancel”; in the background nothing is installed then, and the reason is in the status. The running version does the check, so it first applies to the update after this one ([Checking the origin](docs/en/updates.md#checking-the-origin)).
