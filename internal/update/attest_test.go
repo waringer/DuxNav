@@ -1,0 +1,237 @@
+package update
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/waringer/DuxNav/internal/update/attesttest"
+)
+
+// cliDigest is the SHA256 of gh_2.108.0_windows_amd64.zip, which
+// testdata/attest-cli.sigstore.json attests (a bundle of cli/cli, built by
+// actions/attest-build-provenance and logged in the public Rekor).
+const cliDigest = "fbf16c540c4c167fd0b55da15e52cd62ee47a36bdb54e3092583699eff301ef7"
+
+// cliTrust is the real Sigstore trust with the identity of cli/cli.
+func cliTrust(t *testing.T) {
+	tr := sigstoreTrust()
+	tr.Repo, tr.Workflow = "https://github.com/cli/cli", ".github/workflows/deployment.yml"
+	t.Cleanup(SetTrust(tr))
+}
+
+func cliBundle(t *testing.T) sigBundle {
+	t.Helper()
+	data, err := os.ReadFile(filepath.Join("testdata", "attest-cli.sigstore.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var b sigBundle
+	if err := json.Unmarshal(data, &b); err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+func marshal(t *testing.T, b sigBundle) []byte {
+	t.Helper()
+	data, err := json.Marshal(b)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return data
+}
+
+func wantUnverified(t *testing.T, err error, want string) {
+	t.Helper()
+	if !errors.Is(err, ErrUnverified) || !strings.Contains(err.Error(), want) {
+		t.Fatalf("err %v, want ErrUnverified with %q", err, want)
+	}
+}
+
+// A real bundle holds with the embedded trust material of Sigstore: chain
+// and signed entry timestamp; it is checked at the time it was logged, so
+// it does not expire. An old bundle with a certificate chain holds too.
+func TestVerifyBundleReal(t *testing.T) {
+	cliTrust(t)
+	data, err := os.ReadFile(filepath.Join("testdata", "attest-cli.sigstore.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := verifyBundle(data, cliDigest); err != nil {
+		t.Fatal(err)
+	}
+	if err := verifyBundle(data, strings.ToUpper(cliDigest)); err != nil {
+		t.Fatal(err)
+	}
+
+	b := cliBundle(t)
+	m := &b.VerificationMaterial
+	m.X509CertificateChain = &struct {
+		Certificates []struct {
+			RawBytes []byte `json:"rawBytes"`
+		} `json:"certificates"`
+	}{Certificates: []struct {
+		RawBytes []byte `json:"rawBytes"`
+	}{{m.Certificate.RawBytes}}}
+	m.Certificate = nil
+	b.MediaType = "application/vnd.dev.sigstore.bundle+json;version=0.2"
+	if err := verifyBundle(marshal(t, b), cliDigest); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// Changes to the real bundle make it fail.
+func TestVerifyBundleChanged(t *testing.T) {
+	cliTrust(t)
+	for _, c := range []struct {
+		name   string
+		edit   func(b *sigBundle)
+		digest string
+		want   string
+	}{
+		{name: "other digest", digest: strings.Repeat("ab", 32), want: "not about this download"},
+		{name: "payload", edit: func(b *sigBundle) { b.DsseEnvelope.Payload[20] ^= 1 }, want: "not about this statement"},
+		{name: "signature", edit: func(b *sigBundle) { b.DsseEnvelope.Signatures[0].Sig[10] ^= 1 }, want: "not about this statement"},
+		{name: "entry timestamp", edit: func(b *sigBundle) {
+			b.VerificationMaterial.TlogEntries[0].InclusionPromise.SignedEntryTimestamp[10] ^= 1
+		}, want: "signed entry timestamp"},
+		{name: "integrated time", edit: func(b *sigBundle) {
+			b.VerificationMaterial.TlogEntries[0].IntegratedTime = "1797457416"
+		}, want: "signed entry timestamp"},
+		{name: "no promise", edit: func(b *sigBundle) { b.VerificationMaterial.TlogEntries[0].InclusionPromise = nil }, want: "no signed entry timestamp"},
+		{name: "other log", edit: func(b *sigBundle) { b.VerificationMaterial.TlogEntries[0].LogID.KeyID[0] ^= 1 }, want: "not in the transparency log"},
+		{name: "no log", edit: func(b *sigBundle) { b.VerificationMaterial.TlogEntries = nil }, want: "not in the transparency log"},
+		{name: "kind", edit: func(b *sigBundle) { b.VerificationMaterial.TlogEntries[0].KindVersion.Version = "0.0.2" }, want: "unknown kind of log entry"},
+		{name: "media type", edit: func(b *sigBundle) { b.MediaType = "application/json" }, want: "unknown kind of attestation"},
+		{name: "no certificate", edit: func(b *sigBundle) { b.VerificationMaterial.Certificate = nil }, want: "no certificate"},
+		{name: "no envelope", edit: func(b *sigBundle) { b.DsseEnvelope = nil }, want: "no signed statement"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			b := cliBundle(t)
+			if c.edit != nil {
+				c.edit(&b)
+			}
+			d := c.digest
+			if d == "" {
+				d = cliDigest
+			}
+			wantUnverified(t, verifyBundle(marshal(t, b), d), c.want)
+		})
+	}
+	t.Run("json", func(t *testing.T) {
+		wantUnverified(t, verifyBundle([]byte(`{"mediaType":`), cliDigest), "cannot be read")
+	})
+}
+
+// The real bundle fails for another repository or workflow.
+func TestVerifyBundleIdentity(t *testing.T) {
+	data, err := os.ReadFile(filepath.Join("testdata", "attest-cli.sigstore.json"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ repo, workflow, want string }{
+		{"https://github.com/waringer/DuxNav", ".github/workflows/deployment.yml", "another repository"},
+		{"https://github.com/cli/cli", ".github/workflows/release.yml", "another workflow"},
+		{"https://github.com/cli/cl", ".github/workflows/deployment.yml", "another repository"},
+	} {
+		tr := sigstoreTrust()
+		tr.Repo, tr.Workflow = c.repo, c.workflow
+		restore := SetTrust(tr)
+		wantUnverified(t, verifyBundle(data, cliDigest), c.want)
+		restore()
+	}
+	// With the trust of DuxNav the bundle of cli/cli fails.
+	wantUnverified(t, verifyBundle(data, cliDigest), "another repository")
+}
+
+// Bundles of a test signer: what holds, and what the checks that the log
+// does not cover catch (chain, issuer, DSSE signature, kind of statement).
+func TestVerifyBundleSigned(t *testing.T) {
+	s := testSigner(t)
+	d := strings.Repeat("cd", 32)
+	if err := verifyBundle(s.Bundle(d), d); err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		name string
+		o    attesttest.Options
+		want string
+	}{
+		{"issuer", attesttest.Options{Issuer: "https://accounts.google.com"}, "not issued for GitHub Actions"},
+		{"repo", attesttest.Options{Repo: "https://github.com/evil/DuxNav"}, "another repository"},
+		{"workflow", attesttest.Options{Workflow: ".github/workflows/ci.yml"}, "another workflow"},
+		{"signature", attesttest.Options{BadSignature: true}, "signature of the statement"},
+		{"predicate", attesttest.Options{PredicateType: "https://example.test/other"}, "no build provenance"},
+		{"verifier", attesttest.Options{OtherVerifier: true}, "another certificate"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			wantUnverified(t, verifyBundle(s.BundleWith(d, c.o), d), c.want)
+		})
+	}
+	t.Run("chain", func(t *testing.T) {
+		// Same log key, but a certificate from a CA that is not trusted.
+		other := attesttest.New(s.Repo, s.Workflow)
+		t.Cleanup(SetTrust(Trust{Roots: other.Roots, Intermediates: other.Intermediates, Rekor: s.Rekor, Repo: s.Repo, Workflow: s.Workflow}))
+		wantUnverified(t, verifyBundle(s.Bundle(d), d), "does not come from Sigstore")
+	})
+}
+
+// Download loads no ZIP without a valid attestation; with unverified it
+// does and logs why. The asset for all ZIPs is used if there is none for
+// the ZIP.
+func TestDownloadAttestation(t *testing.T) {
+	good := zipOf(t, [2]string{ExeName, "new exe"})
+	name := AssetName(newTag)
+	for _, c := range []struct {
+		name string
+		edit func(r *served)
+		want string
+	}{
+		{name: "no bundle", edit: func(r *served) { delete(r.Assets, BundleName(name)) }, want: "has no attestation"},
+		{name: "other zip", edit: func(r *served) {
+			b := r.signer.Bundle(strings.Repeat("ab", 32))
+			r.bundle.Store(&b)
+		}, want: "not about this download"},
+		{name: "not found", edit: func(r *served) { r.Assets[BundleName(name)] += "-missing" }, want: "cannot be loaded"},
+		{name: "too large", edit: func(r *served) {
+			old := maxBundle
+			maxBundle = 100
+			r.cleanup = func() { maxBundle = old }
+		}, want: "too large"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			r := serveRelease(t, good, "")
+			c.edit(&r)
+			if r.cleanup != nil {
+				t.Cleanup(r.cleanup)
+			}
+			dir := filepath.Join(t.TempDir(), "update")
+			_, err := Download(context.Background(), r.Release, dir, "x.exe", "Alpha-2026-12-09.01", false, nil)
+			wantUnverified(t, err, c.want)
+			if r.zip.Load() != 0 {
+				t.Error("the ZIP was loaded")
+			}
+			if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) {
+				t.Errorf("the stage is left: %v", err)
+			}
+			st, err := Download(context.Background(), r.Release, dir, "x.exe", "Alpha-2026-12-09.01", true, nil)
+			if err != nil || st.Sum != sumOf([]byte("new exe")) {
+				t.Fatalf("unverified: %+v, %v", st, err)
+			}
+		})
+	}
+	t.Run("one for all", func(t *testing.T) {
+		r := serveRelease(t, good, "")
+		r.Assets[AttestationName] = r.Assets[BundleName(name)]
+		delete(r.Assets, BundleName(name))
+		_, err := Download(context.Background(), r.Release, filepath.Join(t.TempDir(), "u"), "x.exe", "Alpha-2026-12-09.01", false, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+	})
+}
