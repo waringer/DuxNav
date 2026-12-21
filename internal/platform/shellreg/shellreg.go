@@ -11,7 +11,7 @@ type State int
 const (
 	Off     State = iota // nothing of DuxNav registered
 	On                   // folders, drives and Win+E
-	Partial              // only some of them
+	Partial              // only some of them, or not all for the same program
 )
 
 // ErrUnsupported is returned outside Windows.
@@ -27,6 +27,8 @@ type Classes struct {
 	// in HKCU and, with Machine, also in HKLM.
 	Software string
 	Machine  bool
+
+	step func() error // tests: runs before every change, which fails with its error
 }
 
 // User is the real place of the current user's classes.

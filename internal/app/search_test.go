@@ -432,7 +432,7 @@ func TestSearchPathContains(t *testing.T) {
 	if q3, err := ParseSearchPath(`::search\FROM=C:\x CONTAINS=a case=No`); err != nil || q3.Case || q3.Contains != "a" {
 		t.Errorf("CASE=no: %+v %v", q3, err)
 	}
-	if got := SearchLabel(p); got != `Search: *.go containing "say \"hi\""` {
+	if got := SearchLabel(p); got != `Search: *.go containing "say "hi""` {
 		t.Errorf("label %s", got)
 	}
 	if got := SearchLabel(FormatSearchPath(SearchQuery{From: `C:\x`, Contains: "foo"})); got != `Search: containing "foo"` {

@@ -72,7 +72,7 @@ func readFilterPresetsFile() filterPresetsRead {
 	}
 	for _, k := range slices.Sorted(maps.Keys(f)) {
 		if k != "$schema" && k != "version" && k != "filters" {
-			r.err = fmt.Errorf("unknown field %q", k)
+			r.err = fmt.Errorf(`unknown field "%s"`, k)
 			return r
 		}
 	}
@@ -89,7 +89,7 @@ func readFilterPresetsFile() filterPresetsRead {
 		if err != nil {
 			where := fmt.Sprintf("filter %d", i+1)
 			if p.name != "" {
-				where = fmt.Sprintf("filter %q", p.name)
+				where = "filter " + quoteName(p.name)
 			}
 			r.err = fmt.Errorf("%s: %w", where, err)
 			return r
@@ -151,7 +151,7 @@ func decodeFilterPreset(raw json.RawMessage, before []filterPreset) (p filterPre
 	}
 	for _, k := range slices.Sorted(maps.Keys(pj.Filter)) {
 		if !slices.Contains(app.FilterKeys[:], k) {
-			return p, fmt.Errorf("unknown criterion %q (one of %s)", k, joinOr(app.FilterKeys[:]))
+			return p, fmt.Errorf(`unknown criterion "%s" (one of %s)`, k, joinOr(app.FilterKeys[:]))
 		}
 		if strings.TrimSpace(pj.Filter[k]) == "" {
 			return p, fmt.Errorf("%s: the value is empty", k)

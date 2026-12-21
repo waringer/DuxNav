@@ -42,7 +42,7 @@ func busyDriver(t *testing.T) (d *uiDriver, slow string, release func()) {
 	}
 	release = gateListing(t, slow)
 	d = newDriver(t)
-	d.u.Start("", root)
+	d.u.Start(nil, root)
 	d.u.setTreeShown(false)
 	d.settle()
 	return d, slow, release

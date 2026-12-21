@@ -5,6 +5,7 @@ package instance
 import (
 	"fmt"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 )
@@ -16,8 +17,10 @@ func TestStartForwards(t *testing.T) {
 	if err != nil || fwd || s == nil {
 		t.Fatalf("primary: %v %v %v", s, fwd, err)
 	}
-	// Later starts hand their paths over, also several in a row.
-	for i, paths := range [][]string{{`C:\a`, `D:\b`}, nil, {`E:\c`}} {
+	// Later starts hand their paths over, also several in a row and as many
+	// as a command line holds (F11e).
+	long := `C:\` + strings.Repeat("&", 32000)
+	for i, paths := range [][]string{{`C:\a`, `D:\b`}, nil, {`E:\c`}, {long}} {
 		s2, fwd, err := Start(key, Message{Paths: paths}, func(Message) { t.Error("second primary") })
 		if err != nil || !fwd || s2 != nil {
 			t.Fatalf("start %d: %v %v %v", i, s2, fwd, err)

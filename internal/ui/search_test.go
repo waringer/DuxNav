@@ -40,7 +40,7 @@ func searchDriver(t *testing.T, root string) *uiDriver {
 	t.Helper()
 	useToolbarsFile(t, "")
 	d := newDriver(t)
-	d.u.Start("", root)
+	d.u.Start(nil, root)
 	d.u.setTreeShown(false)
 	t.Cleanup(d.u.settingsSaver.wait)
 	d.settle()

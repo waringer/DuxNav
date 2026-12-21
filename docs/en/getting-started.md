@@ -14,11 +14,14 @@ duxnav.exe C:\Windows
 
 Relative paths are resolved against the current directory of the shell. If a tab of the active lister already shows the folder, that tab is selected instead.
 
+- **A file** opens its folder with the cursor on the file; it is not run.
+- **Several paths** each open a tab, and the last one is active: `duxnav.exe C:\Windows C:\Temp`. Write a drive without quotes or as `D:`, because in `"D:\"` the backslash escapes the closing quote.
+
 DuxNav can also start when you sign in to Windows ([Settings](settings.md#system)) and open the folders that Windows and other programs open ([Replacing the Explorer](explorer.md)).
 
 ## One instance at a time
 
-Only one DuxNav runs per configuration folder. If DuxNav is already running, starting it again hands the path (if any) to the open window and brings that window to the front. If the running instance does not respond, a message says so.
+Only one DuxNav runs per configuration folder. If DuxNav is already running, starting it again hands the paths (if any) to the open window and brings that window to the front. If the running instance does not respond, a message says so.
 
 Because the check is per configuration folder, a [portable copy](#portable-mode) runs alongside an installed one.
 

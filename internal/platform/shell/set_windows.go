@@ -52,18 +52,12 @@ type baseWorker struct {
 	refuse refusal // its thread
 	names  map[string]Extension
 	hidden bool // names are refused (its thread)
-
-	running *baseQuery // the query it runs now (Set.mu); nil between queries
 }
 
-// baseQuery is a query running on a base worker.
-type baseQuery struct {
-	ctx   context.Context
-	start time.Time
-}
-
-// baseGiveUp is how long a query of a menu that is gone may hang on the base
-// worker before the next menu gets a new worker. Variable for the tests.
+// baseGiveUp is how long a call into the extensions (Worker.ask) may hang on
+// the base worker before the next menu gets a new worker. It counts from the
+// start of the call, not from the closing of its menu; but while that menu is
+// open the worker is kept. Variable for the tests.
 var baseGiveUp = 10 * time.Second
 
 // NewSet starts the worker of the base menu and, in the background, the list
@@ -118,19 +112,19 @@ func (s *Set) Query(ctx context.Context, r Request, base func(*Menu, []Item, []E
 	if !b.w.do(func() {
 		s.hide(b)
 		b.refuse.asked = nil
-		if ctx.Err() == nil {
-			s.mu.Lock()
-			b.running = &baseQuery{ctx: ctx, start: time.Now()}
-			s.mu.Unlock()
-		}
-		m, err := s.query(b, ctx, r)
-		s.mu.Lock()
-		b.running = nil
-		s.mu.Unlock()
-		if err == nil && ctx.Err() != nil { // went away during the query
-			m.release()
-			err = ctx.Err()
-		}
+		var m *Menu
+		var items []Item
+		var err error
+		b.w.ask(func() bool { return ctx.Err() != nil }, func() {
+			if m, err = s.query(b, ctx, r); err != nil {
+				return
+			}
+			if err = ctx.Err(); err != nil { // went away during the query
+				m.release()
+				return
+			}
+			items = m.read(m.hmenu)
+		})
 		if err != nil {
 			base(nil, nil, nil, err)
 			return
@@ -139,7 +133,7 @@ func (s *Set) Query(ctx context.Context, r Request, base func(*Menu, []Item, []E
 		for _, id := range b.refuse.asked {
 			exts = append(exts, b.names[id])
 		}
-		base(m, m.read(m.hmenu), exts, nil)
+		base(m, items, exts, nil)
 		for _, e := range exts {
 			s.ask(e, &extQuery{ctx: ctx, r: r, done: func(m *Menu, items []Item, err error) { part(e, m, items, err) }})
 		}
@@ -148,17 +142,18 @@ func (s *Set) Query(ctx context.Context, r Request, base func(*Menu, []Item, []E
 	}
 }
 
-// baseFor returns the base worker for a new query. A worker whose query hangs
-// for baseGiveUp after its menu went away is given up first (its thread ends
-// once the query returns), unless maxLost of them hang already.
+// baseFor returns the base worker for a new query. A worker that hangs
+// in a call into the extensions for baseGiveUp, and whose menu is gone, is
+// given up first (its thread ends once the call returns), unless maxLost of
+// them hang already.
 func (s *Set) baseFor() (*baseWorker, error) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	if s.closed {
 		return nil, ErrClosed
 	}
-	q := s.base.running
-	if q == nil || q.ctx.Err() == nil || time.Since(q.start) < baseGiveUp {
+	hung, ok := s.base.w.hangs()
+	if !ok || hung < baseGiveUp {
 		return s.base, nil
 	}
 	if len(s.lost) >= maxLost {
@@ -169,7 +164,7 @@ func (s *Set) baseFor() (*baseWorker, error) {
 		return nil, err
 	}
 	old := s.base.w
-	dlog.Errorf("shell menu: base worker hangs for %v, replaced", time.Since(q.start).Round(time.Second))
+	dlog.Errorf("shell menu: base worker hangs for %v, replaced", hung.Round(time.Second))
 	old.Stop()
 	s.lost[old] = true
 	go func() {

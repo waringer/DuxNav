@@ -144,3 +144,17 @@ func TestExeOf(t *testing.T) {
 		}
 	}
 }
+
+func readString(path, name string) (string, error) {
+	k, err := registry.OpenKey(registry.CURRENT_USER, path, registry.QUERY_VALUE)
+	if err != nil {
+		return "", err
+	}
+	defer k.Close()
+	v, _, err := k.GetStringValue(name)
+	return v, err
+}
+
+func setString(path, name, v string) error {
+	return Classes{}.put(path, name, value{s: v, set: true})
+}

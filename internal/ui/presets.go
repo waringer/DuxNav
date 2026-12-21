@@ -180,7 +180,7 @@ func readPresetsFile() presetsRead {
 	}
 	for _, k := range slices.Sorted(maps.Keys(f)) {
 		if k != "$schema" && k != "version" && k != "presets" {
-			r.err = fmt.Errorf("unknown field %q", k)
+			r.err = fmt.Errorf(`unknown field "%s"`, k)
 			return r
 		}
 	}
@@ -240,10 +240,10 @@ func checkPresets(ps []viewPreset) error {
 			return fmt.Errorf("preset %d: the name is missing", i+1)
 		}
 		if j := presetIndex(ps[:i], name); j >= 0 {
-			return fmt.Errorf("preset %q: the name is used twice", name)
+			return fmt.Errorf(`preset "%s": the name is used twice`, name)
 		}
 		if err := checkPreset(p); err != nil {
-			return fmt.Errorf("preset %q: %w", name, err)
+			return fmt.Errorf(`preset "%s": %w`, name, err)
 		}
 	}
 	return nil
@@ -255,31 +255,31 @@ func checkPreset(p viewPreset) error {
 		return errors.New("it has no view, columns or sort")
 	}
 	if p.View != "" && !slices.Contains(viewNames, p.View) {
-		return fmt.Errorf("unknown view %q (%s)", p.View, joinOr(viewNames))
+		return fmt.Errorf(`unknown view "%s" (%s)`, p.View, joinOr(viewNames))
 	}
 	// The columns and sorts of the kind of location the preset is for.
 	kind, ok := presetKind(p)
 	if !ok {
-		return fmt.Errorf("unknown location %q (%s)", p.Location, joinOr(presetLocationNames()))
+		return fmt.Errorf(`unknown location "%s" (%s)`, p.Location, joinOr(presetLocationNames()))
 	}
 	ids, sorts := columnIDsIn(kind), sortNamesIn(kind)
 	for i, c := range p.Columns {
 		switch {
 		case !slices.Contains(ids, c.ID):
-			return fmt.Errorf("unknown column %q for %s (%s)", c.ID, presetLocationLabel(kind), joinOr(ids))
+			return fmt.Errorf(`unknown column "%s" for %s (%s)`, c.ID, presetLocationLabel(kind), joinOr(ids))
 		case slices.ContainsFunc(p.Columns[:i], func(o presetColumn) bool { return o.ID == c.ID }):
-			return fmt.Errorf("the column %q is given twice", c.ID)
+			return fmt.Errorf(`the column "%s" is given twice`, c.ID)
 		case c.Width < 0:
-			return fmt.Errorf("the column %q has a negative width", c.ID)
+			return fmt.Errorf(`the column "%s" has a negative width`, c.ID)
 		}
 	}
 	// Name is always shown (columnsIn), also when the preset leaves it out.
 	switch {
 	case p.Fill == "":
 	case len(p.Columns) == 0:
-		return fmt.Errorf("fill %q needs columns", p.Fill)
+		return fmt.Errorf(`fill "%s" needs columns`, p.Fill)
 	case p.Fill != presetNoFill && p.Fill != idName && !slices.ContainsFunc(p.Columns, func(c presetColumn) bool { return c.ID == p.Fill }):
-		return fmt.Errorf("fill %q is not a column of the preset (a column or %q)", p.Fill, presetNoFill)
+		return fmt.Errorf(`fill "%s" is not a column of the preset (a column or "%s")`, p.Fill, presetNoFill)
 	}
 	if len(p.Sort) > maxPresetSort {
 		return fmt.Errorf("%d sort levels, at most %d", len(p.Sort), maxPresetSort)
@@ -287,9 +287,9 @@ func checkPreset(p viewPreset) error {
 	for i, s := range p.Sort {
 		switch {
 		case !slices.Contains(sorts, s.By):
-			return fmt.Errorf("unknown sort %q for %s (%s)", s.By, presetLocationLabel(kind), joinOr(sorts))
+			return fmt.Errorf(`unknown sort "%s" for %s (%s)`, s.By, presetLocationLabel(kind), joinOr(sorts))
 		case slices.ContainsFunc(p.Sort[:i], func(o presetSort) bool { return o.By == s.By }):
-			return fmt.Errorf("the sort %q is given twice", s.By)
+			return fmt.Errorf(`the sort "%s" is given twice`, s.By)
 		}
 	}
 	return nil

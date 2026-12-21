@@ -69,11 +69,17 @@ func (FS) Mkdir(path string) error {
 func (FS) Rename(from, to string) error { return moveFile(from, to, 0) }
 
 // RenameReplace moves from to to, replacing a file to in one step.
-// MoveFileEx refuses to replace read-only files, so to loses that first.
+// MoveFileEx refuses to replace read-only files, so to loses that first
+// and gets it back if it cannot be replaced.
 func (FS) RenameReplace(from, to string) error {
 	if t, err := utf16(to); err == nil {
 		if attrs, err := windows.GetFileAttributes(t); err == nil && attrs&windows.FILE_ATTRIBUTE_READONLY != 0 {
 			windows.SetFileAttributes(t, attrs&^windows.FILE_ATTRIBUTE_READONLY)
+			if err := moveFile(from, to, windows.MOVEFILE_REPLACE_EXISTING); err != nil {
+				windows.SetFileAttributes(t, attrs)
+				return err
+			}
+			return nil
 		}
 	}
 	return moveFile(from, to, windows.MOVEFILE_REPLACE_EXISTING)
@@ -185,9 +191,23 @@ func copyProgress(total, done, streamSize, streamDone int64, stream, reason uint
 	return progressContinue
 }
 
+// copyFileEx calls CopyFileEx with the progress state id; a variable for
+// tests.
+var copyFileEx = func(src, dst *uint16, id, flags uintptr) error {
+	r, _, err := procCopyFileExW.Call(uintptr(unsafe.Pointer(src)), uintptr(unsafe.Pointer(dst)),
+		copyProgressCall, id, 0, flags)
+	if r != 0 {
+		return nil
+	}
+	return err
+}
+
 // CopyFile copies src to dst with CopyFileEx, which keeps times, attributes
-// and alternate data streams and removes dst itself when cancelled.
-func (FS) CopyFile(ctx context.Context, src, dst string, overwrite bool, progress func(done, total int64)) error {
+// and alternate data streams and removes dst itself when cancelled. It
+// copies a symbolic link only with the symlink privilege, and then without
+// its attributes, creation and access time; without the privilege
+// copyFileLink does.
+func (f FS) CopyFile(ctx context.Context, src, dst string, overwrite bool, progress func(done, total int64)) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -200,10 +220,12 @@ func (FS) CopyFile(ctx context.Context, src, dst string, overwrite bool, progres
 		return err
 	}
 	flags := uintptr(copyFileCopySymlink)
+	var hadAttrs uint32 // of dst, if they were removed
 	if overwrite {
 		// CopyFileEx refuses to replace hidden or read-only files.
 		if attrs, err := windows.GetFileAttributes(d); err == nil &&
 			attrs&(windows.FILE_ATTRIBUTE_READONLY|windows.FILE_ATTRIBUTE_HIDDEN|windows.FILE_ATTRIBUTE_SYSTEM) != 0 {
+			hadAttrs = attrs
 			windows.SetFileAttributes(d, windows.FILE_ATTRIBUTE_NORMAL)
 		}
 	} else {
@@ -212,13 +234,26 @@ func (FS) CopyFile(ctx context.Context, src, dst string, overwrite bool, progres
 	id := copySeq.Add(1)
 	copies.Store(id, &copyState{ctx: ctx, progress: progress})
 	defer copies.Delete(id)
-	r, _, e := procCopyFileExW.Call(uintptr(unsafe.Pointer(s)), uintptr(unsafe.Pointer(d)),
-		copyProgressCall, id, 0, flags)
-	if r != 0 {
+	e := copyFileEx(s, d, id, flags)
+	if e == nil {
+		if attrs, err := windows.GetFileAttributes(s); err == nil && attrs&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+			if _, ok := symlinkData(src); ok {
+				f.copyLinkMeta(src, dst)
+			}
+		}
 		return nil
 	}
 	if errors.Is(e, windows.ERROR_REQUEST_ABORTED) && ctx.Err() != nil {
 		return ctx.Err()
+	}
+	if errors.Is(e, windows.ERROR_PRIVILEGE_NOT_HELD) {
+		if data, ok := symlinkData(src); ok { // dst is untouched but for its attributes
+			err := f.copyFileLink(src, dst, data, overwrite)
+			if err != nil && hadAttrs != 0 {
+				windows.SetFileAttributes(d, hadAttrs)
+			}
+			return err
+		}
 	}
 	if errors.Is(e, windows.ERROR_FILE_EXISTS) || errors.Is(e, windows.ERROR_ALREADY_EXISTS) {
 		e = os.ErrExist
@@ -227,9 +262,9 @@ func (FS) CopyFile(ctx context.Context, src, dst string, overwrite bool, progres
 }
 
 // CopyDirLink creates dst as folder and gives it the reparse data of src
-// (junction or symlink target). Symlinks need the symlink privilege
-// (developer mode or admin), junctions do not.
-func (FS) CopyDirLink(src, dst string) error {
+// (junction or symlink target), its times and attributes. Symlinks need
+// developer mode or the symlink privilege (admin), junctions do not.
+func (f FS) CopyDirLink(src, dst string) error {
 	data, err := readReparse(src)
 	if err != nil {
 		return &os.PathError{Op: "readlink", Path: src, Err: err}
@@ -243,8 +278,20 @@ func (FS) CopyDirLink(src, dst string) error {
 	}
 	if err := writeReparse(dst, data); err != nil {
 		windows.RemoveDirectory(d)
-		return &os.PathError{Op: "link", Path: dst, Err: err}
+		if !errors.Is(err, windows.ERROR_PRIVILEGE_NOT_HELD) {
+			return &os.PathError{Op: "link", Path: dst, Err: err}
+		}
+		// Elevated, the privilege is there but not enabled without developer
+		// mode; CreateSymbolicLink enables it.
+		target, rerr := os.Readlink(src)
+		if rerr != nil {
+			return &os.PathError{Op: "link", Path: dst, Err: symlinkErr(err)}
+		}
+		if err := f.Symlink(target, dst, true); err != nil {
+			return err
+		}
 	}
+	f.copyLinkMeta(src, dst)
 	return nil
 }
 
@@ -278,6 +325,11 @@ func writeReparse(path string, data []byte) error {
 		return err
 	}
 	defer windows.CloseHandle(h)
+	return setReparse(h, data)
+}
+
+// setReparse makes the empty file or folder h a link; a variable for tests.
+var setReparse = func(h windows.Handle, data []byte) error {
 	var n uint32
 	return windows.DeviceIoControl(h, windows.FSCTL_SET_REPARSE_POINT, &data[0], uint32(len(data)), nil, 0, &n, nil)
 }
@@ -286,7 +338,8 @@ func writeReparse(path string, data []byte) error {
 const metaAttrs = windows.FILE_ATTRIBUTE_READONLY | windows.FILE_ATTRIBUTE_HIDDEN |
 	windows.FILE_ATTRIBUTE_SYSTEM | windows.FILE_ATTRIBUTE_ARCHIVE | windows.FILE_ATTRIBUTE_NOT_CONTENT_INDEXED
 
-// CopyMeta copies attributes and the three times of folder src to dst.
+// CopyMeta copies attributes and the three times of folder or link src to
+// dst; links are not followed.
 func (FS) CopyMeta(src, dst string) error {
 	s, err := utf16(src)
 	if err != nil {
@@ -320,6 +373,8 @@ func (FS) HardLink(src, dst string) error { return os.Link(src, dst) }
 // symlinkUnprivileged lets CreateSymbolicLink work without the privilege
 // in developer mode.
 const symlinkUnprivileged = 0x2
+
+var createSymbolicLink = windows.CreateSymbolicLink // a variable for tests
 
 // errSymlinkPrivilege is the missing symlink privilege: a permission error,
 // so that "Retry as admin" is offered.
@@ -359,7 +414,7 @@ func (FS) Symlink(target, dst string, dir bool) error {
 	if dir {
 		flags |= windows.SYMBOLIC_LINK_FLAG_DIRECTORY
 	}
-	if err := windows.CreateSymbolicLink(d, t, flags); err != nil {
+	if err := createSymbolicLink(d, t, flags); err != nil {
 		return &os.LinkError{Op: "symlink", Old: target, New: dst, Err: symlinkErr(err)}
 	}
 	return nil

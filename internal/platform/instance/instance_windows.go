@@ -19,8 +19,9 @@ import (
 
 var procAllowSetForegroundWindow = windows.NewLazySystemDLL("user32.dll").NewProc("AllowSetForegroundWindow")
 
-// maxMessage limits what a client may send.
-const maxMessage = 64 << 10
+// maxMessage limits what a client may send. The paths of a full command
+// line (32767 characters) must fit: JSON takes up to 6 bytes for one (&).
+const maxMessage = 256 << 10
 
 // Server is the primary instance.
 type Server struct {

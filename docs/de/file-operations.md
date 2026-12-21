@@ -29,13 +29,15 @@ Die Tasten im Job-Fenster stehen unter [Tastatur und Maus](keyboard.md#job-fenst
 
 Gibt es eine Datei am Ziel schon, fragt DuxNav: **Overwrite**, **Only if newer**, **Only if larger**, **Skip** oder **Keep both**. „Do this for all further conflicts of this job“ (Alt+A) gilt für den Rest des Jobs.
 
-**Overwrite** ersetzt die alte Datei erst, wenn die neue vollständig ist: DuxNav kopiert in eine temporäre Datei `<Name>.~duxnav<n>` daneben und tauscht beide in einem Schritt. Scheitert die Kopie oder wird sie abgebrochen, bleibt die alte Datei, wie sie war. Sind Quelle und Ziel in Wahrheit dieselbe Datei (über einen Hardlink, eine Junction oder eine Freigabe), meldet der Job „source and target are the same file“ und ändert nichts.
+**Overwrite** ersetzt die alte Datei erst, wenn die neue vollständig ist: DuxNav kopiert in eine temporäre Datei `<Name>.~duxnav<n>` daneben und tauscht beide in einem Schritt. Scheitert die Kopie oder wird sie abgebrochen, bleibt die alte Datei, wie sie war. Sind Quelle und Ziel in Wahrheit dieselbe Datei (über einen Hardlink, eine Junction oder eine Freigabe) oder ist die Quelle ein Link, der zum Ziel führt, meldet der Job „source and target are the same file“ und ändert nichts.
+
+Hat die alte Datei eigene Zugriffsrechte (Vererbung aus oder zusätzliche Einträge), behält die neue sie. Lassen sich diese Rechte nicht lesen oder erlauben sie kein Schreiben, fragt DuxNav wie bei jedem anderen Fehler. Der Besitzer wird nicht übernommen. Eine schreibgeschützte Datei, die sich nicht ersetzen lässt, bleibt schreibgeschützt.
 
 Kopieren in denselben Ordner legt „Name - Copy“ an.
 
 ## Auf ein anderes Laufwerk verschieben
 
-Verschieben auf ein anderes Laufwerk kopiert zuerst und entfernt dann die Quelle. DuxNav entfernt eine Quelldatei erst, wenn ihre Kopie auf der Platte steht, nicht nur im Cache; viele kleine Dateien dauern deshalb etwas länger. Hat sich die Quelle während der Kopie geändert, bleibt sie, und der Job meldet „source changed during the copy; it was kept“.
+Verschieben auf ein anderes Laufwerk kopiert zuerst und entfernt dann die Quelle. DuxNav entfernt eine Quelldatei erst, wenn ihre Kopie auf der Platte steht, nicht nur im Cache; viele kleine Dateien dauern deshalb etwas länger. Hat sich die Quelle während der Kopie geändert, bleibt sie, und der Job meldet „source changed during the copy; it was kept“. Sie bleibt auch, wenn DuxNav nicht feststellen kann, ob sie sich geändert hat.
 
 Ein Ordner lässt sich nicht in sich selbst kopieren oder verschieben, auch nicht auf dem Umweg über eine Junction. Kann DuxNav das nicht prüfen, fragt es wie bei jedem anderen Fehler, statt zu kopieren.
 
@@ -49,7 +51,7 @@ Konflikt- und Fehlerfragen erscheinen im Job-Fenster, solange der Job eines hat.
 
 Scheitert eine Operation mit „Access denied“, bietet die Fehlerfrage **Retry as admin** an. Das geht bei jeder Dateioperation, auch beim Rückgängigmachen. Nach der Bestätigung der UAC-Abfrage von Windows läuft der Rest des Jobs über einen erhöhten Hilfsprozess, und das Job-Fenster zeigt „(admin)“.
 
-Der Hilfsprozess bleibt 30 Sekunden nach dem letzten erhöhten Job bestehen; ein weiteres „Retry as admin“ in dieser Zeit fragt nicht noch einmal per UAC. Die Einstellung „Keep elevated helper after a job“ (Seite „Jobs“ in den [Einstellungen](settings.md#jobs)) ändert diese Zeit. Der Hilfsprozess arbeitet für einen Job nur in den Ordnern, die zu diesem Job gehören.
+Der Hilfsprozess bleibt 30 Sekunden nach dem letzten erhöhten Job bestehen; ein weiteres „Retry as admin“ in dieser Zeit fragt nicht noch einmal per UAC. Die Einstellung „Keep elevated helper after a job“ (Seite „Jobs“ in den [Einstellungen](settings.md#jobs)) ändert diese Zeit. Der Hilfsprozess arbeitet für einen Job nur in den Ordnern, die zu diesem Job gehören; beim Kopieren, Verschieben und Löschen von den Quellen nur an den Einträgen selbst. Er folgt keiner Junction und keinem Link, der aus ihnen hinausführt, etwa beim Anlegen eines Ordners hinter einer Junction: Der Job meldet dann „path is not part of the job“. Der Link selbst lässt sich weiter umbenennen, verschieben und löschen.
 
 ## Rückgängig
 

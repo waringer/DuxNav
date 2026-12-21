@@ -121,11 +121,13 @@ type Lister struct {
 	fs         vfs.Provider
 	drivesFor  func() []platform.Drive
 	diskFree   func(string) (uint64, uint64, error)
+	driveType  func(string) platform.DriveType
 	realCase   func(string) string // the path in the case of the system (platform.RealCase)
 	invalidate func()
 	hist       History
 	hasPath    bool
 	drives     map[string]platform.Drive
+	driveAsks  map[string]driveAsk // rereads of the free space of drives, by root
 
 	st       store
 	order    []int32
@@ -149,6 +151,7 @@ type Lister struct {
 	suspended   bool   // not visible: no watcher
 	deferred    bool   // Path set by Defer, not loaded yet
 	deferSelect string // the entry Resume puts the cursor on (Reveal)
+	deferFile   bool   // Resume: Path may be a file (loadTarget.fileToFolder)
 
 	// resumeFallback: Resume loads the deferred Path with fallback (Removed
 	// while suspended), not as Missing.
@@ -170,14 +173,20 @@ type Lister struct {
 	freeAt     time.Time
 	freeWakeAt time.Time
 	freeEvery  time.Duration // 0: freeInterval
+	freeLoaded time.Time     // when a load last brought the free space
+	network    bool          // Path lies on a network drive
 
 	mu     sync.Mutex
 	inbox  inbox
-	freeIn *freeResult // the reread of the space, for Update
-	calls  []*openCall // not answered by the system, oldest first (BeginOpen)
+	freeIn map[string]freeResult // rereads of the space by pathKey, for Update
+	// freeBusy are the folders and drives (pathKey) whose free space is being reread;
+	// true: another reread is wanted, the end of this one wakes the list.
+	freeBusy map[string]bool
+	calls    []*openCall // not answered by the system, oldest first (BeginOpen)
 }
 
-// freeResult is the free space RefreshFree read for folder path of load gen.
+// freeResult is the free space RefreshFree read for path, the folder or a
+// drive of load gen.
 type freeResult struct {
 	gen         uint64
 	path        string
@@ -192,8 +201,9 @@ const freeInterval = time.Second
 func NewLister(p vfs.Provider, invalidate func()) *Lister {
 	return &Lister{
 		fs:         p,
-		drivesFor:  platform.Drives,
-		diskFree:   platform.DiskFree,
+		drivesFor:  newDrives,
+		diskFree:   newDiskFree,
+		driveType:  newDriveType,
 		realCase:   newRealCase,
 		invalidate: invalidate,
 		ScrollTo:   -1,
@@ -288,19 +298,24 @@ func (l *Lister) Reveal(path string) {
 }
 
 // Restore opens path as the first location of a lister (start path, saved
-// session). If it no longer exists, the lister shows it as Missing.
-func (l *Lister) Restore(path string) {
+// session). If it no longer exists, the lister shows it as Missing; it
+// does not look for a file there.
+func (l *Lister) Restore(path string) { l.restore(path, false) }
+
+// restore is Restore; with file, a path that is a file opens its folder
+// with the cursor on it (a new tab).
+func (l *Lister) restore(path string, file bool) {
 	path = normalize(path)
 	if !l.hasPath {
 		l.Path = path // label of a new tab while it loads
 	}
-	l.load(loadTarget{path: path, missing: true})
+	l.load(loadTarget{path: path, missing: true, fileToFolder: file})
 }
 
 // Defer remembers path without loading it: the lister loads on Resume. It
 // starts suspended, for inactive tabs of a restored session.
 func (l *Lister) Defer(path string) {
-	l.Path, l.deferSelect = normalize(path), ""
+	l.Path, l.deferSelect, l.deferFile = normalize(path), "", false
 	l.deferred = true
 	l.suspended = true
 }
@@ -427,19 +442,19 @@ func (l *Lister) Refresh() {
 	l.load(t)
 }
 
-// Moved follows the folder from, moved or renamed to to: showing it or a
-// folder below, the lister reloads at the new place, keeping cursor,
-// selection and filter (no history entry: it is the same folder). History
-// and lock path are rewritten too.
-func (l *Lister) Moved(from, to string) { l.MovedAll([]Move{{from, to}}) }
-
-// MovedAll is Moved for folders moved at once (History.MovedAll).
-func (l *Lister) MovedAll(moves []Move) {
-	l.hist.MovedAll(moves)
-	if np, ok := movedAny(l.LockPath, moves); ok && l.LockPath != "" {
-		l.LockPath = np
+// follow goes along with folders moved or renamed: showing one or a folder
+// below, the lister reloads at the new place, keeping cursor, selection and
+// filter (no history entry: it is the same folder). History and lock path
+// are rewritten too. moved tells where a path is now (pathIndex.inOrder or
+// atOnce).
+func (l *Lister) follow(moved func(string) (string, bool)) {
+	l.hist.follow(moved)
+	if l.LockPath != "" {
+		if np, ok := moved(l.LockPath); ok {
+			l.LockPath = np
+		}
 	}
-	np, ok := movedAny(l.Path, moves)
+	np, ok := moved(l.Path)
 	if !ok || !l.hasPath && !l.deferred {
 		return
 	}
@@ -450,20 +465,24 @@ func (l *Lister) MovedAll(moves []Move) {
 	// A suspended or deferred lister loads l.Path on Resume.
 }
 
-// Removed handles the deletion of p by a job: showing p or a folder below,
-// the lister loads again with fallback, ending in the nearest folder that
-// still exists (the same one if the deletion failed); no history entry. A
-// lock on p or below moves to the parent of p.
-func (l *Lister) Removed(p string) {
-	if _, ok := movedPath(l.LockPath, p, p); ok && l.LockPath != "" {
-		// The parent of p as the lock path spells it.
+// removed handles the deletion of the paths in gone by a job: showing one or
+// a folder below, the lister loads again with fallback, ending in the
+// nearest folder that still exists (the same one if the deletion failed); no
+// history entry. A lock on one or below moves to its parent.
+func (l *Lister) removed(gone *pathIndex) {
+	for next := 0; l.LockPath != ""; {
+		_, i, ok := gone.from(l.LockPath, next)
+		if !ok {
+			break
+		}
+		// The parent of the deleted path as the lock path spells it.
 		base := l.LockPath
-		if f := strings.TrimRight(p, `\/`); len(base) > len(f) {
+		if f := strings.TrimRight(gone.moves[i].From, `\/`); len(base) > len(f) {
 			base = base[:len(f)]
 		}
-		l.LockPath = Parent(base)
+		l.LockPath, next = Parent(base), i+1
 	}
-	if _, ok := movedPath(l.Path, p, p); !ok || !l.hasPath && !l.deferred {
+	if !gone.has(l.Path) || !l.hasPath && !l.deferred {
 		return
 	}
 	if l.suspended {
@@ -551,43 +570,156 @@ func (l *Lister) SetShowSystem(on bool) {
 // of the folder shown (after a file of a job was written or removed). The
 // disk is read in the background, at most once per freeInterval; a request
 // within the interval waits for its end, so the last state is read too.
-// Cursor and selection stay.
+// So does a request while the folder is still being read: a drive that does
+// not answer gets no second read. Cursor and selection stay. In ThisPC it
+// rereads all drives that are ready.
 func (l *Lister) RefreshFree() {
 	l.freeDue = true
 	l.tickFree()
 }
 
+// RefreshFreeOf is RefreshFree for what is shown of network or of local
+// drives only: the folder or, in ThisPC, the drives of that kind.
+func (l *Lister) RefreshFreeOf(network bool) {
+	switch {
+	case !l.HasFreeSpace(network):
+	case l.Path == ThisPC:
+		l.wantDrives(func(d platform.Drive) bool { return onNetwork(d) == network })
+		l.tickFree()
+	default:
+		l.RefreshFree()
+	}
+}
+
 // tickFree starts the reread RefreshFree wants if the interval has passed,
 // else sets a timer that wakes the list (Update calls tickFree again).
 func (l *Lister) tickFree() {
-	if !l.freeDue || l.Loading || !l.hasPath || IsPseudo(l.Path) {
+	if l.hasPath && l.Path == ThisPC {
+		l.tickDrives()
 		return
 	}
+	if !l.freeDue || !l.HasFreeSpace(l.network) {
+		return
+	}
+	now := time.Now()
+	if !l.freeWait(now, l.freeAt) && l.readFree(l.Path, l.Free, l.Total) {
+		l.freeDue = false
+		l.freeAt = now
+	}
+}
+
+// freeWait reports whether a reread has to wait because the last one began
+// at at; a timer then wakes the list.
+func (l *Lister) freeWait(now, at time.Time) bool {
 	every := l.freeEvery
 	if every == 0 {
 		every = freeInterval
 	}
-	now := time.Now()
-	if wait := every - now.Sub(l.freeAt); wait > 0 {
-		if l.freeWakeAt.Before(now) { // no timer pending
-			l.freeWakeAt = now.Add(wait)
-			time.AfterFunc(wait, l.invalidate)
-		}
-		return
+	wait := every - now.Sub(at)
+	if wait <= 0 {
+		return false
 	}
-	l.freeDue = false
-	l.freeAt = now
-	path, gen, diskFree := l.Path, l.gen, l.diskFree
+	if l.freeWakeAt.Before(now) { // no timer pending
+		l.freeWakeAt = now.Add(wait)
+		time.AfterFunc(wait, l.invalidate)
+	}
+	return true
+}
+
+// readFree reads the space of path, shown as shownFree and shownTotal, in
+// the background for Update. While path is still being read it only notes
+// the request and returns false.
+func (l *Lister) readFree(path string, shownFree, shownTotal uint64) bool {
+	gen, diskFree := l.gen, l.diskFree
+	busy := pathKey(path)
+	l.mu.Lock()
+	if _, ok := l.freeBusy[busy]; ok {
+		l.freeBusy[busy] = true
+		l.mu.Unlock()
+		return false
+	}
+	if l.freeBusy == nil {
+		l.freeBusy = map[string]bool{}
+	}
+	l.freeBusy[busy] = false
+	l.mu.Unlock()
 	go func() {
 		free, total, err := diskFree(path)
-		if err != nil {
-			return
-		}
 		l.mu.Lock()
-		l.freeIn = &freeResult{gen: gen, path: path, free: free, total: total}
+		wake := l.freeBusy[busy]
+		delete(l.freeBusy, busy)
+		// An unchanged value redraws nothing, unless it replaces a result
+		// Update has not taken yet.
+		_, waiting := l.freeIn[busy]
+		if err == nil && gen == l.inbox.gen && (free != shownFree || total != shownTotal || waiting) {
+			if l.freeIn == nil {
+				l.freeIn = map[string]freeResult{}
+			}
+			l.freeIn[busy] = freeResult{gen: gen, path: path, free: free, total: total}
+			wake = true
+		}
 		l.mu.Unlock()
-		l.invalidate()
+		if wake {
+			l.invalidate()
+		}
 	}()
+	return true
+}
+
+// HasFreeSpace reports whether free space of a network (else local) drive
+// is shown that can be reread: of the folder, or in ThisPC of a drive that
+// is ready. Not while loading, for a Missing folder or a virtual location.
+func (l *Lister) HasFreeSpace(network bool) bool {
+	switch {
+	case !l.hasPath || l.Loading || l.Missing || IsVirtual(l.Path):
+		return false
+	case l.Path == ThisPC:
+		for _, d := range l.drives {
+			if d.Ready && onNetwork(d) == network {
+				return true
+			}
+		}
+		return false
+	}
+	return l.network == network
+}
+
+// FreeReadAt is when the free space HasFreeSpace(network) means was last
+// read, by a load or by RefreshFree (then the start of the read; in ThisPC
+// the latest of these drives).
+func (l *Lister) FreeReadAt(network bool) time.Time {
+	at := l.freeLoaded
+	if l.Path != ThisPC {
+		if l.freeAt.After(at) {
+			at = l.freeAt
+		}
+		return at
+	}
+	for root, a := range l.driveAsks {
+		if onNetwork(l.drives[root]) == network && a.at.After(at) {
+			at = a.at
+		}
+	}
+	return at
+}
+
+// newDiskFree and newDriveType are how new listers read the free space and
+// the type of a drive (variables for tests).
+var (
+	newDiskFree  = platform.DiskFree
+	newDriveType = platform.DriveTypeOf
+)
+
+// SetDiskSpace replaces how new listers read the free space and the type of
+// a drive (tests); nil is the system.
+func SetDiskSpace(free func(path string) (free, total uint64, err error), typ func(path string) platform.DriveType) {
+	newDiskFree, newDriveType = platform.DiskFree, platform.DriveTypeOf
+	if free != nil {
+		newDiskFree = free
+	}
+	if typ != nil {
+		newDriveType = typ
+	}
 }
 
 // newRealCase is how new listers find the case of the system for a path
@@ -655,8 +787,8 @@ func (l *Lister) Awaiting() bool { return len(l.await) > 0 || len(l.renamed) > 0
 
 func (l *Lister) selectAwaited() {
 	first, found := -1, 0
-	for _, n := range l.await {
-		if pos := l.findName(n); pos >= 0 {
+	for _, pos := range l.IndexesOf(l.await) {
+		if pos >= 0 {
 			found++
 			if first < 0 {
 				first = pos
@@ -683,6 +815,49 @@ func (l *Lister) selectAwaited() {
 // IndexOf returns the view position of the entry name (exact match first,
 // else ignoring case), or -1.
 func (l *Lister) IndexOf(name string) int { return l.findName(name) }
+
+// IndexesOf returns IndexOf for each of names, going through the view once
+// or twice, not for each name.
+func (l *Lister) IndexesOf(names []string) []int {
+	exact := make(map[string]int, len(names))
+	for _, n := range names {
+		exact[n] = -1
+	}
+	missing := len(exact)
+	for pos, id := range l.view {
+		if missing == 0 {
+			break
+		}
+		if p, ok := exact[l.st.entries[id].Name]; ok && p < 0 {
+			exact[l.st.entries[id].Name] = pos
+			missing--
+		}
+	}
+	var folded map[string]int
+	if missing > 0 {
+		folded = make(map[string]int, missing)
+		var buf []byte
+		for n, p := range exact {
+			if p < 0 {
+				buf = appendFold(buf[:0], n)
+				folded[string(buf)] = -1
+			}
+		}
+		for pos, id := range l.view {
+			buf = appendFold(buf[:0], l.st.entries[id].Name)
+			if p, ok := folded[string(buf)]; ok && p < 0 {
+				folded[string(buf)] = pos
+			}
+		}
+	}
+	out := make([]int, len(names))
+	for i, n := range names {
+		if out[i] = exact[n]; out[i] < 0 {
+			out[i] = folded[string(appendFold(nil, n))]
+		}
+	}
+	return out
+}
 
 // switchSort takes the shared sort of a kind of virtual locations when the
 // lister enters one (or one of another kind) and gives the tab its own sort

@@ -159,7 +159,7 @@ func (r *Registry[C]) Bind(ctx Context, call Call) (*Spec[C], Args, error) {
 func (r *Registry[C]) bind(ctx Context, call Call, lax, all bool) (*Spec[C], Args, error) {
 	s, ok := r.Lookup(call.Name)
 	if !ok {
-		return nil, Args{}, errAt(call.Line, strings.Index(call.Line, call.Name), "unknown command %q", call.Name)
+		return nil, Args{}, errAt(call.Line, strings.Index(call.Line, call.Name), `unknown command "%s"`, call.Name)
 	}
 	if s.Each == "" || !hasFlag(call, s.Each) {
 		args, err := bindArgs(s, ctx, call, lax)
@@ -390,10 +390,10 @@ func check(spec *ArgSpec, v string) (string, error) {
 				return e, nil
 			}
 		}
-		return "", fmt.Errorf("%q is not one of %s", v, strings.Join(spec.Values, ", "))
+		return "", fmt.Errorf(`"%s" is not one of %s`, v, strings.Join(spec.Values, ", "))
 	case Int:
 		if _, err := strconv.Atoi(v); err != nil {
-			return "", fmt.Errorf("%q is not a number", v)
+			return "", fmt.Errorf(`"%s" is not a number`, v)
 		}
 	}
 	return v, nil

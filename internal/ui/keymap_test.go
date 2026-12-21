@@ -163,7 +163,7 @@ func TestKeymapStart(t *testing.T) {
 		t.Fatal(err)
 	}
 	d := newDriver(t)
-	d.u.Start("", home)
+	d.u.Start(nil, home)
 	d.settle()
 	if d.u.dlg.IsOpen() {
 		t.Fatalf("dialog %q: %s", d.u.dlg.Title, d.u.dlg.Text)
@@ -230,7 +230,7 @@ func TestKeymapStart(t *testing.T) {
 func TestKeymapErrors(t *testing.T) {
 	writeKeymap(t, `{"version": 1, "list": {"Ctrl+Q": "Foo", "Ctrl+E": "Set TREE=toggle"}, "lists": {}}`)
 	d := newDriver(t)
-	d.u.Start("", t.TempDir())
+	d.u.Start(nil, t.TempDir())
 	d.settle()
 	d.dialogIs("Configuration")
 	for _, want := range []string{keymapFile, `list "Ctrl+Q": unknown command "Foo"`, `unknown section "lists"`} {
@@ -245,7 +245,7 @@ func TestKeymapErrors(t *testing.T) {
 	for _, data := range []string{`{"version": 1, "list": {`, `{"version": 2}`, `{"version": 1, "list": []}`} {
 		writeKeymap(t, data)
 		d := newDriver(t)
-		d.u.Start("", t.TempDir())
+		d.u.Start(nil, t.TempDir())
 		d.settle()
 		d.dialogIs("Configuration")
 		if !strings.Contains(d.u.dlg.Text, keymapFile) {
@@ -265,7 +265,7 @@ func TestKeymapErrors(t *testing.T) {
 func TestKeymapKeysSection(t *testing.T) {
 	writeKeymap(t, `{"version": 1, "keys": {"Down": "Keymap EDIT", "Ctrl+G": "Go UP", "Shift+Down": "Keymap ADD", "Ctrl+E": "Keymap EDIT"}, "lists": {}}`)
 	d := newDriver(t)
-	d.u.Start("", t.TempDir())
+	d.u.Start(nil, t.TempDir())
 	d.settle()
 	d.dialogIs("Configuration")
 	for _, want := range []string{

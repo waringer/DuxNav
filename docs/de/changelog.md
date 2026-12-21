@@ -4,9 +4,17 @@
 
 Was sich für Nutzer ändert, neueste oben. Versionen heißen `Alpha-<Datum>.<Nummer>`, etwa `Alpha-2026-12-09.01` für die erste Version dieses Tages.
 
-## Unreleased
+## Alpha-2026-12-21.01: sichereres Überschreiben, sichtbare Befehle, freier Platz zieht nach
 
-- **Behoben:** Rückfragen und Fehler nach einem Klick auf „Update“ oder „Restart now“ im Dialog „About DuxNav“ blieben verborgen, bis er geschlossen wurde; jetzt treten sie sofort an seine Stelle.
+- **Überschreiben und Verschieben:** Ein Link ersetzt nicht mehr die Datei, zu der er führt; dabei ging sie verloren. Der Job meldet „source and target are the same file“. Eine überschriebene Datei behält ihre eigenen Zugriffsrechte, und eine schreibgeschützte, die sich nicht ersetzen lässt, bleibt schreibgeschützt. Beim Verschieben auf ein anderes Laufwerk bleibt die Quelle, wenn DuxNav nicht feststellen kann, ob sie sich während der Kopie geändert hat ([Konflikte](file-operations.md#konflikte)).
+- **Symbolische Links** lassen sich im Entwicklermodus von Windows ohne Administratorrechte kopieren und auf ein anderes Laufwerk verschieben; ohne ihn bietet der Fehler „Retry as admin“ an. Kopierte Links und Junctions behalten Zeiten und Attribute, auch beim Kopieren als Administrator ([Links](links.md#symbolische-links-und-junctions-anlegen)).
+- **Retry as admin** stellt auch Einträge wieder her, denen mehrere übergeordnete Ordner fehlen, und verschiebt Dateien direkt unter `C:\`, die DuxNav selbst nicht lesen darf. Der erhöhte Hilfsprozess folgt keinen Junctions und Links mehr, die aus den Ordnern des Jobs hinausführen ([Retry as admin](file-operations.md#retry-as-admin)).
+- **Wartende Befehle sind sichtbar:** Wartet ein Befehl auf ein langsames Laufwerk, zeigt die Befehlszeile „Running… Esc cancels“, und Esc bricht ihn ab. Bei Tasten, Buttons und Menüs zeigen ihn der Balken über der Liste und der Tab. Mehrfaches Enter oder mehrere Klicks starten den Befehl nicht mehr mehrfach ([Befehle](commands.md#wenn-ein-befehl-warten-muss)).
+- **Freier Platz folgt anderen Programmen** in der Statusleiste und in This PC: auf lokalen Laufwerken alle 10 Sekunden, auf Netzlaufwerken alle 30 Sekunden, mit zwei neuen Einstellungen auf der Seite „Lister“ ([Einstellungen](settings.md#lister)).
+- **Start mit einer Datei oder mehreren Pfaden:** Eine Datei öffnet ihren Ordner mit dem Cursor auf ihr, und jeder von mehreren Pfaden bekommt einen Tab. Ein im aktiven Lister schon offener Ordner bekommt beim Start keinen zweiten Tab mehr ([Erste Schritte](getting-started.md#duxnav-starten)).
+- **Explorer ersetzen:** Ein teilweiser Eintrag erscheint als aus, und Einschalten repariert ihn; `=on` und `=off` wirken immer, auch bei „Start with Windows“. Der Win+E-Befehl eines anderen Programms kommt beim Ausschalten unverändert zurück und bleibt stehen, wenn es Win+E erst später übernommen hat ([Explorer ersetzen](explorer.md)).
+- **Jobs mit sehr vielen Dateien** werden nicht mehr langsamer, je mehr Dateien fertig sind, brauchen viel weniger Speicher und lassen das Fenster am Ende nicht mehr stocken.
+- **Behoben:** Überschreiben konnte eine fremde Datei treffen, die wie die temporäre Datei von DuxNav hieß; Meldungen zeigten jeden `\` in Pfaden doppelt; war der Server oder das Laufwerk von `TO` nicht erreichbar, meldeten `Copy` und `Move` nach doppelter Wartezeit „not found“; Strg, Shift, Alt oder Win konnten für DuxNav während eines Jobs gedrückt bleiben, sodass Tippen in Filter und Suche nichts bewirkte; hing eine Shell-Erweiterung in einem Untermenü oder beim Schließen eines Menüs, fehlten späteren Kontextmenüs die Windows-Einträge; die `.bak`-Kopie einer Konfigurationsdatei konnte nach einem Fehler unvollständig sein; Beenden wartete nicht auf einen im selben Moment gestarteten Job; Rückfragen und Fehler nach einem Klick auf „Update“ oder „Restart now“ im Dialog „About DuxNav“ blieben verborgen, bis er geschlossen wurde.
 
 ## Alpha-2026-12-19.01: Herkunft der Updates geprüft
 

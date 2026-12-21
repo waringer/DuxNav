@@ -44,6 +44,7 @@ type tabView struct {
 	cmdBar        widget.InputBar    // command bar (Ctrl+Shift+P)
 	cmdLine       string             // submitted in the command bar
 	cmdPending    bool               // cmdLine runs at the next frame
+	cmdRun        *cmdRun            // line of the open command bar that ran last, nil: none
 	cmdSug        pathSuggest        // path suggestions of the command bar
 	cmdQuery      cmdQuery           // what the command bar asked last
 	promptBar     widget.InputBar    // asks for a {prompt:…} (u.prompt)
@@ -67,6 +68,7 @@ type tabView struct {
 	banner    filterBanner  // "Filter active" above the list of search results
 	loading   loadingState  // the indicator while the lister loads (F1g)
 	ask       tabQuestion   // a question over this tab only (U3b)
+	waiting   []*waitingCmd // commands of the tab checking in the background, oldest first
 }
 
 // typeAheadTimeout is how long a typed jump prefix lasts, as in Explorer.

@@ -1,6 +1,8 @@
 package job
 
 import (
+	"hash/maphash"
+	"iter"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -40,8 +42,48 @@ func (j *job) addUndo(u UndoStep) {
 	}
 	j.mu.Lock()
 	j.restampLocked(u.To, u.Stamp)
+	j.undoAt.add(u.To)
 	j.undo = append(j.undo, u)
 	j.mu.Unlock()
+}
+
+// stepIndex finds the steps of job.undo by their To. It keeps hashes, not
+// paths: a job has a step for each of maybe millions of files.
+type stepIndex struct {
+	last map[uint64]int32 // hash of To → its newest step
+	prev []int32          // for each step the one before with its hash, or -1
+}
+
+var stepSeed = maphash.MakeSeed()
+
+// stepHash is the same for paths that are the same (samePath); others may
+// share it.
+var stepHash = func(to string) uint64 { return maphash.String(stepSeed, pathKey(to)) }
+
+// add notes the To of the next step.
+func (x *stepIndex) add(to string) {
+	if x.last == nil {
+		x.last = map[uint64]int32{}
+	}
+	h := stepHash(to)
+	before, ok := x.last[h]
+	if !ok {
+		before = -1
+	}
+	x.last[h] = int32(len(x.prev))
+	x.prev = append(x.prev, before)
+}
+
+// steps yields the steps whose To may be to, the newest first.
+func (x *stepIndex) steps(to string) iter.Seq[int] {
+	return func(yield func(int) bool) {
+		k, ok := x.last[stepHash(to)]
+		for ; ok && k >= 0; k = x.prev[k] {
+			if !yield(int(k)) {
+				return
+			}
+		}
+	}
 }
 
 // restamp renews the stamps of the steps whose To is dst: the job wrote
@@ -54,9 +96,9 @@ func (j *job) restamp(dst string) {
 }
 
 func (j *job) restampLocked(dst string, s *platform.FileStamp) {
-	for k, u := range j.undo {
-		if u.Stamp != nil && samePath(u.To, dst) {
-			j.undo[k].Stamp = s
+	for k := range j.undoAt.steps(dst) {
+		if u := &j.undo[k]; u.Stamp != nil && samePath(u.To, dst) {
+			u.Stamp = s
 		}
 	}
 }
@@ -65,22 +107,38 @@ func (j *job) restampLocked(dst string, s *platform.FileStamp) {
 // of another step of the same kind: a new folder is taken back as a whole.
 // Renames stay: a folder and an entry in it were renamed each on its own.
 func compactUndo(steps []UndoStep) []UndoStep {
-	var out []UndoStep
+	type target struct {
+		op  UndoOp
+		key string // pathKey of To
+	}
+	first := make(map[target]int, len(steps)) // the first step for each target
 	for k, s := range steps {
-		covered := false
-		if s.Op != UndoRmdir && s.Op != UndoRename {
-			for n, o := range steps {
-				if n == k || o.Op != s.Op || !within(s.To, o.To) {
-					continue
-				}
-				// o covers s unless they are the same entry and s comes first.
-				if !samePath(s.To, o.To) || n < k {
-					covered = true
-					break
-				}
+		if s.Op == UndoRmdir || s.Op == UndoRename {
+			continue
+		}
+		t := target{s.Op, pathKey(s.To)}
+		if _, ok := first[t]; !ok {
+			first[t] = k
+		}
+	}
+	covered := func(k int, s UndoStep) bool {
+		if s.Op == UndoRmdir || s.Op == UndoRename {
+			return false
+		}
+		p := pathKey(s.To)
+		if first[target{s.Op, p}] < k {
+			return true // the same entry again
+		}
+		for dir := filepath.Dir(p); dir != p; p, dir = dir, filepath.Dir(dir) {
+			if _, ok := first[target{s.Op, dir}]; ok {
+				return true
 			}
 		}
-		if !covered {
+		return false
+	}
+	var out []UndoStep
+	for k, s := range steps {
+		if !covered(k, s) {
 			out = append(out, s)
 		}
 	}
@@ -207,9 +265,10 @@ func (j *job) takeBack() {
 // unchangedMoves drops the moves back (UndoMove) from items whose entry
 // changed since the job and is not to be moved back all the same.
 func (j *job) unchangedMoves(items []Item) []Item {
+	steps := j.itemSteps(UndoMove)
 	var out []Item
 	for _, it := range items {
-		if u, ok := j.moveStep(it); ok && !j.unchanged(u, it) {
+		if u, ok := steps[it]; ok && !j.unchanged(u, it) {
 			continue
 		}
 		out = append(out, it)
@@ -217,14 +276,17 @@ func (j *job) unchangedMoves(items []Item) []Item {
 	return out
 }
 
-// moveStep returns the UndoMove step of item it of an Undo.
-func (j *job) moveStep(it Item) (UndoStep, bool) {
+// itemSteps returns the steps of kind op of an Undo by their item (To →
+// From); of several for one item the first.
+func (j *job) itemSteps(op UndoOp) map[Item]UndoStep {
+	steps := map[Item]UndoStep{}
 	for _, u := range j.spec.Undo {
-		if u.Op == UndoMove && u.To == it.Src && u.From == it.Dst {
-			return u, true
+		it := Item{Src: u.To, Dst: u.From}
+		if _, ok := steps[it]; u.Op == op && !ok {
+			steps[it] = u
 		}
 	}
-	return UndoStep{}, false
+	return steps
 }
 
 // unchanged reports whether step u of an Undo is to be taken back: its To
@@ -235,7 +297,7 @@ func (j *job) unchanged(u UndoStep, redo Item) bool {
 	if u.Stamp == nil {
 		return true
 	}
-	now, err := platform.Stamp(u.To)
+	now, err := j.q.cfg.Stamp(u.To)
 	if err != nil || platform.SameEntry(*u.Stamp, now) {
 		return true
 	}
@@ -251,9 +313,10 @@ func (j *job) unchanged(u UndoStep, redo Item) bool {
 // inBin drops the restores (UndoRestore) from items whose entry is no
 // longer in the recycle bin, with an error for each.
 func (j *job) inBin(items []Item) []Item {
+	restores := j.itemSteps(UndoRestore)
 	var out []Item
 	for _, it := range items {
-		if j.restore(it) {
+		if _, ok := restores[it]; ok {
 			if _, ok := j.exists(it.Src); !ok {
 				j.files.Add(1)
 				j.fail(it.Dst, errNotInBin, Item{})
@@ -266,22 +329,13 @@ func (j *job) inBin(items []Item) []Item {
 	return out
 }
 
-// restore reports whether it is a restore out of the recycle bin.
-func (j *job) restore(it Item) bool {
-	for _, u := range j.spec.Undo {
-		if u.Op == UndoRestore && u.To == it.Src && u.From == it.Dst {
-			return true
-		}
-	}
-	return false
-}
-
 // dropBinInfo finishes every entry restored out of the recycle bin: it
 // takes the inherited rights of its folder again (moving it back kept
 // those of the recycle bin, so a file in a protected folder could be
 // deleted without rights), and the recycle bin's record ($I) is removed,
 // so that the recycle bin does not list it any more.
 func (j *job) dropBinInfo() {
+	moved := j.movedTo()
 	for _, u := range j.spec.Undo {
 		if u.Op != UndoRestore {
 			continue
@@ -289,7 +343,10 @@ func (j *job) dropBinInfo() {
 		if _, ok := j.exists(u.To); ok {
 			continue // not restored
 		}
-		dst := j.movedTo(u.To, u.From)
+		dst, ok := moved[pathKey(u.To)]
+		if !ok {
+			dst = u.From // a folder merged into one that existed
+		}
 		if _, ok := j.exists(dst); !ok {
 			continue
 		}
@@ -320,18 +377,23 @@ func (j *job) dropBinRecords() {
 	}
 }
 
-// movedTo returns where the job moved src: the target recorded by the move
-// (e.g. "a (2).txt" after Keep both); def if there is none (a folder
-// merged into one that existed).
-func (j *job) movedTo(src, def string) string {
+// movedTo returns where the job moved each entry (by pathKey): the target
+// recorded by the move, e.g. "a (2).txt" after Keep both; of several the
+// first.
+func (j *job) movedTo() map[string]string {
 	j.mu.Lock()
 	defer j.mu.Unlock()
+	moved := map[string]string{}
 	for _, u := range j.undo {
-		if u.Op == UndoMove && samePath(u.From, src) {
-			return u.To
+		if u.Op != UndoMove {
+			continue
+		}
+		k := pathKey(u.From)
+		if _, ok := moved[k]; !ok {
+			moved[k] = u.To
 		}
 	}
-	return def
+	return moved
 }
 
 // binInfo is the record ($I…) of the recycle bin entry bin ($R…); "" if bin

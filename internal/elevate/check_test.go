@@ -68,6 +68,10 @@ func TestHelperBindsPaths(t *testing.T) {
 	outside("Rename out of the job", l.Rename(tp("job")+sepOf()+"x", tp("other")+sepOf()+"x"))
 	outside("Rename into the job", l.Rename(tp("other")+sepOf()+"x", tp("job")+sepOf()+"x"))
 	outside("HardLink to a file outside", l.HardLink(tp("other")+sepOf()+"x", tp("job")+sepOf()+"x"))
+	for _, p := range [][2]string{{"job", "other"}, {"other", "job"}} {
+		_, err := l.CreateWithACL(tp(p[0])+sepOf()+"x", tp(p[1])+sepOf()+"y")
+		outside("CreateWithACL "+p[0]+" like "+p[1], err)
+	}
 	outside("Recycle with one path outside", l.Recycle(t.Context(), []string{tp("job") + sepOf() + "x", tp("other")}, 0, nil))
 	// The target of a link is only written into it.
 	ok("Symlink in the job to outside", l.Symlink(".."+sepOf()+"other", tp("job")+sepOf()+"s", false))
@@ -77,6 +81,22 @@ func TestHelperBindsPaths(t *testing.T) {
 	if _, err := l.Stat(tp("job"), ".."); !errors.Is(err, ErrDevicePath) {
 		t.Errorf("Stat(job, ..) = %v, want ErrDevicePath", err)
 	}
+	// The folders above may be looked for, not listed or changed; an entry
+	// right below the root of a drive is looked for by its path.
+	if _, err := l.Stat(testRoot, "job"); errors.Is(err, ErrOutsideJob) {
+		t.Errorf("Stat of the root = %v", err)
+	}
+	deep, err := c.c.Lease([]string{tp("up") + sepOf() + "a" + sepOf() + "b"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := deep.Stat(testRoot, "up"); errors.Is(err, ErrOutsideJob) {
+		t.Errorf("Stat above the root = %v", err)
+	}
+	_, err = deep.Stat(tp("up"), "other")
+	outside("Stat next to the root", err)
+	outside("Mkdir above the root", deep.Mkdir(tp("up")))
+	outside("List above the root", deep.List(t.Context(), tp("up"), nil))
 	if windowsPaths {
 		ok("Mkdir in another case", l.Mkdir(`c:\JOB\y`))
 	}

@@ -44,8 +44,9 @@ var explorerSetting = settingDef{
 	page: setPageSystem, path: explorerPath, label: "Replace the Explorer",
 	help: "Folders and drives that Windows or other programs open, and Win+E, open in DuxNav. " +
 		"Only for this user; switched off, the Explorer opens them again. Not saved in settings.json: " +
-		"it shows what Windows has registered.",
-	extOn:    func(u *Window) bool { return u.explorer.state != shellreg.Off },
+		"it shows what Windows has registered. Programs that ask for the verb \"open\" or \"explore\" by name still get the Explorer.",
+	// Partial is off: switching on repairs it.
+	extOn:    func(u *Window) bool { return u.explorer.state == shellreg.On },
 	extSet:   func(u *Window, on bool) { u.switchExplorer(on) },
 	extReady: func(u *Window) bool { return u.explorer.known && !u.explorer.busy && u.explorer.reg != nil },
 	note:     explorerNote,
@@ -62,7 +63,11 @@ func explorerNote(u *Window) (string, bool) {
 	case e.err != nil:
 		return "Cannot read what is registered: " + e.err.Error(), true
 	case e.state == shellreg.Partial:
-		return "Only partly registered (" + e.exe + "); switch on again to repair.", true
+		s := "Only partly registered"
+		if e.exe != "" {
+			s += " (" + e.exe + ")"
+		}
+		return s + "; switch on to repair.", true
 	case e.state == shellreg.On && len(e.hooks) > 0:
 		return "Registered for " + e.exe + ". Another program hooks into the Explorer and may keep Win+E: " +
 			strings.Join(e.hooks, ", ") + ".", true

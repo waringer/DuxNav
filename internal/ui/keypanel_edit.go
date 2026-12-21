@@ -392,7 +392,7 @@ func (u *Window) commitRow(gtx layout.Context, move int) {
 		bound, ok := boundElsewhere(*u.keys.section(ed.sec), n, own)
 		if ok && ed.confirm != ed.sec+" "+comboLabel(n) {
 			ed.confirm = ed.sec + " " + comboLabel(n)
-			fail(keyColKey, fmt.Sprintf("%s runs %q. Enter again replaces it.", comboText(ed.sec, n), bound))
+			fail(keyColKey, fmt.Sprintf(`%s runs "%s". Enter again replaces it.`, comboText(ed.sec, n), bound))
 			return
 		}
 	}

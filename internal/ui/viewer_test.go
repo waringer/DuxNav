@@ -54,7 +54,7 @@ func viewerDriver(t *testing.T) *uiDriver {
 	t.Cleanup(func() { config.SetDir("") })
 	setViewerDelays(t, 40*time.Millisecond, 40*time.Millisecond)
 	d := newDriver(t)
-	d.u.Start("", root)
+	d.u.Start(nil, root)
 	d.settle()
 	return d
 }

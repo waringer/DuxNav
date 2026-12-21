@@ -50,6 +50,7 @@ type inbox struct {
 	brokenLink  string // err is not found for a link: its target
 	loadTime    time.Duration
 	free, total uint64
+	network     bool // the folder listed lies on a network drive
 	drives      map[string]platform.Drive
 	retarget    bool // fallback, a followed link or a file: the loader switched to path
 	path        string
@@ -92,7 +93,7 @@ func (l *Lister) load(t loadTarget) {
 	l.inbox = inbox{gen: gen}
 	l.mu.Unlock()
 
-	p, drivesFor, diskFree, realCase := l.fs, l.drivesFor, l.diskFree, l.realCase
+	p, drivesFor, diskFree, driveType, realCase := l.fs, l.drivesFor, l.diskFree, l.driveType, l.realCase
 	go func() {
 		kc := newNameCollator() // this goroutine computes the sort keys
 		var (
@@ -102,6 +103,7 @@ func (l *Lister) load(t loadTarget) {
 			brokenLink  string
 			drives      map[string]platform.Drive
 			free, total uint64
+			network     bool
 			realPath    string
 		)
 		if t.path == ThisPC {
@@ -162,6 +164,7 @@ func (l *Lister) load(t loadTarget) {
 			case err == nil && IsVirtual(path):
 			case err == nil:
 				free, total, _ = diskFree(path)
+				network = driveType(path) == platform.DriveNetwork
 				// After the listing, so the entries do not wait for it.
 				if r := realCase(path); r != path && strings.EqualFold(r, path) {
 					realPath = r
@@ -172,7 +175,7 @@ func (l *Lister) load(t loadTarget) {
 				errMsg = fmt.Sprintf("Cannot read the %s: %v", VirtualName(path), err)
 			case platform.IsNetworkError(err):
 				unreachable = netReason(err)
-				errMsg = fmt.Sprintf("%s: %s (%s)", UnreachableTitle(path), path, unreachable)
+				errMsg = UnreachableText(path, err)
 			default:
 				// Reads the disk: here, not in finishLoad. A followed link is
 				// named with its target.
@@ -199,6 +202,7 @@ func (l *Lister) load(t loadTarget) {
 			l.inbox.err, l.inbox.errMsg, l.inbox.unreachable, l.inbox.brokenLink = err, errMsg, unreachable, brokenLink
 			l.inbox.loadTime = time.Since(t.start)
 			l.inbox.free, l.inbox.total = free, total
+			l.inbox.network = network
 			l.inbox.drives = drives
 			l.inbox.realPath = realPath
 		}
@@ -255,11 +259,12 @@ func (l *Lister) Update() {
 		l.setSortSpec(*l.shared)
 	}
 	l.applySizes()
-	l.tickFree()
 	l.mu.Lock()
 	in := l.inbox
-	fr := l.freeIn
-	l.freeIn = nil
+	var free map[string]freeResult
+	if l.Path != ThisPC || !l.Banding() { // new free space may move the rows the band spans
+		free, l.freeIn = l.freeIn, nil
+	}
 	l.inbox.pending, l.inbox.pendingKeys = nil, nil
 	l.inbox.done = false
 	l.inbox.view = nil
@@ -270,9 +275,14 @@ func (l *Lister) Update() {
 	l.inbox.gone = false
 	l.mu.Unlock()
 
-	if fr != nil && fr.gen == l.gen && fr.path == l.Path && !l.Loading && !IsPseudo(l.Path) {
-		l.Free, l.Total = fr.free, fr.total
+	if len(free) > 0 && !l.Loading {
+		if l.Path == ThisPC {
+			l.applyDrives(free)
+		} else if r, ok := free[pathKey(l.Path)]; ok && r.gen == l.gen && r.path == l.Path && !IsVirtual(l.Path) {
+			l.Free, l.Total = r.free, r.total
+		}
 	}
+	l.tickFree()
 	if in.message != "" {
 		l.Message = in.message
 	}
@@ -394,7 +404,8 @@ func (l *Lister) finishLoad(in inbox) {
 	}
 	l.LoadTime = in.loadTime
 	l.Free, l.Total = in.free, in.total
-	l.drives = in.drives
+	l.freeLoaded, l.network = time.Now(), in.network
+	l.drives, l.driveAsks = in.drives, nil
 	if IsPseudo(l.Path) {
 		l.Free, l.Total = 0, 0
 	}
@@ -436,7 +447,7 @@ func (l *Lister) switchToTarget() {
 	}
 	l.Cursor, l.ScrollTo = 0, 0
 	l.cursorID, l.anchorID = -1, -1
-	l.drives = nil
+	l.drives, l.driveAsks = nil, nil
 	l.Sorting = false
 	l.WatchFailed = false
 	l.viewGen++ // drop view results of the previous location
@@ -531,6 +542,12 @@ func UnreachableTitle(path string) string {
 		return "Server not reachable"
 	}
 	return "Drive not connected"
+}
+
+// UnreachableText is the message for path, which failed with the network
+// error err: what is not reachable, the path and the reason.
+func UnreachableText(path string, err error) string {
+	return fmt.Sprintf("%s: %s (%s)", UnreachableTitle(path), path, netReason(err))
 }
 
 // netReason is the reason of a network error: the text of the OS error

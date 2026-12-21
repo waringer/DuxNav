@@ -8,6 +8,7 @@ import (
 	"slices"
 	"sync"
 	"sync/atomic"
+	"syscall"
 	"testing"
 	"time"
 
@@ -356,5 +357,162 @@ func TestSetGivesUpBaseLimit(t *testing.T) {
 	}
 	for _, g := range hung {
 		close(g)
+	}
+}
+
+// hangMenu makes the menu of the first base query of s hang in the call slot
+// of its IContextMenu until release is called; started tells that it does.
+func hangMenu(t *testing.T, s *Set, slot int) (started chan struct{}, release func()) {
+	started = make(chan struct{})
+	gate := make(chan struct{})
+	var begin, end sync.Once
+	release = func() { end.Do(func() { close(gate) }) }
+	t.Cleanup(release) // before s.Close (cleanups run last first)
+	orig := s.query
+	var asked atomic.Bool
+	s.query = func(b *baseWorker, ctx context.Context, r Request) (*Menu, error) {
+		m, err := orig(b, ctx, r)
+		if err == nil && !asked.Swap(true) {
+			vt := *(**[64]uintptr)(m.cm)
+			vt[slot] = syscall.NewCallback(func() uintptr {
+				begin.Do(func() { close(started) })
+				<-gate
+				return 0x80004001
+			})
+			if slot == 6 {
+				m.cm2 = m.cm
+			}
+		}
+		return m, err
+	}
+	return started, release
+}
+
+// replaced asks for a menu, which has to come from a new worker, and checks
+// that old ends once release let its call return.
+func replaced(t *testing.T, s *Set, old *Worker, release func()) {
+	t.Helper()
+	base := answered(t, askAsync(s, context.Background(), Request{}), "the next menu")
+	if base.err != nil || !slices.Equal(labels(base.items), []string{"base"}) {
+		t.Fatalf("new worker: %+v", base)
+	}
+	if s.base.w == old || lostCount(s) != 1 {
+		t.Fatalf("not replaced (lost %d)", lostCount(s))
+	}
+	release()
+	select {
+	case <-old.done:
+	case <-time.After(5 * time.Second):
+		t.Fatal("the old worker did not end")
+	}
+	waitFor(t, func() bool { return lostCount(s) == 0 })
+}
+
+// An extension that hangs while the items of the base menu are read counts
+// like one that hangs in the query.
+func TestSetGivesUpRead(t *testing.T) {
+	setGiveUp(t, 50*time.Millisecond)
+	s := fakeSet(t)
+	started, release := hangMenu(t, s, 5) // GetCommandString
+	old := s.base.w
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	first := askAsync(s, ctx, Request{})
+	<-started
+	time.Sleep(2 * baseGiveUp)
+	open := askAsync(s, context.Background(), Request{})
+	quiet(t, open, "behind an open menu")
+	cancel()
+	replaced(t, s, old, release)
+	answered(t, first, "the hung query")
+	answered(t, open, "the query behind it")
+}
+
+// So does one that hangs while a submenu is filled, once the menu is closed.
+func TestSetGivesUpExpand(t *testing.T) {
+	setGiveUp(t, 50*time.Millisecond)
+	s := fakeSet(t)
+	started, release := hangMenu(t, s, 6) // HandleMenuMsg
+	old := s.base.w
+	base, _, _ := ask(t, s, context.Background(), Request{})
+	sub := make(chan []Item, 1)
+	base.m.Expand(base.m.hmenu, func(items []Item) { sub <- items })
+	<-started
+	time.Sleep(2 * baseGiveUp)
+	open := askAsync(s, context.Background(), Request{})
+	quiet(t, open, "behind an open menu")
+	base.m.Close()
+	replaced(t, s, old, release)
+	select {
+	case <-sub:
+	case <-time.After(5 * time.Second):
+		t.Error("Expand never answers")
+	}
+	answered(t, open, "the query behind it")
+}
+
+// And one that hangs while its closed menu is released.
+func TestSetGivesUpRelease(t *testing.T) {
+	setGiveUp(t, 50*time.Millisecond)
+	s := fakeSet(t)
+	started, release := hangMenu(t, s, 2) // Release
+	old := s.base.w
+	base, _, _ := ask(t, s, context.Background(), Request{})
+	base.m.Close()
+	<-started
+	time.Sleep(2 * baseGiveUp)
+	replaced(t, s, old, release)
+}
+
+// Only Stop ends a worker: a WM_QUIT of an extension, posted from the thread
+// or from outside, does not.
+func TestWorkerForeignQuit(t *testing.T) {
+	w, err := NewWorker()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	runs := func(what string) {
+		t.Helper()
+		time.Sleep(50 * time.Millisecond) // the loop is back in GetMessage
+		ran := make(chan struct{})
+		w.do(func() { close(ran) })
+		select {
+		case <-ran:
+		case <-time.After(2 * time.Second):
+			t.Fatalf("%s: no job runs any more", what)
+		}
+	}
+	w.do(func() { user32.NewProc("PostQuitMessage").Call(0) })
+	runs("PostQuitMessage")
+	procPostThreadMessage.Call(w.tid, 0x0012, 0, 0) // WM_QUIT
+	runs("WM_QUIT from outside")
+	w.Stop()
+	select {
+	case <-w.done:
+	case <-time.After(time.Second):
+		t.Error("Stop does not end the worker")
+	}
+}
+
+// A worker that answered everything is kept, however long ago its menu went.
+func TestSetKeepsIdleBase(t *testing.T) {
+	setGiveUp(t, 10*time.Millisecond)
+	s := fakeSet(t)
+	old := s.base.w
+	ctx, cancel := context.WithCancel(context.Background())
+	base, _, _ := ask(t, s, ctx, Request{})
+	sub := make(chan []Item, 1)
+	base.m.Expand(base.m.hmenu, func(items []Item) { sub <- items })
+	<-sub
+	cancel()
+	base.m.Close()
+	idle := make(chan struct{})
+	old.do(func() { close(idle) })
+	<-idle
+	time.Sleep(5 * baseGiveUp)
+	answered(t, askAsync(s, context.Background(), Request{}), "the next menu")
+	if s.base.w != old {
+		t.Error("an idle worker was replaced")
 	}
 }

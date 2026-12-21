@@ -1,6 +1,7 @@
 package config
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
@@ -79,5 +80,47 @@ func TestLoadTooLarge(t *testing.T) {
 	}
 	if _, err := LoadPlain("big.json", &s, renameMigration); err == nil {
 		t.Fatal("LoadPlain: file over the limit")
+	}
+}
+
+// TestBackupInterrupted: a copy that cannot be written completely is never
+// seen under its name and leaves nothing behind; the next load makes it.
+func TestBackupInterrupted(t *testing.T) {
+	SetDir(t.TempDir())
+	t.Cleanup(func() { SetDir("") })
+	dir, _ := Dir()
+	path := filepath.Join(dir, "s.json")
+	bak := path + ".v0.bak"
+	text := `{"title": "old"}`
+	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	old := writeTo
+	t.Cleanup(func() { writeTo = old })
+	calls := 0
+	writeTo = func(f *os.File, data []byte) error {
+		calls++
+		f.Write(data[:len(data)/2])
+		if _, err := os.Lstat(bak); err == nil {
+			t.Error("the copy has its name before it is complete")
+		}
+		return errors.New("disk full")
+	}
+	var s sample
+	if err := Load("s.json", &s, renameMigration); err != nil || s.Name != "old" {
+		t.Fatalf("load: %v, %+v", err, s)
+	}
+	if calls != 1 {
+		t.Fatalf("%d writes", calls)
+	}
+	if m, _ := filepath.Glob(path + ".*"); len(m) != 0 {
+		t.Fatalf("left behind: %v", m)
+	}
+	writeTo = old
+	if err := Load("s.json", &s, renameMigration); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(bak); err != nil || string(got) != text {
+		t.Fatalf("backup: %q, %v", got, err)
 	}
 }

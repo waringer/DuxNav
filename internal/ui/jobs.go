@@ -560,12 +560,12 @@ func (u *Window) jobDone(i job.Info) {
 	// The renames of a bulk rename happened at once (a→b, b→c).
 	// Search results look again at their hits in what was moved away or
 	// removed; renamed hits keep their place with the new name.
-	var renames, hitRenames []app.Move
+	var moves, renames, hitRenames []app.Move
 	var gone []string
 	for _, s := range i.Undo {
 		switch s.Op {
 		case job.UndoMove:
-			u.ws.Moved(s.From, s.To)
+			moves = append(moves, app.Move{From: s.From, To: s.To})
 		case job.UndoRename:
 			renames = append(renames, app.Move{From: s.From, To: s.To})
 		default:
@@ -577,13 +577,16 @@ func (u *Window) jobDone(i job.Info) {
 			gone = append(gone, s.From)
 		}
 	}
+	if len(moves) > 0 {
+		u.ws.MovedInOrder(moves)
+	}
 	if len(renames) > 0 {
 		u.ws.MovedAll(renames)
 	}
 	// Tabs in a deleted folder go to the nearest one that still exists.
-	for _, p := range removedPaths(i.Spec) {
-		u.ws.Removed(p)
-		gone = append(gone, p)
+	if removed := removedPaths(i.Spec); len(removed) > 0 {
+		u.ws.RemovedAll(removed)
+		gone = append(gone, removed...)
 	}
 	u.ws.RecheckHits(gone, hitRenames)
 	u.ws.Touched(i.Touched)
@@ -595,10 +598,9 @@ func (u *Window) jobDone(i job.Info) {
 		go notifyBinChanged()
 	}
 	u.refreshFreeAll()
-	u.tree.model.Touched(i.Touched) // folders no lister shows have no watcher
-	for _, d := range i.Touched {
-		u.sizes.Invalidate(d) // the folder, those below and above
-	}
+	u.tree.model.Touched(i.Touched)  // folders no lister shows have no watcher
+	u.sizes.InvalidateAll(i.Touched) // the folders, those below and above
+
 	if !f.undo && i.Spec.Kind != job.Undo && len(i.Undo) > 0 { // also an Undo retried
 		u.jobs.undo = append(u.jobs.undo, i.Undo)
 		if n := len(u.jobs.undo); n > undoMax {
@@ -639,9 +641,13 @@ func (u *Window) jobDone(i job.Info) {
 		var names []string
 		if app.IsSearch(f.dir) {
 			// The renamed hits; the list still shows their old names.
-			for _, m := range renames {
-				if f.l.IndexOf(m.From) >= 0 {
-					names = append(names, m.To)
+			old := make([]string, len(renames))
+			for k, m := range renames {
+				old[k] = m.From
+			}
+			for k, pos := range f.l.IndexesOf(old) {
+				if pos >= 0 {
+					names = append(names, renames[k].To)
 				}
 			}
 		} else {

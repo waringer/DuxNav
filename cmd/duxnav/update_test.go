@@ -20,6 +20,10 @@ func TestUpdateCommand(t *testing.T) {
 	if err := old.Parse(cmd.Args[1:]); err != nil || old.Arg(0) != path {
 		t.Fatalf("an older release parses %q: %v, first path %q", cmd.Args[1:], err, old.Arg(0))
 	}
+	two := updateCommand(`C:\x\duxnav.exe`, "", []string{path, `C:\b`})
+	if !slices.Equal(two.Args[1:], []string{"--", path, `C:\b`}) {
+		t.Fatalf("two paths: %q", two.Args[1:])
+	}
 	if !slices.Contains(cmd.Env, updatedFromEnv+"=Alpha-2026-12-09.01") {
 		t.Fatalf("the version replaced is not in the environment")
 	}

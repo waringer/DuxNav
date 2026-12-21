@@ -1,6 +1,7 @@
 package main
 
 import (
+	"path/filepath"
 	"slices"
 	"testing"
 
@@ -23,6 +24,17 @@ func TestTakeAutostart(t *testing.T) {
 		if !slices.Equal(got, c.want) || found != c.found {
 			t.Errorf("takeAutostart(%q) = %q %v, want %q %v", c.in, got, found, c.want, c.found)
 		}
+	}
+}
+
+// TestStartArgs: all arguments count, empty ones do not.
+func TestStartArgs(t *testing.T) {
+	a, b := filepath.Join(t.TempDir(), "a"), filepath.Join(t.TempDir(), "b.txt")
+	if got := startArgs([]string{a, "", b + "\"", a}); !slices.Equal(got, []string{a, b, a}) {
+		t.Errorf("startArgs = %q", got)
+	}
+	if got := startArgs(nil); got != nil {
+		t.Errorf("no arguments: %q", got)
 	}
 }
 

@@ -8,7 +8,7 @@ import (
 	"runtime"
 	"strings"
 
-	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/elevate"
 )
 
 func samePath(a, b string) bool {
@@ -132,8 +132,11 @@ func ValidName(name string) error {
 		}
 	}
 	for _, r := range name {
-		if r < 32 || strings.ContainsRune(bad, r) {
+		switch {
+		case r < 32: // cannot be seen: escaped
 			return fmt.Errorf("%w: %q is not allowed", errBadName, r)
+		case strings.ContainsRune(bad, r):
+			return fmt.Errorf("%w: '%c' is not allowed", errBadName, r)
 		}
 	}
 	if runtime.GOOS == "windows" && reservedName(name) {
@@ -171,14 +174,22 @@ func replaceName(name string) func(int) string {
 	return func(n int) string { return fmt.Sprintf("%s.~duxnav%d", name, n) }
 }
 
-// oneFile reports whether a and b are names of one file or folder (hard
-// links, or a junction, subst drive or share on the way); false if either
-// cannot be read.
-func oneFile(a, b string) bool {
-	ia, _, err := platform.FileID(a)
-	if err != nil || ia.Ino == 0 {
-		return false
+// maxTaken bounds the names tried for one temp file when others take them.
+const maxTaken = 100
+
+// tempFor returns a free name for the temp file that replaces dst. With
+// rights, if dst has rights of its own, the file is created with them (made)
+// before it gets any content; the copy then overwrites it.
+func (j *job) tempFor(dst string, rights bool) (tmp string, made bool, err error) {
+	for n := 0; ; n++ {
+		tmp = j.freeName(filepath.Dir(dst), replaceName(filepath.Base(dst)))
+		ac, ok := j.fsys().(elevate.ACLCreator)
+		if !rights || !ok {
+			return tmp, false, nil
+		}
+		made, err = ac.CreateWithACL(tmp, dst)
+		if !errors.Is(err, fs.ErrExist) || n >= maxTaken {
+			return tmp, made, err
+		}
 	}
-	ib, _, err := platform.FileID(b)
-	return err == nil && ia == ib
 }

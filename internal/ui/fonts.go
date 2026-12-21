@@ -65,7 +65,7 @@ func fontProblem(s *app.Settings) string {
 	if f == "" || fontKnown(f) {
 		return ""
 	}
-	return fmt.Sprintf("%s: appearance.font: %q is not installed.\nThe text uses %s.", app.SettingsFile, f, systemFont())
+	return fmt.Sprintf("%s: appearance.font: \"%s\" is not installed.\nThe text uses %s.", app.SettingsFile, f, systemFont())
 }
 
 // applyFont gives the windows the font of the settings: this one at once,

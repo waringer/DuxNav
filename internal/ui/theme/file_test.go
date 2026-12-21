@@ -141,7 +141,7 @@ func TestParseIcons(t *testing.T) {
 		`icons.tab.new: "C:/x.svg" is not a file`,
 		`icons.tab.close: "/x.svg" is not a file`,
 		`icons.tab.locked: "x.png" is not an SVG file`,
-		`icons.menu.copy: "a\\x.svg" is not a file`,
+		`icons.menu.copy: "a\x.svg" is not a file`,
 		"icons.menu.cut: 7 is not a file name",
 		"icons.nope: there is no such icon",
 	} {

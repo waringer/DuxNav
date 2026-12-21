@@ -274,7 +274,7 @@ func (u *Window) toolStructAction(gtx layout.Context, p *toolPanel, act int) {
 	}
 	u.ask(dwidget.Dialog{
 		Title:   doc.title(),
-		Text:    fmt.Sprintf("Remove %s %q and its %d %s?", what, r.label(), n, of),
+		Text:    fmt.Sprintf(`Remove %s "%s" and its %d %s?`, what, r.label(), n, of),
 		Buttons: []string{"Remove", "Cancel"},
 		Cancel:  1,
 	}, 1, func(res dwidget.DialogResult) {

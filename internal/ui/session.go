@@ -427,14 +427,14 @@ func (u *Window) restorePane(i int, ps PaneState) {
 	u.panes[i].tabs.Restore(first, u.ws.Panes[i].Current, len(tabs))
 }
 
-// Start sets up the window from the saved session: start (if not empty)
-// opens as a new tab in the active pane. Without a session both panes show
-// start, or home if start is empty.
+// Start sets up the window from the saved session: paths open in tabs
+// of the active pane (openPaths). Without a session both panes show the first
+// of paths, or home if there is none.
 //
 // Configuration files that cannot be read are reported in one dialog. A
 // session that cannot be read is kept as session.json.bad before a new
 // one is saved; if that fails, the session is not saved at all.
-func (u *Window) Start(start, home string) {
+func (u *Window) Start(paths []string, home string) {
 	problems := u.loadSettings()
 	defer startup.Mark("session") // the session and the first listers
 	defer func() {
@@ -447,9 +447,7 @@ func (u *Window) Start(start, home string) {
 	switch {
 	case err == nil:
 		u.Restore(s)
-		if start != "" {
-			u.addTab(u.ws.Active, start, u.ws.Panes[u.ws.Active].Current, true, u.lister())
-		}
+		u.openPaths(paths)
 		return
 	case !errors.Is(err, fs.ErrNotExist):
 		msg := fmt.Sprintf("%s cannot be read:\n%v\n", sessionFile, err)
@@ -462,10 +460,12 @@ func (u *Window) Start(start, home string) {
 		dlog.Errorf("session: %v", err)
 		problems = append(problems, msg)
 	}
-	if start == "" {
-		start = home
+	if len(paths) == 0 {
+		u.Open(home)
+		return
 	}
-	u.Open(start)
+	u.Open(paths[0])
+	u.openPaths(paths[1:])
 }
 
 // sessionTick saves the session once it has not changed for saveDelay.
@@ -698,35 +698,6 @@ func (u *Window) loadSettings() []string {
 		u.noteConfigError(contextMenuFile, configErrEntries)
 	}
 	return append(problems, cp...)
-}
-
-// openRemote opens the paths of a later start as new tabs in the active
-// pane and brings the window to the front; a path that a tab of the pane
-// already shows makes that tab current instead (W1b).
-func (u *Window) openRemote(paths []string) {
-	for _, p := range paths {
-		pane := u.ws.Panes[u.ws.Active]
-		if i := openTab(pane.Tabs, p); i >= 0 {
-			u.ws.SelectTab(u.ws.Active, i)
-			continue
-		}
-		u.addTab(u.ws.Active, p, pane.Current, true, u.lister())
-	}
-	u.focusList = true
-	if u.hook != nil {
-		u.hook.activate()
-	}
-}
-
-// openTab returns the index of the tab that shows path, or -1.
-func openTab(tabs []*app.Lister, path string) int {
-	path = filepath.Clean(path)
-	for i, l := range tabs {
-		if app.SamePath(filepath.Clean(l.Path), path) {
-			return i
-		}
-	}
-	return -1
 }
 
 // tabSort returns the sort of a saved tab; unknown further levels are

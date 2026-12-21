@@ -2,15 +2,17 @@
 //
 // Usage:
 //
-//	duxnav [path]
+//	duxnav [path ...]
 //
-// The last session is restored; a path opens as a new tab in the active
-// lister. Without a session (first start) both listers show the path or
-// the home folder.
+// The last session is restored; each path opens in a tab of the active
+// lister, the last one becomes current. A tab that shows the folder already
+// is used again; a file opens its folder with the cursor on it. Without a
+// session (first start) both listers show the first path or the home
+// folder.
 //
 // Only one instance runs per configuration directory: a later start hands
-// its path to the running instance, which opens it as a new tab and comes
-// to the front.
+// its paths to the running instance, which opens them the same way and
+// comes to the front.
 package main
 
 import (
@@ -71,7 +73,7 @@ func main() {
 	}
 	startup.Mark("main") // loading the executable, a virus scan, the runtime
 	flag.Usage = func() {
-		fmt.Fprintf(flag.CommandLine.Output(), "usage: %s [path]\n", filepath.Base(os.Args[0]))
+		fmt.Fprintf(flag.CommandLine.Output(), "usage: %s [path ...]\n", filepath.Base(os.Args[0]))
 		flag.PrintDefaults()
 	}
 	updatedFrom := takeUpdatedFrom()
@@ -79,7 +81,7 @@ func main() {
 	os.Args, atSignIn = takeAutostart(os.Args)
 	flag.Parse()
 
-	start := startArg(flag.Arg(0))
+	paths := startArgs(flag.Args())
 	home, _ := os.UserHomeDir()
 
 	key, err := config.Dir()
@@ -94,10 +96,6 @@ func main() {
 		defer f.Close()
 	}
 	startup.Mark("log")
-	var paths []string
-	if start != "" {
-		paths = []string{start}
-	}
 	remote := make(chan []string, 16)
 	primary, forwarded, err := instance.Start(key, instance.Message{Paths: paths, Quiet: atSignIn}, func(m instance.Message) {
 		if p, ok := remotePaths(m); ok {
@@ -144,7 +142,7 @@ func main() {
 			gioapp.Size(unit.Dp(1200), unit.Dp(800)),
 			gioapp.MinSize(unit.Dp(ui.MinWindowWidth), unit.Dp(ui.MinWindowHeight)),
 		)
-		restart, err := ui.Run(w, start, home, updatedFrom, remote, atSignIn)
+		restart, err := ui.Run(w, paths, home, updatedFrom, remote, atSignIn)
 		if primary != nil {
 			primary.Close()
 		}

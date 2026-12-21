@@ -59,7 +59,7 @@ func thumbDriver(t *testing.T) (*uiDriver, string) {
 	config.SetDir(cfg)
 	t.Cleanup(func() { config.SetDir("") })
 	d := newDriver(t)
-	d.u.Start("", root) // settings.json for Setting, the cache in cfg
+	d.u.Start(nil, root) // settings.json for Setting, the cache in cfg
 	d.settle()
 	return d, root
 }

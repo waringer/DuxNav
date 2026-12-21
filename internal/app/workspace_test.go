@@ -122,6 +122,37 @@ func TestWorkspaceTabs(t *testing.T) {
 	h.settle(t)
 }
 
+// A new tab for a file shows its folder with the cursor on it, also one
+// that loads later; a tab of a saved session does not look for a file.
+func TestWorkspaceAddTabFile(t *testing.T) {
+	root := makeTree(t, 5)
+	file := filepath.Join(root, "file3.txt")
+	h := newWS(t)
+	w := h.w
+	w.AddTab(0, filepath.Join(root, "alpha"), -1, true)
+	w.AddTab(1, root, -1, true)
+	check := func(what string, l *Lister) {
+		t.Helper()
+		h.settle(t)
+		if e, ok := l.CursorEntry(); l.Missing || l.Path != root || !ok || e.Name != "file3.txt" {
+			t.Fatalf("%s: missing %v, path %q, cursor %v %v", what, l.Missing, l.Path, ok, e)
+		}
+	}
+	check("current", w.AddTab(0, file, -1, true))
+	l := w.AddTab(0, file, -1, false)
+	if !l.Deferred() {
+		t.Fatal("background tab loaded")
+	}
+	w.SelectTab(0, 2)
+	check("background", l)
+
+	l = w.SetTabs(0, []TabSpec{{Path: file}}, 0)[0]
+	h.settle(t)
+	if l.Path != file {
+		t.Fatalf("session tab: path %q", l.Path)
+	}
+}
+
 func TestWorkspaceLockedTab(t *testing.T) {
 	root := makeTree(t, 2)
 	h := newWS(t)
@@ -325,7 +356,7 @@ func TestWorkspaceMoved(t *testing.T) {
 
 	na := filepath.Join(root, "b", "a")
 	renameDir(t, a, na)
-	w.Moved(strings.ToUpper(a), na)
+	w.MovedInOrder([]Move{{strings.ToUpper(a), na}})
 	h.settle(t)
 	if l.Path != na || l.Message != "" {
 		t.Fatalf("active tab: %q (%s), want %q", l.Path, l.Message, na)
@@ -390,8 +421,7 @@ func TestWorkspaceRemoved(t *testing.T) {
 	if err := os.RemoveAll(a); err != nil {
 		t.Fatal(err)
 	}
-	w.Removed(strings.ToUpper(a))
-	w.Removed(x) // the deletion of x failed: it is still there
+	w.RemovedAll([]string{strings.ToUpper(a), x}) // the deletion of x failed: it is still there
 	h.settle(t)
 	if l.Path != root || l.Message != "" {
 		t.Fatalf("active tab: %q (%s), want %q", l.Path, l.Message, root)

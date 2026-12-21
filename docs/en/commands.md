@@ -14,6 +14,7 @@ This page is the reference: the command line, the syntax, placeholders and all c
 - Below the bar you see the **syntax** of the command you are typing, for example `Favorite [TOGGLE] … [MOVE=up|down] [PATH=<path>]`.
 - **↑ / ↓** (with no suggestion list open) bring back the last 20 commands.
 - **Esc** first closes the suggestion list, then the bar.
+- **While a command waits** for a drive that is slow to answer, the bar shows “Running… Esc cancels”. Enter does nothing until then, and Esc drops the command without a message; programs already started by `Run` or `Open` keep running. If the bar only loses the focus, it closes and the command goes on (see [below](#when-a-command-has-to-wait)).
 
 ### Suggestions
 
@@ -69,7 +70,7 @@ Set VIEW=list HIDDEN=on
 
 ### Prompts
 
-- A prompt appears as a bar in the lister, where the command line is. Enter accepts, Esc quietly cancels the whole command.
+- A prompt appears as a bar in the lister, where the command line is. Enter accepts, Esc quietly cancels the whole command, also while it waits for a drive after the last answer.
 - Several prompts in one line come one after another; a label that appears twice is asked only once.
 - The default is preselected in the input. Placeholders in it are filled in, except `{sel}`, `{selpaths}` and another prompt.
 - If the command fails after you answer, the reason appears below the input, which stays open.
@@ -81,6 +82,11 @@ Set VIEW=list HIDDEN=on
 - Menu entries are greyed out when their command has nothing to do. The key shown next to an entry is its default key.
 - While a tab is waiting for an answer to a [question](interface.md#questions-in-a-tab), commands that act on its folder or entries do nothing for that tab; commands such as `Tab`, `Focus`, `Settings` or `Undo` still work.
 - If a command from a key, menu or toolbar fails, a “Command failed” message appears in the tab it was meant for, until you press “OK”.
+
+## When a command has to wait
+
+- A command from a key, button or menu that waits for a drive shows the bar above the list and a mark on the tab, after 2 seconds also the text “Running …”. The list stays usable. Such a command cannot be cancelled; only Esc in the [command line](#command-line) or a [prompt](#prompts) does that.
+- The same command with the same files and folders does not start a second time in the tab while it waits. `Run` and opening files are excepted.
 - A command that first has to check a drive or folder waits at most 30 seconds. After that it fails with “no answer after 30 s”, and a late answer starts nothing any more. If you close the tab meanwhile, the command is dropped. `Open`, `Diagnostics PPROF`, `Diagnostics LOG` and `Delete RECYCLEBIN` have no such limit.
 
 ## `Set` or `Settings`
@@ -195,6 +201,7 @@ Set VIEW=list HIDDEN=on
   - With exactly one entry, any other path is its new path: a new name in an existing folder, or an existing file that is replaced (the job asks first). `Move TO=new.txt` therefore renames the entry at the cursor.
   - A relative path starts at the lister's folder.
   - Folders are not created. A missing target folder is an error.
+  - If Windows reports that the server or drive cannot be reached, the command fails at once with “Server not reachable” or “Drive not connected” and the reason.
   - Changing only the case of a name does not work with `Move`; use `Rename`.
 
 ### Programs

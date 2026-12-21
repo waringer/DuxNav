@@ -11,6 +11,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
 // promptState is a command line waiting for the answer to one of its
@@ -23,6 +24,7 @@ type promptState struct {
 	label   string            // the prompt asked now
 	done    func(error)       // gets the outcome once the line has run
 	owner   *cmdSeq           // sequence the line runs in, nil if none
+	run     *cmdRun           // the line with the answer submitted last, nil: none
 }
 
 // runAnswered runs line on x with the answers given so far. ctxDone gets
@@ -32,7 +34,7 @@ func (u *Window) runAnswered(gtx layout.Context, x cmdTarget, line string, answe
 	if u.blockedByQuestion(x, line) {
 		return notHere(strings.Fields(line)[0]) // the tab waits for an answer (U3b)
 	}
-	err := commands.Run(&cmdCtx{cmdTarget: x, u: u, gtx: gtx, done: ctxDone, answers: answers, owner: u.jobOwner}, line)
+	err := commands.Run(&cmdCtx{cmdTarget: x, u: u, gtx: gtx, done: ctxDone, answers: answers, owner: u.jobOwner, line: line}, line)
 	if dlog.Enabled(dlog.Debug) {
 		logCommand(x, line, err)
 	}
@@ -52,7 +54,7 @@ func (u *Window) askPrompt(x cmdTarget, line string, answers map[string]string, 
 	if old != nil && old.x.p.tv != tv {
 		old.x.p.tv.promptBar.Close()
 	}
-	if old != nil && old.owner != u.jobOwner {
+	if old != nil && old.owner != u.jobOwner && !old.run.active() {
 		u.endSeq(old.owner) // its line is dropped
 	}
 	tv.cmdBar.Close()
@@ -64,7 +66,8 @@ func (u *Window) askPrompt(x cmdTarget, line string, answers map[string]string, 
 
 // layoutPromptBar draws the prompt bar of pane p. A submitted answer is
 // used at the start of the next frame (runPromptBar). Esc or losing the
-// focus closes the bar and drops the line.
+// focus closes the bar and drops the line; one that runs already is only
+// cancelled by Esc.
 func (u *Window) layoutPromptBar(gtx layout.Context, p paneParts) layout.Dimensions {
 	tv := p.tv
 	st := u.prompt
@@ -72,13 +75,20 @@ func (u *Window) layoutPromptBar(gtx layout.Context, p paneParts) layout.Dimensi
 		tv.promptBar.Close()
 		return layout.Dimensions{}
 	}
+	tv.promptBar.Info = u.runInfo(st.run, gtx.Now, "")
 	if s, ok := tv.promptBar.Layout(gtx, u.th, st.label+":"); ok {
 		tv.promptText, tv.promptPending = s, true
 		gtx.Execute(op.InvalidateCmd{})
 	}
 	if !tv.promptBar.Open {
-		u.prompt = nil // cancelled: nothing runs, nothing is reported
-		u.endSeq(st.owner)
+		u.prompt = nil
+		if st.run.active() {
+			if tv.promptBar.Left() != widget.LeaveEscape {
+				return layout.Dimensions{} // promptDone ends it
+			}
+			u.cancelRun(tv, st.run)
+		}
+		u.endSeq(st.owner) // cancelled: nothing runs, nothing is reported
 		return layout.Dimensions{}
 	}
 	return layout.Dimensions{Size: image.Pt(gtx.Constraints.Max.X, tv.promptBar.Height(gtx, u.th))}
@@ -86,7 +96,7 @@ func (u *Window) layoutPromptBar(gtx layout.Context, p paneParts) layout.Dimensi
 
 // runPromptBar runs the line of the prompt bar of pane p again with the
 // submitted answer: it asks the next prompt, runs or shows why it failed
-// below the input, which stays.
+// below the input, which stays. While the line runs, Enter does nothing.
 func (u *Window) runPromptBar(gtx layout.Context, p paneParts) {
 	tv := p.tv
 	if !tv.promptPending {
@@ -94,7 +104,7 @@ func (u *Window) runPromptBar(gtx layout.Context, p paneParts) {
 	}
 	tv.promptPending = false
 	st := u.prompt
-	if st == nil || st.x.p.tv != tv || !tv.promptBar.Open {
+	if st == nil || st.x.p.tv != tv || !tv.promptBar.Open || st.run.active() {
 		return
 	}
 	answers := maps.Clone(st.answers)
@@ -103,9 +113,14 @@ func (u *Window) runPromptBar(gtx layout.Context, p paneParts) {
 	}
 	answers[st.label] = tv.promptText
 	st.answers = answers
+	tv.promptBar.Hint = "" // of the answer before
+	run := &cmdRun{start: gtx.Now, waiting: true}
+	st.run = run
+	x := st.x
+	x.run = run
 	finish := func(err error) { u.promptDone(tv, st, err) }
 	u.jobOwner = st.owner // jobs of the line belong to its sequence
-	err := u.runAnswered(gtx, st.x, st.line, answers, st.done, finish)
+	err := u.runAnswered(gtx, x, st.line, answers, st.done, finish)
 	u.jobOwner = nil
 	if !errors.Is(err, errPending) {
 		finish(err) // else the next prompt asks, or the background check runs
@@ -117,13 +132,17 @@ func (u *Window) runPromptBar(gtx layout.Context, p paneParts) {
 // caller of the line.
 func (u *Window) promptDone(tv *tabView, st *promptState, err error) {
 	defer u.invalidate()
+	st.run.waiting = false
 	open := tv.promptBar.Open && u.prompt == st
 	if err != nil {
 		if open {
 			tv.promptBar.Hint = err.Error()
-		} else if !isDisabled(err) { // closed while the check ran
+			return
+		}
+		if !isDisabled(err) { // closed while the check ran
 			u.cmdError(st.x, st.line, err)
 		}
+		u.endSeq(st.owner)
 		return
 	}
 	if u.prompt == st {

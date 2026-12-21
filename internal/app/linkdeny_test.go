@@ -56,12 +56,7 @@ func fakeLinks(t *testing.T, m map[string]string) {
 func newDenyHarness(t *testing.T, f denyFS, home string) *harness {
 	t.Helper()
 	h := &harness{dirty: make(chan struct{}, 1)}
-	h.l = NewLister(f, func() {
-		select {
-		case h.dirty <- struct{}{}:
-		default:
-		}
-	})
+	h.l = NewLister(f, h.wake)
 	h.l.diskFree = func(string) (uint64, uint64, error) { return 0, 0, nil }
 	h.l.Navigate(home)
 	h.settle(t)

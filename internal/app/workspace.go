@@ -77,7 +77,8 @@ func (w *Workspace) SetSolo(on bool) {
 
 // AddTab opens path in a new tab of pane after position after (-1: at the
 // end) and returns it. If activate is set it becomes the current tab.
-// Non-current tabs are created deferred and load when first shown.
+// Non-current tabs are created deferred and load when first shown. If path
+// is a file, the tab shows its folder with the cursor on it.
 func (w *Workspace) AddTab(pane int, path string, after int, activate bool) *Lister {
 	p := w.Panes[pane]
 	l := w.newLister()
@@ -97,9 +98,10 @@ func (w *Workspace) AddTab(pane int, path string, after int, activate bool) *Lis
 		p.Current = at
 	}
 	if p.Current == at && w.Visible(pane) {
-		l.Restore(path)
+		l.restore(path, true)
 	} else {
 		l.Defer(path)
+		l.deferFile = true
 	}
 	w.sync()
 	return l
@@ -324,27 +326,31 @@ func (w *Workspace) Close() {
 	}
 }
 
-// Moved lets every tab follow the folder from, moved or renamed to to by a
-// job: tabs showing it or a folder below go to the new place; history
-// entries and lock paths there are rewritten.
-func (w *Workspace) Moved(from, to string) { w.MovedAll([]Move{{from, to}}) }
+// MovedInOrder lets every tab follow the entries a job moved one after the
+// other: tabs showing a moved folder or one below go to the new place;
+// history entries and lock paths there are rewritten.
+func (w *Workspace) MovedInOrder(moves []Move) { w.follow(newPathIndex(moves).inOrder) }
 
-// MovedAll is Moved for folders moved at once, e.g. by a bulk rename
-// (History.MovedAll).
-func (w *Workspace) MovedAll(moves []Move) {
+// MovedAll is MovedInOrder for entries moved at once, by a bulk rename
+// (pathIndex.atOnce).
+func (w *Workspace) MovedAll(moves []Move) { w.follow(newPathIndex(moves).atOnce) }
+
+func (w *Workspace) follow(moved func(string) (string, bool)) {
 	for _, p := range w.Panes {
 		for _, l := range p.Tabs {
-			l.MovedAll(moves)
+			l.follow(moved)
 		}
 	}
 }
 
-// Removed lets every tab showing p or a folder below, which a job deleted,
-// go to the nearest folder that still exists (see Lister.Removed).
-func (w *Workspace) Removed(p string) {
+// RemovedAll lets every tab showing one of paths or a folder below, which a
+// job deleted, go to the nearest folder that still exists (see
+// Lister.removed).
+func (w *Workspace) RemovedAll(paths []string) {
+	gone := newGoneIndex(paths)
 	for _, pn := range w.Panes {
 		for _, l := range pn.Tabs {
-			l.Removed(p)
+			l.removed(gone)
 		}
 	}
 }

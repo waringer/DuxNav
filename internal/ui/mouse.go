@@ -101,7 +101,7 @@ func clickNames(cs []string) string {
 func parseGesture(s string) (key.Name, error) {
 	f := strings.Fields(s)
 	if len(f) < 2 {
-		return "", fmt.Errorf("unknown key %q", s)
+		return "", fmt.Errorf(`unknown key "%s"`, s)
 	}
 	t, ok := targetByName(f[0])
 	if !ok {
@@ -109,11 +109,11 @@ func parseGesture(s string) (key.Name, error) {
 		for i, t := range mouseTargets {
 			names[i] = t.name
 		}
-		return "", fmt.Errorf("unknown click target %q (%s)", f[0], strings.Join(names, ", "))
+		return "", fmt.Errorf(`unknown click target "%s" (%s)`, f[0], strings.Join(names, ", "))
 	}
 	c := clickName(strings.Join(f[1:], ""))
 	if c == "" {
-		return "", fmt.Errorf("unknown click %q (%s)", strings.Join(f[1:], " "), clickNames(mouseClicks))
+		return "", fmt.Errorf(`unknown click "%s" (%s)`, strings.Join(f[1:], " "), clickNames(mouseClicks))
 	}
 	return gesture(t.name, c), nil
 }
@@ -130,7 +130,7 @@ func parseClick(target, s string) (keyCombo, error) {
 		mods, name = s[:i+1], s[i+1:]
 	}
 	if clickName(name) == "" {
-		return keyCombo{}, fmt.Errorf("unknown click %q (%s)", strings.TrimSpace(name), clickNames(mouseClicks))
+		return keyCombo{}, fmt.Errorf(`unknown click "%s" (%s)`, strings.TrimSpace(name), clickNames(mouseClicks))
 	}
 	cs, err := parseKey(mods + target + " " + clickName(name))
 	if err != nil {
@@ -144,7 +144,7 @@ func gestureAllowed(n key.Name) error {
 	target, click := splitGesture(n)
 	t, ok := targetByName(target)
 	if !ok {
-		return fmt.Errorf("unknown click target %q", target)
+		return fmt.Errorf(`unknown click target "%s"`, target)
 	}
 	if why, ok := t.fixed[click]; ok {
 		return fmt.Errorf("%s on %s is fixed (%s)", clickLabels[click], t.label, why)

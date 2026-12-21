@@ -75,7 +75,7 @@ func loadDriver(t *testing.T) (d *uiDriver, slow string, g *holdGate) {
 	localFS = func() vfs.Provider { return heldListFS{blocked: slow, g: g} }
 	t.Cleanup(func() { g.release(); localFS = old })
 	d = newDriver(t)
-	d.u.Start("", root)
+	d.u.Start(nil, root)
 	d.u.setTreeShown(false)
 	d.settle()
 	return d, slow, g

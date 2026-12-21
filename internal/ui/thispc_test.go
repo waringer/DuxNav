@@ -17,7 +17,7 @@ func TestThisPCColumns(t *testing.T) {
 	t.Cleanup(func() { config.SetDir("") })
 	d := newDriver(t)
 	home := t.TempDir()
-	d.u.Start("", home)
+	d.u.Start(nil, home)
 	d.settle()
 	l := d.u.lister()
 	own := slices.Clone(d.tv().list.Columns)

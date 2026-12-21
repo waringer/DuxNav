@@ -8,7 +8,7 @@ import (
 	"github.com/waringer/DuxNav/internal/platform/instance"
 )
 
-// startArg returns the folder of the command line argument s as an
+// startArg returns the path of the command line argument s as an
 // absolute path. The shell runs `"duxnav.exe" "%V"`; for a drive root %V
 // is `B:\`, and the backslash before the closing quote escapes it, so the
 // argument arrives as `B:"`. The stray quote is dropped and a bare drive
@@ -25,6 +25,17 @@ func startArg(s string) string {
 		s = abs
 	}
 	return s
+}
+
+// startArgs is startArg for all arguments; empty ones are left out.
+func startArgs(args []string) []string {
+	var out []string
+	for _, a := range args {
+		if p := startArg(a); p != "" {
+			out = append(out, p)
+		}
+	}
+	return out
 }
 
 // takeAutostart removes the switch autostart.Flag from args (before the

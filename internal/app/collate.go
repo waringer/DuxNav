@@ -65,7 +65,7 @@ func ParseSortLanguage(s string) (language.Tag, error) {
 	}
 	if t != language.Und {
 		if _, _, c := collateMatcher().Match(t); c == language.No {
-			return language.Und, fmt.Errorf("no sort rules for the language %q", s)
+			return language.Und, fmt.Errorf(`no sort rules for the language "%s"`, s)
 		}
 	}
 	return t, nil

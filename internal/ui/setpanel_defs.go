@@ -245,6 +245,22 @@ var settingDefs = []settingDef{
 		jsonValue: func(v string) any { return v == "true" },
 	},
 	{
+		page: setPageLister, path: "lister.freeSpaceLocal", label: "Free space on local drives",
+		help:   "How often the free space in the status bar and in This PC is read again, to follow what other programs write and delete. Never: only when a folder loads and after jobs.",
+		values: app.FreeSpaceValues,
+		labels: freeSpaceLabels,
+		get:    func(s *app.Settings) string { return s.Lister.FreeSpaceMode(false) },
+		set:    func(s *app.Settings, v string) { s.Lister.FreeSpaceLocal = v },
+	},
+	{
+		page: setPageLister, path: "lister.freeSpaceNetwork", label: "Free space on network drives",
+		help:   "The same for network drives and folders on them or on shares. Reading it regularly can keep a connection or a server awake.",
+		values: app.FreeSpaceValues,
+		labels: freeSpaceLabels,
+		get:    func(s *app.Settings) string { return s.Lister.FreeSpaceMode(true) },
+		set:    func(s *app.Settings, v string) { s.Lister.FreeSpaceNetwork = v },
+	},
+	{
 		page: setPageAppearance, path: "appearance.theme", label: "Theme",
 		help:    "The colors of the main and the job windows. System follows the light or dark mode of the system for apps, also when it changes. Own themes are the folders in themes of the configuration directory, each with a theme.json.",
 		options: themeOptions,
@@ -567,6 +583,9 @@ var settingDefs = []settingDef{
 		apply: applyViewerText,
 	},
 }
+
+// freeSpaceLabels are the labels of app.FreeSpaceValues.
+var freeSpaceLabels = []string{"Never", "Every 5 seconds", "Every 10 seconds", "Every 30 seconds", "Every minute", "Every 5 minutes"}
 
 // thumbSizeSteps are the values of thumbnails.cacheSize in the panel (MB).
 var thumbSizeSteps = []int{128, 256, app.DefaultThumbCacheSize, 1024, 4096}

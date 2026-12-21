@@ -88,7 +88,7 @@ func quoteSearchValue(v string) string {
 func ParseSearchPath(p string) (SearchQuery, error) {
 	var q SearchQuery
 	if !IsSearch(p) {
-		return q, fmt.Errorf("not a search: %q", p)
+		return q, fmt.Errorf(`not a search: "%s"`, p)
 	}
 	rest := p[len(SearchRoot)+1:]
 	terms := map[string]string{}
@@ -100,7 +100,7 @@ func ParseSearchPath(p string) (SearchQuery, error) {
 		}
 		eq := strings.IndexByte(rest, '=')
 		if eq <= 0 || strings.ContainsAny(rest[:eq], " \t\"") {
-			return SearchQuery{}, fmt.Errorf("search: expected KEY=value at %q", rest)
+			return SearchQuery{}, fmt.Errorf(`search: expected KEY=value at "%s"`, rest)
 		}
 		key := strings.ToUpper(rest[:eq])
 		rest = rest[eq+1:]
@@ -158,7 +158,7 @@ func ParseSearchPath(p string) (SearchQuery, error) {
 				on = true
 			case "no":
 			default:
-				return SearchQuery{}, fmt.Errorf("search: %s: expected yes or no, not %q", key, val)
+				return SearchQuery{}, fmt.Errorf(`search: %s: expected yes or no, not "%s"`, key, val)
 			}
 			switch key {
 			case "HIDDEN":
@@ -170,7 +170,7 @@ func ParseSearchPath(p string) (SearchQuery, error) {
 			}
 		default:
 			if filterIndex(key) < 0 {
-				return SearchQuery{}, fmt.Errorf("search: unknown part %q", key)
+				return SearchQuery{}, fmt.Errorf(`search: unknown part "%s"`, key)
 			}
 			terms[key] = val
 		}
@@ -182,7 +182,7 @@ func ParseSearchPath(p string) (SearchQuery, error) {
 		return SearchQuery{}, errors.New("search: CASE needs CONTAINS")
 	}
 	if IsPseudo(q.From) || !filepath.IsAbs(q.From) && !isUNC(q.From) {
-		return SearchQuery{}, fmt.Errorf("search: FROM must be a folder, not %q", q.From)
+		return SearchQuery{}, fmt.Errorf(`search: FROM must be a folder, not "%s"`, q.From)
 	}
 	q.From = normalize(q.From)
 	f, err := ParseAdvFilter(terms)
@@ -210,7 +210,7 @@ func SearchLabel(p string) string {
 		if n != "" {
 			n += " "
 		}
-		return fmt.Sprintf("Search: %scontaining %q", n, q.Contains)
+		return fmt.Sprintf(`Search: %scontaining "%s"`, n, q.Contains)
 	}
 	if n != "" {
 		return "Search: " + n

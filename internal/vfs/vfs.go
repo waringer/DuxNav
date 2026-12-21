@@ -144,7 +144,8 @@ type Writer interface {
 	// no partial dst remains.
 	CopyFile(ctx context.Context, src, dst string, overwrite bool, progress func(done, total int64)) error
 	// CopyDirLink re-creates the folder link (junction or symlink) src as dst
-	// without copying what it points to.
+	// without copying what it points to, on Windows with its times and
+	// attributes.
 	CopyDirLink(src, dst string) error
 	// CopyMeta copies the attributes and times of folder src to dst. Call it
 	// after the contents are copied, since they change the folder's times.

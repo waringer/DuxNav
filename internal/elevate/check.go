@@ -3,6 +3,7 @@ package elevate
 import (
 	"fmt"
 	"runtime"
+	"slices"
 	"strings"
 )
 
@@ -10,44 +11,76 @@ import (
 // other systems check Unix paths so that the package can be tested).
 var windowsPaths = runtime.GOOS == "windows"
 
-// checkRequest refuses r unless it runs under a lease (leased) and every
-// path it touches has an allowed form and lies in roots, the folders of
-// the lease. The targets of links are not touched, only written into the
-// link, so they are not checked.
-func checkRequest(r request, roots []string, leased bool) error {
-	if !leased {
+// checkRequest refuses r unless it runs under a lease (dirs not nil) and
+// every path it touches has an allowed form and lies in the folders of the
+// lease, by its name and in fact: a junction or link must not lead out of
+// them. A link itself belongs to the job wherever it leads; only calls that
+// go through it are refused. The targets of links are not touched, only
+// written into the link, so they are not checked.
+func checkRequest(r request, dirs *folders, final resolver) error {
+	if dirs == nil {
 		return ErrNotLeased
 	}
-	var paths []string
+	// entries are touched themselves, through are opened: a link there is
+	// followed.
+	var entries, through []string
 	switch r.Op {
 	case opStat:
 		if !plainName(r.Path2) {
-			return fmt.Errorf("%w: %q", ErrDevicePath, r.Path2)
+			return fmt.Errorf(`%w: "%s"`, ErrDevicePath, r.Path2)
 		}
-		paths = []string{r.Path}
-	case opList, opRemove, opMkdir, opFlush, opCreate, opInheritACL:
-		paths = []string{r.Path}
-	case opRename, opRenameReplace, opCopyDirLink, opCopyMeta, opCopyFile, opHardLink:
-		paths = []string{r.Path, r.Path2}
+		p := r.Path
+		if r.Path2 != "" {
+			p = strings.TrimRight(p, `\/`) + sepOf() + r.Path2
+		}
+		if n, ok := normalize(p); ok && above(n, dirs.roots) {
+			return nil // whether the folders above exist is no secret
+		}
+		entries = []string{p}
+	case opRemove, opMkdir:
+		entries = []string{r.Path}
+	case opRename, opRenameReplace, opCopyDirLink, opCopyMeta, opHardLink:
+		entries = []string{r.Path, r.Path2}
 	case opSymlink, opJunction:
-		paths = []string{r.Path2} // Path is the target
-	case opLink:
-		paths = []string{r.Path} // Path2 is the target
+		entries = []string{r.Path2} // Path is the target
 	case opRecycle:
-		paths = r.Paths
+		entries = r.Paths
+	case opCopyFile: // copies a link as a link, but writes through one
+		entries, through = []string{r.Path}, []string{r.Path2}
+	case opList, opFlush, opCreate, opInheritACL:
+		through = []string{r.Path}
+	case opCreateWithACL:
+		through = []string{r.Path, r.Path2}
+	case opLink:
+		through = []string{r.Path} // Path2 is the target
 	default:
 		return nil // handle answers ErrUnsupported
 	}
-	for _, p := range paths {
+	for i, p := range slices.Concat(entries, through) {
 		n, ok := normalize(p)
 		if !ok {
-			return fmt.Errorf("%w: %q", ErrDevicePath, p)
+			return fmt.Errorf(`%w: "%s"`, ErrDevicePath, p)
 		}
-		if !inRoots(n, roots) {
-			return fmt.Errorf("%w: %q", ErrOutsideJob, p)
+		if !inRoots(n, dirs.roots) {
+			return fmt.Errorf(`%w: "%s"`, ErrOutsideJob, p)
+		}
+		real, err := final.real(n, i >= len(entries))
+		if err != nil {
+			return err
+		}
+		if !inRoots(real, dirs.real) {
+			return fmt.Errorf("%w: %s leads to %s", ErrOutsideJob, p, real)
 		}
 	}
 	return nil
+}
+
+// above reports whether one of roots lies below the normalized path p.
+func above(p string, roots []string) bool {
+	return slices.ContainsFunc(roots, func(r string) bool {
+		n, _ := normalize(r)
+		return inRoots(n, []string{p})
+	})
 }
 
 // validRoots checks the roots of a lease: at least one, each of an allowed
@@ -58,7 +91,7 @@ func validRoots(roots []string) error {
 	}
 	for _, r := range roots {
 		if _, ok := normalize(r); !ok {
-			return fmt.Errorf("%w: %q", ErrDevicePath, r)
+			return fmt.Errorf(`%w: "%s"`, ErrDevicePath, r)
 		}
 	}
 	return nil

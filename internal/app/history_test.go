@@ -36,7 +36,7 @@ func TestMovedAllNested(t *testing.T) {
 	moves := []Move{{p("a"), p("x")}, {p("a/b"), p("x/y")}, {p("a/b/c"), p("x/y/z")}}
 	for range 2 {
 		h := History{back: entries(p("a"), p("a/b"), p("a/b/c/d"), p("a/q"), p("a/bb"))}
-		h.MovedAll(moves)
+		h.follow(newPathIndex(moves).atOnce)
 		if want := []string{p("x"), p("x/y"), p("x/y/z/d"), p("x/q"), p("x/bb")}; !slices.Equal(stack(t, h.back), want) {
 			t.Fatalf("%v: back %v, want %v", moves, stack(t, h.back), want)
 		}
@@ -49,7 +49,7 @@ func TestMovedAllNested(t *testing.T) {
 func TestMovedAll(t *testing.T) {
 	p := func(s string) string { return filepath.Join(filepath.FromSlash("/r"), filepath.FromSlash(s)) }
 	h := History{back: entries(p("a"), p("b/x"), p("c")), fwd: entries(p("d"))}
-	h.MovedAll([]Move{{p("a"), p("b")}, {p("b"), p("c")}, {p("c"), p("a")}})
+	h.follow(newPathIndex([]Move{{p("a"), p("b")}, {p("b"), p("c")}, {p("c"), p("a")}}).atOnce)
 	if want := []string{p("b"), p("c/x"), p("a")}; !slices.Equal(stack(t, h.back), want) {
 		t.Fatalf("back %v, want %v", stack(t, h.back), want)
 	}

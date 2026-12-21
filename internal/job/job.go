@@ -40,8 +40,12 @@ type Config struct {
 	Volume func(path string) (platform.Volume, error)
 	// FinalPath resolves junctions and links on the way to an existing
 	// path (platform.FinalPath); used to refuse copying a folder into
-	// itself through a junction.
+	// itself through a junction, or a file by a link to it.
 	FinalPath func(path string) (string, error)
+	// FileID and Stamp read the identity of an entry and its state
+	// (platform.FileID, platform.Stamp), without following a link.
+	FileID func(path string) (platform.FileIdentity, uint32, error)
+	Stamp  func(path string) (platform.FileStamp, error)
 	// Recycle moves paths into the recycle bin; nil: not supported. It
 	// calls done for each of paths that is gone, with its path in the
 	// recycle bin ("" if it was deleted permanently).
@@ -101,6 +105,12 @@ func New(cfg Config) *Queue {
 	if cfg.FinalPath == nil {
 		cfg.FinalPath = platform.FinalPath
 	}
+	if cfg.FileID == nil {
+		cfg.FileID = platform.FileID
+	}
+	if cfg.Stamp == nil {
+		cfg.Stamp = platform.Stamp
+	}
 	if cfg.Slots == nil {
 		cfg.Slots = DefaultSlots
 	}
@@ -133,6 +143,7 @@ func (q *Queue) add(s Spec, replace int) int {
 	j := &job{q: q, id: q.nextID, spec: s, ctx: ctx, cancel: cancel, policy: s.Policy,
 		answer: make(chan Resolution, 1), errAnswer: make(chan ErrorAction, 1), started: time.Now()}
 	q.jobs = append(q.jobs, j)
+	q.wg.Add(1) // before Close can go on to wait
 	var unstage []string
 	if replace != 0 {
 		unstage = q.forgetLocked(replace)
@@ -142,7 +153,6 @@ func (q *Queue) add(s Spec, replace int) int {
 		logStart(j.id, s)
 	}
 	removeStaged(unstage)
-	q.wg.Add(1)
 	go j.run()
 	q.changed()
 	return j.id
@@ -523,7 +533,8 @@ type job struct {
 	lane      string
 	running   time.Time
 	errs      []Error
-	undo      []UndoStep
+	undo      []UndoStep // like results and touched not changed once the job ended (info)
+	undoAt    stepIndex  // finds the steps of undo while the job runs
 	results   []string
 	removed   map[string]bool // sources of a staged move the job removed (pathKey)
 	touched   []string
@@ -540,6 +551,8 @@ type job struct {
 	elevated  FS     // the helper's file system after RetryElevated, nil before
 	unlease   func() // ends the use of the helper (Config.Elevate)
 	marks     marks  // tops of a copy or move that are not done (Queue.Marks)
+
+	touchedKeys map[string]bool // pathKey of each of touched, while the job runs
 }
 
 func (j *job) state() State {
@@ -555,19 +568,24 @@ func (j *job) info() Info {
 	if st == Running && j.paused {
 		st = Paused
 	}
-	return Info{
+	i := Info{
 		ID: j.id, Spec: j.spec, State: st, Scanning: j.scanning.Load(),
 		Files: j.files.Load(), FilesDone: j.filesDone.Load(),
 		Bytes: j.bytes.Load(), BytesDone: j.bytesDone.Load(),
 		Current: j.current, CurrentSize: j.curSize, CurrentDone: j.curDone.Load(), Rate: j.rate,
 		Errors: append([]Error(nil), j.errs...), Conflict: j.conflict, Failure: j.failure,
-		Results: append([]string(nil), j.results...), Touched: append([]string(nil), j.touched...),
 		Started: j.started, Running: j.running, Ended: j.ended, Lane: j.lane, Queued: int(j.queuePos.Load()),
 		DriveBusy:  j.slotWaits.Load() > 0 && j.slotHolds.Load() == 0,
 		SystemBusy: j.systemBusy(),
-		Cancelling: j.ctx.Err() != nil && !st.Finished(), Undo: slices.Clone(j.undo),
-		History: j.historyCopy(), Elevated: j.elevated != nil,
+		Cancelling: j.ctx.Err() != nil && !st.Finished(),
+		History:    j.historyCopy(), Elevated: j.elevated != nil,
 	}
+	if st.Finished() {
+		// Not copied, and not given out before: a job of many files has as
+		// many steps, and the UI takes snapshots all the time.
+		i.Results, i.Touched, i.Undo = j.results, j.touched, j.undo
+	}
+	return i
 }
 
 func (j *job) setState(s State) {
@@ -818,16 +836,15 @@ func (j *job) addResult(p string) {
 func (j *job) touch(dirs ...string) {
 	j.mu.Lock()
 	for _, d := range dirs {
-		dup := false
-		for _, t := range j.touched {
-			if samePath(t, d) {
-				dup = true
-				break
-			}
+		k := pathKey(d)
+		if j.touchedKeys[k] {
+			continue
 		}
-		if !dup {
-			j.touched = append(j.touched, d)
+		if j.touchedKeys == nil {
+			j.touchedKeys = map[string]bool{}
 		}
+		j.touchedKeys[k] = true
+		j.touched = append(j.touched, d)
 	}
 	j.mu.Unlock()
 }

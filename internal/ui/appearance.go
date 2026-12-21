@@ -77,7 +77,7 @@ func themeColors(s *app.Settings, systemDark bool, themes []customTheme) (c them
 	switch {
 	case !found:
 		issue.kind = configErrRead
-		issue.text = fmt.Sprintf("The theme %q chosen in %s has no file %s.", name, app.SettingsFile, issue.file)
+		issue.text = fmt.Sprintf(`The theme "%s" chosen in %s has no file %s.`, name, app.SettingsFile, issue.file)
 		return theme.Colors{}, false, issue
 	case t.err != nil:
 		issue.kind = configErrRead

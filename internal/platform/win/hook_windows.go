@@ -237,6 +237,8 @@ func wndProc(hwnd, msg, wparam, lparam uintptr) uintptr {
 		return 0
 	}
 	switch msg {
+	case wmSetFocus, wmKeyDown, wmSysKeyDown, wmPointerDown, wmPointerUpdate, wmPointerWheel:
+		releaseStaleMods(hwnd, msg) // then on to the window
 	case wmAppInit:
 		h.capture()
 		return 0

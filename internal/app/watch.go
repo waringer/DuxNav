@@ -117,7 +117,7 @@ func (l *Lister) Resume() {
 	case l.deferred:
 		fb := l.resumeFallback
 		l.deferred, l.resumeFallback = false, false
-		l.load(loadTarget{path: l.Path, selectName: l.deferSelect, fallback: fb, missing: !fb})
+		l.load(loadTarget{path: l.Path, selectName: l.deferSelect, fallback: fb, missing: !fb, fileToFolder: l.deferFile})
 	case !l.Loading:
 		l.Refresh()
 	}

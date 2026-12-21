@@ -49,12 +49,7 @@ func newUnreachableHarness(t *testing.T, home, gone string, err error) (*harness
 	f := reconnectFS{denyFS{dirs: map[string][]vfs.Entry{home: {{Name: "x.txt"}}, gone: {{Name: "y.txt"}}}},
 		map[string]error{gone: err}, &listLog{}}
 	h := &harness{dirty: make(chan struct{}, 1)}
-	h.l = NewLister(f, func() {
-		select {
-		case h.dirty <- struct{}{}:
-		default:
-		}
-	})
+	h.l = NewLister(f, h.wake)
 	h.l.diskFree = func(string) (uint64, uint64, error) { return 0, 0, nil }
 	h.l.drivesFor = func() []platform.Drive { return nil }
 	h.l.Navigate(home)

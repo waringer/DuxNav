@@ -14,6 +14,7 @@ Diese Seite ist die Referenz: Befehlszeile, Syntax, Platzhalter und alle Befehle
 - Unter der Leiste steht die **Syntax** des getippten Befehls, z. B. `Favorite [TOGGLE] … [MOVE=up|down] [PATH=<path>]`.
 - **↑ / ↓** (ohne offene Vorschlagsliste) holen die letzten 20 Befehle zurück.
 - **Esc** schließt erst die Vorschlagsliste, dann die Leiste.
+- **Wartet ein Befehl** auf ein Laufwerk, das langsam antwortet, zeigt die Leiste „Running… Esc cancels“. Enter tut so lange nichts, und Esc verwirft den Befehl ohne Meldung; was `Run` oder `Open` schon gestartet haben, läuft weiter. Verliert die Leiste nur den Fokus, schließt sie, und der Befehl läuft weiter (siehe [unten](#wenn-ein-befehl-warten-muss)).
 
 ### Vorschläge
 
@@ -69,7 +70,7 @@ Set VIEW=list HIDDEN=on
 
 ### Abfragen
 
-- Eine Abfrage erscheint als Leiste im Lister, an der Stelle der Befehlszeile. Enter übernimmt, Esc bricht den ganzen Befehl still ab.
+- Eine Abfrage erscheint als Leiste im Lister, an der Stelle der Befehlszeile. Enter übernimmt, Esc bricht den ganzen Befehl still ab, auch während er nach der letzten Antwort auf ein Laufwerk wartet.
 - Mehrere Abfragen einer Zeile kommen nacheinander; eine Beschriftung, die zweimal vorkommt, wird nur einmal gefragt.
 - Die Vorgabe steht markiert in der Eingabe. Platzhalter darin werden ersetzt, außer `{sel}`, `{selpaths}` und einer weiteren Abfrage.
 - Scheitert der Befehl nach der Antwort, steht der Grund unter der Eingabe, die offen bleibt.
@@ -81,6 +82,11 @@ Set VIEW=list HIDDEN=on
 - Menüeinträge sind ausgegraut, wenn ihr Befehl nichts zu tun hätte. Die Taste neben einem Eintrag ist seine Standardtaste.
 - Wartet ein Tab auf die Antwort auf eine [Frage](interface.md#fragen-im-tab), tun Befehle, die auf seinen Ordner oder seine Einträge wirken, für diesen Tab nichts; Befehle wie `Tab`, `Focus`, `Settings` oder `Undo` wirken weiter.
 - Scheitert ein Befehl aus Taste, Menü oder Toolbar, erscheint „Command failed“ im Tab, für den er gedacht war, bis man „OK“ drückt.
+
+## Wenn ein Befehl warten muss
+
+- Wartet ein Befehl aus Taste, Button oder Menü auf ein Laufwerk, zeigen ihn der Balken über der Liste und eine Markierung am Tab, nach 2 Sekunden auch der Text „Running …“. Die Liste bleibt bedienbar. Abbrechen lässt sich ein solcher Befehl nicht; das geht nur mit Esc in der [Befehlszeile](#befehlszeile) oder einer [Abfrage](#abfragen).
+- Derselbe Befehl mit denselben Dateien und Ordnern startet im Tab kein zweites Mal, solange er wartet. Ausgenommen sind `Run` und das Öffnen von Dateien.
 - Ein Befehl, der erst ein Laufwerk oder einen Ordner prüfen muss, wartet höchstens 30 Sekunden. Danach scheitert er mit „no answer after 30 s“, und eine späte Antwort startet nichts mehr. Wird der Tab inzwischen geschlossen, entfällt der Befehl. Für `Open`, `Diagnostics PPROF`, `Diagnostics LOG` und `Delete RECYCLEBIN` gilt diese Grenze nicht.
 
 ## `Set` oder `Settings`
@@ -195,6 +201,7 @@ Set VIEW=list HIDDEN=on
   - Bei genau einem Eintrag ist jeder andere Pfad sein neuer Pfad: ein neuer Name in einem vorhandenen Ordner oder eine vorhandene Datei, die ersetzt wird (der Job fragt vorher). `Move TO=neu.txt` benennt so den Eintrag am Cursor um.
   - Ein relativer Pfad gilt ab dem Ordner des Listers.
   - Ordner werden nicht angelegt. Ein fehlender Zielordner ist ein Fehler.
+  - Meldet Windows, dass der Server oder das Laufwerk nicht erreichbar ist, scheitert der Befehl sofort mit „Server not reachable“ bzw. „Drive not connected“ und dem Grund.
   - Nur die Groß- und Kleinschreibung eines Namens ändern geht mit `Move` nicht; dafür `Rename`.
 
 ### Programme

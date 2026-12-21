@@ -73,6 +73,7 @@ func (b *InputBar) Show(text string) {
 	b.editor.SetCaret(len(b.editor.Text()), 0)
 	b.focusReq = true
 	b.focused = false
+	b.left = LeaveNone
 	b.comp.Reset(b.editor.Text())
 }
 
@@ -87,7 +88,8 @@ const (
 )
 
 // Left returns the key that left the bar with Stay during the last
-// Layout, LeaveNone if none did, and forgets it.
+// Layout, LeaveNone if none did, and forgets it. Without Stay it tells Esc
+// (LeaveEscape) from losing the focus: both close the bar.
 func (b *InputBar) Left() Leave {
 	l := b.left
 	b.left = LeaveNone
@@ -169,6 +171,15 @@ func (b *InputBar) Layout(gtx layout.Context, th *theme.Theme, label string) (st
 		filters = append(filters, key.Filter{Focus: &b.editor, Name: key.NameTab, Optional: key.ModShift})
 	}
 	filters = append(filters, WordFilters(&b.editor)...)
+	// With the list open Enter is read here too, in order with Esc: after
+	// Enter, Esc leaves the bar instead of closing the list. The line is
+	// submitted after the editor has taken the text typed before.
+	submit := false
+	if b.Complete && b.comp.Open() && !b.Off {
+		filters = append(filters,
+			key.Filter{Focus: &b.editor, Name: key.NameReturn},
+			key.Filter{Focus: &b.editor, Name: key.NameEnter})
+	}
 	for {
 		ev, has := gtx.Event(filters...)
 		if !has {
@@ -186,13 +197,16 @@ func (b *InputBar) Layout(gtx layout.Context, th *theme.Theme, label string) (st
 		}
 		taken := ke.Name == key.NameTab || ke.Name == key.NameRightArrow
 		switch {
-		case b.Complete && b.comp.Key(&b.editor, ke):
+		case ke.Name == key.NameReturn || ke.Name == key.NameEnter:
+			submit = true
+		case b.Complete && !(submit && ke.Name == key.NameEscape) && b.comp.Key(&b.editor, ke):
 			if taken {
 				b.Hint = ""
 			}
 		case ke.Name == key.NameEscape && b.Stay:
 			b.left = LeaveEscape
 		case ke.Name == key.NameEscape:
+			b.left = LeaveEscape
 			b.Close()
 		case ke.Name == key.NameUpArrow || ke.Name == key.NameDownArrow:
 			if b.History != nil {
@@ -213,12 +227,15 @@ func (b *InputBar) Layout(gtx layout.Context, th *theme.Theme, label string) (st
 		}
 		switch ev.(type) {
 		case widget.SubmitEvent:
-			b.comp.TakeSelected(&b.editor)
-			out, ok = b.editor.Text(), true
-			b.comp.Close()
+			submit = true
 		case widget.ChangeEvent:
 			b.Hint = ""
 		}
+	}
+	if submit {
+		b.comp.TakeSelected(&b.editor)
+		out, ok = b.editor.Text(), true
+		b.comp.Close()
 	}
 	b.comp.Changed(b.editor.Text(), b.Complete)
 	if b.focusReq {

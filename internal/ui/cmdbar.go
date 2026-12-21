@@ -22,21 +22,32 @@ func (u *Window) showCommandBar(gtx layout.Context, p paneParts) {
 	p.tv.cmdBar.History = u.cmdHistory
 	p.tv.cmdBar.Complete = true
 	p.tv.cmdBar.Show("")
+	p.tv.cmdRun = nil   // an older line runs on, but not for this bar
 	p.tv.cmdSug.reset() // list the folders again
 	gtx.Execute(op.InvalidateCmd{})
 }
 
 // layoutCommandBar draws the command bar of pane p. A submitted line runs
 // at the start of the next frame (runCommandBar), with the input handling,
-// not in the middle of the layout.
+// not in the middle of the layout. Esc cancels the line that runs; when the
+// bar loses the focus, the line runs on.
 func (u *Window) layoutCommandBar(gtx layout.Context, p paneParts) layout.Dimensions {
 	tv := p.tv
 	if !tv.cmdBar.Open {
 		return layout.Dimensions{}
 	}
+	if tv.cmdRun.active() { // before the layout: no other frame may follow
+		tv.cmdBar.Info = u.runInfo(tv.cmdRun, gtx.Now, tv.cmdBar.Info)
+	}
 	if s, ok := tv.cmdBar.Layout(gtx, u.th, "Command:"); ok {
 		tv.cmdLine, tv.cmdPending = s, true
 		gtx.Execute(op.InvalidateCmd{})
+	}
+	if tv.cmdBar.Left() == widget.LeaveEscape {
+		tv.cmdPending = false
+		if tv.cmdRun.active() {
+			u.cancelRun(tv, tv.cmdRun)
+		}
 	}
 	if line, caret, ok := tv.cmdBar.Query(); ok {
 		c := u.completeCmd(line, caret)
@@ -44,7 +55,7 @@ func (u *Window) layoutCommandBar(gtx layout.Context, p paneParts) layout.Dimens
 		u.suggestCmdPaths(&tv.cmdSug, c, p.l.Path, u.otherFolder(p.idx), p.l.Visibility())
 		gtx.Execute(op.InvalidateCmd{})
 	}
-	tv.cmdBar.Info = commandSyntax(tv.cmdBar.Text())
+	tv.cmdBar.Info = u.runInfo(tv.cmdRun, gtx.Now, commandSyntax(tv.cmdBar.Text()))
 	return layout.Dimensions{Size: image.Pt(gtx.Constraints.Max.X, tv.cmdBar.Height(gtx, u.th))}
 }
 
@@ -191,13 +202,17 @@ func commandSyntax(line string) string {
 }
 
 // runCommandBar runs the line submitted in the command bar of pane p. On
-// success the bar closes; an error shows below the input, which stays.
+// success the bar closes; an error shows below the input, which stays. While
+// the last line still runs, Enter does nothing.
 func (u *Window) runCommandBar(gtx layout.Context, p paneParts) {
 	tv := p.tv
 	if !tv.cmdPending {
 		return
 	}
 	tv.cmdPending = false
+	if tv.cmdBar.Open && tv.cmdRun.active() {
+		return
+	}
 	line := strings.TrimSpace(tv.cmdLine)
 	if line == "" {
 		tv.cmdBar.Close()
@@ -211,26 +226,32 @@ func (u *Window) runCommandBar(gtx layout.Context, p paneParts) {
 		}
 	}
 	tv.cmdBar.History = u.cmdHistory
-	done := func(err error) { u.commandBarDone(tv, p.l, line, err) }
-	if err := u.runCommandOn(gtx, cmdTarget{p: p, via: viaCommandLine}, line, done); !errors.Is(err, errPending) {
+	tv.cmdBar.Hint = "" // of the line before
+	run := &cmdRun{start: gtx.Now, waiting: true}
+	tv.cmdRun = run
+	done := func(err error) { u.commandBarDone(tv, p.l, run, line, err) }
+	if err := u.runCommandOn(gtx, cmdTarget{p: p, via: viaCommandLine, run: run}, line, done); !errors.Is(err, errPending) {
 		done(err) // else the bar stays open until the background check ends
 	}
 }
 
-// commandBarDone ends the command line of the bar of tv with outcome err:
-// an error shows below the input, which stays; success closes the bar. l
-// is the lister of the bar: a late error shows in its tab.
-func (u *Window) commandBarDone(tv *tabView, l *app.Lister, line string, err error) {
+// commandBarDone ends line run of the command bar of tv with outcome err: an
+// error shows below the input, which stays; success closes the bar. If the
+// bar was closed meanwhile (and maybe opened again), an error shows in the
+// tab of l, the lister of the bar.
+func (u *Window) commandBarDone(tv *tabView, l *app.Lister, run *cmdRun, line string, err error) {
 	defer u.invalidate()
+	run.waiting = false
+	open := tv.cmdBar.Open && tv.cmdRun == run
 	if err != nil {
-		if tv.cmdBar.Open {
+		if open {
 			tv.cmdBar.Hint = err.Error()
 		} else if !isDisabled(err) { // closed while the check ran
 			u.tabError(l, "Command failed", line+"\n"+err.Error())
 		}
 		return
 	}
-	if !tv.cmdBar.Open {
+	if !open {
 		return // closed while the check ran: leave the focus where it is
 	}
 	tv.cmdBar.Close()

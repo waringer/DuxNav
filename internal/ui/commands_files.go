@@ -526,7 +526,7 @@ func openPathCmd(c *cmdCtx, a command.Args) error {
 	if !ok {
 		return nil // being opened already
 	}
-	return c.laterWait(func() (func() error, error) {
+	return c.laterOpening(0, func() (func() error, error) {
 		dir, err := openPath(path, !folderOnly)
 		end()
 		switch {
@@ -585,7 +585,7 @@ func runRun(c *cmdCtx, a command.Args) error {
 	}
 	admin, direct, owner, l := a.Has("ADMIN"), a.Has("DIRECT"), c.u.hwnd(), c.p.l
 	start := func() error {
-		return c.later(func() (func() error, error) {
+		return c.laterOpening(laterLimit, func() (func() error, error) {
 			for i, s := range starts {
 				end := func() {}
 				if !admin {
@@ -801,7 +801,7 @@ func resolveTo(base, raw string, one bool) (path string, into bool, err error) {
 	path = expandPath(raw)
 	if !filepath.IsAbs(path) {
 		if filepath.VolumeName(path) != "" || strings.HasPrefix(path, `\`) || strings.HasPrefix(path, "/") || app.IsPseudo(base) {
-			return "", false, fmt.Errorf("TO: %q is not a full path", raw)
+			return "", false, errors.New("TO: " + quoteName(raw) + " is not a full path")
 		}
 		path = filepath.Join(base, path)
 	}
@@ -812,17 +812,22 @@ func resolveTo(base, raw string, one bool) (path string, into bool, err error) {
 	case err == nil && one:
 		return path, false, nil
 	case err == nil:
-		return "", false, fmt.Errorf("TO: %q is not a folder", path)
+		return "", false, errors.New("TO: " + quoteName(path) + " is not a folder")
+	case platform.IsNetworkError(err): // before ErrNotExist, which some of them are too
+		return "", false, errors.New("TO: " + app.UnreachableText(path, err))
 	case !errors.Is(err, fs.ErrNotExist):
 		return "", false, fmt.Errorf("TO: %w", err)
 	case !one:
-		return "", false, fmt.Errorf("TO: folder %q not found", path)
+		return "", false, errors.New("TO: folder " + quoteName(path) + " not found")
 	}
 	// A new name in an existing folder; with a trailing separator dir is
 	// path itself, which does not exist.
 	dir := filepath.Dir(path)
-	if fi, err := statPath(dir); err != nil || !fi.IsDir() {
-		return "", false, fmt.Errorf("TO: folder %q not found", dir)
+	switch fi, err := statPath(dir); {
+	case platform.IsNetworkError(err):
+		return "", false, errors.New("TO: " + app.UnreachableText(dir, err))
+	case err != nil || !fi.IsDir():
+		return "", false, errors.New("TO: folder " + quoteName(dir) + " not found")
 	}
 	if err := job.ValidName(filepath.Base(path)); err != nil {
 		return "", false, errors.New("TO: " + quoteName(filepath.Base(path)) + ": " + strings.TrimPrefix(err.Error(), "invalid name: "))

@@ -95,7 +95,7 @@ func filterPresetsDriver(t *testing.T, data string) *uiDriver {
 		}
 	}
 	d := newDriver(t)
-	d.u.Start(root, t.TempDir())
+	d.u.Start([]string{root}, t.TempDir())
 	d.u.setTreeShown(false)
 	d.settle()
 	d.waitFor("listed", func() bool { return len(d.u.lister().AllNames()) == 6 })

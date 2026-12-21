@@ -232,18 +232,17 @@ func readLimited(path string, limit int64) ([]byte, error) {
 }
 
 // backup writes data to path unless a file is already there: the first
-// copy of a version is kept. A failure is logged only.
+// copy of a version is kept, so path never holds an unfinished one. A failure
+// is logged only.
 func backup(path string, data []byte) {
-	f, err := os.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
-	if errors.Is(err, fs.ErrExist) {
+	_, err := os.Lstat(path)
+	if err == nil {
 		return
+	}
+	if errors.Is(err, fs.ErrNotExist) {
+		err = writeAtomic(path, data)
 	}
 	if err != nil {
-		dlog.Errorf("config: backup before migration: %v", err)
-		return
-	}
-	_, werr := f.Write(data)
-	if err := errors.Join(werr, f.Close()); err != nil {
 		dlog.Errorf("config: backup before migration: %v", err)
 	}
 }
@@ -333,19 +332,31 @@ func Save(name string, v any) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(dir, name+".*.tmp")
+	return writeAtomic(filepath.Join(dir, name), data)
+}
+
+// writeTo writes data to f; replaced in tests.
+var writeTo = func(f *os.File, data []byte) error {
+	_, err := f.Write(data)
+	return err
+}
+
+// writeAtomic writes data to path through a temporary file next to it, which
+// takes its place once it is complete.
+func writeAtomic(path string, data []byte) error {
+	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.tmp")
 	if err != nil {
 		return err
 	}
 	tmp := f.Name()
-	_, werr := f.Write(data)
+	werr := writeTo(f, data)
 	serr := f.Sync()
 	cerr := f.Close()
 	if err := errors.Join(werr, serr, cerr); err != nil {
 		os.Remove(tmp)
 		return err
 	}
-	if err := os.Rename(tmp, filepath.Join(dir, name)); err != nil {
+	if err := os.Rename(tmp, path); err != nil {
 		os.Remove(tmp)
 		return err
 	}

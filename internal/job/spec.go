@@ -236,10 +236,15 @@ type Info struct {
 	Errors   []Error
 	Conflict *Conflict
 	Failure  *Failure
-	Results  []string  // the new top-level entries, e.g. to select them
-	Touched  []string  // folders whose contents changed
-	Started  time.Time // queued
-	Running  time.Time // began to run (zero while waiting)
+	// Results are the new top-level entries, e.g. to select them; Touched
+	// the folders whose contents changed; Undo takes back what the job did
+	// (UndoSpec). They are empty until the job ended, and then shared by all
+	// snapshots: read only.
+	Results []string
+	Touched []string
+	Undo    []UndoStep
+	Started time.Time // queued
+	Running time.Time // began to run (zero while waiting)
 	// Lane is the target volume a copy waits for or runs on; jobs of one
 	// lane run one after another.
 	Lane string
@@ -255,9 +260,7 @@ type Info struct {
 	// Cancelling: the job was cancelled but has not ended yet; the file
 	// system may take a while to give up the file being copied.
 	Cancelling bool
-	// Undo takes back what the job did (UndoSpecs); complete once it ended.
-	Undo  []UndoStep
-	Ended time.Time
+	Ended      time.Time
 	// History is the rate in bytes per second while running, one value per
 	// HistoryStep, oldest first: the last HistoryMax values.
 	History []float32
@@ -278,13 +281,15 @@ func (i *Info) Progress() float64 {
 	return 0
 }
 
-// roots are the folders the elevated helper may touch for the job: the
-// target folder and the staging folder themselves, every other path of
-// the spec with its folder (renames in place, temporary names next to a
-// target, "Keep both" names, the $I records of the recycle bin). The root
-// of a drive or share is not added as such a folder, so that an entry
-// right below it does not open the whole drive; only a Rename or
-// BulkRename, whose new names lie next to the old ones, gets it.
+// roots are the folders the elevated helper may touch for the job. A Copy,
+// Move or Delete gives its sources themselves (and the $I records of
+// recycle bin items deleted), the target folder and the staging folder.
+// Every other path of the spec comes with its folder (renames in place,
+// temporary names next to a target, "Keep both" names, the $I records of
+// a restore). The root of a drive or share is not added as such a folder,
+// so that an entry right below it does not open the whole drive; only a
+// Rename or BulkRename, whose new names lie next to the old ones, gets it.
+// See also helperRoots.
 func (s Spec) roots() []string {
 	var out []string
 	seen := map[string]bool{}
@@ -309,14 +314,20 @@ func (s Spec) roots() []string {
 	}
 	add(s.Dest)
 	add(s.Staged)
-	for _, p := range s.Sources {
-		inFolder(p)
+	// Origins are not for the helper: removeOrigins does not use it.
+	source := inFolder
+	switch s.Kind {
+	case Copy, Move, Delete:
+		source = add
 	}
-	for _, p := range s.Origins {
-		inFolder(p)
+	for _, p := range s.Sources {
+		source(p)
+		if s.Bin {
+			add(binInfo(p))
+		}
 	}
 	for _, it := range s.Items {
-		inFolder(it.Src)
+		source(it.Src)
 		inFolder(it.Dst)
 	}
 	for _, u := range s.Undo {
