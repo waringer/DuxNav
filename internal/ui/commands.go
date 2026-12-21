@@ -36,6 +36,9 @@ type cmdTarget struct {
 	// via is where the command comes from, for the log at level Debug:
 	// viaKey, viaMouse …; "" if not said.
 	via string
+	// run is the line of the command or prompt bar the command comes from,
+	// nil if it comes from elsewhere.
+	run *cmdRun
 }
 
 // Values of cmdTarget.via.
@@ -74,6 +77,8 @@ type cmdCtx struct {
 	cmdTarget
 	u   *Window
 	gtx layout.Context
+	// line is the command line.
+	line string
 	// done gets the outcome of a command that finishes in the background
 	// (later), on the UI thread.
 	done func(error)
@@ -123,34 +128,72 @@ func (e errNoAnswer) Error() string {
 //
 // A check that takes longer than laterLimit ends with errNoAnswer; its
 // answer, if it still comes, is dropped (logged), act never runs. act does
-// not run either if the tab of the command was closed meanwhile.
+// not run either if the tab of the command was closed meanwhile. After Esc
+// in the bar of the command (cancelRun) neither act nor c.done runs.
+//
+// The tab shows the command while it waits (layoutLoading), and the same
+// command does not start again meanwhile: later returns errStillRunning.
 func (c *cmdCtx) later(check func() (act func() error, err error)) error {
-	return c.laterFor(laterLimit, check)
+	return c.laterFor(laterLimit, true, check)
 }
 
 // laterWait is later without a time limit, for what Windows itself opens
-// (Open, the log): Unopened shows it waiting, and a program slow to start
-// is no error.
+// (the log, the recycle bin): a program slow to start is no error.
 func (c *cmdCtx) laterWait(check func() (act func() error, err error)) error {
-	return c.laterFor(0, check)
+	return c.laterFor(0, true, check)
 }
 
-func (c *cmdCtx) laterFor(limit time.Duration, check func() (act func() error, err error)) error {
-	u, done, owner := c.u, c.done, c.owner
+// laterOpening is later with time limit limit (0: none) for commands that
+// show what they start themselves (BeginOpen) and decide themselves whether
+// it starts twice.
+func (c *cmdCtx) laterOpening(limit time.Duration, check func() (act func() error, err error)) error {
+	return c.laterFor(limit, false, check)
+}
+
+func (c *cmdCtx) laterFor(limit time.Duration, show bool, check func() (act func() error, err error)) error {
+	u, done, owner, run := c.u, c.done, c.owner, c.run
+	end := func() {}
+	if show {
+		var err error
+		if end, err = c.beginWaiting(); err != nil {
+			return err
+		}
+	}
 	var l *app.Lister
 	if !c.tree {
 		l = c.p.l
 	}
 	var decided atomic.Bool // the first of answer and time limit wins
+	// ended takes the command off its tab and reports whether its outcome
+	// still counts.
+	ended := func() bool {
+		end()
+		if run != nil && run.cancelled {
+			dlog.Printf("command: cancelled, result dropped")
+			return false
+		}
+		return true
+	}
 	finish := func(err error) {
 		if done != nil {
 			done(err)
 		}
 	}
+	answered := func(act func() error, err error) {
+		u.post(func() {
+			if ended() {
+				u.laterDone(l, owner, act, err, finish)
+			}
+		})
+	}
 	if limit > 0 {
 		t := time.AfterFunc(limit, func() {
 			if decided.CompareAndSwap(false, true) {
-				u.post(func() { finish(errNoAnswer(limit)) })
+				u.post(func() {
+					if ended() {
+						finish(errNoAnswer(limit))
+					}
+				})
 			}
 		})
 		go func() {
@@ -160,14 +203,11 @@ func (c *cmdCtx) laterFor(limit time.Duration, check func() (act func() error, e
 				return
 			}
 			t.Stop()
-			u.post(func() { u.laterDone(l, owner, act, err, finish) })
+			answered(act, err)
 		}()
 		return errPending
 	}
-	go func() {
-		act, err := check()
-		u.post(func() { u.laterDone(l, owner, act, err, finish) })
-	}()
+	go func() { answered(check()) }()
 	return errPending
 }
 

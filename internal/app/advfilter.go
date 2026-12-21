@@ -132,7 +132,7 @@ func filterIndex(key string) int {
 func (f *AdvFilter) Set(key, text string) error {
 	i := filterIndex(key)
 	if i < 0 {
-		return fmt.Errorf("unknown filter %q", key)
+		return fmt.Errorf(`unknown filter "%s"`, key)
 	}
 	text = strings.TrimSpace(text)
 	g := *f
@@ -163,7 +163,7 @@ func (f *AdvFilter) Set(key, text string) error {
 				continue
 			}
 			if strings.ContainsAny(e, `.\/:"<>|`) {
-				return fmt.Errorf("EXT: invalid extension %q", e)
+				return fmt.Errorf(`EXT: invalid extension "%s"`, e)
 			}
 			exts = append(exts, e)
 			g.ext = append(g.ext, newMatcher(e, true))
@@ -178,7 +178,7 @@ func (f *AdvFilter) Set(key, text string) error {
 		case "folders":
 			g.show, g.terms[i] = ShowFolders, "folders"
 		default:
-			err = fmt.Errorf("expected all, files or folders, not %q", text)
+			err = fmt.Errorf(`expected all, files or folders, not "%s"`, text)
 		}
 	}
 	if err != nil {
@@ -319,7 +319,7 @@ func parseSize(s string) (int64, error) {
 	}
 	v, err := strconv.ParseFloat(num, 64)
 	if err != nil || v < 0 || math.IsInf(v, 0) || math.IsNaN(v) || v*mul > math.MaxInt64/2 {
-		return 0, fmt.Errorf("invalid size %q", s)
+		return 0, fmt.Errorf(`invalid size "%s"`, s)
 	}
 	return int64(math.Round(v * mul)), nil
 }
@@ -417,7 +417,7 @@ func parseTimeBound(s string, upper bool) (timeBound, error) {
 	}
 	d, err := time.ParseInLocation("2006-01-02", s, time.Local)
 	if err != nil {
-		return timeBound{}, fmt.Errorf("invalid date or age %q (YYYY-MM-DD or 12h, 7d, 2w, 3m, 1y)", s)
+		return timeBound{}, fmt.Errorf(`invalid date or age "%s" (YYYY-MM-DD or 12h, 7d, 2w, 3m, 1y)`, s)
 	}
 	if upper {
 		d = d.AddDate(0, 0, 1)
@@ -434,11 +434,11 @@ func parseAttrs(s string) (on, off vfs.Attr, err error) {
 			continue
 		}
 		if (c != '+' && c != '-') || i+1 >= len(s) {
-			return 0, 0, fmt.Errorf("expected +x or -x with x one of r, h, s, a, not %q", s)
+			return 0, 0, fmt.Errorf(`expected +x or -x with x one of r, h, s, a, not "%s"`, s)
 		}
 		a, ok := attrLetters[s[i+1]|0x20]
 		if !ok {
-			return 0, 0, fmt.Errorf("unknown attribute %q (r, h, s, a)", s[i+1:i+2])
+			return 0, 0, fmt.Errorf(`unknown attribute "%c" (r, h, s, a)`, []rune(s[i+1:])[0])
 		}
 		if c == '+' {
 			on, off = on|a, off&^a

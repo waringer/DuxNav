@@ -47,7 +47,6 @@ var (
 )
 
 const (
-	wmQuit          = 0x0012
 	wmInitMenuPopup = 0x0117
 	wmApp           = 0x8000
 	wmJob           = wmApp + 0x201
@@ -145,9 +144,36 @@ type Worker struct {
 	woken  bool // a wake-up is posted and drain has not emptied jobs since
 	tid    uintptr
 	done   chan struct{}
+	quit   bool // the job of Stop ran: the loop ends (worker thread)
 
-	invoking atomic.Bool // a command of a menu is running
-	props    *Worker     // property sheets (worker thread), nil before the first
+	asking   atomic.Pointer[asking] // what it asks the extensions now, nil if nothing
+	invoking atomic.Bool            // a command of a menu is running
+	props    *Worker                // property sheets (worker thread), nil before the first
+}
+
+// asking is a call into the extensions for a menu: building and reading it,
+// filling a submenu, releasing it. A command (Invoke) is none: it may take
+// long.
+type asking struct {
+	start time.Time
+	gone  func() bool // nobody waits for the answer any more
+}
+
+// hangs reports whether w is in a call that nobody waits for any more, and
+// for how long it has been.
+func (w *Worker) hangs() (time.Duration, bool) {
+	a := w.asking.Load()
+	if a == nil || !a.gone() {
+		return 0, false
+	}
+	return time.Since(a.start), true
+}
+
+// ask runs f, a call into the extensions (worker thread).
+func (w *Worker) ask(gone func() bool, f func()) {
+	w.asking.Store(&asking{start: time.Now(), gone: gone})
+	defer w.asking.Store(nil)
+	f()
 }
 
 // Invoking reports whether the worker is running a command of a menu now: a
@@ -189,11 +215,21 @@ func (w *Worker) run(ready chan<- error) {
 	ready <- nil
 	for {
 		r, _, _ := procGetMessage.Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0)
-		if int32(r) <= 0 { // WM_QUIT or error
+		switch {
+		case int32(r) < 0:
+			dlog.Errorf("shell worker: GetMessage failed, the worker ends")
+			w.mu.Lock()
+			w.closed = true
+			w.mu.Unlock()
 			return
-		}
-		if m.hwnd == 0 && m.message == wmJob {
+		case r == 0: // an extension's WM_QUIT; only Stop ends the worker
+			dlog.Errorf("shell worker: ignored a WM_QUIT")
+			continue
+		case m.hwnd == 0 && m.message == wmJob:
 			w.drain()
+			if w.quit {
+				return
+			}
 			continue
 		}
 		procTranslateMessage.Call(uintptr(unsafe.Pointer(&m)))
@@ -280,9 +316,7 @@ func (w *Worker) Stop() {
 		if w.props != nil {
 			w.props.Stop() // a sheet ends with the process
 		}
-		if r, _, err := procPostThreadMessage.Call(w.tid, wmQuit, 0, 0); r == 0 {
-			dlog.Errorf("shell worker: quit: %v", err)
-		}
+		w.quit = true
 	})
 	w.wakeLocked()
 }
@@ -525,14 +559,18 @@ func (m *Menu) Expand(sub uintptr, done func([]Item)) {
 			done(nil)
 			return
 		}
-		switch {
-		case m.cm3 != nil:
-			var res uintptr
-			com.Call(m.cm3, 7, wmInitMenuPopup, sub, 0, uintptr(unsafe.Pointer(&res)))
-		case m.cm2 != nil:
-			com.Call(m.cm2, 6, wmInitMenuPopup, sub, 0)
-		}
-		done(m.read(sub))
+		var items []Item
+		m.w.ask(m.gone.Load, func() {
+			switch {
+			case m.cm3 != nil:
+				var res uintptr
+				com.Call(m.cm3, 7, wmInitMenuPopup, sub, 0, uintptr(unsafe.Pointer(&res)))
+			case m.cm2 != nil:
+				com.Call(m.cm2, 6, wmInitMenuPopup, sub, 0)
+			}
+			items = m.read(sub)
+		})
+		done(items)
 	}) {
 		go done(nil)
 	}
@@ -610,7 +648,7 @@ func (m *Menu) invoke(cmd int, o InvokeOptions) error {
 // ends with its apartment.
 func (m *Menu) Close() {
 	m.gone.Store(true)
-	if !m.w.do(m.release) {
+	if !m.w.do(func() { m.w.ask(m.gone.Load, m.release) }) {
 		dlog.Debugf("shell menu: worker closed, menu not released")
 	}
 }

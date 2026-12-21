@@ -12,11 +12,11 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"slices"
 	"sync"
 	"syscall"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -46,6 +46,14 @@ type Recycler interface {
 // recycle bin); local.FS does.
 type ACLInheriter interface {
 	InheritACL(path string) error
+}
+
+// ACLCreator is implemented by a file system that can create the empty file
+// path with the access rights of the file model, so that a copy that
+// replaces model keeps them; local.FS does. It creates nothing and returns
+// false if model has no rights of its own.
+type ACLCreator interface {
+	CreateWithACL(path, model string) (bool, error)
 }
 
 // ErrGone is returned by calls after the connection to the helper ended.
@@ -88,8 +96,9 @@ const (
 	opSymlink
 	opJunction
 	opFlush
-	opLease   // Paths: the folders of a job; the answer carries the lease
-	opUnlease // ends the lease
+	opCreateWithACL // Path: the new file, Path2: the model
+	opLease         // Paths: the folders of a job; the answer carries the lease
+	opUnlease       // ends the lease
 )
 
 type request struct {
@@ -114,6 +123,7 @@ type response struct {
 	Done, Total int64  // progress of a CopyFile
 	Orig, Bin   string // an entry gone in a Recycle
 	Lease       uint64 // opLease: the new lease
+	Made        bool   // CreateWithACL: the file was created
 	Err         *wireError
 }
 
@@ -449,6 +459,14 @@ func (l *Lease) InheritACL(path string) error {
 	return l.simple(request{Op: opInheritACL, Path: path})
 }
 
+// CreateWithACL creates the empty file path with the rights of model in the
+// helper; false if model has none of its own or the helper's file system
+// knows none.
+func (l *Lease) CreateWithACL(path, model string) (bool, error) {
+	a, err := l.call(context.Background(), request{Op: opCreateWithACL, Path: path, Path2: model}, nil)
+	return a.Made, err
+}
+
 // simple is a call without a context or parts.
 func (l *Lease) simple(r request) error {
 	_, err := l.call(context.Background(), r, nil)
@@ -478,7 +496,9 @@ type serverCall struct {
 
 // Serve answers the requests from conn with fsys until conn ends; each call
 // runs on its own goroutine. Calls still running are cancelled at the end.
-func Serve(conn io.ReadWriteCloser, fsys FS) error {
+func Serve(conn io.ReadWriteCloser, fsys FS) error { return serve(conn, fsys, platform.FinalPath) }
+
+func serve(conn io.ReadWriteCloser, fsys FS, final resolver) error {
 	dec, enc := gob.NewDecoder(conn), gob.NewEncoder(conn)
 	var wmu sync.Mutex
 	reply := func(r response) {
@@ -488,7 +508,7 @@ func Serve(conn io.ReadWriteCloser, fsys FS) error {
 	}
 	var mu sync.Mutex
 	calls := map[uint64]*serverCall{}
-	leases := map[uint64][]string{} // the roots of each lease
+	leases := map[uint64]*folders{}
 	var nextLease uint64
 	var wg sync.WaitGroup
 	defer func() {
@@ -522,25 +542,34 @@ func Serve(conn io.ReadWriteCloser, fsys FS) error {
 			mu.Unlock()
 			continue
 		}
-		if r.Op == opLease || r.Op == opUnlease {
-			a := response{ID: r.ID, Final: true}
+		if r.Op == opUnlease {
 			mu.Lock()
-			switch {
-			case r.Op == opUnlease:
-				delete(leases, r.Lease)
-			case validRoots(r.Paths) != nil:
-				a.Err = toWire(validRoots(r.Paths))
-			default:
-				nextLease++
-				leases[nextLease] = slices.Clone(r.Paths)
-				a.Lease = nextLease
-			}
+			delete(leases, r.Lease)
 			mu.Unlock()
-			reply(a)
+			reply(response{ID: r.ID, Final: true})
+			continue
+		}
+		if r.Op == opLease {
+			wg.Add(1)
+			go func() { // resolving may take long (a dead share); the other calls go on
+				defer wg.Done()
+				a := response{ID: r.ID, Final: true}
+				if err := validRoots(r.Paths); err != nil {
+					a.Err = toWire(err)
+				} else {
+					dirs := newFolders(r.Paths, final)
+					mu.Lock()
+					nextLease++
+					leases[nextLease] = dirs
+					a.Lease = nextLease
+					mu.Unlock()
+				}
+				reply(a)
+			}()
 			continue
 		}
 		mu.Lock()
-		roots, leased := leases[r.Lease]
+		dirs := leases[r.Lease]
 		mu.Unlock()
 		ctx, cancel := context.WithCancel(context.Background())
 		sc := &serverCall{cancel: cancel, ack: make(chan struct{}, 1)}
@@ -551,7 +580,7 @@ func Serve(conn io.ReadWriteCloser, fsys FS) error {
 		go func() {
 			defer wg.Done()
 			var a response
-			if err := checkRequest(r, roots, leased); err != nil {
+			if err := checkRequest(r, dirs, final); err != nil {
 				a.Err = toWire(err)
 			} else {
 				a = handle(ctx, fsys, r, sc.ack, reply)
@@ -621,6 +650,10 @@ func handle(ctx context.Context, fsys FS, r request, ack <-chan struct{}, reply 
 			err = ai.InheritACL(r.Path)
 		} else {
 			err = &fs.PathError{Op: "inheritacl", Path: r.Path, Err: errors.ErrUnsupported}
+		}
+	case opCreateWithACL:
+		if ac, ok := fsys.(ACLCreator); ok {
+			a.Made, err = ac.CreateWithACL(r.Path, r.Path2)
 		}
 	case opCopyFile:
 		var last time.Time

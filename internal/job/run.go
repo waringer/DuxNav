@@ -21,18 +21,19 @@ import (
 const bigFile = 1 << 20
 
 var (
-	errIntoItself    = errors.New("cannot copy or move a folder into itself")
-	errDriveRoot     = errors.New("cannot copy, move or delete a whole drive")
-	errUnsupported   = errors.New("not supported on this system")
-	errTypeClash     = errors.New("a file and a folder of the same name")
-	errNotInBin      = errors.New("no longer in the recycle bin")
-	errHardLinkDir   = errors.New("cannot create a hard link to a folder")
-	errHardLinkVol   = errors.New("hard links only work within one drive")
-	errJunctionFile  = errors.New("junctions only point to folders")
-	errJunctionNet   = errors.New("junctions cannot point to a network folder")
-	errSameFile      = errors.New("source and target are the same file")
-	errSourceChanged = errors.New("source changed during the copy; it was kept")
-	errChangedSince  = errors.New("changed since the job")
+	errIntoItself      = errors.New("cannot copy or move a folder into itself")
+	errDriveRoot       = errors.New("cannot copy, move or delete a whole drive")
+	errUnsupported     = errors.New("not supported on this system")
+	errTypeClash       = errors.New("a file and a folder of the same name")
+	errNotInBin        = errors.New("no longer in the recycle bin")
+	errHardLinkDir     = errors.New("cannot create a hard link to a folder")
+	errHardLinkVol     = errors.New("hard links only work within one drive")
+	errJunctionFile    = errors.New("junctions only point to folders")
+	errJunctionNet     = errors.New("junctions cannot point to a network folder")
+	errSameFile        = errors.New("source and target are the same file")
+	errSourceChanged   = errors.New("source changed during the copy; it was kept")
+	errSourceUnchecked = errors.New("cannot tell whether the source changed during the copy; it was kept")
+	errChangedSince    = errors.New("changed since the job")
 )
 
 // item is one entry of a scanned source tree.
@@ -44,7 +45,11 @@ type item struct {
 	sv       platform.Volume
 }
 
-func (it *item) isTree() bool { return it.e.IsDir() && !it.e.Has(vfs.AttrLink) }
+func (it *item) isTree() bool { return isTree(&it.e) }
+
+// isTree reports whether e is a folder with contents to go through: links
+// are not followed.
+func isTree(e *vfs.Entry) bool { return e.IsDir() && !e.Has(vfs.AttrLink) }
 
 func (j *job) run() {
 	defer j.q.wg.Done()
@@ -53,6 +58,7 @@ func (j *job) run() {
 	j.endElevation()
 	j.mu.Lock()
 	j.undo = compactUndo(j.undo)
+	j.undoAt, j.touchedKeys = stepIndex{}, nil // nothing is added any more
 	j.mu.Unlock()
 	st := Done
 	if j.ctx.Err() != nil {
@@ -375,14 +381,14 @@ func (j *job) scan(tops []item, q *itemQueue, bytes bool, kept *keeper) {
 	defer q.close()
 	defer j.scanning.Store(false)
 	j.scanning.Store(true)
-	send := func(it item) bool {
-		if !it.isTree() {
+	send := func(e queued) bool {
+		if !isTree(&e.e) {
 			j.files.Add(1)
 			if bytes {
-				j.bytes.Add(it.e.Size)
+				j.bytes.Add(e.e.Size)
 			}
 		}
-		q.push(it)
+		q.push(e)
 		return j.ctx.Err() == nil
 	}
 	var walk func(it item) bool
@@ -406,22 +412,20 @@ func (j *job) scan(tops []item, q *itemQueue, bytes bool, kept *keeper) {
 			return j.ctx.Err() == nil
 		}
 		j.markListed(parent, children) // before a worker can finish one
-		for _, e := range children {
-			it := item{src: filepath.Join(parent.src, e.Name), root: parent.root, e: e, sv: parent.sv}
-			if parent.dst != "" {
-				it.dst = filepath.Join(parent.dst, e.Name)
-			}
-			if !send(it) {
+		in := &scanDir{src: parent.src, dst: parent.dst, root: parent.root, sv: parent.sv}
+		for _, c := range children {
+			e := queued{in, c}
+			if !send(e) {
 				return false
 			}
-			if it.isTree() && !walk(it) {
+			if isTree(&c) && !walk(e.item()) {
 				return false
 			}
 		}
 		return true
 	}
 	for _, t := range tops {
-		if !send(t) {
+		if !send(queuedTop(t)) {
 			return
 		}
 		if t.isTree() && !walk(t) {
@@ -548,13 +552,14 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 	}
 	defer unclaim()
 	dst, overwrite := it.dst, false
+	rights := false // the file replaced may have rights of its own
 	if de, ok := j.exists(dst); ok {
 		if de.IsDir() && !de.Has(vfs.AttrLink) || it.e.IsDir() {
 			j.fail(dst, errTypeClash, Item{it.src, it.dst})
 			j.skipped(it, move, kept)
 			return
 		}
-		if oneFile(it.src, dst) { // another name of it: replacing would lose it
+		if j.oneFile(it.src, dst) { // another name of it: replacing would lose it
 			j.fail(dst, errSameFile, Item{it.src, it.dst})
 			j.skipped(it, move, kept)
 			return
@@ -567,26 +572,32 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 			dst = j.freeName(filepath.Dir(dst), numberedFrom2(filepath.Base(dst), false))
 			j.markDst(it.src, it.top, dst)
 		default:
+			if it.e.Has(vfs.AttrLink) && j.leadsTo(it.src, dst) {
+				j.fail(dst, errSameFile, Item{it.src, it.dst})
+				j.skipped(it, move, kept)
+				return
+			}
 			overwrite = true
+			rights = !it.e.Has(vfs.AttrLink) && !de.Has(vfs.AttrLink)
 		}
 	}
 	shared := "" // the copy, for further names of a file with more
 	if f, first := j.sharedFile(it); first {
 		defer func() { f.finish(shared) }() // after a panic too: no one waits for ever
-	} else if f != nil && j.linkShared(f, dst, overwrite) {
+	} else if f != nil && j.linkShared(f, dst, overwrite, rights) {
 		j.bytesDone.Add(it.e.Size)
 		j.filesDone.Add(1)
-		j.copied(it, dst, overwrite, move, kept, nil) // checked with the first name
+		j.copied(it, dst, overwrite, move, kept, sourceMark{unchecked: true}) // checked with the first name
 		return
 	}
 	// Replacing dst: copy to a temp file next to it, then replace dst in one
 	// step, so that a failed or cancelled copy leaves dst as it was.
 	replace, target := overwrite, dst
+	own := false // target is a temp file of this entry, to be removed
 	if replace {
-		target = j.freeName(filepath.Dir(dst), replaceName(filepath.Base(dst)))
 		overwrite = false
 		defer func() {
-			if replace { // not done: the temp file goes
+			if own {
 				j.fsys().Remove(target)
 			}
 		}()
@@ -595,11 +606,11 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 		j.big.Lock() // before the slots, or two workers could wait for each other
 		defer j.big.Unlock()
 	}
-	var pre *platform.FileStamp // the source before the copy, for a move
+	pre := sourceMark{unchecked: true} // the source before the copy, for a move
 	var err error
 	release := func() {}
 	defer func() { release() }() // after a panic too; releasing twice is harmless
-	for {
+	for taken := 0; ; {
 		release, err = j.acquire(j.ctx, it.sv, dv)
 		if err != nil {
 			release = func() {}
@@ -608,11 +619,26 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 		var reported int64
 		skip := false
 		if move && !it.e.IsDir() {
-			pre = j.stamp(it.src)
+			pre = j.mark(it.src)
 		}
-		if it.e.IsDir() {
+		at := it.src
+		if replace { // a new temp file for each attempt
+			if own {
+				j.fsys().Remove(target) // the rest of the failed one
+			}
+			target, own, err = j.tempFor(dst, rights)
+			overwrite = own
+			if err != nil {
+				at = dst
+			}
+		}
+		if err != nil {
+			// no temp file: ask
+		} else if it.e.IsDir() {
 			err = j.fsys().CopyDirLink(it.src, dst)
 		} else {
+			made := own
+			own = replace
 			fctx, done := j.fileCtx()
 			err = j.fsys().CopyFile(fctx, it.src, target, overwrite, func(done, total int64) {
 				j.bytesDone.Add(done - reported)
@@ -632,11 +658,14 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 			})
 			skip = err != nil && fctx.Err() != nil && j.ctx.Err() == nil
 			done()
+			if !made && errors.Is(err, fs.ErrExist) {
+				own = false // someone else's file
+			}
 		}
 		release()
 		if skip { // Queue.Skip: leave the file out like a skipped conflict
 			j.bytesDone.Add(-reported)
-			if _, ok := j.exists(target); ok && !overwrite {
+			if _, ok := j.exists(target); ok && !overwrite && !replace {
 				j.fsys().Remove(target) // a partial copy the provider kept
 			}
 			j.skipped(it, move, kept)
@@ -647,18 +676,22 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 			break
 		}
 		j.bytesDone.Add(-reported)
-		if !j.retry(it.src, err, Item{it.src, it.dst}) {
+		if replace && !own && at == it.src && errors.Is(err, fs.ErrExist) && taken < maxTaken {
+			taken++ // the name of the temp file was taken in between
+			continue
+		}
+		if !j.retry(at, err, Item{it.src, it.dst}) {
 			j.bytesDone.Add(it.e.Size)
 			break
 		}
-		if _, ok := j.exists(target); ok && !overwrite && !errors.Is(err, fs.ErrExist) {
+		if _, ok := j.exists(target); ok && !replace && !overwrite && !errors.Is(err, fs.ErrExist) {
 			overwrite = true // the rest of the failed attempt, not a new file
 		}
 	}
 	for err == nil && replace {
 		err = j.fsys().RenameReplace(target, dst)
 		if err == nil {
-			replace = false // done: nothing left to remove
+			replace, own = false, false // done: nothing left to remove
 		} else if j.retry(dst, err, Item{it.src, it.dst}) {
 			err = nil
 		}
@@ -674,9 +707,9 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 
 // copied completes a copy of it to dst: the result, the source removed
 // by a move, the step of Undo; overwrite: dst was there before. A move
-// removes the source only after dst is on the disk and, with pre, only if
-// the source is still what was copied.
-func (j *job) copied(it item, dst string, overwrite, move bool, kept *keeper, pre *platform.FileStamp) {
+// removes the source only after dst is on the disk and only if the source
+// is still what pre was read of.
+func (j *job) copied(it item, dst string, overwrite, move bool, kept *keeper, pre sourceMark) {
 	if it.top {
 		j.addResult(dst)
 	}
@@ -699,12 +732,12 @@ func (j *job) copied(it item, dst string, overwrite, move bool, kept *keeper, pr
 	}
 }
 
-// stamp reads the stamp of path; nil if it cannot be read (what depends on
-// it goes on unchecked: a move removes the source, an Undo takes back).
+// stamp reads the stamp of path; nil if it cannot be read (an Undo
+// then takes back unchecked; for a move see mark).
 func (j *job) stamp(path string) *platform.FileStamp {
-	s, err := platform.Stamp(path)
+	s, err := j.q.cfg.Stamp(path)
 	if err != nil {
-		dlog.Printf("job %d: no stamp of %s, unchecked: %v", j.id, path, err)
+		dlog.Printf("job %d: no stamp of %s: %v", j.id, path, err)
 		return nil
 	}
 	return &s
@@ -712,9 +745,9 @@ func (j *job) stamp(path string) *platform.FileStamp {
 
 // settled tells whether a move may remove the source of it now that it is
 // copied to dst: dst is written to the disk (asking about errors), and the
-// source is unchanged since pre. Otherwise the source stays; a change is
+// source is unchanged since pre. Otherwise the source stays, which is
 // reported with the move to repeat.
-func (j *job) settled(it item, dst string, pre *platform.FileStamp) bool {
+func (j *job) settled(it item, dst string, pre sourceMark) bool {
 	if !it.e.Has(vfs.AttrLink) {
 		for {
 			err := j.fsys().Flush(dst)
@@ -726,11 +759,8 @@ func (j *job) settled(it item, dst string, pre *platform.FileStamp) bool {
 			}
 		}
 	}
-	if pre == nil {
-		return true
-	}
-	if now, err := platform.Stamp(it.src); err != nil || !platform.SameEntry(*pre, now) {
-		j.fail(it.src, errSourceChanged, Item{it.src, it.dst})
+	if err := j.unchangedSince(it.src, pre); err != nil {
+		j.fail(it.src, err, Item{it.src, it.dst})
 		return false
 	}
 	return true
@@ -815,7 +845,7 @@ func (j *job) moveRename(src, dst string, se vfs.Entry, top bool, copies *[]item
 		j.fail(dst, errTypeClash, Item{src, dst})
 		return false
 	}
-	if oneFile(src, dst) { // another name of it: replacing would lose it
+	if j.oneFile(src, dst) { // another name of it: replacing would lose it
 		j.fail(dst, errSameFile, Item{src, dst})
 		return false
 	}
@@ -827,6 +857,10 @@ func (j *job) moveRename(src, dst string, se vfs.Entry, top bool, copies *[]item
 		dst = j.freeName(filepath.Dir(dst), numberedFrom2(filepath.Base(dst), se.IsDir()))
 		j.markDst(src, top, dst) // merged entries have no marks of their own
 	default:
+		if se.Has(vfs.AttrLink) && j.leadsTo(src, dst) {
+			j.fail(dst, errSameFile, Item{src, dst})
+			return false
+		}
 		if se.IsDir() || de.IsDir() {
 			// Folder links cannot be replaced in one step.
 			if !j.removeRetry(dst, Item{src, dst}) {

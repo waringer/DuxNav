@@ -159,3 +159,7 @@ func (FS) Symlink(target, dst string, dir bool) error { return os.Symlink(target
 func (FS) Junction(target, dst string) error {
 	return &os.LinkError{Op: "junction", Old: target, New: dst, Err: errors.ErrUnsupported}
 }
+
+// CreateWithACL: the rights of a replaced file are not kept yet; CopyFile
+// sets the mode of the source.
+func (FS) CreateWithACL(path, model string) (bool, error) { return false, nil }

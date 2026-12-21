@@ -157,7 +157,7 @@ func Parse(line string) (Call, error) {
 	}
 	name := toks[0]
 	if name.quoted || !isIdent(name.text) {
-		return Call{}, errAt(line, name.pos, "invalid command name %q", name.text)
+		return Call{}, errAt(line, name.pos, `invalid command name "%s"`, name.text)
 	}
 	c := Call{Name: name.text, Line: line}
 	for _, t := range toks[1:] {

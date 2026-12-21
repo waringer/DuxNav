@@ -148,7 +148,7 @@ func loadContextMenu() ([]ctxMenuEntry, ctxMenuState, []string) {
 	st.entries, ps = parseContextMenu(raws)
 	for _, k := range slices.Sorted(maps.Keys(f)) {
 		if k != "version" && k != "entries" && k != "$schema" { // "$schema" is written by doc
-			ps = append(ps, fmt.Sprintf("unknown field %q", k))
+			ps = append(ps, fmt.Sprintf(`unknown field "%s"`, k))
 			if st.rawOther == nil {
 				st.rawOther = map[string]json.RawMessage{}
 			}
@@ -199,7 +199,7 @@ func checkCtxMenuEntry(e *ctxMenuEntry) error {
 		for _, s := range *e.Match {
 			p, err := app.ParsePattern(s)
 			if err != nil {
-				return fmt.Errorf("match: %q: %w", s, err)
+				return fmt.Errorf(`match: "%s": %w`, s, err)
 			}
 			e.pats = append(e.pats, p)
 		}

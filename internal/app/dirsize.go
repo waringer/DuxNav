@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"iter"
 	"path/filepath"
 	"runtime"
 	"slices"
@@ -292,6 +293,59 @@ func (s *DirSizes) Invalidate(path string) {
 	for k, e := range s.m {
 		if within(k, pk) || within(pk, k) {
 			s.drop(k, e)
+		}
+	}
+}
+
+// InvalidateAll is Invalidate for each of paths, going through the sizes
+// once.
+func (s *DirSizes) InvalidateAll(paths []string) {
+	if s == nil || len(s.m) == 0 || len(paths) == 0 {
+		return
+	}
+	at := make(map[string]bool, len(paths)) // the paths
+	above := map[string]bool{}              // and all folders above them
+	for _, p := range paths {
+		k := pathKey(p)
+		if at[k] {
+			continue
+		}
+		at[k] = true
+		for d := range foldersAbove(k) {
+			if above[d] {
+				break // so are those above d
+			}
+			above[d] = true
+		}
+	}
+	for k, e := range s.m {
+		if at[k] || above[k] {
+			s.drop(k, e)
+			continue
+		}
+		for d := range foldersAbove(k) {
+			if at[d] {
+				s.drop(k, e)
+				break
+			}
+		}
+	}
+}
+
+// foldersAbove yields the keys within calls folders above key, from the
+// deepest up. Of a volume it yields the root and the bare name.
+func foldersAbove(key string) iter.Seq[string] {
+	return func(yield func(string) bool) {
+		for i := len(key) - 1; i >= 0; i-- {
+			if key[i] != filepath.Separator {
+				continue
+			}
+			if i+1 < len(key) && !yield(key[:i+1]) {
+				return
+			}
+			if i > 0 && !yield(key[:i]) {
+				return
+			}
 		}
 	}
 }

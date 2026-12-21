@@ -48,7 +48,7 @@ func TestSessionTabBarScroll(t *testing.T) {
 	}
 
 	d2 := newDriver(t)
-	d2.u.Start("", root)
+	d2.u.Start(nil, root)
 	d2.settle()
 	tabs2 := &d2.u.panes[0].tabs
 	if got := tabs2.First(); got != 4 {
@@ -81,7 +81,7 @@ func TestSessionTabBarScrollOld(t *testing.T) {
 	}
 
 	d2 := newDriver(t)
-	d2.u.Start("", root)
+	d2.u.Start(nil, root)
 	d2.settle()
 	if r := d2.u.panes[0].tabs.TabRect(25); r.Empty() || r.Max.X > 1000 {
 		t.Fatalf("current tab 25 not visible: %v", r)

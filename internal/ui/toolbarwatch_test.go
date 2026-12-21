@@ -287,7 +287,7 @@ func TestReloadToolbarsGone(t *testing.T) {
 
 	config.SetDir(t.TempDir())
 	n := newDriver(t)
-	n.u.Start("", t.TempDir())
+	n.u.Start(nil, t.TempDir())
 	n.u.reloadToolbars(readToolbars())
 	n.u.toolbarsSaver.wait()
 	if _, err := os.Stat(n.u.toolbarsState.path); err == nil {

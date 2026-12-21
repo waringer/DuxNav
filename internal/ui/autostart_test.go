@@ -123,6 +123,32 @@ func TestAutostartSetting(t *testing.T) {
 	if fake.disabled != 1 {
 		t.Fatalf("Disable ran %d times", fake.disabled)
 	}
+
+	// =on takes over the entry of another copy, =off removes one the Task
+	// Manager has disabled.
+	other := filepath.Join(t.TempDir(), "duxnav.exe")
+	for _, c := range []struct {
+		state autostart.State
+		v     string
+		want  autostart.State
+		exe   string
+	}{
+		{autostart.On, "on", autostart.On, exe},
+		{autostart.Disabled, "off", autostart.Off, ""},
+	} {
+		fake.mu.Lock()
+		fake.state, fake.exe = c.state, other
+		fake.mu.Unlock()
+		u.readAutostart()
+		d.waitFor("read other", func() bool { return !u.autostart.busy && u.autostart.exe == other })
+		if err := commands.Run(ctx(), "Settings "+autostartPath+"="+c.v); err != nil {
+			t.Fatal(err)
+		}
+		d.waitFor("switched", func() bool { return !u.autostart.busy })
+		if u.autostart.state != c.want || u.autostart.exe != c.exe {
+			t.Fatalf("=%s: %v %q, want %v %q", c.v, u.autostart.state, u.autostart.exe, c.want, c.exe)
+		}
+	}
 }
 
 // TestAutostartStartCheck: another program in the start with Windows asks

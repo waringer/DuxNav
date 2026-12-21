@@ -281,7 +281,7 @@ func renamePresetsDriver(t *testing.T, data string, names ...string) *uiDriver {
 			t.Fatal(err)
 		}
 	}
-	d.u.Start(dir, t.TempDir())
+	d.u.Start([]string{dir}, t.TempDir())
 	d.u.setTreeShown(false)
 	d.useQueue(&fakeRecycle{})
 	d.settle()

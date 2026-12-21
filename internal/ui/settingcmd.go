@@ -85,9 +85,9 @@ func settingItems(d settingDef, values []string, v string) ([]string, error) {
 			}
 		}
 		if d.field {
-			return nil, fmt.Errorf("%s %s: %q: %s", settingCmd, d.path, p, d.fieldHint)
+			return nil, fmt.Errorf(`%s %s: "%s": %s`, settingCmd, d.path, p, d.fieldHint)
 		}
-		return nil, fmt.Errorf("%s %s: %q is not one of %s", settingCmd, d.path, p, strings.Join(quoted(values), ", "))
+		return nil, fmt.Errorf(`%s %s: "%s" is not one of %s`, settingCmd, d.path, p, strings.Join(quoted(values), ", "))
 	}
 	return out, nil
 }
@@ -96,7 +96,7 @@ func settingItems(d settingDef, values []string, v string) ([]string, error) {
 func quoted(vs []string) []string {
 	out := make([]string, len(vs))
 	for i, v := range vs {
-		out[i] = strconv.Quote(v)
+		out[i] = quoteName(v)
 	}
 	return out
 }
@@ -224,7 +224,9 @@ func runSetting(c *cmdCtx, a command.Args) error {
 	for i, x := range sa {
 		switch v := vs[i].(type) {
 		case bool:
-			if x.def.on(u) == v {
+			// An external switch always runs: on takes over the entries of
+			// another copy, off removes what is left of them.
+			if !x.def.external() && x.def.on(u) == v {
 				continue
 			}
 		case string:

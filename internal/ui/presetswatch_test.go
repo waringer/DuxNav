@@ -18,7 +18,7 @@ func presetsDriver(t *testing.T, data string) *uiDriver {
 	t.Helper()
 	presetDir(t, data)
 	d := newDriver(t)
-	d.u.Start("", t.TempDir())
+	d.u.Start(nil, t.TempDir())
 	d.u.setTreeShown(false)
 	d.settle()
 	return d

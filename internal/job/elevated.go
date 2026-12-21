@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"path/filepath"
+	"slices"
 
 	"github.com/waringer/DuxNav/internal/elevate"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -35,7 +37,7 @@ func (j *job) canElevate(err error, canRetry bool) bool {
 
 // elevate switches the job to the elevated helper.
 func (j *job) elevate() error {
-	fsys, release, err := j.q.cfg.Elevate(j.ctx, j.spec.roots())
+	fsys, release, err := j.q.cfg.Elevate(j.ctx, j.helperRoots())
 	if err != nil {
 		return err
 	}
@@ -44,6 +46,28 @@ func (j *job) elevate() error {
 	j.mu.Unlock()
 	j.q.changed()
 	return nil
+}
+
+// helperRoots are the roots of the spec and the missing folders above the
+// targets of its Items, which the job creates (mkdirs).
+func (j *job) helperRoots() []string {
+	roots := j.spec.roots()
+	for _, it := range j.spec.Items {
+		if it.Dst == "" {
+			continue
+		}
+		missing := ""
+		for dir := filepath.Dir(it.Dst); dir != filepath.Dir(dir); dir = filepath.Dir(dir) {
+			if _, err := j.q.cfg.FS.Stat(filepath.Dir(dir), filepath.Base(dir)); err == nil {
+				break
+			}
+			missing = dir // or not to be seen without rights
+		}
+		if missing != "" && !slices.ContainsFunc(roots, func(r string) bool { return samePath(r, missing) }) {
+			roots = append(roots, missing)
+		}
+	}
+	return roots
 }
 
 // endElevation ends the job's use of the helper.
@@ -109,6 +133,14 @@ func (f elevatedFS) InheritACL(path string) error {
 		return mark(errUnsupported)
 	}
 	return mark(ai.InheritACL(path))
+}
+func (f elevatedFS) CreateWithACL(path, model string) (bool, error) {
+	ac, ok := f.FS.(elevate.ACLCreator)
+	if !ok {
+		return false, nil
+	}
+	made, err := ac.CreateWithACL(path, model)
+	return made, mark(err)
 }
 func (f elevatedFS) CopyFile(ctx context.Context, src, dst string, overwrite bool, progress func(done, total int64)) error {
 	return mark(f.FS.CopyFile(ctx, src, dst, overwrite, progress))

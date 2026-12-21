@@ -1,12 +1,19 @@
 package job
 
 import (
+	"io"
+	"log"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
 // After Close no job starts: Add returns 0 and RetryFailed false (Copilot
@@ -52,5 +59,37 @@ func TestAddAfterClose(t *testing.T) {
 	}
 	if !slices.Equal(ids, []int{failed.ID}) {
 		t.Errorf("jobs %v, want only %d", ids, failed.ID)
+	}
+}
+
+// TestCloseWaitsForNewJob: Close waits for a job that Add has listed but
+// not started yet (Copilot review 2026-12-19). At level Debug Add writes
+// the start to the log in between; the very long Dest makes that take long
+// enough for Close to come first.
+func TestCloseWaitsForNewJob(t *testing.T) {
+	dlog.Flush(time.Second)
+	out, level := log.Writer(), dlog.LevelOf()
+	log.SetOutput(io.Discard)
+	dlog.SetLevel(dlog.Debug)
+	t.Cleanup(func() {
+		dlog.Flush(5 * time.Second)
+		log.SetOutput(out)
+		dlog.SetLevel(level)
+	})
+	dest := strings.Repeat("x", 64<<20)
+	for n := range 5 {
+		q := New(Config{FS: local.FS{}, Volume: sameVolume})
+		added := make(chan int)
+		go func() { added <- q.Add(Spec{Kind: Copy, Dest: dest}) }()
+		for q.LastID() == 0 {
+			runtime.Gosched()
+		}
+		q.Close(5 * time.Second)
+		jobs := q.Snapshot()
+		<-added
+		if len(jobs) != 1 || !jobs[0].State.Finished() {
+			q.Wait(5 * time.Second)
+			t.Fatalf("round %d: Close returned before the job ended", n)
+		}
 	}
 }

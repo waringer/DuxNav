@@ -117,7 +117,7 @@ func parseKey(s string) ([]keyCombo, error) {
 			case p == "":
 				return nil, errors.New("empty modifier")
 			case !ok:
-				return nil, fmt.Errorf("unknown modifier %q", p)
+				return nil, fmt.Errorf(`unknown modifier "%s"`, p)
 			case m&mod != 0:
 				return nil, fmt.Errorf("%s given twice", p)
 			}
@@ -140,7 +140,7 @@ func parseKey(s string) ([]keyCombo, error) {
 	names, ok := keyNames[strings.ToLower(name)]
 	if !ok {
 		if utf8.RuneCountInString(name) != 1 {
-			return nil, fmt.Errorf("unknown key %q", name)
+			return nil, fmt.Errorf(`unknown key "%s"`, name)
 		}
 		names = []key.Name{key.Name(strings.ToUpper(name))} // letters as Gio names them
 	}
@@ -243,8 +243,8 @@ func applyKeymap(defaults []binding, entries map[string]*string, section string,
 		for _, c := range cs {
 			if o, ok := owner[c]; ok && o != k {
 				clash[o], clash[k] = true, true
-				report(o, fmt.Errorf("the same key as %q", k))
-				report(k, fmt.Errorf("the same key as %q", o))
+				report(o, fmt.Errorf(`the same key as "%s"`, k))
+				report(k, fmt.Errorf(`the same key as "%s"`, o))
 			}
 			owner[c] = k
 		}
@@ -401,10 +401,10 @@ func (s *keymapState) problems() []string {
 		for _, k := range slices.Sorted(maps.Keys(s.errs[sec])) {
 			if sec == "mouse" { // as written: by target
 				t, c := splitEntry(k)
-				ps = append(ps, fmt.Sprintf("%s %q %q: %v", sec, t, c, s.errs[sec][k]))
+				ps = append(ps, fmt.Sprintf(`%s "%s" "%s": %v`, sec, t, c, s.errs[sec][k]))
 				continue
 			}
-			ps = append(ps, fmt.Sprintf("%s %q: %v", sec, k, s.errs[sec][k]))
+			ps = append(ps, fmt.Sprintf(`%s "%s": %v`, sec, k, s.errs[sec][k]))
 		}
 	}
 	return ps
@@ -439,7 +439,7 @@ func loadKeymap() (keymap, keymapState, []string) {
 		}
 		bs, ok := sections[name]
 		if !ok {
-			st.other = append(st.other, fmt.Sprintf("unknown section %q (%s)", name, strings.Join(keymapSections, ", ")))
+			st.other = append(st.other, fmt.Sprintf(`unknown section "%s" (%s)`, name, strings.Join(keymapSections, ", ")))
 			st.raw[name] = f[name]
 			continue
 		}
@@ -456,7 +456,7 @@ func loadKeymap() (keymap, keymapState, []string) {
 		if err != nil {
 			st.other = append(st.other, fmt.Sprintf("%s: %v", name, err))
 			st.raw[name] = f[name]
-			st.locked = fmt.Sprintf("Section %q of %s is not a list of keys; editing is off.", name, keymapFile)
+			st.locked = fmt.Sprintf(`Section "%s" of %s is not a list of keys; editing is off.`, name, keymapFile)
 			continue
 		}
 		st.entries[name] = entries

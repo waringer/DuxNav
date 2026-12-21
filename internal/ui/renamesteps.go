@@ -296,7 +296,7 @@ func (s renameStep) charsSummary() (text string, empty bool) {
 		if o.Text == "" {
 			return "empty", true
 		}
-		text = fmt.Sprintf("%s at %d", strconv.Quote(o.Text), o.At)
+		text = fmt.Sprintf("%s at %d", quoteName(o.Text), o.At)
 	case stepTrim:
 		o := s.trimOpts()
 		switch {
@@ -310,7 +310,7 @@ func (s renameStep) charsSummary() (text string, empty bool) {
 			return "no change", true
 		}
 		if o.Chars != "" {
-			text += ", also " + strconv.Quote(o.Chars)
+			text += ", also " + quoteName(o.Chars)
 		}
 	}
 	if s.kind != stepTrim && s.flags[0] {
@@ -333,7 +333,7 @@ func (s renameStep) replaceSummary() (text string, empty bool) {
 	if find == "" {
 		return "empty", true
 	}
-	text = strconv.Quote(find) + " → " + strconv.Quote(repl)
+	text = quoteName(find) + " → " + quoteName(repl)
 	var opts []string
 	if o.Regex {
 		opts = append(opts, "regex")

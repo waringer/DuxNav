@@ -71,6 +71,7 @@ type Window struct {
 	hover      dragHoverState // a drag of files over the window (draghover.go)
 	jobs       jobsState
 	dates      dateClock               // time and midnight redraw of the date columns (datecells.go)
+	freePoll   freePoll                // regular reread of the free space (freepoll.go)
 	pprof      pprofCtl                // the profiling server of the settings (setpanel_diag.go)
 	upd        updateCheck             // the check for new versions (updatecheck.go)
 	explorer   explorerState           // the replacement of the Explorer (explorer.go)
@@ -372,15 +373,16 @@ func (u *Window) Open(start string) {
 	u.ws.AddTab(1, start, -1, true)
 }
 
-// Run restores the session, opens start (empty: none) and processes window
-// events until the window is closed. home is shown without a session.
-// Paths received on remote (later starts of DuxNav; may be nil) open as
-// new tabs, and the window comes to the front. updatedFrom is the version
+// Run restores the session, opens paths (may be none) in tabs and
+// processes window events until the window is closed. home is shown without
+// a session.
+// Paths received on remote (later starts of DuxNav; may be nil) open in
+// tabs too, and the window comes to the front. updatedFrom is the version
 // an update just replaced ("" if none): a line says so once. restart
 // reports that the window closed to install an update and start anew.
 // atSignIn: Windows started DuxNav at sign-in (--autostart); with the
 // setting Start minimized the window opens minimized.
-func Run(w *gioapp.Window, start, home, updatedFrom string, remote <-chan []string, atSignIn bool) (restart bool, err error) {
+func Run(w *gioapp.Window, paths []string, home, updatedFrom string, remote <-chan []string, atSignIn bool) (restart bool, err error) {
 	u := New(w.Invalidate, func(t string) { w.Option(gioapp.Title(t)) })
 	u.persist = true
 	u.jobWindows = true
@@ -400,7 +402,7 @@ func Run(w *gioapp.Window, start, home, updatedFrom string, remote <-chan []stri
 		u.readExplorer()
 		u.readAutostart()
 	}
-	u.Start(start, home)
+	u.Start(paths, home)
 	go writeSchemas() // for editors of the configuration (schema.go)
 	if remote != nil {
 		go func() {
@@ -498,6 +500,7 @@ func (u *Window) Layout(gtx layout.Context) layout.Dimensions {
 	}
 	u.autoShowJobs(gtx)
 	u.tickDates(gtx)
+	u.tickFreeSpace()
 	u.takeMessages() // errors of the listers as dialogs, not in the status bar
 	u.updateTree()
 	u.trackPointer(gtx)

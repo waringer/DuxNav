@@ -116,12 +116,15 @@ func TestExplorerSetting(t *testing.T) {
 	if _, bad := explorerNote(u); !bad {
 		t.Fatal("a partial registration is no warning")
 	}
+	if explorerSetting.on(u) {
+		t.Fatal("a partial registration counts as on")
+	}
 
 	// A ShellExecute hook of another program (Directory Opus) keeps Win+E:
 	// the note warns while the replacement is on, read on the next read.
 	fake.enableErr = nil
 	fake.hooks = []string{`C:\Opus\dopuslib.dll`}
-	u.switchExplorer(true) // toggle would switch the partial state off
+	run() // toggle repairs the partial state
 	d.waitFor("enabled with a hook", func() bool { return !u.explorer.busy && u.explorer.state == shellreg.On })
 	if note, bad := explorerNote(u); !bad || !strings.Contains(note, `C:\Opus\dopuslib.dll`) || !strings.Contains(note, exe) {
 		t.Fatalf("note with a hook %q %v", note, bad)
@@ -131,6 +134,33 @@ func TestExplorerSetting(t *testing.T) {
 	d.waitFor("hook gone", func() bool { return !u.explorer.busy && len(u.explorer.hooks) == 0 })
 	if note, bad := explorerNote(u); bad {
 		t.Fatalf("note without a hook %q", note)
+	}
+
+	// =on takes over the entries of another copy, =off removes what is left
+	// of a partial registration.
+	set := func(v string) {
+		t.Helper()
+		if err := commands.Run(&cmdCtx{cmdTarget: x, u: u}, "Settings "+explorerPath+"="+v); err != nil {
+			t.Fatal(err)
+		}
+		d.waitFor("switched "+v, func() bool { return !u.explorer.busy })
+	}
+	fake.exe = filepath.Join(t.TempDir(), "duxnav.exe")
+	u.readExplorer()
+	d.waitFor("other copy", func() bool { return !u.explorer.busy && u.explorer.exe == fake.exe })
+	set("on")
+	if u.explorer.exe != exe {
+		t.Fatalf("=on left the entries with %q", u.explorer.exe)
+	}
+	fake.state, fake.exe = shellreg.Partial, ""
+	u.readExplorer()
+	d.waitFor("partial", func() bool { return !u.explorer.busy && u.explorer.state == shellreg.Partial })
+	if note, bad := explorerNote(u); !bad || strings.Contains(note, "()") {
+		t.Fatalf("note without a program %q", note)
+	}
+	set("off")
+	if fake.disabled != 2 || u.explorer.state != shellreg.Off {
+		t.Fatalf("=off on a partial registration: Disable ran %d times, state %v", fake.disabled, u.explorer.state)
 	}
 }
 

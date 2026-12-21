@@ -3,6 +3,7 @@ package shellreg
 import (
 	"errors"
 	"fmt"
+	"path/filepath"
 	"strings"
 
 	"golang.org/x/sys/windows"
@@ -15,153 +16,101 @@ const (
 	shcneAssocChanged = 0x08000000
 	shcnfIDList       = 0x0000
 
-	// winE is the class of This PC whose verb opennewwindow Win+E runs.
-	winE = `CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}`
-
-	marker           = "DuxNav"           // on opennewwindow: the verb is ours
-	previousDefault  = "PreviousDefault"  // on the verb: the default verb before
-	previousCommand  = "PreviousCommand"  // on opennewwindow: the command before
-	previousDelegate = "PreviousDelegate" // on opennewwindow: DelegateExecute before
+	previousDefault = "PreviousDefault" // on the verb: the default verb before
 )
 
 var shells = []string{`Directory\shell`, `Drive\shell`}
 
 func (c Classes) key(rel string) string { return c.Root + `\` + rel }
 
-func (c Classes) winEVerb() string { return c.key(winE + `\shell\opennewwindow`) }
+// part is how folders, drives or Win+E are registered.
+type part struct {
+	there bool   // DuxNav registered it
+	works bool   // it is complete
+	exe   string // the executable it runs
+}
 
 // Status reports what is registered and the executable the entries run
-// (the first one found).
+// (the first one found). Entries that are incomplete or run different
+// executables are Partial.
 func (c Classes) Status() (State, string, error) {
-	on, exe := 0, ""
-	for _, s := range shells {
-		if e, ok := c.verbExe(s); ok {
-			on++
-			if exe == "" {
-				exe = e
-			}
+	on, there, exe := true, false, ""
+	add := func(p part, err error) error {
+		if err != nil {
+			return err
 		}
-	}
-	if e, ok := c.winEExe(); ok {
-		on++
+		there = there || p.there
 		if exe == "" {
-			exe = e
+			exe = p.exe
+		}
+		on = on && p.works && strings.EqualFold(filepath.Clean(p.exe), filepath.Clean(exe))
+		return nil
+	}
+	for _, s := range shells {
+		if err := add(c.verbPart(s)); err != nil {
+			return Off, "", err
 		}
 	}
-	switch on {
-	case 0:
+	if err := add(c.winEPart()); err != nil {
+		return Off, "", err
+	}
+	switch {
+	case !there:
 		return Off, "", nil
-	case len(shells) + 1:
+	case on:
 		return On, exe, nil
 	}
 	return Partial, exe, nil
 }
 
-// verbExe reports whether DuxNav's verb under shell is there and the
-// default, and the executable it runs.
-func (c Classes) verbExe(shell string) (string, bool) {
-	if def, _ := readString(c.key(shell), ""); !strings.EqualFold(def, Verb) {
-		return "", false
+// verbPart reads DuxNav's verb under shell; it counts only as the default.
+func (c Classes) verbPart(shell string) (part, error) {
+	def, err := readValue(c.key(shell), "")
+	if err != nil || !strings.EqualFold(def.s, Verb) {
+		return part{}, err
 	}
-	cmd, err := readString(c.key(shell+`\`+Verb+`\command`), "")
+	cmd, err := readValue(c.key(shell+`\`+Verb+`\command`), "")
 	if err != nil {
-		return "", false
+		return part{}, err
 	}
-	return exeOf(cmd), true
-}
-
-func (c Classes) winEExe() (string, bool) {
-	k, err := registry.OpenKey(registry.CURRENT_USER, c.winEVerb(), registry.QUERY_VALUE)
-	if err != nil {
-		return "", false
-	}
-	_, _, err = k.GetIntegerValue(marker)
-	k.Close()
-	if err != nil {
-		return "", false
-	}
-	cmd, err := readString(c.winEVerb()+`\command`, "")
-	if err != nil {
-		return "", false
-	}
-	return exeOf(cmd), true
+	exe := exeOf(cmd.s)
+	return part{there: true, works: exe != "", exe: exe}, nil
 }
 
 // Enable registers exe for folders, drives and Win+E; parts already there
 // are written anew.
 func (c Classes) Enable(exe string) error {
+	defer c.notify() // after a failure too: some parts may have changed
 	for _, s := range shells {
 		if err := c.enableVerb(s, exe); err != nil {
 			return err
 		}
 	}
-	if err := c.enableWinE(exe); err != nil {
-		return err
-	}
-	c.notify()
-	return nil
+	return c.enableWinE(exe)
 }
 
 func (c Classes) enableVerb(shell, exe string) error {
-	sk, _, err := registry.CreateKey(registry.CURRENT_USER, c.key(shell), registry.QUERY_VALUE|registry.SET_VALUE)
+	old, err := readValue(c.key(shell), "")
 	if err != nil {
 		return err
 	}
-	defer sk.Close()
-	vk, _, err := registry.CreateKey(registry.CURRENT_USER, c.key(shell+`\`+Verb), registry.QUERY_VALUE|registry.SET_VALUE)
-	if err != nil {
-		return err
-	}
-	defer vk.Close()
-	if old, _, err := sk.GetStringValue(""); err == nil && !strings.EqualFold(old, Verb) {
-		if err := vk.SetStringValue(previousDefault, old); err != nil {
+	verb := c.key(shell + `\` + Verb)
+	if old.set && !strings.EqualFold(old.s, Verb) {
+		if err := c.put(verb, previousDefault, old); err != nil {
 			return err
 		}
 	}
-	if err := vk.SetStringValue("", "Open in DuxNav"); err != nil {
-		return err
-	}
-	if err := vk.SetStringValue("Icon", `"`+exe+`",0`); err != nil {
-		return err
-	}
-	if err := setString(c.key(shell+`\`+Verb+`\command`), "", `"`+exe+`" "%V"`); err != nil {
-		return err
-	}
-	return sk.SetStringValue("", Verb)
-}
-
-func (c Classes) enableWinE(exe string) error {
-	vk, _, err := registry.CreateKey(registry.CURRENT_USER, c.winEVerb(), registry.QUERY_VALUE|registry.SET_VALUE)
-	if err != nil {
-		return err
-	}
-	defer vk.Close()
-	if _, _, err := vk.GetIntegerValue(marker); err != nil {
-		// Someone else's verb: keep what it ran, to give it back.
-		if k, err := registry.OpenKey(registry.CURRENT_USER, c.winEVerb()+`\command`, registry.QUERY_VALUE); err == nil {
-			if v, _, err := k.GetStringValue(""); err == nil {
-				vk.SetStringValue(previousCommand, v)
-			}
-			if v, _, err := k.GetStringValue("DelegateExecute"); err == nil {
-				vk.SetStringValue(previousDelegate, v)
-			}
-			k.Close()
+	for _, v := range []struct{ path, name, s string }{
+		{verb, "", "Open in DuxNav"},
+		{verb, "Icon", `"` + exe + `",0`},
+		{verb + `\command`, "", `"` + exe + `" "%V"`},
+		{c.key(shell), "", Verb},
+	} {
+		if err := c.put(v.path, v.name, value{s: v.s, set: true}); err != nil {
+			return err
 		}
 	}
-	ck, _, err := registry.CreateKey(registry.CURRENT_USER, c.winEVerb()+`\command`, registry.SET_VALUE)
-	if err != nil {
-		return err
-	}
-	defer ck.Close()
-	if err := ck.SetStringValue("", `"`+exe+`"`); err != nil {
-		return err
-	}
-	// An empty DelegateExecute makes Windows run the command instead of
-	// the Explorer's own handler.
-	if err := ck.SetStringValue("DelegateExecute", ""); err != nil {
-		return err
-	}
-	return vk.SetDWordValue(marker, 1)
+	return nil
 }
 
 // Disable removes what DuxNav registered and gives back the defaults and
@@ -178,61 +127,24 @@ func (c Classes) Disable() error {
 
 func (c Classes) disableVerb(shell string) error {
 	verb := c.key(shell + `\` + Verb)
-	prev, _ := readString(verb, previousDefault)
-	if def, err := readString(c.key(shell), ""); err == nil && strings.EqualFold(def, Verb) {
-		k, err := registry.OpenKey(registry.CURRENT_USER, c.key(shell), registry.SET_VALUE)
-		if err != nil {
-			return err
-		}
-		if prev != "" {
-			err = k.SetStringValue("", prev)
-		} else {
-			err = k.DeleteValue("")
-		}
-		k.Close()
-		if err != nil {
-			return err
-		}
-	}
-	return deleteTree(verb)
-}
-
-func (c Classes) disableWinE() error {
-	vk, err := registry.OpenKey(registry.CURRENT_USER, c.winEVerb(), registry.QUERY_VALUE)
+	prev, err := readValue(verb, previousDefault)
 	if err != nil {
-		return nil // nothing there
-	}
-	_, _, mine := vk.GetIntegerValue(marker)
-	prevCmd, _, cmdErr := vk.GetStringValue(previousCommand)
-	prevDel, _, delErr := vk.GetStringValue(previousDelegate)
-	vk.Close()
-	if mine != nil {
-		return nil // someone else's
-	}
-	if err := deleteTree(c.winEVerb()); err != nil {
 		return err
 	}
-	if cmdErr == nil || delErr == nil {
-		ck, _, err := registry.CreateKey(registry.CURRENT_USER, c.winEVerb()+`\command`, registry.SET_VALUE)
-		if err != nil {
+	def, err := readValue(c.key(shell), "")
+	if err != nil {
+		return err
+	}
+	if strings.EqualFold(def.s, Verb) {
+		prev.set = prev.s != ""
+		if err := c.put(c.key(shell), "", prev); err != nil {
 			return err
 		}
-		defer ck.Close()
-		if cmdErr == nil {
-			ck.SetStringValue("", prevCmd)
-		}
-		if delErr == nil {
-			ck.SetStringValue("DelegateExecute", prevDel)
-		}
-		return nil
 	}
-	// Empty keys left over from Enable go too.
-	for _, k := range []string{c.key(winE + `\shell`), c.key(winE)} {
-		if empty(k) {
-			registry.DeleteKey(registry.CURRENT_USER, k)
-		}
+	if err := c.change(); err != nil {
+		return err
 	}
-	return nil
+	return deleteTree(verb)
 }
 
 func (c Classes) notify() {
@@ -255,25 +167,6 @@ func exeOf(cmd string) string {
 		return cmd[:i]
 	}
 	return cmd
-}
-
-func readString(path, name string) (string, error) {
-	k, err := registry.OpenKey(registry.CURRENT_USER, path, registry.QUERY_VALUE)
-	if err != nil {
-		return "", err
-	}
-	defer k.Close()
-	v, _, err := k.GetStringValue(name)
-	return v, err
-}
-
-func setString(path, name, v string) error {
-	k, _, err := registry.CreateKey(registry.CURRENT_USER, path, registry.SET_VALUE)
-	if err != nil {
-		return err
-	}
-	defer k.Close()
-	return k.SetStringValue(name, v)
 }
 
 // empty reports whether the key at path exists without subkeys or values.

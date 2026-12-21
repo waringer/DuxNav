@@ -315,13 +315,13 @@ func (u *Window) removeToolButton(place toolRow) {
 		u.showError("Toolbars", err.Error())
 		return
 	}
-	text := fmt.Sprintf("Remove button %q?", r.label())
+	text := fmt.Sprintf(`Remove button "%s"?`, r.label())
 	if n := st.toolChildren(r); n > 0 {
 		of := "item"
 		if n != 1 {
 			of += "s"
 		}
-		text = fmt.Sprintf("Remove menu %q and its %d %s?", r.label(), n, of)
+		text = fmt.Sprintf(`Remove menu "%s" and its %d %s?`, r.label(), n, of)
 	}
 	u.ask(dwidget.Dialog{
 		Title:   "Toolbars",
@@ -382,7 +382,7 @@ func registerToolbarCommand(r *command.Registry[*cmdCtx]) {
 			name := a.String("NAME")
 			bars := st.toolbarsNamed(name)
 			if len(bars) == 0 {
-				return fmt.Errorf("no toolbar %q in %s", name, toolbarsFile)
+				return fmt.Errorf(`no toolbar "%s" in %s`, name, toolbarsFile)
 			}
 			// A toggle follows the first of them: all end up alike.
 			pos, row, align := a.String("POSITION"), a.String("ROW"), a.String("ALIGN")

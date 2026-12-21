@@ -49,9 +49,15 @@ func TestSessionRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	// A new window restores it; the start path opens as a new tab.
+	// A new window restores it; the start path, not open yet, opens as a new
+	// tab.
+	c := filepath.Join(root, "c")
+	if err := os.Mkdir(c, 0o755); err != nil {
+		t.Fatal(err)
+	}
 	d2 := newDriver(t)
-	d2.u.Start(b, "home-not-used")
+	d2.u.Start([]string{c}, "home-not-used")
+	d2.waitFor("the new tab", func() bool { return len(d2.u.ws.Panes[1].Tabs) == 3 })
 	d2.settle()
 	ws2 := d2.u.ws
 	if !ws2.Horizontal || ws2.Split != 0.3 || ws2.Active != 1 {
@@ -61,7 +67,7 @@ func TestSessionRoundTrip(t *testing.T) {
 	if len(p0.Tabs) != 2 || p0.Tabs[1].Lock != app.LockHard || !p0.Tabs[1].Deferred() || p0.Tabs[0].Path != root {
 		t.Fatalf("pane 0: %v", tabPathsUI(p0))
 	}
-	if len(p1.Tabs) != 3 || p1.Current != 2 || p1.Tabs[2].Path != b || p1.Tabs[1].Sort.Key != app.BySize {
+	if len(p1.Tabs) != 3 || p1.Current != 2 || p1.Tabs[2].Path != c || p1.Tabs[1].Sort.Key != app.BySize {
 		t.Fatalf("pane 1: %v current %d", tabPathsUI(p1), p1.Current)
 	}
 	// The new tab takes the switch of the tab it opened from.
@@ -90,7 +96,7 @@ func TestSessionStartWithoutFile(t *testing.T) {
 	t.Cleanup(func() { config.SetDir("") })
 	home := t.TempDir()
 	d := newDriver(t)
-	d.u.Start("", home)
+	d.u.Start(nil, home)
 	d.settle()
 	if p := d.u.ws.Panes; p[0].Lister().Path != home || p[1].Lister().Path != home || !d.u.ws.Dual {
 		t.Fatalf("fresh start: %q %q", p[0].Lister().Path, p[1].Lister().Path)
@@ -205,7 +211,7 @@ func TestOpenRemote(t *testing.T) {
 	pane := u.ws.Panes[u.ws.Active]
 	before := len(pane.Tabs)
 	u.post(func() { u.openRemote([]string{dir}) })
-	d.frame()
+	d.waitFor("the new tab", func() bool { return len(pane.Tabs) > before })
 	if len(pane.Tabs) != before+1 || !app.SamePath(u.lister().Path, dir) || f.activated != 1 {
 		t.Fatalf("tabs %d→%d path %s activated %d", before, len(pane.Tabs), u.lister().Path, f.activated)
 	}
@@ -221,7 +227,7 @@ func TestOpenRemote(t *testing.T) {
 	d.frame()
 	again := strings.ToUpper(dir) + string(filepath.Separator)
 	u.post(func() { u.openRemote([]string{again}) })
-	d.frame()
+	d.waitFor("the tab", func() bool { return pane.Current != 0 })
 	if len(pane.Tabs) != before+1 || !app.SamePath(u.lister().Path, dir) || f.activated != 3 {
 		t.Fatalf("again: tabs %d→%d path %s activated %d", before, len(pane.Tabs), u.lister().Path, f.activated)
 	}
@@ -268,7 +274,7 @@ func TestStartReportsBrokenConfig(t *testing.T) {
 		}
 		home := t.TempDir()
 		d := newDriver(t)
-		d.u.Start("", home)
+		d.u.Start(nil, home)
 		d.settle()
 		d.dialogIs("Configuration")
 		text := d.u.dlg.Text
@@ -300,7 +306,7 @@ func TestStartNoConfigDialog(t *testing.T) {
 	config.SetDir(t.TempDir())
 	t.Cleanup(func() { config.SetDir("") })
 	d := newDriver(t)
-	d.u.Start("", t.TempDir())
+	d.u.Start(nil, t.TempDir())
 	d.settle()
 	if d.u.dlg.IsOpen() {
 		t.Fatalf("dialog %q", d.u.dlg.Title)

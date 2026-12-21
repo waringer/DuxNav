@@ -44,7 +44,7 @@ func ctxMenuDriver(t *testing.T, data string, names ...string) *uiDriver {
 		t.Fatal(err)
 	}
 	d := newDriver(t)
-	d.u.Start("", root)
+	d.u.Start(nil, root)
 	d.u.setTreeShown(false)
 	d.settle()
 	return d

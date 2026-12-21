@@ -194,7 +194,7 @@ func setChoice(dst *int, v *string, what string, values []string) error {
 	}
 	i := slices.Index(values, *v)
 	if i < 0 {
-		return fmt.Errorf("unknown %s %q (%s)", what, *v, joinOr(values))
+		return fmt.Errorf(`unknown %s "%s" (%s)`, what, *v, joinOr(values))
 	}
 	*dst = i
 	return nil
@@ -266,7 +266,7 @@ func decodePresetStep(raw json.RawMessage) (renameStep, error) {
 	}
 	k := slices.Index(stepTypes[:], *head.Type)
 	if k < 0 {
-		return renameStep{}, fmt.Errorf("unknown type %q (%s)", *head.Type, joinOr(stepTypes[:]))
+		return renameStep{}, fmt.Errorf(`unknown type "%s" (%s)`, *head.Type, joinOr(stepTypes[:]))
 	}
 	kind := renameStepKind(k)
 	p := newPresetStep(kind)
@@ -328,7 +328,7 @@ func readRenamePresetsFile() renamePresetsRead {
 	}
 	for _, k := range slices.Sorted(maps.Keys(f)) {
 		if k != "$schema" && k != "version" && k != "presets" {
-			r.err = fmt.Errorf("unknown field %q", k)
+			r.err = fmt.Errorf(`unknown field "%s"`, k)
 			return r
 		}
 	}
@@ -345,7 +345,7 @@ func readRenamePresetsFile() renamePresetsRead {
 		if err != nil {
 			where := fmt.Sprintf("preset %d", i+1)
 			if p.name != "" {
-				where = fmt.Sprintf("preset %q", p.name)
+				where = "preset " + quoteName(p.name)
 			}
 			if step >= 0 {
 				where += fmt.Sprintf(", step %d", step+1)

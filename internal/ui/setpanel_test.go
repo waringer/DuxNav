@@ -43,7 +43,7 @@ func setPanelDriver(t *testing.T, data string, names ...string) (*uiDriver, stri
 		}
 	}
 	d := newDriver(t)
-	d.u.Start("", root)
+	d.u.Start(nil, root)
 	// The tests click at panel coordinates: no toolbar above the panel.
 	d.u.toolbarOff = true
 	d.settle()
@@ -263,17 +263,17 @@ func TestSettingsPanel(t *testing.T) {
 		t.Fatalf("Ctrl+Shift+Tab: page %d", p.pages.Value)
 	}
 	// Tab: pages → typeAhead → fullRowSelect → rowRightClick → slowClick → runEachAsk →
-	// confirmRecycle → relativeDates → the filter and the list of sortLanguage →
+	// confirmRecycle → relativeDates → freeSpaceLocal → freeSpaceNetwork → the filter and the list of sortLanguage →
 	// the thumbnails (show, cacheDir, cacheSize, Clear cache) → the viewer
 	// (position, wrap, textLimit) → search → pages; Shift+Tab back.
-	for _, want := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 0} {
+	for _, want := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 0} {
 		d.key(key.NameTab, 0)
 		d.settleFocus()
 		if got := p.focusedStop(); got != want {
 			t.Fatalf("Tab: stop %d, want %d", got, want)
 		}
 	}
-	for range 15 { // over the search, the viewer and the thumbnails back to rowRightClick
+	for range 17 { // over the search, the viewer and the thumbnails back to rowRightClick
 		d.key(key.NameTab, key.ModShift)
 		d.settleFocus()
 	}
@@ -780,11 +780,11 @@ func TestSettingsSortLanguage(t *testing.T) {
 	if p.form.Position.Offset != 0 {
 		t.Fatalf("form scrolled at open: %d", p.form.Position.Offset)
 	}
-	for range 8 {
+	for range 10 {
 		d.key(key.NameTab, 0)
 		d.settleFocus()
 	}
-	if p.focusedStop() != 8 || !l.filterFocused {
+	if p.focusedStop() != 10 || !l.filterFocused {
 		t.Fatalf("Tab: stop %d", p.focusedStop())
 	}
 	d.frame()
@@ -841,7 +841,7 @@ func TestSettingsSortLanguage(t *testing.T) {
 	// Tab to the list; typing there goes on in the field; a click chooses.
 	d.key(key.NameTab, 0)
 	d.settleFocus()
-	if p.focusedStop() != 9 || !l.focused {
+	if p.focusedStop() != 11 || !l.focused {
 		t.Fatalf("Tab: stop %d", p.focusedStop())
 	}
 	d.typeText("neutral")
@@ -903,7 +903,7 @@ func TestSettingsSortLanguageLocked(t *testing.T) {
 	d.key(key.NameReturn, 0) // the Configuration dialog
 	d.settleFocus()
 	d.openSettings()
-	for range 8 {
+	for range 10 {
 		d.key(key.NameTab, 0)
 		d.settleFocus()
 	}

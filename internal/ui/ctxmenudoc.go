@@ -45,7 +45,7 @@ func (d ctxMenuDoc) rows() []toolRow {
 func ctxRows(st *ctxMenuState) []toolRow {
 	var rows []toolRow
 	for _, k := range slices.Sorted(maps.Keys(st.rawOther)) {
-		err := fmt.Errorf("unknown field %q", k)
+		err := fmt.Errorf(`unknown field "%s"`, k)
 		rows = append(rows, toolRow{parent: -1, kind: toolKindError, name: err.Error(), raw: st.rawOther[k], err: err, bar: -1, button: -1})
 	}
 	for i, e := range st.entries {
@@ -323,7 +323,7 @@ func (d ctxMenuDoc) moveTo(from, to toolRow, apply bool) (toolRow, error) {
 		}
 		dst.def, dst.err = ne, ce
 		if len(from.item) == 0 && (moved.def.Match != nil || moved.def.Folders) {
-			notice = fmt.Sprintf("The filter of %q was dropped.", moved.def.Text)
+			notice = fmt.Sprintf(`The filter of "%s" was dropped.`, moved.def.Text)
 		}
 	}
 	if apply {

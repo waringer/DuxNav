@@ -230,7 +230,7 @@ func TestSearchOwnEntries(t *testing.T) {
 	]}`)
 	root := searchRoot(t)
 	d := newDriver(t)
-	d.u.Start("", root)
+	d.u.Start(nil, root)
 	d.u.setTreeShown(false)
 	t.Cleanup(d.u.settingsSaver.wait)
 	d.settle()

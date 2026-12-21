@@ -63,7 +63,7 @@ func themeDriver(t *testing.T, data string, themes map[string]string) (*uiDriver
 		t.Fatal(err)
 	}
 	d := newDriver(t)
-	d.u.Start("", t.TempDir())
+	d.u.Start(nil, t.TempDir())
 	d.u.toolbarOff = true
 	d.settle()
 	t.Cleanup(d.u.settingsSaver.wait)

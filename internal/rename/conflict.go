@@ -115,7 +115,7 @@ func Check(rows []Row, existing []string) {
 		}
 		k := key(r.New)
 		if taken[k] {
-			r.Issue, r.Detail = Exists, fmt.Sprintf("%q already exists", r.New)
+			r.Issue, r.Detail = Exists, fmt.Sprintf(`"%s" already exists`, r.New)
 			continue
 		}
 		for _, j := range final[k] {
@@ -123,9 +123,9 @@ func Check(rows []Row, existing []string) {
 				continue
 			}
 			if rows[j].Issue == Unchanged {
-				r.Issue, r.Detail = Exists, fmt.Sprintf("%q already exists and keeps its name", rows[j].Old)
+				r.Issue, r.Detail = Exists, fmt.Sprintf(`"%s" already exists and keeps its name`, rows[j].Old)
 			} else {
-				r.Issue, r.Detail = Duplicate, fmt.Sprintf("%q gets the same name", rows[j].Old)
+				r.Issue, r.Detail = Duplicate, fmt.Sprintf(`"%s" gets the same name`, rows[j].Old)
 			}
 			break
 		}

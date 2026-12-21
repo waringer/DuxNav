@@ -176,7 +176,7 @@ func TestReloadKeymapGone(t *testing.T) {
 
 	config.SetDir(t.TempDir())
 	n := newDriver(t)
-	n.u.Start("", t.TempDir())
+	n.u.Start(nil, t.TempDir())
 	n.u.reloadKeymap(readKeymap())
 	n.u.keymapSaver.wait()
 	if _, err := os.Stat(n.u.keymapState.path); err == nil {

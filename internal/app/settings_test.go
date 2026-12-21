@@ -184,3 +184,21 @@ func TestElevatedIdleOf(t *testing.T) {
 		}
 	}
 }
+
+func TestFreeSpaceEvery(t *testing.T) {
+	for _, c := range []struct {
+		v              string
+		local, network time.Duration
+	}{
+		{"", 10 * time.Second, 30 * time.Second}, {"bogus", 10 * time.Second, 30 * time.Second},
+		{"1s", 10 * time.Second, 30 * time.Second},
+		{"never", 0, 0}, {"5s", 5 * time.Second, 5 * time.Second}, {"5m", 5 * time.Minute, 5 * time.Minute},
+	} {
+		if got := (ListerSettings{FreeSpaceLocal: c.v}).FreeSpaceEvery(false); got != c.local {
+			t.Errorf("local %q: %v, want %v", c.v, got, c.local)
+		}
+		if got := (ListerSettings{FreeSpaceNetwork: c.v}).FreeSpaceEvery(true); got != c.network {
+			t.Errorf("network %q: %v, want %v", c.v, got, c.network)
+		}
+	}
+}

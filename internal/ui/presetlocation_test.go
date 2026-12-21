@@ -44,7 +44,7 @@ func TestPresetThisPC(t *testing.T) {
 	d := newDriver(t)
 	u := d.u
 	home := t.TempDir()
-	u.Start("", home)
+	u.Start(nil, home)
 	d.settle()
 	readPresets(t, u)
 	u.lister().Navigate(app.ThisPC)

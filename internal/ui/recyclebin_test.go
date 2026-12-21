@@ -270,7 +270,7 @@ func TestRecycleBinSession(t *testing.T) {
 		t.Fatal(err)
 	}
 	d2 := newDriver(t)
-	d2.u.Start("", t.TempDir())
+	d2.u.Start(nil, t.TempDir())
 	d2.settle()
 	if l := d2.u.lister(); l.Path != app.RecycleBin || l.Len() != 1 {
 		t.Fatalf("restored %q with %d entries", l.Path, l.Len())
@@ -421,7 +421,7 @@ func TestRecycleBinSessionView(t *testing.T) {
 	}
 
 	d2 := newDriver(t)
-	d2.u.Start("", t.TempDir())
+	d2.u.Start(nil, t.TempDir())
 	d2.settle()
 	l2 := d2.u.lister()
 	if l2.Path != app.RecycleBin || l2.Sort.Key != app.ByOrigin || l2.TabSort().Key != app.ByName {

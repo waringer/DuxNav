@@ -154,7 +154,7 @@ func TestRemovedSuspendedFallsBack(t *testing.T) {
 	if err := os.RemoveAll(inner); err != nil {
 		t.Fatal(err)
 	}
-	h.l.Removed(inner)
+	h.l.removed(newGoneIndex([]string{inner}))
 	h.l.Resume()
 	h.settle(t)
 	if h.l.Missing || h.l.Path != beta || h.l.Message != "" {

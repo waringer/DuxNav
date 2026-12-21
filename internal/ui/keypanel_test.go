@@ -103,7 +103,7 @@ func keyPanelDriver(t *testing.T, data string) *uiDriver {
 	t.Helper()
 	writeKeymap(t, data)
 	d := newDriver(t)
-	d.u.Start("", t.TempDir())
+	d.u.Start(nil, t.TempDir())
 	// The tests click at panel coordinates: no toolbar above the panel.
 	d.u.toolbarOff = true
 	d.settle()

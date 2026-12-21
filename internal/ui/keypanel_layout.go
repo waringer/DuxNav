@@ -32,7 +32,7 @@ func (u *Window) keyPanelHints() []keyHint {
 	p, st, th := &u.keyPanel, &u.keymapState, u.th
 	switch {
 	case p.page == pageMouse && p.mode == keyCapture: // the lines above the field
-		hs := []keyHint{{fmt.Sprintf("Click into the field for %q (%s).", p.target.line, p.target.area), th.Fg, font.Bold}}
+		hs := []keyHint{{fmt.Sprintf(`Click into the field for "%s" (%s).`, p.target.line, p.target.area), th.Fg, font.Bold}}
 		if p.adding {
 			hs[0].text = fmt.Sprintf("Click into the field to add a click on %s.", p.target.area)
 		} else if p.target.key != "" {
@@ -48,14 +48,14 @@ func (u *Window) keyPanelHints() []keyHint {
 		return append(hs, keyHint{"Esc cancels.", th.FgDim, font.Normal})
 	case p.page == pageMouse && p.mode == keyConflict:
 		return []keyHint{
-			{fmt.Sprintf("%s runs %q.", comboText("mouse", p.cand), p.candLine), th.Fg, font.Bold},
+			{fmt.Sprintf(`%s runs "%s".`, comboText("mouse", p.cand), p.candLine), th.Fg, font.Bold},
 			{"Enter replaces it; or click again.", th.Fg, font.Normal},
 			{"Esc cancels.", th.FgDim, font.Normal},
 		}
 	}
 	switch p.mode {
 	case keyCapture: // the lines of the capture view
-		hs := []keyHint{{fmt.Sprintf("Press the new key for %q (%s).", p.target.line, p.target.area), th.Fg, font.Bold}}
+		hs := []keyHint{{fmt.Sprintf(`Press the new key for "%s" (%s).`, p.target.line, p.target.area), th.Fg, font.Bold}}
 		if p.adding {
 			hs[0].text = fmt.Sprintf("Press the key to add (%s).", p.target.area)
 		} else if p.target.key != "" {
@@ -67,7 +67,7 @@ func (u *Window) keyPanelHints() []keyHint {
 		return append(hs, keyHint{"Esc cancels.", th.FgDim, font.Normal})
 	case keyConflict:
 		return []keyHint{
-			{fmt.Sprintf("%s runs %q.", comboLabel(p.cand), p.candLine), th.Fg, font.Bold},
+			{fmt.Sprintf(`%s runs "%s".`, comboLabel(p.cand), p.candLine), th.Fg, font.Bold},
 			{"Enter replaces it; or press another key.", th.Fg, font.Normal},
 			{"Esc cancels.", th.FgDim, font.Normal},
 		}

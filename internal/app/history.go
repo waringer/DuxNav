@@ -78,35 +78,16 @@ func (h *History) GoForward(cur HistEntry) {
 // Move is a folder moved or renamed from From to To.
 type Move struct{ From, To string }
 
-// Moved rewrites the locations in or below from, which was moved to to.
-func (h *History) Moved(from, to string) { h.MovedAll([]Move{{from, to}}) }
-
-// MovedAll rewrites the locations in or below the From of moves, which
-// were moved at once (see movedAny).
-func (h *History) MovedAll(moves []Move) {
+// follow rewrites the locations that moved elsewhere (pathIndex.inOrder or
+// atOnce).
+func (h *History) follow(moved func(string) (string, bool)) {
 	for _, s := range [][]HistEntry{h.back, h.fwd} {
 		for i := range s {
-			if np, ok := movedAny(s[i].Path, moves); ok {
+			if np, ok := moved(s[i].Path); ok {
 				s[i].Path = np
 			}
 		}
 	}
-}
-
-// movedAny is movedPath for moves done at once (a bulk rename: a→b and b→c
-// moves a to b, not to c): the deepest move p is in decides, as its To
-// holds the new names of the folders above.
-func movedAny(p string, moves []Move) (string, bool) {
-	to, depth := "", -1
-	for _, m := range moves {
-		if len(m.From) <= depth {
-			continue
-		}
-		if np, ok := movedPath(p, m.From, m.To); ok {
-			to, depth = np, len(m.From)
-		}
-	}
-	return to, depth >= 0
 }
 
 // movedPath returns where p is after its folder from (or p itself) was moved

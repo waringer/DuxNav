@@ -1,7 +1,6 @@
 package job
 
 import (
-	"path/filepath"
 	"sync"
 
 	"github.com/waringer/DuxNav/internal/platform"
@@ -38,7 +37,7 @@ func (j *job) sharedFile(it item) (*sharedFile, bool) {
 		it.sv.Kind == platform.VolumeNetwork || platform.IsNetworkPath(it.src) {
 		return nil, false
 	}
-	id, n, err := platform.FileID(it.src)
+	id, n, err := j.q.cfg.FileID(it.src)
 	if err != nil || n < 2 {
 		return nil, false
 	}
@@ -59,8 +58,9 @@ func (j *job) sharedFile(it item) (*sharedFile, bool) {
 // linkShared makes dst, the target of a further name of f, a hard link to
 // the copy of its first name, waiting for it; overwrite replaces dst. It
 // reports success; otherwise the name is copied as usual (no copy of the
-// first name, a target without hard links, the job cancelled).
-func (j *job) linkShared(f *sharedFile, dst string, overwrite bool) bool {
+// first name, a target without hard links, the job cancelled, a replaced file
+// with rights of its own (rights: look for them), which a link would share).
+func (j *job) linkShared(f *sharedFile, dst string, overwrite, rights bool) bool {
 	select {
 	case <-f.done:
 	case <-j.ctx.Done():
@@ -73,7 +73,13 @@ func (j *job) linkShared(f *sharedFile, dst string, overwrite bool) bool {
 		return j.fsys().HardLink(f.dst, dst) == nil
 	}
 	// Replacing dst: link under a temp name, then replace dst in one step.
-	tmp := j.freeName(filepath.Dir(dst), replaceName(filepath.Base(dst)))
+	tmp, made, err := j.tempFor(dst, rights)
+	if made {
+		j.fsys().Remove(tmp)
+	}
+	if made || err != nil { // the copy asks about the error
+		return false
+	}
 	if j.fsys().HardLink(f.dst, tmp) != nil {
 		return false
 	}

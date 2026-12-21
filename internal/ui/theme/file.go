@@ -50,16 +50,16 @@ func iconProblem(id, v string) string {
 	}
 	if n, ok := strings.CutPrefix(v, IconTabler); ok {
 		if !uiicons.HasNamed(n) {
-			return fmt.Sprintf("icons.%s: %q is not a built-in icon", id, v)
+			return fmt.Sprintf(`icons.%s: "%s" is not a built-in icon`, id, v)
 		}
 		return ""
 	}
 	clean := path.Clean(v)
 	switch {
 	case !strings.EqualFold(path.Ext(v), ".svg"):
-		return fmt.Sprintf("icons.%s: %q is not an SVG file (.svg) or tabler:<name>", id, v)
+		return fmt.Sprintf(`icons.%s: "%s" is not an SVG file (.svg) or tabler:<name>`, id, v)
 	case strings.Contains(v, `\`), path.IsAbs(v), strings.Contains(v, ":"), clean == ".." || strings.HasPrefix(clean, "../"):
-		return fmt.Sprintf("icons.%s: %q is not a file in the theme's folder (a relative path with /)", id, v)
+		return fmt.Sprintf(`icons.%s: "%s" is not a file in the theme's folder (a relative path with /)`, id, v)
 	}
 	return ""
 }
@@ -194,7 +194,7 @@ func Parse(data []byte) (f File, problems []string, err error) {
 		}
 		c, ok := ParseColor(s)
 		if !ok {
-			problems = append(problems, fmt.Sprintf("colors.%s: %q is not a color such as \"#1e1e1e\" or \"#00000080\"", k, s))
+			problems = append(problems, fmt.Sprintf(`colors.%s: "%s" is not a color such as "#1e1e1e" or "#00000080"`, k, s))
 			continue
 		}
 		if !setToken(&f.Colors, k, c) {

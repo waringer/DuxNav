@@ -536,6 +536,44 @@ type ListerSettings struct {
 	// "2 days ago" with the time instead of the date of the last three
 	// days. Missing (also false): always the date.
 	RelativeDates bool `json:"relativeDates,omitempty"`
+	// FreeSpaceLocal and FreeSpaceNetwork are how often the free space in
+	// the status bar and in ThisPC is read again for local and for network
+	// drives: one of the FreeSpace values; "" and unknown values mean
+	// FreeSpace10s and FreeSpace30s.
+	FreeSpaceLocal   string `json:"freeSpaceLocal,omitempty"`
+	FreeSpaceNetwork string `json:"freeSpaceNetwork,omitempty"`
+}
+
+// Values of ListerSettings.FreeSpaceLocal and FreeSpaceNetwork.
+const (
+	FreeSpaceNever = "never"
+	FreeSpace5s    = "5s"
+	FreeSpace10s   = "10s"
+	FreeSpace30s   = "30s"
+	FreeSpace1m    = "1m"
+	FreeSpace5m    = "5m"
+)
+
+// FreeSpaceValues are the FreeSpace values in the order of the panel.
+var FreeSpaceValues = []string{FreeSpaceNever, FreeSpace5s, FreeSpace10s, FreeSpace30s, FreeSpace1m, FreeSpace5m}
+
+// FreeSpaceMode is FreeSpaceNetwork (network) or FreeSpaceLocal, the
+// default if unset or unknown.
+func (s ListerSettings) FreeSpaceMode(network bool) string {
+	v, def := s.FreeSpaceLocal, FreeSpace10s
+	if network {
+		v, def = s.FreeSpaceNetwork, FreeSpace30s
+	}
+	if slices.Contains(FreeSpaceValues, v) {
+		return v
+	}
+	return def
+}
+
+// FreeSpaceEvery is FreeSpaceMode as a duration, 0 for never.
+func (s ListerSettings) FreeSpaceEvery(network bool) time.Duration {
+	d, _ := time.ParseDuration(s.FreeSpaceMode(network)) // never: 0
+	return d
 }
 
 // DefaultRunEachAsk is RunEachAsk when the file has none.

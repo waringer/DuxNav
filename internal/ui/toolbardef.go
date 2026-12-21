@@ -424,7 +424,7 @@ func loadToolbars() ([]toolbarDef, toolbarsState, []string) {
 	st.bars = bars
 	for _, k := range slices.Sorted(maps.Keys(f)) {
 		if k != "version" && k != "toolbars" && k != "$schema" { // "$schema" is written by doc
-			p := fmt.Sprintf("unknown field %q", k)
+			p := fmt.Sprintf(`unknown field "%s"`, k)
 			st.other = append(st.other, p)
 			if st.rawOther == nil {
 				st.rawOther = map[string]json.RawMessage{}
@@ -498,7 +498,7 @@ func parseToolbars(raws []json.RawMessage) ([]toolbarDef, []toolbarState, []stri
 			}
 			bs.buttons = append(bs.buttons, buttonState{raw: rb, def: b, decoded: decoded, err: err})
 			if err != nil {
-				ps = append(ps, fmt.Sprintf("toolbar %q, button %d (%s): %v", name, k+1, b.label(), err))
+				ps = append(ps, fmt.Sprintf(`toolbar "%s", button %d (%s): %v`, name, k+1, b.label(), err))
 				continue
 			}
 			def.Buttons = append(def.Buttons, b)
@@ -592,18 +592,18 @@ func checkIcon(icon string) error {
 	}
 	if name, ok := strings.CutPrefix(icon, app.IconTabler); ok {
 		if !uiicons.HasNamed(name) {
-			return fmt.Errorf("unknown icon %q", icon)
+			return fmt.Errorf(`unknown icon "%s"`, icon)
 		}
 		return nil
 	}
 	if path, ok := strings.CutPrefix(icon, iconShell); ok {
 		if path == "" {
-			return fmt.Errorf("icon %q names no file or folder", icon)
+			return fmt.Errorf(`icon "%s" names no file or folder`, icon)
 		}
 		return nil
 	}
 	if _, _, ok := app.ParseFileIcon(icon); !ok {
-		return fmt.Errorf("icon %q is neither %s<name>, %s<path> nor <file>,<index>", icon, app.IconTabler, iconShell)
+		return fmt.Errorf(`icon "%s" is neither %s<name>, %s<path> nor <file>,<index>`, icon, app.IconTabler, iconShell)
 	}
 	return nil
 }

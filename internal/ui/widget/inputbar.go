@@ -73,6 +73,7 @@ func (b *InputBar) Show(text string) {
 	b.editor.SetCaret(len(b.editor.Text()), 0)
 	b.focusReq = true
 	b.focused = false
+	b.left = LeaveNone
 	b.comp.Reset(b.editor.Text())
 }
 
@@ -87,7 +88,8 @@ const (
 )
 
 // Left returns the key that left the bar with Stay during the last
-// Layout, LeaveNone if none did, and forgets it.
+// Layout, LeaveNone if none did, and forgets it. Without Stay it tells Esc
+// (LeaveEscape) from losing the focus: both close the bar.
 func (b *InputBar) Left() Leave {
 	l := b.left
 	b.left = LeaveNone
@@ -193,6 +195,7 @@ func (b *InputBar) Layout(gtx layout.Context, th *theme.Theme, label string) (st
 		case ke.Name == key.NameEscape && b.Stay:
 			b.left = LeaveEscape
 		case ke.Name == key.NameEscape:
+			b.left = LeaveEscape
 			b.Close()
 		case ke.Name == key.NameUpArrow || ke.Name == key.NameDownArrow:
 			if b.History != nil {

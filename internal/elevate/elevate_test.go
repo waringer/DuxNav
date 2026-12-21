@@ -25,6 +25,13 @@ var testRoot = map[bool]string{true: `C:\`, false: "/"}[windowsPaths]
 // tp returns the test path name: in testRoot.
 func tp(name string) string { return testRoot + name }
 
+// asNamed takes every path as it is: the test paths need not exist, and
+// those of a server are not looked for.
+func asNamed(p string) (string, error) {
+	n, _ := normalize(p)
+	return n, nil
+}
+
 // pair connects a client to Serve(fsys) over an in-memory pipe and returns
 // a lease on testRoot and the temp folder.
 func pair(t *testing.T, fsys FS) *Lease {
@@ -33,7 +40,7 @@ func pair(t *testing.T, fsys FS) *Lease {
 	served := make(chan struct{})
 	go func() {
 		defer close(served)
-		Serve(b, fsys)
+		serve(b, fsys, asNamed)
 		b.Close()
 	}()
 	c := NewClient(a)
@@ -472,5 +479,35 @@ func TestInheritACL(t *testing.T) {
 	c = pair(t, struct{ FS }{local.FS{}})
 	if err := c.InheritACL(tp("a")); !errors.Is(err, errors.ErrUnsupported) {
 		t.Fatalf("InheritACL = %v, want ErrUnsupported", err)
+	}
+}
+
+// rightsFS records CreateWithACL.
+type rightsFS struct {
+	local.FS
+	got  *[2]string
+	made bool
+}
+
+func (f rightsFS) CreateWithACL(path, model string) (bool, error) {
+	*f.got = [2]string{path, model}
+	return f.made, nil
+}
+
+func TestCreateWithACL(t *testing.T) {
+	for _, made := range []bool{true, false} {
+		var got [2]string
+		c := pair(t, rightsFS{got: &got, made: made})
+		if m, err := c.CreateWithACL(tp("a"), tp("b")); m != made || err != nil {
+			t.Errorf("CreateWithACL = %v, %v, want %v", m, err, made)
+		}
+		if want := [2]string{tp("a"), tp("b")}; got != want {
+			t.Errorf("called with %v, want %v", got, want)
+		}
+	}
+	// A helper whose file system knows no rights has none to keep.
+	c := pair(t, struct{ FS }{local.FS{}})
+	if m, err := c.CreateWithACL(tp("a"), tp("b")); m || err != nil {
+		t.Errorf("without rights: %v, %v", m, err)
 	}
 }

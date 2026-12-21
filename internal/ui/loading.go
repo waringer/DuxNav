@@ -21,7 +21,8 @@ import (
 // header, while the old location is still shown a scrim with "Opening …",
 // and a mark on the tab. While the system does not answer opening a file or
 // starting a program (F1h8a): the bar and the mark, later a text without
-// scrim – it may also be waiting for an answer of the user (UAC).
+// scrim – it may also be waiting for an answer of the user (UAC). The same
+// for a command that checks something in the background (F11k), sooner.
 const (
 	loadBarHeight unit.Dp = 3
 	loadBarPeriod         = 1200 * time.Millisecond // one run of the segment
@@ -29,6 +30,8 @@ const (
 
 	openBarAfter  = 2 * time.Second
 	openTextAfter = 10 * time.Second
+
+	waitTextAfter = 2 * time.Second
 )
 
 // loadingState is the indicator of a tab: when a redraw at the threshold
@@ -36,9 +39,11 @@ const (
 type loadingState struct {
 	woken     time.Time // load start a redraw at the threshold was asked for
 	openWoken time.Time // same for the start of opening
+	waitWoken time.Time // same for the start of a command (waitShown)
 	bar       bool
 	opening   string
 	unopened  string          // the text about opening a file
+	waiting   string          // the text about a command
 	box       image.Rectangle // behind the text, in the list area
 }
 
@@ -80,19 +85,22 @@ func (u *Window) openShown(l *app.Lister, now time.Time) (path string, start tim
 // tabItem is the tab of l in the tab bar, with the loading mark.
 func (u *Window) tabItem(gtx layout.Context, l *app.Lister) widget.TabItem {
 	_, _, opening := u.openShown(l, gtx.Now)
-	return widget.TabItem{Label: tabLabel(l.Path, u.settings.Tabs.DriveInLabel()), Lock: widget.TabLock(l.Lock), Icon: u.locationIcon(l.Path), Busy: u.loadShown(l, gtx.Now) || opening, Question: u.tabAsking(l)}
+	_, waiting := u.waitShown(l, gtx.Now, nil)
+	return widget.TabItem{Label: tabLabel(l.Path, u.settings.Tabs.DriveInLabel()), Lock: widget.TabLock(l.Lock), Icon: u.locationIcon(l.Path), Busy: u.loadShown(l, gtx.Now) || opening || waiting, Question: u.tabAsking(l)}
 }
 
 // layoutLoading draws the indicator of pane p over its list, below the
-// header. It only draws: clicks and keys reach the list.
+// header. It only draws: clicks and keys reach the list. A command of the
+// open command or prompt bar shows there.
 func (u *Window) layoutLoading(gtx layout.Context, p paneParts) {
 	s := &p.tv.loading
-	s.bar, s.opening, s.unopened, s.box = false, "", "", image.Rectangle{}
+	s.bar, s.opening, s.unopened, s.waiting, s.box = false, "", "", "", image.Rectangle{}
 	th := u.th
 	size := gtx.Constraints.Max
 	header := p.tv.list.HeaderHeight()
 	var start time.Time // of the run of the bar
 	path, since, opening := u.openShown(p.l, gtx.Now)
+	cmd, waiting := u.waitShown(p.l, gtx.Now, u.barRun(p.tv))
 	switch {
 	case u.loadShown(p.l, gtx.Now):
 		start = p.l.LoadStart()
@@ -109,6 +117,12 @@ func (u *Window) layoutLoading(gtx layout.Context, p paneParts) {
 		if gtx.Now.Sub(since) >= openTextAfter {
 			s.unopened = "Windows has not opened " + filepath.Base(path) + " yet…"
 			s.box = u.loadingBox(gtx, header, s.unopened)
+		}
+	case waiting:
+		start = cmd.start
+		if gtx.Now.Sub(start) >= waitTextAfter {
+			s.waiting = "Running " + cmd.line + "…"
+			s.box = u.loadingBox(gtx, header, s.waiting)
 		}
 	default:
 		return

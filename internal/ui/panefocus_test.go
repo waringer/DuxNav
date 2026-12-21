@@ -103,7 +103,7 @@ func TestClickFieldInOtherPane(t *testing.T) {
 func TestClickInactiveFromOtherWindow(t *testing.T) {
 	d := newDriver(t)
 	u := d.u
-	d.u.Start("", t.TempDir())
+	d.u.Start(nil, t.TempDir())
 	if !u.ws.Dual {
 		u.ws.ToggleDual()
 	}
