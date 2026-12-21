@@ -205,7 +205,8 @@ var copyFileEx = func(src, dst *uint16, id, flags uintptr) error {
 // CopyFile copies src to dst with CopyFileEx, which keeps times, attributes
 // and alternate data streams and removes dst itself when cancelled. It
 // copies a symbolic link only with the symlink privilege, and then without
-// its times and attributes; without the privilege copyFileLink does.
+// its attributes, creation and access time; without the privilege
+// copyFileLink does.
 func (f FS) CopyFile(ctx context.Context, src, dst string, overwrite bool, progress func(done, total int64)) error {
 	if err := ctx.Err(); err != nil {
 		return err

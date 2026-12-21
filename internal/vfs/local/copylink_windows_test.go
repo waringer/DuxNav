@@ -212,7 +212,8 @@ func TestCopySymlinkDenied(t *testing.T) {
 }
 
 // TestCopySymlinkPrivileged: with the symlink privilege CopyFileEx copies
-// the link itself, but not its times and attributes; they follow.
+// the link itself, but not its attributes, creation and access time; they
+// follow.
 func TestCopySymlinkPrivileged(t *testing.T) {
 	cp := copyFileEx
 	t.Cleanup(func() { copyFileEx = cp })

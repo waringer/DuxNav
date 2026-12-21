@@ -223,18 +223,41 @@ func TestListerUNC(t *testing.T) {
 
 // harness drives a Lister like the UI does: Update on every invalidate.
 type harness struct {
-	l     *Lister
-	dirty chan struct{}
+	l       *Lister
+	dirty   chan struct{}
+	redraws atomic.Int32 // calls of wake
+}
+
+// wake is the invalidate of the lister.
+func (h *harness) wake() {
+	h.redraws.Add(1)
+	select {
+	case h.dirty <- struct{}{}:
+	default:
+	}
+}
+
+// quiet waits until no redraw has been asked for in 50 ms and returns how
+// many there were. After settle one of the load may still come: the loader
+// delivers its result first and wakes the list then.
+func (h *harness) quiet(t *testing.T) int32 {
+	t.Helper()
+	n := h.redraws.Load()
+	for deadline := time.Now().Add(10 * time.Second); time.Now().Before(deadline); {
+		time.Sleep(50 * time.Millisecond)
+		now := h.redraws.Load()
+		if now == n {
+			return n
+		}
+		n = now
+	}
+	t.Fatal("redraws do not end")
+	return 0
 }
 
 func newHarness(t *testing.T) *harness {
 	h := &harness{dirty: make(chan struct{}, 1)}
-	h.l = NewLister(local.FS{Batch: 100}, func() {
-		select {
-		case h.dirty <- struct{}{}:
-		default:
-		}
-	})
+	h.l = NewLister(local.FS{Batch: 100}, h.wake)
 	return h
 }
 

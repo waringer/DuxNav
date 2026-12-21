@@ -163,8 +163,7 @@ func TestRefreshFreeUnchanged(t *testing.T) {
 	l.Navigate(makeTree(t, 1))
 	h.settle(t)
 	<-done
-	var redraws atomic.Int32
-	l.invalidate = func() { redraws.Add(1) }
+	before := h.quiet(t)
 	for i := range 3 {
 		fail.Store(i == 1)
 		time.Sleep(20 * time.Millisecond) // the interval, and the end of the last read
@@ -177,8 +176,8 @@ func TestRefreshFreeUnchanged(t *testing.T) {
 	}
 	time.Sleep(20 * time.Millisecond)
 	l.Update()
-	if redraws.Load() != 0 || l.Free != 1000 || l.Total != 5000 {
-		t.Errorf("%d redraws, %d free of %d", redraws.Load(), l.Free, l.Total)
+	if n := h.redraws.Load() - before; n != 0 || l.Free != 1000 || l.Total != 5000 {
+		t.Errorf("%d redraws, %d free of %d", n, l.Free, l.Total)
 	}
 }
 

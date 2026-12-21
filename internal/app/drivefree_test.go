@@ -4,7 +4,6 @@ import (
 	"errors"
 	"slices"
 	"sync"
-	"sync/atomic"
 	"testing"
 	"time"
 
@@ -205,9 +204,7 @@ func TestDrivesFreeUnchanged(t *testing.T) {
 	l := h.l
 	f.fail[`D:\`] = true
 	f.set(`D:\`, 1)
-	var redraws atomic.Int32
-	l.invalidate = func() { redraws.Add(1) }
-	content := l.Content
+	before, content := h.quiet(t), l.Content
 	l.RefreshFree()
 	for deadline := time.Now().Add(5 * time.Second); f.count(`C:\`)+f.count(`D:\`)+f.count(`N:\`) < 3; {
 		if time.Now().After(deadline) {
@@ -217,8 +214,8 @@ func TestDrivesFreeUnchanged(t *testing.T) {
 	}
 	time.Sleep(20 * time.Millisecond)
 	l.Update()
-	if redraws.Load() != 0 || l.Content != content || shownFree(l, `D:\`) != 2000 {
-		t.Errorf("%d redraws, content %d (was %d), D: %d", redraws.Load(), l.Content, content, shownFree(l, `D:\`))
+	if n := h.redraws.Load() - before; n != 0 || l.Content != content || shownFree(l, `D:\`) != 2000 {
+		t.Errorf("%d redraws, content %d (was %d), D: %d", n, l.Content, content, shownFree(l, `D:\`))
 	}
 }
 
