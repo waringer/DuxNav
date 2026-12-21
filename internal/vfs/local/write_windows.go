@@ -191,10 +191,21 @@ func copyProgress(total, done, streamSize, streamDone int64, stream, reason uint
 	return progressContinue
 }
 
+// copyFileEx calls CopyFileEx with the progress state id; a variable for
+// tests.
+var copyFileEx = func(src, dst *uint16, id, flags uintptr) error {
+	r, _, err := procCopyFileExW.Call(uintptr(unsafe.Pointer(src)), uintptr(unsafe.Pointer(dst)),
+		copyProgressCall, id, 0, flags)
+	if r != 0 {
+		return nil
+	}
+	return err
+}
+
 // CopyFile copies src to dst with CopyFileEx, which keeps times, attributes
 // and alternate data streams and removes dst itself when cancelled. It
-// copies a symbolic link only with the symlink privilege; without it
-// copyFileLink does.
+// copies a symbolic link only with the symlink privilege, and then without
+// its times and attributes; without the privilege copyFileLink does.
 func (f FS) CopyFile(ctx context.Context, src, dst string, overwrite bool, progress func(done, total int64)) error {
 	if err := ctx.Err(); err != nil {
 		return err
@@ -222,9 +233,13 @@ func (f FS) CopyFile(ctx context.Context, src, dst string, overwrite bool, progr
 	id := copySeq.Add(1)
 	copies.Store(id, &copyState{ctx: ctx, progress: progress})
 	defer copies.Delete(id)
-	r, _, e := procCopyFileExW.Call(uintptr(unsafe.Pointer(s)), uintptr(unsafe.Pointer(d)),
-		copyProgressCall, id, 0, flags)
-	if r != 0 {
+	e := copyFileEx(s, d, id, flags)
+	if e == nil {
+		if attrs, err := windows.GetFileAttributes(s); err == nil && attrs&windows.FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+			if _, ok := symlinkData(src); ok {
+				f.copyLinkMeta(src, dst)
+			}
+		}
 		return nil
 	}
 	if errors.Is(e, windows.ERROR_REQUEST_ABORTED) && ctx.Err() != nil {

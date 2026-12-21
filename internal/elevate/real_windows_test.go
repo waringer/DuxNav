@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -49,6 +50,11 @@ func TestHelperResolvesLinks(t *testing.T) {
 	}
 	victim := filepath.Join(out, "v.txt")
 	os.WriteFile(victim, []byte("keep"), 0o644)
+	// The message has the long path; the temp folder may be a short one.
+	long, err := platform.FinalPath(victim)
+	if err != nil {
+		t.Fatal(err)
+	}
 	src := filepath.Join(job, "src.txt")
 	os.WriteFile(src, []byte("new"), 0o644)
 	j := filepath.Join(job, "j")
@@ -62,10 +68,10 @@ func TestHelperResolvesLinks(t *testing.T) {
 			t.Errorf("%s = %v, want ErrOutsideJob", name, err)
 		}
 	}
-	err := l.Remove(filepath.Join(j, "v.txt"))
+	err = l.Remove(filepath.Join(j, "v.txt"))
 	refused("Remove", err)
-	if err != nil && !strings.Contains(strings.ToLower(err.Error()), strings.ToLower(`leads to `+victim)) {
-		t.Errorf("%v does not name %s", err, victim)
+	if err != nil && !strings.Contains(strings.ToLower(err.Error()), strings.ToLower(`leads to `+long)) {
+		t.Errorf("%v does not name %s", err, long)
 	}
 	refused("List", l.List(ctx, j, func([]vfs.Entry) {}))
 	refused("Mkdir", l.Mkdir(filepath.Join(j, "new", "x")))

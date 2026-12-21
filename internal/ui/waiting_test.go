@@ -154,16 +154,42 @@ func TestCommandBarEsc(t *testing.T) {
 	d.waitFor("bar closed", func() bool { return !d.tv().cmdBar.Open })
 }
 
-// Enter and Esc in one frame: Esc counts.
+// Enter and Esc in one frame: Esc counts, also with the list of completions
+// open. The other way round Esc closes the list and Enter runs the line.
 func TestCommandBarEnterEsc(t *testing.T) {
-	d, _ := waitDriver(t)
-	n, _ := heldStat(t)
-	d.openBar()
-	d.typeText("Copy TO=sub")
-	d.router.Queue(key.Event{Name: key.NameReturn, State: key.Press}, key.Event{Name: key.NameEscape, State: key.Press})
-	d.frames(200 * time.Millisecond)
-	if d.tv().cmdBar.Open || n.Load() != 0 {
-		t.Fatalf("open %v, %d checks", d.tv().cmdBar.Open, n.Load())
+	enter := key.Event{Name: key.NameReturn, State: key.Press}
+	esc := key.Event{Name: key.NameEscape, State: key.Press}
+	for _, c := range []struct {
+		name   string
+		list   bool
+		first  key.Event
+		second key.Event
+		open   bool
+		checks int32
+	}{
+		{"no list", false, enter, esc, false, 0},
+		{"list", true, enter, esc, false, 0},
+		{"list, Esc first", true, esc, enter, true, 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			d, _ := waitDriver(t)
+			n, _ := heldStat(t)
+			d.openBar()
+			d.typeText("Copy TO=sub")
+			d.waitFor("list", func() bool { l, _ := d.compLabels(); return len(l) > 0 })
+			if !c.list {
+				d.key(key.NameEscape, 0)
+				d.settleFocus()
+				if l, _ := d.compLabels(); len(l) != 0 || !d.tv().cmdBar.Open {
+					t.Fatalf("list %v, open %v", l, d.tv().cmdBar.Open)
+				}
+			}
+			d.router.Queue(c.first, c.second)
+			d.frames(200 * time.Millisecond)
+			if d.tv().cmdBar.Open != c.open || n.Load() != c.checks {
+				t.Fatalf("open %v, %d checks", d.tv().cmdBar.Open, n.Load())
+			}
+		})
 	}
 }
 

@@ -93,9 +93,11 @@ func names(t *testing.T, dir string) string {
 // denySymlinks lets this process create no symbolic links, as without
 // developer mode; api: not by CreateSymbolicLink either.
 func denySymlinks(t *testing.T, api bool) {
-	set, create := setReparse, createSymbolicLink
-	t.Cleanup(func() { setReparse, createSymbolicLink = set, create })
+	set, create, cp := setReparse, createSymbolicLink, copyFileEx
+	t.Cleanup(func() { setReparse, createSymbolicLink, copyFileEx = set, create, cp })
 	setReparse = func(windows.Handle, []byte) error { return windows.ERROR_PRIVILEGE_NOT_HELD }
+	// With the privilege (as administrator) the real one copies links.
+	copyFileEx = func(_, _ *uint16, _, _ uintptr) error { return windows.ERROR_PRIVILEGE_NOT_HELD }
 	if api {
 		createSymbolicLink = func(_, _ *uint16, _ uint32) error { return windows.ERROR_PRIVILEGE_NOT_HELD }
 	}
@@ -206,6 +208,35 @@ func TestCopySymlinkDenied(t *testing.T) {
 	q, _ := utf16(p("old"))
 	if a, _ := windows.GetFileAttributes(q); a&windows.FILE_ATTRIBUTE_READONLY == 0 || a&windows.FILE_ATTRIBUTE_HIDDEN == 0 {
 		t.Errorf("attributes of the target: %#x", a)
+	}
+}
+
+// TestCopySymlinkPrivileged: with the symlink privilege CopyFileEx copies
+// the link itself, but not its times and attributes; they follow.
+func TestCopySymlinkPrivileged(t *testing.T) {
+	cp := copyFileEx
+	t.Cleanup(func() { copyFileEx = cp })
+	copyFileEx = func(src, dst *uint16, _, _ uintptr) error {
+		target, err := os.Readlink(windows.UTF16PtrToString(src))
+		if err != nil {
+			return err
+		}
+		to := windows.UTF16PtrToString(dst)
+		os.Remove(to)
+		return FS{}.Symlink(target, to, false)
+	}
+	var f FS
+	dir := t.TempDir()
+	src := filepath.Join(dir, "src")
+	mkSymlink(t, "target", src, false)
+	age(t, src)
+	os.WriteFile(filepath.Join(dir, "old"), []byte("old"), 0o644)
+	for dst, overwrite := range map[string]bool{"new": false, "old": true} {
+		dst = filepath.Join(dir, dst)
+		if err := f.CopyFile(context.Background(), src, dst, overwrite, nil); err != nil {
+			t.Fatal(err)
+		}
+		wantSameLink(t, src, dst)
 	}
 }
 
