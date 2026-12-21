@@ -47,7 +47,7 @@ A **symbolic link** points to a file or folder, also on another drive or a share
 - **Dragging with the right mouse button:** “Create links here ▸” with “Shortcuts”, “Hard links”, “Symbolic links” and “Junctions”, as far as they fit.
 - As with hard links, the link gets the name of the source, numbered if taken. **Undo** removes only the link; the content of the target stays.
 - Menus create symbolic links with the full path of the source. With `RELATIVE` on the command they point relatively (`..\Data\a.txt`), as long as source and link lie on one drive; they stay valid when both are moved together.
-- **Rights:** symbolic links need the Windows developer mode or administrator rights. Without either, the error question offers “Retry as admin”.
+- **Rights:** symbolic links need the Windows developer mode or administrator rights. Without either, the error question offers “Retry as admin”. The same applies when a job copies existing symbolic links or moves them to another drive; their target stays unchanged, also a relative one, which may then lead nowhere.
 
 ### Which entries appear
 - “Hard link” is missing if only folders were copied or dragged, “Junction” if only files. When pasting, DuxNav knows this only for its own copy (Ctrl+C or Ctrl+X in DuxNav); otherwise all entries are there and the job reports what does not fit.

@@ -9,7 +9,8 @@ DuxNav can take the place of Windows Explorer for your user account: folders and
 - **Settings panel:** the checkbox “Replace the Explorer” on the [page “System”](settings.md#system) (`Settings PAGE=system`).
 - **Command:** `Settings shell.replaceExplorer=on`, `=off` or `=toggle`, also on keys and toolbar buttons (see [Changing settings by command](settings.md#changing-settings-by-command)).
 - The setting is not in `settings.json`. It shows what Windows has registered; DuxNav reads that in the background at start and when the page opens. Until then the checkbox is greyed out.
-- Below the checkbox stands the state: “Registered for ….” with the path of the program, in red “Only partly registered …” if a part is missing (switching on again adds it), or in red an error while reading. If switching on or off fails, a dialog says why.
+- Below the checkbox stands the state: “Registered for ….” with the path of the program, in red “Only partly registered …” if a part is missing, has no command or starts another program, or in red an error while reading. If it is only partly registered, the checkbox is off, and switching it on repairs it. If switching on or off fails, a dialog says why.
+- `=on` always registers the running program, also if another copy of DuxNav was registered; `=off` also removes the rest of a partial registration.
 - It needs no administrator rights and applies only to your own user account.
 
 ## What DuxNav takes over
@@ -23,6 +24,7 @@ DuxNav can take the place of Windows Explorer for your user account: folders and
 - Virtual places such as the Control Panel, the Recycle Bin, libraries and “This PC” itself.
 - **“Show in folder”** of many programs, for example for downloads in a browser: it uses a function of Explorer that cannot be redirected.
 - `explorer.exe` with a path, including DuxNav's own toolbar button “Explorer”.
+- Programs that open a folder explicitly with the verb `open` or `explore`. DuxNav is only the default verb and leaves these two alone on purpose.
 
 ## Another copy of DuxNav
 
@@ -47,13 +49,13 @@ Some file managers hook into Explorer itself (a ShellExecute hook), for example 
 Everything lies under `HKEY_CURRENT_USER\Software\Classes`:
 
 - **`Directory\shell` and `Drive\shell`:** the verb `duxnav` (“Open in DuxNav”, command `"<program>" "%V"`) as the default verb. If another default verb was set there, switching off restores it.
-- **`CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command`:** `"<program>"` with an empty `DelegateExecute`, for Win+E. If another program had taken over Win+E there, switching off restores its entry.
+- **`CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command`:** `"<program>"` with an empty `DelegateExecute`, for Win+E. If another program had taken over Win+E there, switching off restores its command unchanged. If another program takes over Win+E later, switching off leaves its command in place. For this, DuxNav keeps the values `DuxNav`, `Command`, `PreviousCommand` and `PreviousDelegate` on the key `opennewwindow`.
 
 Switching off removes only what DuxNav registered.
 
 ## If the program is missing
 
-If you move or delete DuxNav without switching the replacement off first, the entries point nowhere, and a double click on a folder shows an error from Windows. Either start DuxNav from its new place and choose “Use this copy”, or switch the setting off and on again there. To remove the entries by hand, run these lines in a command prompt:
+If you move or delete DuxNav without switching the replacement off first, the entries point nowhere, and a double click on a folder shows an error from Windows. Either start DuxNav from its new place and choose “Use this copy”, or run `Settings shell.replaceExplorer=on` there. To remove the entries by hand, run these lines in a command prompt:
 
 ```
 reg delete "HKCU\Software\Classes\Directory\shell\duxnav" /f

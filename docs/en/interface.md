@@ -97,7 +97,7 @@ For filters by size, date or attributes see the panel [“Filter”](filter.md) 
 
 ### Special places
 
-- **This PC** lists all drives with label and type, and the columns Total size, Free space, Used (with percent) and File system. Drives that are not ready have empty cells.
+- **This PC** lists all drives with label and type, and the columns Total size, Free space, Used (with percent) and File system. Drives that are not ready have empty cells. Free and used space follow other programs, as in the [status bar](#status-bar); sorted by them, the list reorders itself and the cursor stays on its drive.
 - **`\\server`** lists the shares of a server; `\\wsl.localhost` and `\\wsl$` list the WSL distributions.
 - **Recycle Bin** shows the deleted entries with their original location and the date they were deleted. Open it from the folder tree, with `Go RECYCLEBIN`, or by typing “Recycle Bin” in the path bar. See [File operations](file-operations.md#recycle-bin).
 
@@ -105,7 +105,7 @@ Shortcuts (`.lnk`) to folders open the folder; files open with their default pro
 
 ## Status bar
 
-Below each list: the number of folders and files, the total size, and the free space of the drive. Running jobs show their progress and throughput there; a click opens the job window. An active advanced filter shows as “Filter: … ▾”, with a menu to edit, save or clear it.
+Below each list: the number of folders and files, the total size, and the free space of the drive. The free space is read again every 10 seconds, on network drives every 30 seconds; two [settings](settings.md#lister) change that. Running jobs show their progress and throughput there; a click opens the job window. An active advanced filter shows as “Filter: … ▾”, with a menu to edit, save or clear it.
 
 Errors never appear in the status bar: they come as a dialog.
 
@@ -129,7 +129,7 @@ The tree on the left has the groups Favorites, User Folders, This PC and Network
 
 DuxNav draws its own menus. The context menu of files and folders combines DuxNav's entries with the real Windows shell menu (Send to, Open with, New, and third-party extensions). Shift+right click shows the extended shell entries. Menus have no letter keys; use the cursor keys and Enter.
 
-If a shell extension of another program hangs, usually only its own entries are missing (“… is not responding…”). If it holds up the whole Windows part, the menu shows “Shell extensions are not responding…” next to DuxNav's entries; close it, and once the query has hung for 10 seconds, the next menu asks Windows afresh. With four such queries still hanging, menus show that line at once.
+If a shell extension of another program hangs, usually only its own entries are missing (“… is not responding…”). If it holds up the whole Windows part, the menu shows “Shell extensions are not responding…” next to DuxNav's entries; close it, and once the query has hung for 10 seconds, the next menu asks Windows afresh. The same applies if an extension hangs in a submenu or while a menu closes. With four such queries still hanging, menus show that line at once.
 
 ## Questions in a tab
 

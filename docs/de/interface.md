@@ -97,7 +97,7 @@ Filter nach Größe, Datum oder Attributen bietet das [Panel „Filter“](filte
 
 ### Besondere Orte
 
-- **This PC** listet alle Laufwerke mit Bezeichnung und Typ sowie den Spalten Total size, Free space, Used (mit Prozent) und File system. Laufwerke, die nicht bereit sind, haben leere Zellen.
+- **This PC** listet alle Laufwerke mit Bezeichnung und Typ sowie den Spalten Total size, Free space, Used (mit Prozent) und File system. Laufwerke, die nicht bereit sind, haben leere Zellen. Freier und belegter Platz folgen anderen Programmen wie in der [Statusleiste](#statusleiste); ist die Liste danach sortiert, ordnet sie sich um, und der Cursor bleibt auf seinem Laufwerk.
 - **`\\server`** listet die Freigaben eines Servers; `\\wsl.localhost` und `\\wsl$` listen die WSL-Distributionen.
 - **Recycle Bin** zeigt die gelöschten Einträge mit ihrem Ursprungsort und dem Zeitpunkt des Löschens. Er öffnet sich über den Ordnerbaum, mit `Go RECYCLEBIN` oder über „Recycle Bin“ in der Pfadleiste. Siehe [Dateioperationen](file-operations.md#papierkorb).
 
@@ -105,7 +105,7 @@ Verknüpfungen (`.lnk`) auf Ordner öffnen den Ordner; Dateien öffnen sich mit 
 
 ## Statusleiste
 
-Unter jeder Liste: die Zahl der Ordner und Dateien, die Gesamtgröße und der freie Platz des Laufwerks. Laufende Jobs zeigen dort Fortschritt und Durchsatz; ein Klick öffnet das Job-Fenster. Ein aktiver erweiterter Filter erscheint als „Filter: … ▾“, mit einem Menü zum Bearbeiten, Speichern oder Aufheben.
+Unter jeder Liste: die Zahl der Ordner und Dateien, die Gesamtgröße und der freie Platz des Laufwerks. Der freie Platz wird alle 10 Sekunden neu gelesen, auf Netzlaufwerken alle 30 Sekunden; zwei [Einstellungen](settings.md#lister) ändern das. Laufende Jobs zeigen dort Fortschritt und Durchsatz; ein Klick öffnet das Job-Fenster. Ein aktiver erweiterter Filter erscheint als „Filter: … ▾“, mit einem Menü zum Bearbeiten, Speichern oder Aufheben.
 
 Fehler erscheinen nie in der Statusleiste, sondern als Dialog.
 
@@ -129,7 +129,7 @@ Der Baum links hat die Gruppen Favorites, User Folders, This PC und Network. Er 
 
 DuxNav zeichnet seine Menüs selbst. Das Kontextmenü von Dateien und Ordnern verbindet die Einträge von DuxNav mit dem echten Windows-Kontextmenü (Senden an, Öffnen mit, Neu und Erweiterungen anderer Programme). Shift+Rechtsklick zeigt die erweiterten Einträge von Windows. Menüs haben keine Buchstabentasten; man bedient sie mit den Cursortasten und Enter.
 
-Hängt eine Shell-Erweiterung eines anderen Programms, fehlen meist nur ihre eigenen Einträge („… is not responding…“). Hält sie den ganzen Windows-Teil auf, zeigt das Menü neben den Einträgen von DuxNav „Shell extensions are not responding…“; schließt man es und hängt die Abfrage seit 10 Sekunden, fragt das nächste Menü Windows neu. Hängen vier solche Abfragen noch, zeigen Menüs diese Zeile sofort.
+Hängt eine Shell-Erweiterung eines anderen Programms, fehlen meist nur ihre eigenen Einträge („… is not responding…“). Hält sie den ganzen Windows-Teil auf, zeigt das Menü neben den Einträgen von DuxNav „Shell extensions are not responding…“; schließt man es und hängt die Abfrage seit 10 Sekunden, fragt das nächste Menü Windows neu. Das gilt auch, wenn eine Erweiterung in einem Untermenü oder beim Schließen eines Menüs hängt. Hängen vier solche Abfragen noch, zeigen Menüs diese Zeile sofort.
 
 ## Fragen im Tab
 

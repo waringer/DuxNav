@@ -50,6 +50,8 @@ Einstellungen mit vielen Optionen (Sprache, Schrift) haben ein Filterfeld über 
 | Ask before starting a program for many files | Never / From 2, 5, **10**, 25 oder 100 files: ab wie vielen Einträgen `Run … EACH` vorher fragt | `lister.runEachAsk`: `0` (nie) oder eine Zahl |
 | Moving to the recycle bin | **Without asking** / Ask first. Endgültiges Löschen fragt immer | `lister.confirmRecycle`: `false` / `true` |
 | Dates in lists | **Always the date** / Today, Yesterday, 2 days ago: Für die letzten drei Tage zeigen die Datumsspalten „Today 14:03“ usw. Sortiert wird weiter nach der Zeit | `lister.relativeDates`: `false` / `true` |
+| Free space on local drives | Never / Every 5 seconds / **Every 10 seconds** / Every 30 seconds / Every minute / Every 5 minutes: wie oft der freie Platz in der [Statusleiste](interface.md#statusleiste) und in This PC neu gelesen wird, damit er dem folgt, was andere Programme schreiben und löschen. USB-Laufwerke zählen als lokal. Nur für die sichtbaren Listen und nicht bei minimiertem Fenster. „Never“ liest ihn nur beim Laden eines Ordners, mit F5 und nach Jobs | `lister.freeSpaceLocal`: `"never"` / `"5s"` / `"10s"` / `"30s"` / `"1m"` / `"5m"` |
+| Free space on network drives | Dasselbe für Netzlaufwerke und Freigaben, **Every 30 seconds**. Regelmäßiges Lesen kann eine Verbindung oder einen Server wach halten; „Never“ oder ein langes Intervall vermeidet das | `lister.freeSpaceNetwork`: Werte wie oben |
 | Sort names by language | **System language** / Neutral (Unicode order) / eine Sprache, auch Varianten wie „German, phone book“: entscheidet z. B., ob „ä“ bei „a“ (Deutsch) oder nach „z“ (Schwedisch) steht. Zahlen in Namen zählen immer nach ihrem Wert | `lister.sortLanguage`: ein Sprach-Tag wie `"sv"` oder `"de-u-co-phonebk"`, `"und"` (neutral) oder fehlt |
 
 ### Thumbnails
@@ -150,7 +152,7 @@ Darunter zeigt „Status“ den Stand der Prüfung, mit den Knöpfen **Check now
 
 | Einstellung | Optionen | `settings.json` |
 |---|---|---|
-| Replace the Explorer | Checkbox, **aus**. Ordner und Laufwerke, die Windows oder andere Programme öffnen, und Win+E öffnen DuxNav. Siehe [Explorer ersetzen](explorer.md) | nicht in der Datei; per Befehl `shell.replaceExplorer` |
+| Replace the Explorer | Checkbox, **aus**. Ordner und Laufwerke, die Windows oder andere Programme öffnen, und Win+E öffnen DuxNav. Ist nur ein Teil eingetragen, ist die Checkbox aus, mit einem roten Hinweis, und Einschalten repariert den Eintrag. Siehe [Explorer ersetzen](explorer.md) | nicht in der Datei; per Befehl `shell.replaceExplorer` |
 | Start with Windows | Checkbox, **aus**. DuxNav startet bei der Anmeldung an Windows; der Task-Manager zeigt es unter den Autostart-Apps. Ist es dort deaktiviert, ist die Checkbox aus, mit einem roten Hinweis, und Einschalten gibt den Eintrag wieder frei | nicht in der Datei; per Befehl `system.autostart` |
 | Start minimized | Checkbox, **aus**. Startet Windows DuxNav bei der Anmeldung, öffnet sich das Fenster minimiert in der Taskleiste, ohne den Fokus zu nehmen; wiederhergestellt hat es seine gespeicherte Größe. Ein Start von Hand öffnet es wie sonst. Grau, solange „Start with Windows“ aus ist | `system.startMinimized`: `true` / `false` |
 
@@ -172,7 +174,7 @@ Bis Version `Alpha-2026-12-13.02` hieß dieser Befehl `Setting`. In eigenen `key
 
 - **Pfade:** alle Einstellungen oben außer den Listen `tree.groups` und `tree.userFolders`. Die Befehlszeile schlägt sie vor, nach `=` auch ihre Werte.
 - **Werte:**
-  - **Schalter** (`tree.follow`, `tree.showHidden`, `tree.showSystem`, `diagnostics.pprof`, `update.check`, `jobs.keepHardLinks`, `thumbnails.show`, `viewer.wrap`, `shell.replaceExplorer`, `system.autostart`, `system.startMinimized`): `toggle`, `on` oder `off`.
+  - **Schalter** (`tree.follow`, `tree.showHidden`, `tree.showSystem`, `diagnostics.pprof`, `update.check`, `jobs.keepHardLinks`, `thumbnails.show`, `viewer.wrap`, `shell.replaceExplorer`, `system.autostart`, `system.startMinimized`): `toggle`, `on` oder `off`. Bei `shell.replaceExplorer` und `system.autostart` wirken `on` und `off` immer: `on` trägt das laufende Programm ein, auch anstelle einer anderen Kopie von DuxNav, und `off` entfernt auch die Reste eines teilweisen Eintrags.
   - **Ja/Nein als zwei Optionen** (`lister.fullRowSelect`, `lister.confirmRecycle`, `lister.relativeDates`, `tabs.showDrive`, `tabs.filterBanner`, `tabs.confirmCloseLocked`): `true` oder `false` wie in der Datei, und wie ein Schalter `toggle`, `on` (`true`) oder `off` (`false`).
   - **Auswahl:** ein Wert, wie ihn `settings.json` schreibt, z. B. `light`, `jump`, `start`, der Ordner eines eigenen Themes oder der Name einer Schrift (`appearance.font=` für die Systemschrift). Zahlen, soweit die Datei sie erlaubt; `lister.slowClick=nolimit` heißt ohne Zeitgrenze. `thumbnails.cacheDir=` ist der Standardordner; ein Pfad mit Komma geht nur im Panel.
   - **Eine Liste** `a,b,c`: Ist der aktuelle Wert darin, wird der nächste gewählt, nach dem letzten wieder der erste; sonst der erste.

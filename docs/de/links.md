@@ -47,7 +47,7 @@ Ein **symbolischer Link** verweist auf eine Datei oder einen Ordner, auch auf ei
 - **Ziehen mit der rechten Maustaste:** „Create links here ▸“ mit „Shortcuts“, „Hard links“, „Symbolic links“ und „Junctions“, soweit sie passen.
 - Wie bei Hardlinks bekommt der Link den Namen der Quelle, bei Belegung nummeriert. **Rückgängig** entfernt nur den Link; der Inhalt des Ziels bleibt.
 - Menüs legen symbolische Links mit dem vollen Pfad der Quelle an. Mit `RELATIVE` am Befehl zeigen sie relativ (`..\Daten\a.txt`), solange Quelle und Link auf einem Laufwerk liegen; sie bleiben gültig, wenn beide gemeinsam verschoben werden.
-- **Rechte:** Symbolische Links brauchen den Entwicklermodus von Windows oder Administratorrechte. Ohne beides bietet die Fehlerfrage „Retry as admin“ an.
+- **Rechte:** Symbolische Links brauchen den Entwicklermodus von Windows oder Administratorrechte. Ohne beides bietet die Fehlerfrage „Retry as admin“ an. Das gilt auch, wenn ein Job vorhandene symbolische Links kopiert oder auf ein anderes Laufwerk verschiebt; ihr Ziel bleibt unverändert, auch ein relatives, das dann ins Leere führen kann.
 
 ### Welche Einträge erscheinen
 - „Hard link“ fehlt, wenn nur Ordner kopiert bzw. gezogen wurden, „Junction“, wenn nur Dateien. Beim Einfügen weiß DuxNav das nur bei eigener Kopie (Strg+C bzw. Strg+X in DuxNav); sonst stehen alle Einträge da, und der Job meldet, was nicht passt.

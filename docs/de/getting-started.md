@@ -14,11 +14,14 @@ duxnav.exe C:\Windows
 
 Relative Pfade gelten ab dem aktuellen Ordner der Shell. Zeigt ein Tab des aktiven Listers den Ordner schon, wird stattdessen dieser Tab aktiv.
 
+- **Eine Datei** öffnet ihren Ordner mit dem Cursor auf der Datei; ausgeführt wird sie nicht.
+- **Mehrere Pfade** öffnen je einen Tab, der letzte ist aktiv: `duxnav.exe C:\Windows C:\Temp`. Ein Laufwerk ohne Anführungszeichen oder als `D:` angeben, denn in `"D:\"` maskiert der Backslash das schließende Anführungszeichen.
+
 DuxNav kann auch bei der Anmeldung an Windows starten ([Einstellungen](settings.md#system)) und die Ordner öffnen, die Windows und andere Programme öffnen ([Explorer ersetzen](explorer.md)).
 
 ## Nur eine Instanz
 
-Je Konfigurationsordner läuft nur ein DuxNav. Läuft es schon, übergibt ein weiterer Start seinen Pfad (falls einer angegeben ist) an das offene Fenster und holt es nach vorn. Reagiert die laufende Instanz nicht, sagt eine Meldung das.
+Je Konfigurationsordner läuft nur ein DuxNav. Läuft es schon, übergibt ein weiterer Start seine Pfade (falls welche angegeben sind) an das offene Fenster und holt es nach vorn. Reagiert die laufende Instanz nicht, sagt eine Meldung das.
 
 Weil die Prüfung je Konfigurationsordner gilt, läuft eine [portable Kopie](#portable-modus) neben einer installierten.
 

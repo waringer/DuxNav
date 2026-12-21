@@ -9,7 +9,8 @@ DuxNav kann für das eigene Benutzerkonto an die Stelle des Windows Explorers tr
 - **Panel „Settings“:** die Checkbox „Replace the Explorer“ auf der [Seite „System“](settings.md#system) (`Settings PAGE=system`).
 - **Befehl:** `Settings shell.replaceExplorer=on`, `=off` oder `=toggle`, auch auf Tasten und Toolbar-Buttons (siehe [Einstellungen per Befehl](settings.md#einstellungen-per-befehl)).
 - Die Einstellung steht nicht in `settings.json`. Sie zeigt, was Windows eingetragen hat; DuxNav liest das im Hintergrund beim Start und beim Öffnen der Seite. Bis dahin ist die Checkbox grau.
-- Unter der Checkbox steht der Stand: „Registered for ….“ mit dem Pfad des Programms, rot „Only partly registered …“, wenn ein Teil fehlt (erneutes Einschalten ergänzt ihn), oder rot ein Fehler beim Lesen. Scheitert das Ein- oder Ausschalten, nennt ein Dialog den Grund.
+- Unter der Checkbox steht der Stand: „Registered for ….“ mit dem Pfad des Programms, rot „Only partly registered …“, wenn ein Teil fehlt, keinen Befehl hat oder ein anderes Programm startet, oder rot ein Fehler beim Lesen. Ist nur ein Teil eingetragen, ist die Checkbox aus, und Einschalten repariert den Eintrag. Scheitert das Ein- oder Ausschalten, nennt ein Dialog den Grund.
+- `=on` trägt immer das laufende Programm ein, auch wenn eine andere Kopie von DuxNav eingetragen war; `=off` räumt auch die Reste eines teilweisen Eintrags weg.
 - Es braucht keine Administratorrechte und gilt nur für das eigene Benutzerkonto.
 
 ## Was DuxNav übernimmt
@@ -23,6 +24,7 @@ DuxNav kann für das eigene Benutzerkonto an die Stelle des Windows Explorers tr
 - Virtuelle Orte wie Systemsteuerung, Papierkorb, Bibliotheken und „Dieser PC“ selbst.
 - **„Im Ordner anzeigen“** vieler Programme, etwa für Downloads im Browser: Das läuft über eine Funktion des Explorers, die sich nicht umleiten lässt.
 - `explorer.exe` mit einem Pfad, auch der Toolbar-Button „Explorer“ von DuxNav.
+- Programme, die einen Ordner ausdrücklich mit dem Verb `open` oder `explore` öffnen. DuxNav ist nur das Standard-Verb und fängt diese beiden bewusst nicht ab.
 
 ## Eine andere Kopie von DuxNav
 
@@ -47,13 +49,13 @@ Manche Dateimanager hängen sich in den Explorer selbst (ein ShellExecute-Hook),
 Alles liegt unter `HKEY_CURRENT_USER\Software\Classes`:
 
 - **`Directory\shell` und `Drive\shell`:** das Verb `duxnav` („Open in DuxNav“, Befehl `"<Programm>" "%V"`) als Standard-Verb. War dort ein anderes Standard-Verb gesetzt, stellt das Ausschalten es wieder her.
-- **`CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command`:** `"<Programm>"` mit leerem `DelegateExecute`, für Win+E. Hatte dort ein anderes Programm Win+E übernommen, stellt das Ausschalten dessen Eintrag wieder her.
+- **`CLSID\{52205fd8-5dfb-447d-801a-d0b52f2e83e1}\shell\opennewwindow\command`:** `"<Programm>"` mit leerem `DelegateExecute`, für Win+E. Hatte dort ein anderes Programm Win+E übernommen, stellt das Ausschalten dessen Befehl unverändert wieder her. Übernimmt ein anderes Programm Win+E erst später, lässt das Ausschalten dessen Befehl stehen. Dafür hält DuxNav am Schlüssel `opennewwindow` die Werte `DuxNav`, `Command`, `PreviousCommand` und `PreviousDelegate`.
 
 Ausschalten entfernt nur, was DuxNav eingetragen hat.
 
 ## Wenn das Programm fehlt
 
-Wird DuxNav verschoben oder gelöscht, ohne den Ersatz vorher auszuschalten, zeigen die Einträge ins Leere, und ein Doppelklick auf einen Ordner bringt eine Fehlermeldung von Windows. Dann entweder DuxNav von seinem neuen Ort starten und „Use this copy“ wählen oder die Einstellung dort aus- und wieder einschalten. Von Hand entfernen diese Zeilen in einer Eingabeaufforderung die Einträge:
+Wird DuxNav verschoben oder gelöscht, ohne den Ersatz vorher auszuschalten, zeigen die Einträge ins Leere, und ein Doppelklick auf einen Ordner bringt eine Fehlermeldung von Windows. Dann entweder DuxNav von seinem neuen Ort starten und „Use this copy“ wählen oder dort `Settings shell.replaceExplorer=on` ausführen. Von Hand entfernen diese Zeilen in einer Eingabeaufforderung die Einträge:
 
 ```
 reg delete "HKCU\Software\Classes\Directory\shell\duxnav" /f

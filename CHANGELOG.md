@@ -4,9 +4,17 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
-## Unreleased
+## Alpha-2026-12-21.01: safer overwriting, visible commands, free space follows
 
-- **Fixed:** questions and errors after a click on “Update” or “Restart now” in the dialog “About DuxNav” stayed hidden until it was closed; now they take its place at once.
+- **Overwriting and moving:** a link no longer replaces the file it leads to, which lost the file; the job reports “source and target are the same file”. An overwritten file keeps its own access rights, and a read-only file that cannot be replaced stays read-only. When moving to another drive, the source stays if DuxNav cannot tell whether it changed during the copy ([Conflicts](docs/en/file-operations.md#conflicts)).
+- **Symbolic links** can be copied and moved to another drive without administrator rights in the Windows developer mode; without it, the error offers “Retry as admin”. Copied folder links and junctions keep their times and attributes ([Links](docs/en/links.md#creating-symbolic-links-and-junctions)).
+- **Retry as admin** also restores entries with several missing parent folders and moves files directly below `C:\` that DuxNav itself may not read. The elevated helper no longer follows junctions and links that lead out of the folders of the job ([Retry as admin](docs/en/file-operations.md#retry-as-admin)).
+- **Waiting commands are visible:** if a command waits for a slow drive, the command line shows “Running… Esc cancels”, and Esc cancels it. For keys, buttons and menus, the bar above the list and the tab show it. Pressing Enter or a button several times no longer starts the command several times ([Commands](docs/en/commands.md#when-a-command-has-to-wait)).
+- **Free space follows other programs** in the status bar and in This PC: every 10 seconds on local drives, every 30 seconds on network drives, with two new settings on the page “Lister” ([Settings](docs/en/settings.md#lister)).
+- **Start with a file or several paths:** a file opens its folder with the cursor on it, and each of several paths gets a tab. A folder that is already open in the active lister no longer gets a second tab at the start ([Getting started](docs/en/getting-started.md#starting-duxnav)).
+- **Replace the Explorer:** a partial registration shows as off, and switching on repairs it; `=on` and `=off` always act, also for “Start with Windows”. The Win+E command of another program comes back unchanged when you switch off, and stays if it took over Win+E later ([Replacing the Explorer](docs/en/explorer.md)).
+- **Jobs with very many files** no longer slow down the more files are done, need much less memory, and no longer make the window stall at the end.
+- **Fixed:** overwriting could hit a file of another program that had the name of DuxNav's temporary file; messages showed every `\` in paths twice; if the server or drive of `TO` could not be reached, `Copy` and `Move` reported “not found” after twice the wait; Ctrl, Shift, Alt or Win could stay pressed for DuxNav during a job, so that typing in filter and search did nothing; after a shell extension hung in a submenu or while a menu closed, later context menus lacked the Windows entries; the `.bak` copy of a configuration file could be incomplete after an error; quitting did not wait for a job started at the same moment; questions and errors after a click on “Update” or “Restart now” in the dialog “About DuxNav” stayed hidden until it was closed.
 
 ## Alpha-2026-12-19.01: origin of updates verified
 
