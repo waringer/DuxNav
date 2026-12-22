@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"runtime/debug"
 	"slices"
@@ -86,7 +85,7 @@ func (j *job) removeOrigins() {
 		if !j.wasRemoved(src) {
 			continue
 		}
-		if err := os.RemoveAll(winpath.Exact(s.Origins[i])); err != nil {
+		if err := winpath.RemoveAll(s.Origins[i]); err != nil {
 			j.addError(Error{Path: s.Origins[i], Err: err})
 		}
 	}
@@ -309,7 +308,7 @@ func (j *job) mkdir() {
 		}
 	}
 	for _, name := range j.spec.Names {
-		parts := splitName(TrimName(name))
+		parts := splitName(name)
 		if len(parts) == 0 {
 			continue
 		}
@@ -440,10 +439,20 @@ func (j *job) link() {
 		j.fsLinks()
 		return
 	}
+	// The shell cannot address an inexact folder or target: trying again
+	// would not help.
+	if err := winpath.Check("link", j.spec.Dest); err != nil {
+		j.fail(j.spec.Dest, err, Item{})
+		return
+	}
 	for _, src := range j.spec.Sources {
 		if j.linker() == nil {
 			j.fail(src, errUnsupported, Item{})
 			return
+		}
+		if err := winpath.Check("link", src); err != nil {
+			j.fail(src, err, Item{})
+			continue
 		}
 		lnk := j.freeName(j.spec.Dest, numberedFrom2(linkName(src)+" - Shortcut.lnk", false))
 		if j.ctx.Err() != nil {

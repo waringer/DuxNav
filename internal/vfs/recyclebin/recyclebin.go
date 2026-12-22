@@ -8,12 +8,12 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
 	"unicode/utf16"
 
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -97,7 +97,7 @@ func ReadInfo(path string) (Info, error) {
 	if path == "" {
 		return Info{}, errBadInfo
 	}
-	b, err := os.ReadFile(path)
+	b, err := winpath.ReadFile(path)
 	if err != nil {
 		return Info{}, err
 	}

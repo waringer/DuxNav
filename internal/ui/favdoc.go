@@ -3,7 +3,6 @@ package ui
 import (
 	"errors"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -12,6 +11,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -146,9 +146,9 @@ func (d favDoc) shown() {
 // background; its row turns red, or normal again, once it is known.
 func (d favDoc) checkPath(path string) { d.check([]string{path}) }
 
-// favStat is os.Stat for the check of the favorites (a variable for the
-// tests).
-var favStat = os.Stat
+// favStat is winpath.Stat for the check of the favorites (a variable for
+// the tests).
+var favStat = winpath.Stat
 
 // check stats the folders of paths (not This PC and the virtual ones) in
 // the background, each on its own: a share that is away holds up only its

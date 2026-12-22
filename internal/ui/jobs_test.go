@@ -218,7 +218,7 @@ func TestNewFoldersDialog(t *testing.T) {
 	}
 	d.typeText("one") // replaces the selected default
 	d.key(key.NameReturn, 0)
-	d.typeText(` two\three`)
+	d.typeText(`two\three`)
 	d.key(key.NameReturn, key.ModShift)
 	d.waitFor("folders", func() bool { return exists(filepath.Join(l.Path, "two", "three")) && exists(l.Join("one")) })
 	d.waitFor("selected", func() bool {

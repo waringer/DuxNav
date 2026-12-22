@@ -4,13 +4,13 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -136,8 +136,8 @@ func beforeOpen(full string, link bool) (dir string, err error) {
 		// A shortcut to a folder is followed in the lister, like Explorer
 		// does; everything else (and broken shortcuts) goes to the shell.
 		if lnk {
-			if dir := linkedDir(full); dir != "" {
-				return dir, nil
+			if dir, err := linkedDir(full); dir != "" || err != nil {
+				return dir, err
 			}
 		}
 		// A link whose target is gone is reported here: the shell would
@@ -167,11 +167,11 @@ func OpenURL(url string) error { return openFile(url) }
 // linkTargetMissing returns an error if the target of the symbolic link or
 // junction p does not exist (or cannot be reached), naming the target.
 func linkTargetMissing(p string) error {
-	_, err := os.Stat(p)
+	_, err := winpath.Stat(p)
 	if err == nil {
 		return nil
 	}
-	t, rerr := os.Readlink(p)
+	t, rerr := winpath.Readlink(p)
 	switch {
 	case rerr != nil:
 		return fmt.Errorf("the link target cannot be reached: %w", err)
@@ -181,22 +181,31 @@ func linkTargetMissing(p string) error {
 	return fmt.Errorf("the link target %s cannot be reached: %w", t, err)
 }
 
-// linkedDir returns the folder a shortcut (.lnk) points to, or "" if it
-// points to a file, a shell object or nothing that exists. It may block.
-var linkedDir = func(lnk string) string {
-	t, err := platform.LinkTarget(lnk)
-	if err != nil || t == "" {
-		return ""
-	}
-	if fi, err := os.Stat(t); err == nil && fi.IsDir() {
-		return t
-	}
-	return ""
-}
+// linkTargetOf is platform.LinkTarget (a variable for tests: a shortcut to a
+// name like "foo." cannot be created).
+var linkTargetOf = platform.LinkTarget
 
-// LinkedDir returns the folder the shortcut lnk points to, or "" (see
-// linkedDir). It may block.
-func LinkedDir(lnk string) string { return linkedDir(lnk) }
+// linkedDir returns the folder a shortcut (.lnk) points to, or "" if the
+// shortcut is one for openFile: to a file, a shell object or something gone.
+// An error means that the target is gone and that the shell would open
+// another entry instead. It may block.
+var linkedDir = func(lnk string) (string, error) {
+	t, err := linkTargetOf(lnk)
+	if err != nil || t == "" {
+		return "", nil
+	}
+	fi, err := winpath.Stat(t)
+	if err == nil && fi.IsDir() {
+		return t, nil
+	}
+	switch {
+	case err == nil || !winpath.Inexact(t):
+		return "", nil
+	case errors.Is(err, fs.ErrNotExist) && !platform.IsNetworkError(err):
+		return "", fmt.Errorf("the shortcut target %s does not exist", t)
+	}
+	return "", fmt.Errorf("the shortcut target cannot be reached: %w", err)
+}
 
 // IsProgram reports whether path is a program by its extension (.exe,
 // .com, .bat, .cmd).
@@ -222,10 +231,11 @@ func ResolveLink(lnk string) LinkedTo {
 	if err != nil || l.Target == "" {
 		return LinkedTo{}
 	}
-	fi, err := os.Stat(l.Target)
-	switch {
-	case err != nil:
+	fi, err := winpath.Stat(l.Target)
+	if err != nil {
 		return LinkedTo{}
+	}
+	switch {
 	case fi.IsDir():
 		return LinkedTo{Dir: l.Target}
 	case IsProgram(l.Target):
@@ -241,9 +251,9 @@ func ResolveLink(lnk string) LinkedTo {
 // is takes openPatience at most.
 func OpenPath(path string, open bool) (string, error) {
 	dir, err := patiently(func() (string, error) {
-		fi, err := os.Stat(path)
+		fi, err := winpath.Stat(path)
 		if err != nil {
-			if _, lerr := os.Lstat(path); lerr == nil { // a link whose target is gone
+			if _, lerr := winpath.Lstat(path); lerr == nil { // a link whose target is gone
 				return "", linkTargetMissing(path)
 			}
 			return "", err
@@ -252,7 +262,7 @@ func OpenPath(path string, open bool) (string, error) {
 			return path, nil
 		}
 		if isShortcut(path) {
-			return linkedDir(path), nil
+			return linkedDir(path)
 		}
 		return "", nil
 	})

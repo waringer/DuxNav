@@ -2,6 +2,7 @@ package thumbs
 
 import (
 	"os"
+	"path/filepath"
 	"sync"
 	"testing"
 	"time"
@@ -54,20 +55,29 @@ func TestCacheClearWhileCounting(t *testing.T) {
 	}
 }
 
-// Another program has the folder open for a moment: Clear tries again.
+// Another program has a folder or a file of the cache open for a moment:
+// Clear tries again. (The folder "v1" itself is never removed.)
 func TestCacheClearFolderInUse(t *testing.T) {
-	c := Open(t.TempDir(), 1<<30)
-	defer c.Close()
-	fill(t, c, 1)
-	f, err := os.Open(c.Dir())
-	if err != nil {
-		t.Fatal(err)
-	}
-	time.AfterFunc(50*time.Millisecond, func() { f.Close() })
-	if err := c.Clear(); err != nil {
-		t.Fatal(err)
-	}
-	if files := cacheFiles(t, c); len(files) != 0 {
-		t.Errorf("left %v", files)
+	for _, what := range []string{"folder", "file"} {
+		t.Run(what, func(t *testing.T) {
+			c := Open(t.TempDir(), 1<<30)
+			defer c.Close()
+			name := fill(t, c, 1)[0]
+			p := filepath.Join(c.Dir(), name[:2])
+			if what == "file" {
+				p = filepath.Join(p, name)
+			}
+			f, err := os.Open(p)
+			if err != nil {
+				t.Fatal(err)
+			}
+			time.AfterFunc(50*time.Millisecond, func() { f.Close() })
+			if err := c.Clear(); err != nil {
+				t.Fatal(err)
+			}
+			if entries, err := os.ReadDir(c.Dir()); err != nil || len(entries) != 0 {
+				t.Errorf("left %v, %v", entries, err)
+			}
+		})
 	}
 }

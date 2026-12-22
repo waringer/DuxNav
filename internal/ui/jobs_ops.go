@@ -267,7 +267,7 @@ func validateFolders(d *widget.Dialog, r widget.DialogResult) string {
 	}
 	msg, bad, start := "", 0, 0
 	for _, line := range lines {
-		if n := job.TrimName(line); n != "" {
+		if n := cutLineBreak(line); !job.BlankName(n) {
 			if err := folderNameError(n); err != nil {
 				if bad == 0 {
 					msg = quoteName(n) + ": " + strings.TrimPrefix(err.Error(), "invalid name: ")
@@ -406,7 +406,7 @@ func newFolderNames(text string, multi bool) []string {
 	}
 	var names []string
 	for _, n := range lines {
-		if n = job.TrimName(n); n != "" {
+		if n = cutLineBreak(n); !job.BlankName(n) {
 			names = append(names, n)
 		}
 	}

@@ -52,7 +52,8 @@ func (c Checker) Same(src, dst string, link bool) (bool, error) {
 // links, or a junction, subst drive or share on the way); a link is asked
 // itself, not its target. Without file IDs the paths are compared. Where the
 // file system has none, that misses hard links; where an ID could not be
-// read for want of access, different paths leave the answer unknown.
+// read for want of access or of the server, different paths leave the
+// answer unknown.
 func (c Checker) OneFile(a, b string) (bool, error) {
 	ia, _, errA := c.FileID(a)
 	ib, _, errB := c.FileID(b)
@@ -71,7 +72,7 @@ func (c Checker) OneFile(a, b string) (bool, error) {
 		return true, nil
 	}
 	for _, err := range []error{errA, errB} {
-		if errors.Is(err, fs.ErrPermission) || c.Strict && errors.Is(err, fs.ErrNotExist) {
+		if errors.Is(err, fs.ErrPermission) || platform.IsNetworkError(err) || c.Strict && errors.Is(err, fs.ErrNotExist) {
 			return false, reason(err)
 		}
 	}
@@ -144,7 +145,7 @@ func (c Checker) LeadsTo(src, dst string) (bool, error) {
 // junction, at the real folder behind a symbolic link.
 func (c Checker) linkTargets(path string) ([]string, error) {
 	t, err := winpath.Readlink(path)
-	if errors.Is(err, fs.ErrPermission) {
+	if errors.Is(err, fs.ErrPermission) || platform.IsNetworkError(err) {
 		return nil, reason(err)
 	}
 	if err != nil {
@@ -165,9 +166,11 @@ func (c Checker) linkTargets(path string) ([]string, error) {
 }
 
 // unknown returns why err leaves an answer unknown; nil if it settles it:
-// what does not exist is not the other entry.
+// what does not exist is not the other entry. A server that cannot be
+// reached settles nothing, though Go counts ERROR_BAD_NETPATH as
+// fs.ErrNotExist.
 func (c Checker) unknown(err error) error {
-	if errors.Is(err, fs.ErrNotExist) && !c.Strict {
+	if errors.Is(err, fs.ErrNotExist) && !platform.IsNetworkError(err) && !c.Strict {
 		return nil
 	}
 	return reason(err)

@@ -2,7 +2,6 @@ package ui
 
 import (
 	"image"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // fileDrop is a file or folder dragged (OLE) over the toolbars or the
@@ -130,7 +130,7 @@ func (u *Window) dropToolbarFile(paths []string, pt image.Point) {
 	title, noun := u.dropTarget(fd.panel)
 	prog := noun == "entry"
 	go func() {
-		fi, err := os.Stat(path)
+		fi, err := winpath.Stat(path)
 		u.post(func() {
 			if err != nil {
 				u.showError(title, "No "+noun+" for "+path+":\n"+err.Error())

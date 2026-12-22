@@ -70,7 +70,7 @@ func watch(ctx context.Context, dir string, buf int, out func(vfs.Changes)) erro
 		return err
 	}
 	defer w.Close()
-	if err := w.AddWith(winpath.Exact(dir), fsnotify.WithBufferSize(buf)); err != nil {
+	if err := w.AddWith(winpath.Long(dir), fsnotify.WithBufferSize(buf)); err != nil {
 		return err
 	}
 	if h := WatchActive; h != nil {
@@ -96,7 +96,7 @@ func watch(ctx context.Context, dir string, buf int, out func(vfs.Changes)) erro
 			timer.Stop()
 		}
 	}()
-	clean := filepath.Clean(winpath.Exact(dir))
+	clean := filepath.Clean(winpath.Long(dir))
 	for {
 		select {
 		case <-ctx.Done():

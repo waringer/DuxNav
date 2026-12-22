@@ -5,6 +5,7 @@ package platform
 import (
 	"context"
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strings"
@@ -12,6 +13,50 @@ import (
 
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
+
+// A program or working folder "foo." must not start as foo; the error names
+// the path at fault. None of the programs exists, so that nothing starts
+// without the check.
+func TestStartInexact(t *testing.T) {
+	dir := t.TempDir()
+	prog := filepath.Join(dir, "gone.exe")
+	for _, c := range []struct{ file, dir string }{
+		{file: prog + ".", dir: dir},
+		{file: prog + " ", dir: dir},
+		{file: prog + "."},
+		{file: filepath.Join(dir, "foo.", "gone.exe"), dir: dir},
+		{file: filepath.Join(dir, "foo ", "gone.exe"), dir: dir},
+		{file: prog, dir: filepath.Join(dir, "foo.")},
+		{file: prog, dir: filepath.Join(dir, "foo ")},
+		{file: prog, dir: filepath.Join(dir, "foo.", "sub")},
+		{file: "duxnav-gone.exe", dir: filepath.Join(dir, "foo.")},
+	} {
+		bad := c.dir
+		if winpath.Inexact(c.file) {
+			bad = c.file
+		}
+		for name, start := range map[string]func() error{
+			"Run":       func() error { return Run(c.file, []string{"a"}, c.dir, false, 0) },
+			"RunParams": func() error { return RunParams(c.file, "a", c.dir, false, 0) },
+			"Start":     func() error { return Start(c.file, []string{"a"}, c.dir) },
+		} {
+			err := start()
+			var pe *fs.PathError
+			if !errors.Is(err, winpath.ErrInexact) || !errors.As(err, &pe) || pe.Path != bad {
+				t.Errorf("%s(%q) in %q = %v, want ErrInexact for %q", name, c.file, c.dir, err, bad)
+			}
+		}
+	}
+	// Ordinary paths are not refused: they fail because the program is gone.
+	for name, err := range map[string]error{
+		"RunParams": RunParams(prog, "", dir, false, 0),
+		"Start":     Start(prog, nil, dir),
+	} {
+		if err == nil || errors.Is(err, winpath.ErrInexact) {
+			t.Errorf("%s of a missing program = %v", name, err)
+		}
+	}
+}
 
 // Calls on "a.txt." must not answer for a.txt next to it.
 func TestExactNames(t *testing.T) {
@@ -54,5 +99,17 @@ func TestExactNames(t *testing.T) {
 	}
 	if _, err := os.Lstat(long + `x\l.lnk`); err == nil {
 		t.Error("the shortcut is in x")
+	}
+	// A shortcut to a.txt. must not point to a.txt.
+	for _, target := range []string{dot, filepath.Join(dir, "x.", "in")} {
+		lnk := filepath.Join(dir, "to dot.lnk")
+		if err := CreateLink(context.Background(), lnk, target); !errors.Is(err, winpath.ErrInexact) {
+			got, _ := LinkTarget(lnk)
+			t.Errorf("CreateLink to %q = %v; it points to %q", target, err, got)
+		}
+		if _, err := os.Lstat(lnk); err == nil {
+			t.Errorf("a shortcut to %q was created", target)
+		}
+		os.Remove(lnk)
 	}
 }

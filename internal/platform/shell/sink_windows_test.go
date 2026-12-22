@@ -56,3 +56,13 @@ func TestSinkStopsWithoutBin(t *testing.T) {
 		t.Fatalf("without a recycle bin: %#x, noBin %v", hr, s.noBin)
 	}
 }
+
+// A sink that is not known any more allows no deletion: nobody could tell
+// whether the item goes to the recycle bin.
+func TestSinkClosedStops(t *testing.T) {
+	s := newDeleteSink(context.Background(), nil)
+	s.close()
+	if hr := sinkPreDeleteItem(s.ptr(), 0x282, 0); hr != copyEngineUserCancelled {
+		t.Fatalf("after close: %#x", hr)
+	}
+}

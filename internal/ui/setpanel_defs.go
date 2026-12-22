@@ -227,6 +227,20 @@ var settingDefs = []settingDef{
 		},
 	},
 	{
+		page: setPageLister, path: "lister.inexactNames", label: "Opening names that end with a dot or a space",
+		help:   "Windows cannot open files and programs with such names: it takes \"name.\" for \"name\". DuxNav can start the program itself with the exact path, but some programs open the entry without the dot or space even then, without a notice. Names like this are also those of folders on the way to a file.",
+		values: []string{app.InexactRefuse, app.InexactDirect},
+		labels: []string{"Refuse", "Start directly"},
+		get: func(s *app.Settings) string {
+			if s.Lister.StartsDirect() {
+				return app.InexactDirect
+			}
+			return app.InexactRefuse
+		},
+		set:   func(s *app.Settings, v string) { s.Lister.InexactNames = v },
+		apply: applyInexactNames,
+	},
+	{
 		page: setPageLister, path: "lister.confirmRecycle", label: "Moving to the recycle bin",
 		help:      "Whether Delete asks before it moves files and folders to the recycle bin. Shift+Delete always asks.",
 		values:    []string{"false", "true"},

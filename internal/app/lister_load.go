@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"strings"
 	"time"
@@ -117,22 +116,15 @@ func (l *Lister) load(t loadTarget) {
 			}
 			l.push(gen, es, kc)
 		} else {
-			path, asked := t.path, t.path
+			path := t.path
 			linkFrom, follows := "", 0 // the first link followed, and how many
 			for {
 				err = p.List(ctx, path, func(b []vfs.Entry) { l.push(gen, b, kc) })
 				if err == nil || ctx.Err() != nil {
 					break
 				}
-				// A typed path with a dot or a space too many at the end.
-				if p := winpath.Loose(path); t.fileToFolder && path == t.path && p != path &&
-					errors.Is(err, fs.ErrNotExist) && !IsVirtual(path) {
-					path, asked = p, p
-					l.retarget(gen, path)
-					continue
-				}
 				// A file: its folder, with the cursor on it.
-				if t.fileToFolder && path == asked && !platform.IsNetworkError(err) && !IsVirtual(path) {
+				if t.fileToFolder && path == t.path && !platform.IsNetworkError(err) && !IsVirtual(path) {
 					if dir, name := parentOf(path); dir != ThisPC && name != "" {
 						if e, serr := p.Stat(dir, name); serr == nil && !e.IsDir() {
 							path = dir
@@ -512,8 +504,8 @@ func driveEntry(d platform.Drive) vfs.Entry {
 	return e
 }
 
-// readLink is os.Readlink; a variable for tests.
-var readLink = os.Readlink
+// readLink is winpath.Readlink; a variable for tests.
+var readLink = winpath.Readlink
 
 // describeError is the message for a folder that cannot be listed. It may
 // read the disk (a broken link): not on the UI goroutine.

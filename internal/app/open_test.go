@@ -56,7 +56,7 @@ func heldLink(t *testing.T) (answer chan string, asked chan struct{}) {
 	answer, asked = make(chan string), make(chan struct{}, 10)
 	old := linkedDir
 	t.Cleanup(func() { linkedDir = old })
-	linkedDir = func(string) string { asked <- struct{}{}; return <-answer }
+	linkedDir = func(string) (string, error) { asked <- struct{}{}; return <-answer, nil }
 	return answer, asked
 }
 

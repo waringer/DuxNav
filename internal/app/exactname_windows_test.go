@@ -9,8 +9,8 @@ import (
 )
 
 // Folders whose name ends with a dot or a space open themselves, not the
-// one without it; a typed path with a dot or space too many still finds its
-// folder or file.
+// one without it. If there is no such entry, the path is Missing, however
+// the lister got there: it never turns to the neighbor.
 func TestListerExactNames(t *testing.T) {
 	root := t.TempDir()
 	long := `\\?\` + root + `\`
@@ -34,22 +34,30 @@ func TestListerExactNames(t *testing.T) {
 			t.Errorf("%q: path %q message %q names %v", n, l.Path, l.Message, viewNames(l))
 		}
 	}
-	for _, typed := range []string{"one.", "one ", "one. "} {
-		l.Navigate(filepath.Join(root, typed))
-		h.settle(t)
-		if l.Path != filepath.Join(root, "one") || l.IndexOf("in[one]") != 0 {
-			t.Errorf("typed %q: path %q message %q", typed, l.Path, l.Message)
+	for _, name := range []string{"one.", "one ", "one. ", `one.\in[one]`, `one\in[one] `} {
+		path := filepath.Join(root, name)
+		for how, open := range map[string]func(){
+			"navigate": func() { l.Navigate(path) },
+			"back":     func() { l.Navigate(path); h.settle(t); l.Navigate(root); h.settle(t); l.Back() },
+			"restore":  func() { l.Restore(path) },
+			"new tab":  func() { l.restore(path, true) },
+		} {
+			open()
+			h.settle(t)
+			if !l.Missing || l.Path != path {
+				t.Errorf("%s %q: missing %v, path %q, message %q", how, name, l.Missing, l.Path, l.Message)
+			}
 		}
 	}
-	l.Navigate(filepath.Join(root, "one", "in[one] "))
-	h.settle(t)
-	if e, ok := l.CursorEntry(); l.Path != filepath.Join(root, "one") || !ok || e.Name != "in[one]" {
-		t.Errorf("typed file: path %q message %q", l.Path, l.Message)
-	}
-	// A restored tab does not turn into another folder.
-	l.Restore(filepath.Join(root, "one."))
-	h.settle(t)
-	if !l.Missing || l.Path != filepath.Join(root, "one.") {
-		t.Errorf("restored: missing %v, path %q", l.Missing, l.Path)
+}
+
+// A path typed for a favorite keeps the space at its end: "foo " is another
+// folder than foo.
+func TestCheckPathExact(t *testing.T) {
+	var f Favorites
+	for _, p := range []string{`C:\foo `, `C:\foo.`, `C:\foo`} {
+		if got, err := f.CheckPath(p, -1); err != nil || got != p {
+			t.Errorf("CheckPath(%q) = %q, %v", p, got, err)
+		}
 	}
 }

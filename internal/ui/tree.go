@@ -289,14 +289,11 @@ func (u *Window) treeEvents(gtx layout.Context) {
 // the reason; a rename that fails in the job does so too (renameAgain).
 func (u *Window) treeRenameFolder(n *app.Node, i int, text string) {
 	old := filepath.Base(n.Path)
-	if text == old { // before trimming: it may end with a space
+	text = cutLineBreak(text)
+	switch {
+	case text == old:
 		return
-	}
-	text = job.TrimName(text)
-	switch text {
-	case old:
-		return
-	case "":
+	case job.BlankName(text):
 		u.tree.view.ResumeRename(i, old, "The name must not be empty")
 		return
 	}

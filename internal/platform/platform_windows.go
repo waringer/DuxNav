@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"path/filepath"
 	"strings"
 	"unsafe"
 
@@ -61,7 +62,7 @@ func queryDrive(d Drive) Drive {
 // DiskFree returns the bytes available to the caller and the total size of
 // the volume containing path.
 func DiskFree(path string) (free, total uint64, err error) {
-	p, err := windows.UTF16PtrFromString(path)
+	p, err := winpath.UTF16(path)
 	if err != nil {
 		return 0, 0, err
 	}
@@ -162,9 +163,19 @@ func netShares(server string) ([]string, error) {
 }
 
 // Open runs the default action of path, like a double click in Explorer.
+// For paths the shell would take for another entry, also as the target of a
+// shortcut, see SetStartDirect.
 func Open(path string) error {
-	if err := winpath.Check("open", path); err != nil {
-		return err
+	if winpath.Inexact(path) {
+		if !startDirect.Load() {
+			return refused("open", path, whyOff)
+		}
+		return startExact(path, "", "")
+	}
+	if typeExt(path) == ".lnk" && filepath.IsAbs(path) {
+		if done, err := openShortcut(path); done {
+			return err
+		}
 	}
 	file, err := windows.UTF16PtrFromString(path)
 	if err != nil {

@@ -17,7 +17,7 @@ import (
 // Setting the DACL unprotected drops the inherited ACEs it holds and adds
 // those of the folder (TestInheritACL).
 func InheritACL(path string) error {
-	sd, err := windows.GetNamedSecurityInfo(winpath.Exact(path), windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
+	sd, err := windows.GetNamedSecurityInfo(winpath.Long(path), windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
 	if err != nil {
 		return err
 	}
@@ -32,6 +32,6 @@ func InheritACL(path string) error {
 	if err != nil {
 		return err
 	}
-	return windows.SetNamedSecurityInfo(winpath.Exact(path), windows.SE_FILE_OBJECT,
+	return windows.SetNamedSecurityInfo(winpath.Long(path), windows.SE_FILE_OBJECT,
 		windows.DACL_SECURITY_INFORMATION|windows.UNPROTECTED_DACL_SECURITY_INFORMATION, nil, nil, dacl, nil)
 }

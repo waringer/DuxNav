@@ -19,14 +19,14 @@ func TestFileIcons(t *testing.T) {
 	ico, _ := filepath.Abs(filepath.Join("..", "..", "assets", "icon", "duxnav.ico"))
 	missing := filepath.Join(t.TempDir(), "gone.dll")
 
-	n := IconCount(imageres)
+	n, _ := IconCount(imageres)
 	if n < 50 {
 		t.Fatalf("imageres.dll: %d icons", n)
 	}
-	if c := IconCount(ico); c != 1 {
+	if c, _ := IconCount(ico); c != 1 {
 		t.Errorf("duxnav.ico: %d icons, want 1", c)
 	}
-	if c := IconCount(missing); c != 0 {
+	if c, _ := IconCount(missing); c != 0 {
 		t.Errorf("missing file: %d icons", c)
 	}
 

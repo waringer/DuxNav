@@ -43,12 +43,27 @@ const (
 // does not wait for the program. Declining the UAC prompt returns
 // ErrDeclined. Windows shows no error dialogs of its own.
 func Run(file string, args []string, dir string, admin bool, owner uintptr) error {
+	if _, err := checkStart(file, dir, admin); err != nil {
+		return err // names the program before an argument
+	}
+	args, err := PassPaths(args)
+	if err != nil {
+		return err
+	}
 	return RunParams(file, JoinArgs(args), dir, admin, owner)
 }
 
 // RunParams is Run with the parameters as one finished command line text
-// ("": none), e.g. the arguments of a shortcut followed by quoted paths.
+// ("": none), e.g. the arguments of a shortcut followed by quoted paths. For
+// a file or dir the shell would take for another entry see SetStartDirect.
 func RunParams(file, params string, dir string, admin bool, owner uintptr) error {
+	direct, err := checkStart(file, dir, admin)
+	if err != nil {
+		return err
+	}
+	if direct {
+		return startExact(file, params, dir)
+	}
 	verb := "open"
 	if admin {
 		verb = "runas"

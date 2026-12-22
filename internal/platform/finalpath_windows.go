@@ -3,8 +3,6 @@
 package platform
 
 import (
-	"strings"
-
 	"golang.org/x/sys/windows"
 
 	"github.com/waringer/DuxNav/internal/platform/winpath"
@@ -13,7 +11,7 @@ import (
 // FinalPath returns the path path really leads to, with junctions,
 // symbolic links and mount folders on the way resolved. path must exist.
 func FinalPath(path string) (string, error) {
-	p, err := windows.UTF16PtrFromString(winpath.Exact(path))
+	p, err := winpath.UTF16(path)
 	if err != nil {
 		return "", err
 	}
@@ -33,21 +31,8 @@ func FinalPath(path string) (string, error) {
 			return "", err
 		}
 		if int(n) < len(buf) {
-			return stripLongPrefix(windows.UTF16ToString(buf[:n])), nil
+			return winpath.Plain(windows.UTF16ToString(buf[:n])), nil
 		}
 		buf = make([]uint16, n+1)
 	}
-}
-
-// stripLongPrefix turns `\\?\C:\a` into `C:\a` and `\\?\UNC\srv\share`
-// into `\\srv\share`.
-func stripLongPrefix(p string) string {
-	const long, unc = `\\?\`, `\\?\UNC\`
-	switch {
-	case strings.HasPrefix(p, unc):
-		return `\\` + p[len(unc):]
-	case strings.HasPrefix(p, long):
-		return p[len(long):]
-	}
-	return p
 }

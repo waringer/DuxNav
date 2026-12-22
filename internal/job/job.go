@@ -511,7 +511,6 @@ type job struct {
 
 	files, filesDone, bytes, bytesDone atomic.Int64
 	scanning                           atomic.Bool
-	curTok, curDone                    atomic.Int64 // progress of the current file
 	queuePos                           atomic.Int32 // place on the waiting list of the lane (Info.Queued)
 	bypass                             bool         // StartNow: runs past its lane and the limiter (guarded by Queue.mu)
 	slotWaits, slotHolds               atomic.Int32 // workers waiting for or holding limiter slots
@@ -532,12 +531,14 @@ type job struct {
 	policy    Policy
 	conflict  *Conflict
 	failure   *Failure
-	skipErrs  bool // SkipAllErrors was chosen
-	noSkip    bool // failures cannot be skipped (Failure.NoSkip)
-	delMore   bool // more entries wait to be asked about (Failure.CanDeleteAll)
-	delAll    bool // DeleteAll was chosen
-	current   string
-	curSize   int64
+	skipErrs  bool          // SkipAllErrors was chosen
+	noSkip    bool          // failures cannot be skipped (Failure.NoSkip)
+	delMore   bool          // more entries wait to be asked about (Failure.CanDeleteAll)
+	delAll    bool          // DeleteAll was chosen
+	current   string        // shown while no file is in work: what was reported last
+	curSize   int64         // of current (files only)
+	curDone   int64         // of curSize
+	active    []*activeFile // files being copied, the oldest first; that one is shown
 	lane      string
 	running   time.Time
 	errs      []Error    // only appended to: snapshots share it
@@ -576,11 +577,16 @@ func (j *job) info() Info {
 	if st == Running && j.paused {
 		st = Paused
 	}
+	current, curSize, curDone := j.current, j.curSize, j.curDone
+	if len(j.active) > 0 {
+		f := j.active[0]
+		current, curSize, curDone = f.path, f.size, f.done.Load()
+	}
 	i := Info{
 		ID: j.id, Spec: j.spec, State: st, Scanning: j.scanning.Load(),
 		Files: j.files.Load(), FilesDone: j.filesDone.Load(),
 		Bytes: j.bytes.Load(), BytesDone: j.bytesDone.Load(),
-		Current: j.current, CurrentSize: j.curSize, CurrentDone: j.curDone.Load(), Rate: j.rate,
+		Current: current, CurrentSize: curSize, CurrentDone: curDone, Rate: j.rate,
 		Errors: j.errs[:len(j.errs):len(j.errs)], Conflict: j.conflict, Failure: j.failure,
 		Started: j.started, Running: j.running, Ended: j.ended, Lane: j.lane, Queued: int(j.queuePos.Load()),
 		DriveBusy:  j.slotWaits.Load() > 0 && j.slotHolds.Load() == 0,
@@ -829,24 +835,42 @@ func (j *job) addError(e Error) {
 
 func (j *job) setCurrent(p string) { j.setCurrentFile(p, 0) }
 
-// setCurrentFile shows the file p of size bytes as current. The token
-// identifies it for fileProgress.
-func (j *job) setCurrentFile(p string, size int64) int64 {
+// setCurrentFile shows the entry p of size bytes as current while no file
+// is being copied (beginFile).
+func (j *job) setCurrentFile(p string, size int64) {
 	j.mu.Lock()
-	j.current, j.curSize = p, size
-	tok := j.curTok.Add(1)
-	j.curDone.Store(0)
+	j.current, j.curSize, j.curDone = p, size, 0
 	j.mu.Unlock()
 	j.q.changed()
-	return tok
 }
 
-// fileProgress records done bytes of the file with token tok if it is still
-// the current one.
-func (j *job) fileProgress(tok, done int64) {
-	if j.curTok.Load() == tok {
-		j.curDone.Store(done)
-	}
+// activeFile is a file being copied.
+type activeFile struct {
+	path string
+	size int64
+	done atomic.Int64 // bytes copied
+}
+
+// beginFile adds the file p of size bytes to those being copied. Of these
+// the oldest is shown as current: workers waiting for their turn and files
+// passing by meanwhile do not replace it.
+func (j *job) beginFile(p string, size int64) *activeFile {
+	f := &activeFile{path: p, size: size}
+	j.mu.Lock()
+	j.active = append(j.active, f)
+	j.mu.Unlock()
+	j.q.changed()
+	return f
+}
+
+// endFile removes f from the files being copied. After the last one it
+// stays shown until something else is reported.
+func (j *job) endFile(f *activeFile) {
+	j.mu.Lock()
+	j.active = slices.DeleteFunc(j.active, func(a *activeFile) bool { return a == f })
+	j.current, j.curSize, j.curDone = f.path, f.size, f.done.Load()
+	j.mu.Unlock()
+	j.q.changed()
 }
 
 func (j *job) addResult(p string) {

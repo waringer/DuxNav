@@ -3,12 +3,13 @@
 package platform
 
 import (
-	"path/filepath"
 	"strings"
 	"sync"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 var volumes sync.Map // lower-case volume root -> Volume
@@ -17,12 +18,7 @@ var volumes sync.Map // lower-case volume root -> Volume
 // paths are identified by their share (UNC) or drive letter. Results are
 // cached per volume root, so the device query runs once.
 func VolumeOf(path string) (Volume, error) {
-	// GetVolumePathName takes no `\\?\` paths; the root is in the first
-	// part anyway (mount folders deeper than that are not seen).
-	for len(path) > 240 {
-		path = filepath.Dir(path)
-	}
-	p, err := windows.UTF16PtrFromString(path)
+	p, err := winpath.UTF16(path)
 	if err != nil {
 		return Volume{}, err
 	}
@@ -30,7 +26,7 @@ func VolumeOf(path string) (Volume, error) {
 	if err := windows.GetVolumePathName(p, &buf[0], uint32(len(buf))); err != nil {
 		return Volume{}, err
 	}
-	root := windows.UTF16ToString(buf[:])
+	root := winpath.Plain(windows.UTF16ToString(buf[:]))
 	key := strings.ToLower(root)
 	if v, ok := volumes.Load(key); ok {
 		return v.(Volume), nil

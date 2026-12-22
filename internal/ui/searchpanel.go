@@ -4,7 +4,6 @@ import (
 	"errors"
 	"image"
 	"io/fs"
-	"os"
 	"slices"
 	"strings"
 
@@ -15,6 +14,7 @@ import (
 	"gioui.org/text"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -146,7 +146,7 @@ func (u *Window) suggestFrom(gtx layout.Context, s *searchPanel, l *app.Lister) 
 func (s *searchPanel) sync(l *app.Lister) {
 	if !app.IsSearch(l.Path) {
 		if s.shown != "" {
-			if strings.TrimSpace(s.fields[searchFrom0].Text()) == s.from {
+			if s.fields[searchFrom0].Text() == s.from {
 				s.setField(searchFrom0, "")
 			}
 			s.shown, s.from = "", ""
@@ -285,7 +285,7 @@ func (u *Window) submitSearch(gtx layout.Context, p paneParts) {
 	gen := s.gen
 	go func() {
 		why := ""
-		switch fi, err := os.Stat(from); {
+		switch fi, err := winpath.Stat(from); {
 		case errors.Is(err, fs.ErrNotExist):
 			why = "Not found"
 		case errors.Is(err, fs.ErrPermission):

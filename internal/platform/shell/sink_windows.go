@@ -143,11 +143,12 @@ const copyEngineUserCancelled = 0x80270000
 const tsfDeleteRecycleIfPossible = 0x80
 
 // sinkPreDeleteItem: (flags, psiItem). It stops the operation once the
-// context is cancelled, and before an item is deleted permanently.
+// context is cancelled, and before an item is deleted permanently; without
+// its sink nobody could tell, so it stops then too.
 func sinkPreDeleteItem(this, flags, _ uintptr) uintptr {
 	s := sinkOf(this)
 	if s == nil {
-		return 0
+		return copyEngineUserCancelled
 	}
 	if s.ctx != nil && s.ctx.Err() != nil {
 		return copyEngineUserCancelled

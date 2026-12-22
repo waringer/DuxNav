@@ -20,7 +20,7 @@ func IconOverlay(string) (IconID, error) { return 0, errors.ErrUnsupported }
 func IconImage(IconID, int) (*image.NRGBA, error) { return nil, errors.ErrUnsupported }
 
 // IconCount is only supported on Windows yet.
-func IconCount(string) int { return 0 }
+func IconCount(string) (int, error) { return 0, nil }
 
 // FileIconIndex is only supported on Windows yet.
 func FileIconIndex(string, int) (IconID, error) { return 0, errors.ErrUnsupported }

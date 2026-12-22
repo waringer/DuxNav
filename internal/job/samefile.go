@@ -78,14 +78,22 @@ func sameLook(a, b vfs.Entry) bool {
 	return a.Size == b.Size && a.ModTime == b.ModTime && a.Created == b.Created && a.IsDir() == b.IsDir()
 }
 
-// target returns the entry at dst, if there is one. One that is there but
-// may not be read is asked about: taken for missing, it would be
-// overwritten without a question once the job runs elevated. ok is false if
-// it stays unreadable.
+// missing reports whether err says that an entry does not exist. A server
+// that cannot be reached does not say so, though Go counts
+// ERROR_BAD_NETPATH as fs.ErrNotExist.
+func missing(err error) bool {
+	return errors.Is(err, fs.ErrNotExist) && !platform.IsNetworkError(err)
+}
+
+// target returns the entry at dst, if there is one. One that cannot be read
+// is asked about: taken for missing, it would be overwritten without a
+// question once the job runs elevated or the server is back, or stay
+// without a word when it is to be deleted (deleteInstead). ok is false if it
+// stays unreadable.
 func (j *job) target(dst string, redo Item) (e vfs.Entry, exists, ok bool) {
 	for {
 		e, err := j.stat(dst)
-		if !errors.Is(err, fs.ErrPermission) {
+		if err == nil || missing(err) {
 			return e, err == nil, true
 		}
 		if !j.retry(dst, err, redo) {

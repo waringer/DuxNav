@@ -196,10 +196,7 @@ func itemError(path string, hr uintptr) error {
 // shellItem returns the shell item of path. A path the shell would take for
 // another entry is refused (winpath.ErrInexact).
 func shellItem(path string) (unsafe.Pointer, error) {
-	if err := winpath.Check("recycle", path); err != nil {
-		return nil, err
-	}
-	name, err := syscall.UTF16PtrFromString(path)
+	name, err := winpath.ShellUTF16("recycle", path)
 	if err != nil {
 		return nil, err
 	}

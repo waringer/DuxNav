@@ -598,9 +598,9 @@ func runRun(c *cmdCtx, a command.Args) error {
 				case errors.Is(err, platform.ErrDeclined):
 					return func() error { return nil }, nil
 				case err != nil && each:
-					return nil, fmt.Errorf("Run: %s: %w (%d of %d started)", s.path, err, i, len(starts))
+					return nil, fmt.Errorf("%w (%d of %d started)", s.failed(err), i, len(starts))
 				case err != nil:
-					return nil, fmt.Errorf("Run: %s: %w", s.path, err)
+					return nil, s.failed(err)
 				}
 			}
 			return func() error { return nil }, nil
@@ -630,6 +630,16 @@ func runRun(c *cmdCtx, a command.Args) error {
 type runStart struct {
 	path, dir string
 	args      []string
+}
+
+// failed is the error of Run for err of the start s. It names the program
+// once, also if err does so itself.
+func (s runStart) failed(err error) error {
+	var pe *fs.PathError
+	if errors.As(err, &pe) && pe.Path == s.path {
+		return fmt.Errorf("Run: %w", err)
+	}
+	return fmt.Errorf("Run: %s: %w", s.path, err)
 }
 
 // runPath expands variables and ~ in p and makes a relative path absolute
@@ -788,8 +798,8 @@ func runClipboard(c *cmdCtx, a command.Args) error {
 	return nil
 }
 
-// statPath is os.Stat; tests replace it to hold the check.
-var statPath = os.Stat
+// statPath is winpath.Stat; tests replace it to hold the check.
+var statPath = winpath.Stat
 
 // resolveTo checks the TO value raw of Copy, Move and Clipboard PASTE
 // before a job starts. It reads the file system: never call it on the UI
@@ -806,11 +816,12 @@ func resolveTo(base, raw string, one bool) (path string, into bool, err error) {
 		}
 		path = filepath.Join(base, path)
 	}
+	folder := strings.HasSuffix(path, `\`) || strings.HasSuffix(path, "/") // lost in the exact form
 	fi, err := statPath(path)
 	switch {
 	case err == nil && fi.IsDir():
 		return path, true, nil
-	case err == nil && one:
+	case err == nil && one && !folder:
 		return path, false, nil
 	case err == nil:
 		return "", false, errors.New("TO: " + quoteName(path) + " is not a folder")
@@ -833,7 +844,7 @@ func resolveTo(base, raw string, one bool) (path string, into bool, err error) {
 	if err := job.ValidName(filepath.Base(path)); err != nil {
 		return "", false, errors.New("TO: " + quoteName(filepath.Base(path)) + ": " + strings.TrimPrefix(err.Error(), "invalid name: "))
 	}
-	return path, false, nil
+	return filepath.Join(dir, filepath.Base(path)), false, nil
 }
 
 // runCreateFolder opens the new folders dialog, or with NAME creates that
@@ -844,7 +855,7 @@ func runCreateFolder(c *cmdCtx, a command.Args) error {
 		c.u.newFoldersDialog(l)
 		return nil
 	}
-	name := job.TrimName(a.String("NAME"))
+	name := a.String("NAME")
 	if err := folderNameError(name); err != nil {
 		return errors.New(quoteName(name) + ": " + strings.TrimPrefix(err.Error(), "invalid name: "))
 	}

@@ -341,7 +341,7 @@ func TestCheckWindowsNames(t *testing.T) {
 		t.Skip("Windows name rules")
 	}
 	rows := check([]rn{{"a", "con.txt"}, {"b", "a:b"}, {"c", "end."}, {"d", "end "}})
-	if got := issues(rows); got != "invalid,invalid,invalid,invalid" {
+	if got := issues(rows); got != "invalid,invalid,ok,ok" {
 		t.Fatalf("issues = %s", got)
 	}
 	if !strings.Contains(rows[1].Detail, `':'`) {
