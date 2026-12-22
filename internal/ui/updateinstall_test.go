@@ -57,7 +57,7 @@ func installServer(t *testing.T) (*installSrv, string) {
 	signer := attesttest.New("https://github.com/waringer/DuxNav", ".github/workflows/release.yml")
 	t.Cleanup(update.SetTrust(update.Trust{Roots: signer.Roots, Intermediates: signer.Intermediates,
 		Rekor: signer.Rekor, Repo: signer.Repo, Workflow: signer.Workflow}))
-	bundle := signer.Bundle(hex.EncodeToString(sum[:]))
+	bundle := signer.Bundle(testNewer, update.AssetName(testNewer), hex.EncodeToString(sum[:]))
 	s := new(installSrv)
 	var base string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {

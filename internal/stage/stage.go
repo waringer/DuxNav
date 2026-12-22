@@ -17,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"sync/atomic"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // prefix starts the name of a process's staging folder in the temp
@@ -109,6 +111,7 @@ func Stage(paths []string) (staged []string, dir string, err error) {
 
 // put stages the entry from at to.
 func put(from, to string) error {
+	from, to = winpath.Exact(from), winpath.Exact(to)
 	fi, err := os.Lstat(from)
 	if err != nil {
 		return err

@@ -180,7 +180,7 @@ Set VIEW=list HIDDEN=on
 | Befehl | Wirkung |
 |---|---|
 | `Copy [TO=<Ziel>]`, `Move [TO=<Ziel>]` | Kopieren bzw. verschieben; ohne `TO` in den Ordner des anderen Listers (siehe unten) |
-| `Delete [PERMANENT]` | In den Papierkorb bzw. endgültig löschen (mit Nachfrage). Im Papierkorb löscht es immer endgültig |
+| `Delete [PERMANENT]` | In den Papierkorb bzw. endgültig löschen (mit Nachfrage). Wo es keinen Papierkorb gibt, [fragt](file-operations.md#löschen) es, bevor es endgültig löscht. Im Papierkorb löscht es immer endgültig |
 | `Delete RECYCLEBIN` | Papierkorb leeren, von überall aus, nach einer Nachfrage |
 | `Restore [OTHER] [TO=<Pfad>]` | Einträge aus dem Papierkorb an ihren Ursprungsort zurücklegen; `OTHER` in den Ordner des anderen Listers, `TO` in diesen Ordner (ein einzelner Eintrag: unter neuem Namen, wenn `TO` kein Ordner ist) |
 | `Rename` | Eintrag am Cursor in der Liste umbenennen |

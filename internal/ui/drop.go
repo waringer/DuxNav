@@ -2,7 +2,6 @@ package ui
 
 import (
 	"image"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -16,6 +15,7 @@ import (
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/dnd"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/stage"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
@@ -750,7 +750,7 @@ func allOnVolume(paths []string, dir string, same func(a, b string) bool) bool {
 // lstatDir reports whether path is a folder (not following a link, as the
 // job does).
 func lstatDir(path string) (bool, error) {
-	fi, err := os.Lstat(path)
+	fi, err := winpath.Lstat(path)
 	return err == nil && fi.IsDir(), err
 }
 

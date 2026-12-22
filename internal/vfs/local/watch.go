@@ -9,6 +9,7 @@ import (
 	"github.com/fsnotify/fsnotify"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -69,7 +70,7 @@ func watch(ctx context.Context, dir string, buf int, out func(vfs.Changes)) erro
 		return err
 	}
 	defer w.Close()
-	if err := w.AddWith(dir, fsnotify.WithBufferSize(buf)); err != nil {
+	if err := w.AddWith(winpath.Exact(dir), fsnotify.WithBufferSize(buf)); err != nil {
 		return err
 	}
 	if h := WatchActive; h != nil {
@@ -95,7 +96,7 @@ func watch(ctx context.Context, dir string, buf int, out func(vfs.Changes)) erro
 			timer.Stop()
 		}
 	}()
-	clean := filepath.Clean(dir)
+	clean := filepath.Clean(winpath.Exact(dir))
 	for {
 		select {
 		case <-ctx.Done():

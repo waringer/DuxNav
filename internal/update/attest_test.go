@@ -17,6 +17,12 @@ import (
 // actions/attest-build-provenance and logged in the public Rekor).
 const cliDigest = "fbf16c540c4c167fd0b55da15e52cd62ee47a36bdb54e3092583699eff301ef7"
 
+// The ref cli/cli builds its releases on, and the name of that ZIP.
+const (
+	cliRef  = "refs/heads/trunk"
+	cliName = "gh_2.108.0_windows_amd64.zip"
+)
+
 // cliTrust is the real Sigstore trust with the identity of cli/cli.
 func cliTrust(t *testing.T) {
 	tr := sigstoreTrust()
@@ -62,10 +68,10 @@ func TestVerifyBundleReal(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := verifyBundle(data, cliDigest); err != nil {
+	if err := verifyBundle(data, cliRef, cliName, cliDigest); err != nil {
 		t.Fatal(err)
 	}
-	if err := verifyBundle(data, strings.ToUpper(cliDigest)); err != nil {
+	if err := verifyBundle(data, cliRef, cliName, strings.ToUpper(cliDigest)); err != nil {
 		t.Fatal(err)
 	}
 
@@ -80,7 +86,7 @@ func TestVerifyBundleReal(t *testing.T) {
 	}{{m.Certificate.RawBytes}}}
 	m.Certificate = nil
 	b.MediaType = "application/vnd.dev.sigstore.bundle+json;version=0.2"
-	if err := verifyBundle(marshal(t, b), cliDigest); err != nil {
+	if err := verifyBundle(marshal(t, b), cliRef, cliName, cliDigest); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -120,11 +126,11 @@ func TestVerifyBundleChanged(t *testing.T) {
 			if d == "" {
 				d = cliDigest
 			}
-			wantUnverified(t, verifyBundle(marshal(t, b), d), c.want)
+			wantUnverified(t, verifyBundle(marshal(t, b), cliRef, cliName, d), c.want)
 		})
 	}
 	t.Run("json", func(t *testing.T) {
-		wantUnverified(t, verifyBundle([]byte(`{"mediaType":`), cliDigest), "cannot be read")
+		wantUnverified(t, verifyBundle([]byte(`{"mediaType":`), cliRef, cliName, cliDigest), "cannot be read")
 	})
 }
 
@@ -142,19 +148,22 @@ func TestVerifyBundleIdentity(t *testing.T) {
 		tr := sigstoreTrust()
 		tr.Repo, tr.Workflow = c.repo, c.workflow
 		restore := SetTrust(tr)
-		wantUnverified(t, verifyBundle(data, cliDigest), c.want)
+		wantUnverified(t, verifyBundle(data, cliRef, cliName, cliDigest), c.want)
 		restore()
 	}
 	// With the trust of DuxNav the bundle of cli/cli fails.
-	wantUnverified(t, verifyBundle(data, cliDigest), "another repository")
+	wantUnverified(t, verifyBundle(data, cliRef, cliName, cliDigest), "another repository")
 }
 
 // Bundles of a test signer: what holds, and what the checks that the log
-// does not cover catch (chain, issuer, DSSE signature, kind of statement).
+// does not cover catch (chain, issuer, ref, DSSE signature, kind of
+// statement, name of the file).
 func TestVerifyBundleSigned(t *testing.T) {
 	s := testSigner(t)
 	d := strings.Repeat("cd", 32)
-	if err := verifyBundle(s.Bundle(d), d); err != nil {
+	other := strings.Repeat("ab", 32)
+	ref, name := "refs/tags/"+newTag, AssetName(newTag)
+	if err := verifyBundle(s.Bundle(newTag, name, d), ref, name, d); err != nil {
 		t.Fatal(err)
 	}
 	for _, c := range []struct {
@@ -168,16 +177,21 @@ func TestVerifyBundleSigned(t *testing.T) {
 		{"signature", attesttest.Options{BadSignature: true}, "signature of the statement"},
 		{"predicate", attesttest.Options{PredicateType: "https://example.test/other"}, "no build provenance"},
 		{"verifier", attesttest.Options{OtherVerifier: true}, "another certificate"},
+		{"other tag", attesttest.Options{Ref: "refs/tags/Alpha-2026-12-09.01"}, "is for refs/tags/Alpha-2026-12-09.01, not for " + ref},
+		{"longer tag", attesttest.Options{Ref: ref + "1"}, "is for " + ref + "1, not for " + ref},
+		{"branch", attesttest.Options{Ref: "refs/heads/" + newTag}, "is for refs/heads/" + newTag},
+		{"other name", attesttest.Options{Subjects: [][2]string{{"old.zip", d}}}, "under another name (old.zip)"},
+		{"name of another file", attesttest.Options{Subjects: [][2]string{{name, other}, {"old.zip", d}}}, "under another name (old.zip)"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			wantUnverified(t, verifyBundle(s.BundleWith(d, c.o), d), c.want)
+			wantUnverified(t, verifyBundle(s.BundleWith(newTag, name, d, c.o), ref, name, d), c.want)
 		})
 	}
 	t.Run("chain", func(t *testing.T) {
 		// Same log key, but a certificate from a CA that is not trusted.
 		other := attesttest.New(s.Repo, s.Workflow)
 		t.Cleanup(SetTrust(Trust{Roots: other.Roots, Intermediates: other.Intermediates, Rekor: s.Rekor, Repo: s.Repo, Workflow: s.Workflow}))
-		wantUnverified(t, verifyBundle(s.Bundle(d), d), "does not come from Sigstore")
+		wantUnverified(t, verifyBundle(s.Bundle(newTag, name, d), ref, name, d), "does not come from Sigstore")
 	})
 }
 
@@ -194,9 +208,16 @@ func TestDownloadAttestation(t *testing.T) {
 	}{
 		{name: "no bundle", edit: func(r *served) { delete(r.Assets, BundleName(name)) }, want: "has no attestation"},
 		{name: "other zip", edit: func(r *served) {
-			b := r.signer.Bundle(strings.Repeat("ab", 32))
+			b := r.signer.Bundle(newTag, name, strings.Repeat("ab", 32))
 			r.bundle.Store(&b)
 		}, want: "not about this download"},
+		{name: "old release", edit: func(r *served) {
+			// The files of an older release, offered under newTag: the ZIP
+			// renamed, the checksums rewritten, the bundle as it was.
+			const old = "Alpha-2026-12-09.01"
+			b := r.signer.Bundle(old, AssetName(old), sumOf(good))
+			r.bundle.Store(&b)
+		}, want: "is for refs/tags/Alpha-2026-12-09.01, not for refs/tags/" + newTag},
 		{name: "not found", edit: func(r *served) { r.Assets[BundleName(name)] += "-missing" }, want: "cannot be loaded"},
 		{name: "too large", edit: func(r *served) {
 			old := maxBundle
@@ -238,19 +259,28 @@ func TestDownloadAttestation(t *testing.T) {
 
 // The attestation of the release Alpha-2026-12-19.01 (one for all its
 // files) holds for both ZIPs with the trust DuxNav ships with, also its
-// repository and workflow.
+// repository and workflow, but not for another release or for the ZIP of
+// the other architecture.
 func TestVerifyBundleDuxNav(t *testing.T) {
 	data, err := os.ReadFile(filepath.Join("testdata", "attest-duxnav.sigstore.json"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, digest := range []string{
-		"27cbe8eb3239cf18e68a0a835759dc4aab2d192aff12d5f837dc440c4f331115", // amd64
-		"cb07d09b736a184f932bc123dfd4a39ae828ab4b73f5d03e8b4d001692c21a21", // arm64
-	} {
-		if err := verifyBundle(data, digest); err != nil {
-			t.Errorf("%s: %v", digest, err)
+	const (
+		ref   = "refs/tags/Alpha-2026-12-19.01"
+		amd64 = "duxnav-Alpha-2026-12-19.01-windows-amd64.zip"
+		arm64 = "duxnav-Alpha-2026-12-19.01-windows-arm64.zip"
+	)
+	sums := map[string]string{
+		amd64: "27cbe8eb3239cf18e68a0a835759dc4aab2d192aff12d5f837dc440c4f331115",
+		arm64: "cb07d09b736a184f932bc123dfd4a39ae828ab4b73f5d03e8b4d001692c21a21",
+	}
+	for name, digest := range sums {
+		if err := verifyBundle(data, ref, name, digest); err != nil {
+			t.Errorf("%s: %v", name, err)
 		}
 	}
-	wantUnverified(t, verifyBundle(data, cliDigest), "not about this download")
+	wantUnverified(t, verifyBundle(data, ref, amd64, cliDigest), "not about this download")
+	wantUnverified(t, verifyBundle(data, "refs/tags/Alpha-2026-12-21.01", amd64, sums[amd64]), "is for "+ref+", not for refs/tags/Alpha-2026-12-21.01")
+	wantUnverified(t, verifyBundle(data, ref, amd64, sums[arm64]), "under another name ("+arm64+")")
 }

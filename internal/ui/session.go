@@ -447,7 +447,7 @@ func (u *Window) Start(paths []string, home string) {
 	switch {
 	case err == nil:
 		u.Restore(s)
-		u.openPaths(paths)
+		u.openPaths(paths, nil)
 		return
 	case !errors.Is(err, fs.ErrNotExist):
 		msg := fmt.Sprintf("%s cannot be read:\n%v\n", sessionFile, err)
@@ -465,7 +465,9 @@ func (u *Window) Start(paths []string, home string) {
 		return
 	}
 	u.Open(paths[0])
-	u.openPaths(paths[1:])
+	if len(paths) > 1 {
+		u.openPaths(paths, u.lister())
+	}
 }
 
 // sessionTick saves the session once it has not changed for saveDelay.

@@ -86,3 +86,32 @@ func TestRecycleCancel(t *testing.T) {
 	}
 	os.Remove(filepath.Join(filepath.Dir(bins[0]), "$I"+filepath.Base(bins[0])[2:]))
 }
+
+// In a place without a recycle bin nothing is deleted. It needs such a
+// folder, e.g. DUXNAV_TEST_NOBIN=\\wsl.localhost\Ubuntu\tmp.
+func TestRecycleNoBin(t *testing.T) {
+	base := os.Getenv("DUXNAV_TEST_NOBIN")
+	if base == "" {
+		t.Skip("set DUXNAV_TEST_NOBIN to a folder without a recycle bin")
+	}
+	l, _ := testLane(t)
+	dir, err := os.MkdirTemp(base, "duxnav-nobin")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.RemoveAll(dir) })
+	file, sub := filepath.Join(dir, "a.txt"), filepath.Join(dir, "sub")
+	os.WriteFile(file, []byte("x"), 0o644)
+	os.Mkdir(sub, 0o755)
+	os.WriteFile(filepath.Join(sub, "b.txt"), []byte("x"), 0o644)
+	for _, paths := range [][]string{{file, sub}, {sub}} {
+		if err := l.Recycle(context.Background(), paths, 0, func(o, _ string) { t.Errorf("%s is gone", o) }); !errors.Is(err, ErrNoBin) {
+			t.Errorf("Recycle(%q) = %v, want ErrNoBin", paths, err)
+		}
+	}
+	for _, p := range []string{file, filepath.Join(sub, "b.txt")} {
+		if _, err := os.Stat(p); err != nil {
+			t.Error(err)
+		}
+	}
+}

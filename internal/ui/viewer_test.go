@@ -68,9 +68,8 @@ func setViewerDelays(t *testing.T, delay, resize time.Duration) {
 
 // fakeViewerDecode replaces viewerDecode by f for a test.
 func fakeViewerDecode(t *testing.T, f func(string, int, int) (*image.RGBA, image.Point, error)) {
-	old := viewerDecode
-	viewerDecode = f
-	t.Cleanup(func() { viewerDecode = old })
+	t.Helper()
+	viewerDecodeHook.use(t, f)
 }
 
 // viewOn puts the cursor of the active lister on name and draws a frame.
@@ -556,12 +555,10 @@ func TestViewerTextWrap(t *testing.T) {
 func TestViewerTextUIThread(t *testing.T) {
 	d := viewerDriver(t)
 	g := newGate(t)
-	old := viewerReadText
-	viewerReadText = func(string, int, bool) (app.TextPreview, error) {
+	viewerReadTextHook.use(t, func(string, int, bool) (app.TextPreview, error) {
 		g.wait()
 		return app.TextPreview{Lines: []string{"x"}}, nil
-	}
-	t.Cleanup(func() { viewerReadText = old })
+	})
 	d.runLine("Set VIEWER=on")
 	returnsWhile(t, "the viewer", g, func() {
 		d.viewOn("c.txt")
@@ -685,8 +682,7 @@ func fakeViewerReadAt(t *testing.T, g *gate) (reads func() []int64, overlap func
 	var mu sync.Mutex
 	var offs []int64
 	running, both := 0, false
-	old := viewerReadAt
-	viewerReadAt = func(_ string, off int64, n int) ([]byte, error) {
+	viewerReadAtHook.use(t, func(_ string, off int64, n int) ([]byte, error) {
 		mu.Lock()
 		offs = append(offs, off)
 		running++
@@ -703,8 +699,7 @@ func fakeViewerReadAt(t *testing.T, g *gate) (reads func() []int64, overlap func
 		running--
 		mu.Unlock()
 		return b, nil
-	}
-	t.Cleanup(func() { viewerReadAt = old })
+	})
 	return func() []int64 { mu.Lock(); defer mu.Unlock(); return slices.Clone(offs) },
 		func() bool { mu.Lock(); defer mu.Unlock(); return both }
 }

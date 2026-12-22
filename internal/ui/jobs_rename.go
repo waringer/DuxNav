@@ -55,7 +55,9 @@ func (u *Window) finishRename(p paneParts, text string, move int) {
 			return
 		}
 	}
-	text = job.TrimName(text)
+	if text != shownName(l, old) { // else no rename, even if it ends with a space
+		text = job.TrimName(text)
+	}
 	if text == "" {
 		// Not a silent cancel (that is Esc): back to the old name with a hint.
 		u.renameEntry(p, l.IndexOf(old), "", "The name must not be empty")

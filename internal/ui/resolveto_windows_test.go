@@ -13,11 +13,10 @@ import (
 // stubStat replaces the check of TO by stat and returns the paths asked for.
 func stubStat(t *testing.T, stat func(p string) (os.FileInfo, error)) *[]string {
 	var asked []string
-	statPath = func(p string) (os.FileInfo, error) {
+	statPathHook.use(t, func(p string) (os.FileInfo, error) {
 		asked = append(asked, p)
 		return stat(p)
-	}
-	t.Cleanup(func() { statPath = os.Stat })
+	})
 	return &asked
 }
 

@@ -1,0 +1,55 @@
+package ui
+
+import (
+	"image"
+	"os"
+	"sync/atomic"
+	"testing"
+
+	"github.com/waringer/DuxNav/internal/app"
+)
+
+// testHook is the function behind a package variable that background
+// goroutines call. The variable itself is set only once, in TestMain: a
+// goroutine that outlives its test may read it at any time, so a test that
+// assigned it, or put it back at its end, would race with it.
+type testHook[F any] struct{ f atomic.Pointer[F] }
+
+func (h *testHook[F]) get() F { return *h.f.Load() }
+
+// use makes f the function until the end of the test.
+func (h *testHook[F]) use(t *testing.T, f F) {
+	t.Helper()
+	old := h.f.Swap(&f)
+	t.Cleanup(func() { h.f.Store(old) })
+}
+
+// The hooks of the variables of the same name.
+var (
+	statPathHook       testHook[func(string) (os.FileInfo, error)]
+	favStatHook        testHook[func(string) (os.FileInfo, error)]
+	viewerDecodeHook   testHook[func(string, int, int) (*image.RGBA, image.Point, error)]
+	viewerReadTextHook testHook[func(string, int, bool) (app.TextPreview, error)]
+	viewerReadAtHook   testHook[func(string, int64, int) ([]byte, error)]
+)
+
+// installHooks puts the hooks behind their variables; from TestMain only.
+func installHooks() {
+	stat, fav, decode, text, at := statPath, favStat, viewerDecode, viewerReadText, viewerReadAt
+	statPathHook.f.Store(&stat)
+	favStatHook.f.Store(&fav)
+	viewerDecodeHook.f.Store(&decode)
+	viewerReadTextHook.f.Store(&text)
+	viewerReadAtHook.f.Store(&at)
+	statPath = func(p string) (os.FileInfo, error) { return statPathHook.get()(p) }
+	favStat = func(p string) (os.FileInfo, error) { return favStatHook.get()(p) }
+	viewerDecode = func(p string, w, h int) (*image.RGBA, image.Point, error) {
+		return viewerDecodeHook.get()(p, w, h)
+	}
+	viewerReadText = func(p string, limit int, force bool) (app.TextPreview, error) {
+		return viewerReadTextHook.get()(p, limit, force)
+	}
+	viewerReadAt = func(p string, off int64, n int) ([]byte, error) {
+		return viewerReadAtHook.get()(p, off, n)
+	}
+}

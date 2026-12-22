@@ -8,6 +8,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // LinkCount returns the number of hard links of the file at path: how
@@ -53,7 +55,7 @@ func Stamp(path string) (FileStamp, error) {
 // without access to its content.
 func fileInfo(path string) (windows.ByHandleFileInformation, error) {
 	var fi windows.ByHandleFileInformation
-	p, err := windows.UTF16PtrFromString(path)
+	p, err := windows.UTF16PtrFromString(winpath.Exact(path))
 	if err != nil {
 		return fi, err
 	}
@@ -77,7 +79,7 @@ var (
 // HardLinkNames returns the other names (full paths) of the file at path,
 // at most limit of them; none for a file with one name.
 func HardLinkNames(path string, limit int) ([]string, error) {
-	p, err := windows.UTF16PtrFromString(path)
+	p, err := windows.UTF16PtrFromString(winpath.Exact(path))
 	if err != nil {
 		return nil, err
 	}
@@ -86,7 +88,7 @@ func HardLinkNames(path string, limit int) ([]string, error) {
 	if err := windows.GetVolumePathName(p, &vol[0], uint32(len(vol))); err != nil {
 		return nil, err
 	}
-	root := strings.TrimRight(windows.UTF16ToString(vol), `\`)
+	root := strings.TrimRight(stripLongPrefix(windows.UTF16ToString(vol)), `\`)
 	buf := make([]uint16, 1024)
 	n := uint32(len(buf))
 	h, _, e := procFindFirstFileNameW.Call(uintptr(unsafe.Pointer(p)), 0, uintptr(unsafe.Pointer(&n)), uintptr(unsafe.Pointer(&buf[0])))

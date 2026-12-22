@@ -222,14 +222,13 @@ func TestToCheckInBackground(t *testing.T) {
 	l := d.u.lister()
 	tv := d.tv()
 	release := make(chan struct{})
-	statPath = func(p string) (os.FileInfo, error) {
+	statPathHook.use(t, func(p string) (os.FileInfo, error) {
 		select {
 		case <-release:
 		case <-time.After(2 * time.Second): // checked on the UI thread: the frames stood still
 		}
 		return os.Stat(p)
-	}
-	t.Cleanup(func() { statPath = os.Stat })
+	})
 
 	start := time.Now()
 	d.runBar(`Copy "` + l.Join("a.txt") + `" TO=` + filepath.Join(dest, "missing") + `\`)

@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // RealCase returns path (absolute and clean) in the case the system uses:
@@ -70,7 +72,7 @@ func realCase(path string, find func(path string) (string, bool), shares func(se
 // findName returns the name of the entry path as stored (not the target of
 // a link).
 func findName(path string) (string, bool) {
-	p, err := windows.UTF16PtrFromString(path)
+	p, err := windows.UTF16PtrFromString(winpath.Exact(path))
 	if err != nil {
 		return "", false
 	}

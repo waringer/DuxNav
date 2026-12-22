@@ -302,7 +302,7 @@ func (j *job) unchanged(u UndoStep, redo Item) bool {
 		return true
 	}
 	j.setCurrent(u.To)
-	if j.ask(u.To, errChangedSince, false, true, redo) {
+	if j.ask(u.To, errChangedSince, false, true, redo) == Force {
 		return true
 	}
 	j.files.Add(1)

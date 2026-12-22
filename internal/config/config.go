@@ -19,6 +19,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"sync"
+	"sync/atomic"
 	"testing"
 
 	"github.com/tailscale/hujson"
@@ -33,11 +34,21 @@ const PortableMarker = "duxnav.portable"
 // Migration upgrades a decoded file by one version (index i: from i to i+1).
 type Migration func(m map[string]any) error
 
-var dirOverride string
+// dirOverride is the directory of SetDir, nil or "" for none; atomic, as
+// goroutines ask for the directory in the background.
+var dirOverride atomic.Pointer[string]
 
 // SetDir overrides the configuration directory (tests, command line); ""
 // goes back to the default one.
-func SetDir(dir string) { dirOverride = dir }
+func SetDir(dir string) { dirOverride.Store(&dir) }
+
+// overrideDir returns the directory of SetDir, "" for none.
+func overrideDir() string {
+	if p := dirOverride.Load(); p != nil {
+		return *p
+	}
+	return ""
+}
 
 // sandboxPrefix starts the name of the configuration directory of a test
 // binary (see Dir).
@@ -58,8 +69,8 @@ var isTest = testing.Testing
 // with SetDir and goes back with SetDir("") cannot let a file saved late
 // in the background reach the real one.
 func Dir() (string, error) {
-	if dirOverride != "" {
-		return dirOverride, nil
+	if dir := overrideDir(); dir != "" {
+		return dir, nil
 	}
 	if isTest() {
 		return sandboxDir()
@@ -123,7 +134,7 @@ func dirFor(exe, userConfig, goos string, exists func(string) bool) string {
 // %LOCALAPPDATA%\DuxNav). With SetDir and in a test binary: the folder
 // "cache" in the configuration directory, never the user's one.
 func CacheDir() (string, error) {
-	if dirOverride != "" || isTest() {
+	if overrideDir() != "" || isTest() {
 		dir, err := Dir()
 		if err != nil {
 			return "", err

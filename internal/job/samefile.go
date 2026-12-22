@@ -3,99 +3,95 @@ package job
 import (
 	"errors"
 	"fmt"
-	"os"
-	"path/filepath"
-	"strings"
+	"io/fs"
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/samefile"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
-// maxLinks bounds the links followed from one entry.
-const maxLinks = 64
+// ErrMaybeSame is the error of a target that is not replaced because the job
+// cannot tell whether it is the source itself; with Force it is replaced
+// all the same.
+var ErrMaybeSame = errors.New("cannot tell whether source and target are the same file")
 
-// oneFile reports whether a and b are names of one file or folder (hard
-// links, or a junction, subst drive or share on the way); a link is asked
-// itself, not its target. Without file IDs (a file system that has none, no
-// access) the paths are compared, which misses hard links; false if these
-// cannot be resolved either.
-func (j *job) oneFile(a, b string) bool {
-	ia, _, errA := j.q.cfg.FileID(a)
-	ib, _, errB := j.q.cfg.FileID(b)
-	if errA == nil && errB == nil && ia.Ino != 0 && ib.Ino != 0 {
-		return ia == ib
+// sameFile reports whether replacing dst with src would lose dst
+// (samefile.Checker.Same); an error means that the job cannot tell. This
+// process looks first; once the job runs elevated, the helper looks at what
+// this process cannot.
+func (j *job) sameFile(src, dst string, link bool) (bool, error) {
+	c := samefile.Checker{FileID: j.q.cfg.FileID, FinalPath: j.q.cfg.FinalPath}
+	same, err := c.Same(src, dst, link)
+	if err == nil || same {
+		return same, nil
 	}
-	pa, errA := j.entryPath(a)
-	pb, errB := j.entryPath(b)
-	if err := errors.Join(errA, errB); err != nil {
-		dlog.Printf("job %d: cannot tell whether %s and %s are one file: %v", j.id, a, b, err)
-		return false
+	if el, ok := j.fsys().(elevatedFS); ok {
+		same, err = el.SameFile(src, dst, link)
 	}
-	return samePath(pa, pb)
-}
-
-// entryPath returns the path of the entry at path with the folders on the
-// way resolved, but not the entry itself if it is a link.
-func (j *job) entryPath(path string) (string, error) {
-	dir, err := j.q.cfg.FinalPath(filepath.Dir(path))
 	if err != nil {
-		return "", err
+		dlog.Printf("job %d: cannot tell whether %s and %s are one file: %v", j.id, src, dst, err)
 	}
-	return filepath.Join(dir, filepath.Base(path)), nil
+	return same, err
 }
 
-// leadsTo reports whether the link src leads to dst, directly or through
-// further links: replacing dst with src would leave a link to itself. Two
-// links that lead to the same file do not lead to each other.
-func (j *job) leadsTo(src, dst string) bool {
-	// The end as the system finds it, also past links of kinds that
-	// linkTargets cannot read.
-	end, err := j.q.cfg.FinalPath(src)
-	if err == nil && j.oneFile(end, dst) {
-		return true
-	}
-	// The links between src and the end.
-	todo := []string{src}
-	for n := 0; n < len(todo) && n < maxLinks; n++ {
-		for _, p := range j.linkTargets(todo[n]) {
-			if end != "" {
-				// Not where the system goes: the other reading of a
-				// relative target.
-				if e, err := j.q.cfg.FinalPath(p); err != nil || !samePath(e, end) {
-					continue
-				}
-			}
-			if j.oneFile(p, dst) {
-				return true
-			}
-			todo = append(todo, p)
+// isSame reports whether src and dst are known to be one file.
+func (j *job) isSame(src, dst string) bool {
+	same, _ := j.sameFile(src, dst, false)
+	return same
+}
+
+// mayReplace reports whether src may replace dst, which exists; link: src
+// is a link. It may not if that would lose dst; where the job cannot tell,
+// it asks. A refusal is reported with the step to repeat.
+func (j *job) mayReplace(src, dst string, link bool) bool {
+	redo := Item{src, dst}
+	for {
+		same, err := j.sameFile(src, dst, link)
+		if same {
+			j.fail(dst, errSameFile, redo)
+			return false
+		}
+		if err == nil || !link && j.lookDifferent(src, dst) {
+			return true
+		}
+		switch j.ask(dst, fmt.Errorf("%w: %w", ErrMaybeSame, err), true, true, redo) {
+		case Force:
+			return true
+		case Retry:
+		default:
+			return false
 		}
 	}
-	return false
 }
 
-// linkTargets returns the path the link at path leads to, none for
-// anything else. A relative target may have two readings: Windows starts at
-// the folder as it is reached behind a junction, at the real folder behind
-// a symbolic link.
-func (j *job) linkTargets(path string) []string {
-	t, err := os.Readlink(path)
-	if err != nil {
-		return nil
+// lookDifferent reports whether size, times or kind of a and b differ, so
+// that they cannot be one entry; false if they cannot be read.
+func (j *job) lookDifferent(a, b string) bool {
+	ea, errA := j.stat(a)
+	eb, errB := j.stat(b)
+	return errA == nil && errB == nil && !sameLook(ea, eb)
+}
+
+// sameLook reports whether size, times and kind of a and b are the same.
+func sameLook(a, b vfs.Entry) bool {
+	return a.Size == b.Size && a.ModTime == b.ModTime && a.Created == b.Created && a.IsDir() == b.IsDir()
+}
+
+// target returns the entry at dst, if there is one. One that is there but
+// may not be read is asked about: taken for missing, it would be
+// overwritten without a question once the job runs elevated. ok is false if
+// it stays unreadable.
+func (j *job) target(dst string, redo Item) (e vfs.Entry, exists, ok bool) {
+	for {
+		e, err := j.stat(dst)
+		if !errors.Is(err, fs.ErrPermission) {
+			return e, err == nil, true
+		}
+		if !j.retry(dst, err, redo) {
+			return e, false, false
+		}
 	}
-	if filepath.IsAbs(t) {
-		return []string{t}
-	}
-	if vol := filepath.VolumeName(path); vol != "" && strings.HasPrefix(t, `\`) { // \dir\name
-		return []string{vol + t}
-	}
-	dir := filepath.Dir(path)
-	out := []string{filepath.Join(dir, t)}
-	if real, err := j.q.cfg.FinalPath(dir); err == nil && !samePath(real, dir) {
-		out = append(out, filepath.Join(real, t))
-	}
-	return out
 }
 
 // sourceMark is what a move between volumes knows of a source before it
@@ -134,7 +130,7 @@ func (j *job) unchangedSince(path string, m sourceMark) error {
 	if err := errors.Join(m.err, err); err != nil {
 		return fmt.Errorf("%w: %v", errSourceUnchecked, err)
 	}
-	if e := m.entry; now.Size != e.Size || now.ModTime != e.ModTime || now.Created != e.Created || now.IsDir() != e.IsDir() {
+	if !sameLook(m.entry, now) {
 		return errSourceChanged
 	}
 	return nil

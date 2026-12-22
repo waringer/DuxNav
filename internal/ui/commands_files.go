@@ -16,6 +16,7 @@ import (
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/rename"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -886,13 +887,13 @@ func linkEntry(l *app.Lister, i int) bool {
 // The target is read in the background.
 func openLinkTarget(c *cmdCtx, a command.Args, path string) error {
 	return c.later(func() (func() error, error) {
-		target, err := os.Readlink(path)
+		target, err := winpath.Readlink(path)
 		if err == nil && !filepath.IsAbs(target) {
 			target = filepath.Join(filepath.Dir(path), target)
 		}
 		var fi os.FileInfo
 		if err == nil {
-			fi, err = os.Stat(target)
+			fi, err = winpath.Stat(target)
 		}
 		if err != nil {
 			return nil, fmt.Errorf("Open: cannot go to the target of %s: %w", path, err)

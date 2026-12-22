@@ -4,6 +4,15 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
+## Alpha-2026-12-22.01: no silent permanent delete, exact names, updates bound to their release
+
+- **Deleting where there is no recycle bin:** Del now asks before it deletes permanently, for example under `\\wsl.localhost`, where files used to disappear at once and without a message; so does undoing a copy. The new setting “Deleting without a recycle bin” on the page “Lister” turns the question off; Shift+Del always asks ([Delete](docs/en/file-operations.md#delete)).
+- **Names that end with a dot or a space**, as WSL or a NAS can create them, are no longer mistaken for the entry without it: `foo.` showed the content of `foo`, and jobs could read from or write to the wrong folder. Windows cannot move them to the recycle bin, so Del asks before it deletes them permanently; dragging them and opening them with a program is refused ([Names that end with a dot or a space](docs/en/file-operations.md#names-that-end-with-a-dot-or-a-space)).
+- **Replacing files:** if a job cannot tell whether source and target are the same file, for example for want of access, it asks instead of replacing. A file in the target folder that only an administrator can see is no longer overwritten without a question after “Retry as admin” ([Conflicts](docs/en/file-operations.md#conflicts)).
+- **Origin of updates:** the check now also covers the version and the name of the ZIP, so an older genuine version cannot pass as a newer one. The running version does the check, so this first applies to the update after this one ([Checking the origin](docs/en/updates.md#checking-the-origin)).
+- **Start with paths:** folders opened shortly after one another get their tabs in that order, also if one is on a slow drive, and in the lister that was active at the time; the focus no longer jumps away from the other lister ([Getting started](docs/en/getting-started.md#starting-duxnav)).
+- **Fixed:** F2 on a name with a space at the end renamed it even if you left it unchanged, and Ctrl+Z could not give such a name back after renaming many entries; `duxnav.exe.old` often stayed until the next start after an update; the first start with a file and its folder, or with several files of one folder, opened the folder twice.
+
 ## Alpha-2026-12-21.01: safer overwriting, visible commands, free space follows
 
 - **Overwriting and moving:** a link no longer replaces the file it leads to, which lost the file; the job reports “source and target are the same file”. An overwritten file keeps its own access rights, and a read-only file that cannot be replaced stays read-only. When moving to another drive, the source stays if DuxNav cannot tell whether it changed during the copy ([Conflicts](docs/en/file-operations.md#conflicts)).

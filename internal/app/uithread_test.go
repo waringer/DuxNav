@@ -18,15 +18,11 @@ func blockReadLink(t *testing.T, target string) (release func()) {
 	ch := make(chan struct{})
 	var once sync.Once
 	release = func() { once.Do(func() { close(ch) }) }
-	old := readLink
-	readLink = func(string) (string, error) {
+	useReadLink(t, func(string) (string, error) {
 		<-ch
 		return target, nil
-	}
-	t.Cleanup(func() {
-		release()
-		readLink = old
 	})
+	t.Cleanup(release)
 	return release
 }
 

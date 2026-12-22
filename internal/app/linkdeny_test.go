@@ -42,14 +42,12 @@ func (f denyFS) Stat(dir, name string) (vfs.Entry, error) {
 // fakeLinks replaces readLink by the links in m (path → target).
 func fakeLinks(t *testing.T, m map[string]string) {
 	t.Helper()
-	old := readLink
-	readLink = func(p string) (string, error) {
+	useReadLink(t, func(p string) (string, error) {
 		if target, ok := m[p]; ok {
 			return target, nil
 		}
 		return "", os.ErrInvalid
-	}
-	t.Cleanup(func() { readLink = old })
+	})
 }
 
 // newDenyHarness is a harness over f that has opened home.

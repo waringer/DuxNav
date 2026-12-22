@@ -16,7 +16,8 @@ var windowsPaths = runtime.GOOS == "windows"
 // lease, by its name and in fact: a junction or link must not lead out of
 // them. A link itself belongs to the job wherever it leads; only calls that
 // go through it are refused. The targets of links are not touched, only
-// written into the link, so they are not checked.
+// written into the link, so they are not checked; nor is where SameFile
+// follows a link to, since only yes or no comes back.
 func checkRequest(r request, dirs *folders, final resolver) error {
 	if dirs == nil {
 		return ErrNotLeased
@@ -39,7 +40,7 @@ func checkRequest(r request, dirs *folders, final resolver) error {
 		entries = []string{p}
 	case opRemove, opMkdir:
 		entries = []string{r.Path}
-	case opRename, opRenameReplace, opCopyDirLink, opCopyMeta, opHardLink:
+	case opRename, opRenameReplace, opCopyDirLink, opCopyMeta, opHardLink, opSameFile:
 		entries = []string{r.Path, r.Path2}
 	case opSymlink, opJunction:
 		entries = []string{r.Path2} // Path is the target
@@ -147,8 +148,10 @@ func dotsOnly(s string) bool {
 // p has a form the helper does not accept. On Windows the accepted forms
 // are `C:\…`, `\\server\share\…`, `\\?\C:\…` and `\\?\UNC\server\share\…`;
 // the result has no `\\?\` prefix, backslashes only and no trailing
-// separator except after a drive. Elements of dots only are refused, so
-// are NUL characters.
+// separator except after a drive. Elements of dots only are refused, so are
+// those with a colon (streams of a file) and NUL characters. Names that end
+// with a dot or a space pass: the calls of the file system name them exactly
+// and those of the shell refuse them (winpath).
 func normalize(p string) (string, bool) {
 	if strings.ContainsRune(p, 0) {
 		return "", false
@@ -196,7 +199,7 @@ func normalize(p string) (string, bool) {
 		return "", false // relative, `\??\…`, `C:x`
 	}
 	for _, e := range strings.Split(rest, `\`) {
-		if dotsOnly(e) {
+		if dotsOnly(e) || strings.Contains(e, ":") {
 			return "", false
 		}
 	}

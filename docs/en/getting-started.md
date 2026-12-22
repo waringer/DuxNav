@@ -21,7 +21,7 @@ DuxNav can also start when you sign in to Windows ([Settings](settings.md#system
 
 ## One instance at a time
 
-Only one DuxNav runs per configuration folder. If DuxNav is already running, starting it again hands the paths (if any) to the open window and brings that window to the front. If the running instance does not respond, a message says so.
+Only one DuxNav runs per configuration folder. If DuxNav is already running, starting it again hands the paths (if any) to the open window and brings that window to the front. The tabs open in the lister that is active at that moment. If you start DuxNav several times in a row, the tabs come in the order of the starts and the last one is active; a drive that does not answer delays the later ones by at most 2 seconds each. If the running instance does not respond, a message says so.
 
 Because the check is per configuration folder, a [portable copy](#portable-mode) runs alongside an installed one.
 

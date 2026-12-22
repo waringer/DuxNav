@@ -31,6 +31,10 @@ Gibt es eine Datei am Ziel schon, fragt DuxNav: **Overwrite**, **Only if newer**
 
 **Overwrite** ersetzt die alte Datei erst, wenn die neue vollständig ist: DuxNav kopiert in eine temporäre Datei `<Name>.~duxnav<n>` daneben und tauscht beide in einem Schritt. Scheitert die Kopie oder wird sie abgebrochen, bleibt die alte Datei, wie sie war. Sind Quelle und Ziel in Wahrheit dieselbe Datei (über einen Hardlink, eine Junction oder eine Freigabe) oder ist die Quelle ein Link, der zum Ziel führt, meldet der Job „source and target are the same file“ und ändert nichts.
 
+Kann DuxNav nicht feststellen, ob es dieselbe Datei ist, etwa weil es das Ziel eines Links nicht lesen darf, fragt es: **Replace anyway**, **Retry**, **Retry as admin** (wenn Rechte fehlen), **Skip** (vorausgewählt), **Skip all** oder **Cancel job**. Ist es doch dieselbe Datei, geht sie mit „Replace anyway“ verloren. Bei gewöhnlichen Dateien kommt die Frage nur, wenn auch Größe und Zeiten gleich sind.
+
+Liegt im Zielordner eine Datei dieses Namens, die DuxNav nicht sehen darf, meldet der Job „Access denied“; nach [Retry as admin](#retry-as-admin) folgt die übliche Konfliktfrage.
+
 Hat die alte Datei eigene Zugriffsrechte (Vererbung aus oder zusätzliche Einträge), behält die neue sie. Lassen sich diese Rechte nicht lesen oder erlauben sie kein Schreiben, fragt DuxNav wie bei jedem anderen Fehler. Der Besitzer wird nicht übernommen. Eine schreibgeschützte Datei, die sich nicht ersetzen lässt, bleibt schreibgeschützt.
 
 Kopieren in denselben Ordner legt „Name - Copy“ an.
@@ -62,7 +66,7 @@ Der Hilfsprozess bleibt 30 Sekunden nach dem letzten erhöhten Job bestehen; ein
 | Umbenennen | Benennt zurück |
 | Neuer Ordner, neue Datei, neue Verknüpfung | Entfernt sie |
 | Verschieben | Verschiebt zurück an den alten Ort |
-| Kopieren | Legt die neuen Kopien in den Papierkorb |
+| Kopieren | Legt die neuen Kopien in den Papierkorb; wo es keinen gibt, fragt es wie [Entf](#löschen) |
 | Löschen in den Papierkorb | Stellt am alten Ort wieder her, mit den Rechten des Ordners, wie „Wiederherstellen“ im Explorer |
 | Wiederherstellen aus dem Papierkorb | Legt zurück in den Papierkorb |
 
@@ -82,6 +86,19 @@ Endgültig Gelöschtes und überschriebene Dateien kommen nicht zurück.
 
 - **Entf** legt die Auswahl in den Papierkorb. Standardmäßig ohne Nachfrage; wer eine möchte, stellt im Panel „Settings“ „Moving to the recycle bin“ auf „Ask first“.
 - **Shift+Entf** löscht endgültig, immer mit Nachfrage.
+- **Ohne Papierkorb:** Manche Orte haben keinen, etwa WSL (`\\wsl.localhost`). Dort legt Entf zuerst in den Papierkorb, was hineingeht, und fragt dann zum Rest: **Delete permanently**, **Delete all permanently** (wenn weitere Einträge folgen), **Skip** (vorausgewählt), **Skip all** oder **Cancel job**. Wer die Frage nicht möchte, stellt im Panel „Settings“ „Deleting without a recycle bin“ auf „Without asking“; Entf löscht solche Einträge dann sofort, und sie kommen nicht zurück.
+
+## Namen mit Punkt oder Leerzeichen am Ende
+
+WSL, ein NAS oder andere Systeme können Namen wie `foo.` oder `foo ` (mit Leerzeichen am Ende) anlegen. Windows selbst hält sie oft für `foo`; DuxNav unterscheidet sie beim Auflisten, Kopieren, Verschieben, Umbenennen und Löschen. Einiges läuft über die Shell von Windows, die solche Namen nicht ansprechen kann, und ist deshalb eingeschränkt:
+
+- **Papierkorb:** Sie lassen sich nur endgültig löschen; Entf fragt wie an Orten [ohne Papierkorb](#löschen).
+- **Kontextmenü:** Die Einträge von Windows fehlen, die eigenen von DuxNav bleiben.
+- **Nicht möglich:** Ziehen mit der Maus, auch zwischen den Listern, und Öffnen mit dem zugeordneten Programm.
+- **Verknüpfungen** auf so einen Eintrag funktionieren nicht: Windows speichert den Namen ohne den Punkt oder das Leerzeichen, eine Verknüpfung auf `foo.` führt also zu `foo`.
+- **Zwischenablage:** Kopieren und Einfügen in DuxNav geht; der Explorer kann ein eingefügtes `foo.` für `foo` halten.
+- **Neue Namen** dürfen nicht mit Punkt oder Leerzeichen enden. F2 lässt einen solchen Namen, wie er ist, wenn man ihn nicht ändert.
+- **In der Pfadleiste** öffnet ein eingetippter Pfad mit einem Punkt oder Leerzeichen zu viel den Ordner ohne dieses Zeichen, wenn es keinen genau passenden Eintrag gibt: `C:\Windows.` öffnet `C:\Windows`.
 
 ## Papierkorb
 

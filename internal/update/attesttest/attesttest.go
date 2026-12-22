@@ -90,17 +90,28 @@ func ca(parent *x509.Certificate, parentKey *ecdsa.PrivateKey, name string) (*ec
 // Options change what a bundle says; zero fields keep the signer's.
 type Options struct {
 	Repo, Workflow string // of the certificate
+	Ref            string // the Git ref of the run, in the certificate ("refs/heads/master")
 	Issuer         string // the OIDC issuer in the certificate
 	PredicateType  string
-	BadSignature   bool // the DSSE signature is over other data (the log has it anyway)
-	OtherVerifier  bool // the log names another certificate than the bundle
+	Subjects       [][2]string // name and digest of each subject
+	BadSignature   bool        // the DSSE signature is over other data (the log has it anyway)
+	OtherVerifier  bool        // the log names another certificate than the bundle
 }
 
-// Bundle returns a bundle that attests the SHA256 digest (hex).
-func (s *Signer) Bundle(digest string) []byte { return s.BundleWith(digest, Options{}) }
+// Bundle returns a bundle of a run for tag that attests the file name with
+// the SHA256 digest (hex).
+func (s *Signer) Bundle(tag, name, digest string) []byte {
+	return s.BundleWith(tag, name, digest, Options{})
+}
 
 // BundleWith is Bundle with o.
-func (s *Signer) BundleWith(digest string, o Options) []byte {
+func (s *Signer) BundleWith(tag, name, digest string, o Options) []byte {
+	if o.Ref == "" {
+		o.Ref = "refs/tags/" + tag
+	}
+	if o.Subjects == nil {
+		o.Subjects = [][2]string{{name, digest}}
+	}
 	if o.Repo == "" {
 		o.Repo = s.Repo
 	}
@@ -115,7 +126,7 @@ func (s *Signer) BundleWith(digest string, o Options) []byte {
 	}
 	now := time.Now()
 	lk := key()
-	san, err := url.Parse(o.Repo + "/" + o.Workflow + "@refs/heads/master")
+	san, err := url.Parse(o.Repo + "/" + o.Workflow + "@" + o.Ref)
 	if err != nil {
 		panic(err)
 	}
@@ -129,9 +140,13 @@ func (s *Signer) BundleWith(digest string, o Options) []byte {
 		},
 	}, s.interCert, &lk.PublicKey, s.interKey)
 
+	var subjects []any
+	for _, f := range o.Subjects {
+		subjects = append(subjects, map[string]any{"name": f[0], "digest": map[string]string{"sha256": f[1]}})
+	}
 	payload, _ := json.Marshal(map[string]any{
 		"_type":         "https://in-toto.io/Statement/v1",
-		"subject":       []any{map[string]any{"name": "duxnav.zip", "digest": map[string]string{"sha256": digest}}},
+		"subject":       subjects,
 		"predicateType": o.PredicateType,
 		"predicate":     map[string]any{},
 	})

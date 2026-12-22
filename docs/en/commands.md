@@ -180,7 +180,7 @@ Set VIEW=list HIDDEN=on
 | Command | Effect |
 |---|---|
 | `Copy [TO=<target>]`, `Move [TO=<target>]` | Copy or move; without `TO` into the other lister's folder (see below) |
-| `Delete [PERMANENT]` | To the Recycle Bin, or delete permanently (with a question). In the Recycle Bin it always deletes permanently |
+| `Delete [PERMANENT]` | To the Recycle Bin, or delete permanently (with a question). Where there is no recycle bin, it [asks](file-operations.md#delete) before deleting permanently. In the Recycle Bin it always deletes permanently |
 | `Delete RECYCLEBIN` | Empty the Recycle Bin, from anywhere, after a question |
 | `Restore [OTHER] [TO=<path>]` | Put entries from the Recycle Bin back where they came from; `OTHER` into the other lister's folder, `TO` into this folder (one entry: under a new name if `TO` is not a folder) |
 | `Rename` | Rename the entry at the cursor in the list |

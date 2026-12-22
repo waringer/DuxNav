@@ -4,6 +4,15 @@
 
 Was sich für Nutzer ändert, neueste oben. Versionen heißen `Alpha-<Datum>.<Nummer>`, etwa `Alpha-2026-12-09.01` für die erste Version dieses Tages.
 
+## Alpha-2026-12-22.01: kein stilles endgültiges Löschen, genaue Namen, Updates an ihr Release gebunden
+
+- **Löschen ohne Papierkorb:** Entf fragt jetzt, bevor es endgültig löscht, etwa unter `\\wsl.localhost`, wo Dateien bisher sofort und ohne Meldung verschwanden; ebenso das Rückgängigmachen einer Kopie. Die neue Einstellung „Deleting without a recycle bin“ auf der Seite „Lister“ schaltet die Frage ab; Shift+Entf fragt immer ([Löschen](file-operations.md#löschen)).
+- **Namen mit Punkt oder Leerzeichen am Ende**, wie WSL oder ein NAS sie anlegen können, werden nicht mehr mit dem Eintrag ohne dieses Zeichen verwechselt: `foo.` zeigte den Inhalt von `foo`, und Jobs konnten im falschen Ordner lesen oder schreiben. Windows kann sie nicht in den Papierkorb legen, deshalb fragt Entf, bevor es sie endgültig löscht; Ziehen und Öffnen mit einem Programm werden abgelehnt ([Namen mit Punkt oder Leerzeichen am Ende](file-operations.md#namen-mit-punkt-oder-leerzeichen-am-ende)).
+- **Dateien ersetzen:** Kann ein Job nicht feststellen, ob Quelle und Ziel dieselbe Datei sind, etwa weil Rechte fehlen, fragt er, statt zu ersetzen. Eine Datei im Zielordner, die nur ein Administrator sieht, wird nach „Retry as admin“ nicht mehr ohne Frage überschrieben ([Konflikte](file-operations.md#konflikte)).
+- **Herkunft der Updates:** Die Prüfung umfasst jetzt auch die Version und den Namen der ZIP-Datei; eine ältere echte Version kann nicht mehr als neuere durchgehen. Es prüft die laufende Version, das gilt also erst für das Update nach diesem ([Herkunft prüfen](updates.md#herkunft-prüfen)).
+- **Start mit Pfaden:** Kurz nacheinander geöffnete Ordner bekommen ihre Tabs in dieser Reihenfolge, auch wenn einer auf einem langsamen Laufwerk liegt, und in dem Lister, der dabei aktiv war; der Fokus springt nicht mehr aus dem anderen Lister weg ([Erste Schritte](getting-started.md#duxnav-starten)).
+- **Behoben:** F2 auf einen Namen mit Leerzeichen am Ende benannte ihn auch dann um, wenn man ihn unverändert ließ, und Strg+Z konnte einen solchen Namen nach dem Umbenennen vieler Einträge nicht zurückgeben; `duxnav.exe.old` blieb nach einem Update oft bis zum nächsten Start liegen; der erste Start mit einer Datei und ihrem Ordner oder mit mehreren Dateien eines Ordners öffnete den Ordner doppelt.
+
 ## Alpha-2026-12-21.01: sichereres Überschreiben, sichtbare Befehle, freier Platz zieht nach
 
 - **Überschreiben und Verschieben:** Ein Link ersetzt nicht mehr die Datei, zu der er führt; dabei ging sie verloren. Der Job meldet „source and target are the same file“. Eine überschriebene Datei behält ihre eigenen Zugriffsrechte, und eine schreibgeschützte, die sich nicht ersetzen lässt, bleibt schreibgeschützt. Beim Verschieben auf ein anderes Laufwerk bleibt die Quelle, wenn DuxNav nicht feststellen kann, ob sie sich während der Kopie geändert hat ([Konflikte](file-operations.md#konflikte)).

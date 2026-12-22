@@ -7,6 +7,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 func init() {
@@ -161,6 +163,9 @@ func netShares(server string) ([]string, error) {
 
 // Open runs the default action of path, like a double click in Explorer.
 func Open(path string) error {
+	if err := winpath.Check("open", path); err != nil {
+		return err
+	}
 	file, err := windows.UTF16PtrFromString(path)
 	if err != nil {
 		return err

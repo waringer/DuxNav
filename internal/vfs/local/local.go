@@ -6,10 +6,10 @@ import (
 	"errors"
 	"io"
 	"io/fs"
-	"os"
 	"path/filepath"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -27,7 +27,7 @@ var (
 )
 
 // Open opens the file path for reading.
-func (FS) Open(path string) (io.ReadCloser, error) { return os.Open(path) }
+func (FS) Open(path string) (io.ReadCloser, error) { return winpath.Open(path) }
 
 // List streams dir in batches. On Windows os.ReadDir already carries size,
 // time and attributes from FindNextFile, so Info() needs no extra syscall.
@@ -94,7 +94,7 @@ func listShares(server string, out func([]vfs.Entry)) error {
 
 // Stat returns the entry name in dir without following a final link.
 func (FS) Stat(dir, name string) (vfs.Entry, error) {
-	info, err := os.Lstat(filepath.Join(dir, name))
+	info, err := winpath.Lstat(filepath.Join(dir, name))
 	if err != nil {
 		return vfs.Entry{}, err
 	}
@@ -123,7 +123,7 @@ func entryFromInfo(dir, name string, info fs.FileInfo, isDir bool) vfs.Entry {
 	if e.Attr&vfs.AttrLink != 0 && e.Attr&vfs.AttrDir == 0 {
 		// Links are reported without following them; resolve the target so
 		// links to directories can be entered. Rare, so the extra stat is fine.
-		ti, err := os.Stat(filepath.Join(dir, e.Name))
+		ti, err := winpath.Stat(filepath.Join(dir, e.Name))
 		if err == nil && ti.IsDir() || err != nil && folderLink(info) {
 			// A folder link whose target is gone stays a folder: it sorts
 			// with the folders and is entered (and reported) like one.

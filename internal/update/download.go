@@ -120,8 +120,8 @@ func sumFor(list []byte, name string) (string, error) {
 // Download loads the ZIP of r for this system into dir, checks it against
 // SumsName and unpacks it there as the stage for exe, the executable to
 // replace; from is the running version. Before the ZIP it verifies the
-// attestation of the release for the checksum (attest); if that fails, the
-// error is an ErrUnverified, unless unverified, which loads anyway and only
+// attestation of the release for its tag, the name of the ZIP and the
+// checksum (attest); if that fails, the error is an ErrUnverified, unless unverified, which loads anyway and only
 // logs it. progress, if not nil, gets the bytes loaded and the size (-1 if
 // unknown). A stage dir already had is replaced; on an error dir is
 // removed. ctx cancels it; it takes at most DownloadTimeout.

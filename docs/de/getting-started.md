@@ -21,7 +21,7 @@ DuxNav kann auch bei der Anmeldung an Windows starten ([Einstellungen](settings.
 
 ## Nur eine Instanz
 
-Je Konfigurationsordner läuft nur ein DuxNav. Läuft es schon, übergibt ein weiterer Start seine Pfade (falls welche angegeben sind) an das offene Fenster und holt es nach vorn. Reagiert die laufende Instanz nicht, sagt eine Meldung das.
+Je Konfigurationsordner läuft nur ein DuxNav. Läuft es schon, übergibt ein weiterer Start seine Pfade (falls welche angegeben sind) an das offene Fenster und holt es nach vorn. Die Tabs öffnen sich in dem Lister, der in diesem Moment aktiv ist. Startet man DuxNav mehrmals kurz nacheinander, kommen die Tabs in der Reihenfolge der Starts, und der letzte ist aktiv; ein Laufwerk, das nicht antwortet, hält die späteren höchstens je 2 Sekunden auf. Reagiert die laufende Instanz nicht, sagt eine Meldung das.
 
 Weil die Prüfung je Konfigurationsordner gilt, läuft eine [portable Kopie](#portable-modus) neben einer installierten.
 

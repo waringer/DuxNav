@@ -3,6 +3,7 @@ package ui
 import (
 	"context"
 	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -14,6 +15,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -79,6 +81,26 @@ func TestFailureQuestionForce(t *testing.T) {
 	}
 }
 
+// TestFailureQuestionNoBin: what cannot go to the recycle bin can be deleted
+// permanently, but Skip is the default.
+func TestFailureQuestionNoBin(t *testing.T) {
+	for _, err := range []error{winpath.ErrInexact, job.ErrNoBin} {
+		for _, all := range []bool{false, true} {
+			q := failureQuestion(1, job.Recycle, &job.Failure{CanDelete: true, CanDeleteAll: all, Error: job.Error{Path: `C:\a\b.`, Err: err}})
+			want := []string{"Delete permanently", "Skip", "Skip all", "Cancel job"}
+			if all {
+				want = slices.Insert(want, 1, "Delete all permanently")
+			}
+			if !slices.Equal(q.dlg.Buttons, want) || q.dlg.Buttons[q.def] != "Skip" {
+				t.Errorf("%v, all %v: buttons %v, default %d", err, all, q.dlg.Buttons, q.def)
+			}
+			if strings.Count(q.dlg.Text, `C:\a\b.`) != 1 {
+				t.Errorf("text %q", q.dlg.Text)
+			}
+		}
+	}
+}
+
 // unstampedUI returns steps without their stamps, for comparing paths.
 func unstampedUI(steps []job.UndoStep) []job.UndoStep {
 	out := slices.Clone(steps)
@@ -86,4 +108,27 @@ func unstampedUI(steps []job.UndoStep) []job.UndoStep {
 		out[k].Stamp = nil
 	}
 	return out
+}
+
+// TestFailureQuestionMaybeSame: a target that may be the source itself can
+// be replaced all the same, also by an Undo, but Skip is the default.
+func TestFailureQuestionMaybeSame(t *testing.T) {
+	for _, k := range []job.Kind{job.Copy, job.Undo} {
+		for _, admin := range []bool{false, true} {
+			err := fmt.Errorf("%w: %w", job.ErrMaybeSame, os.ErrPermission)
+			q := failureQuestion(1, k, &job.Failure{CanForce: true, CanRetry: true, CanElevate: admin, Error: job.Error{Path: `C:\a\b`, Err: err}})
+			want := []string{"Replace anyway", "Retry", "Skip", "Skip all", "Cancel job"}
+			if admin {
+				want = slices.Insert(want, 2, "Retry as admin")
+			}
+			if !slices.Equal(q.dlg.Buttons, want) || q.dlg.Buttons[q.def] != "Skip" {
+				t.Errorf("%v: buttons %v, default %d", k, q.dlg.Buttons, q.def)
+			}
+			for _, s := range []string{`C:\a\b`, "cannot tell whether", "loses the file"} {
+				if !strings.Contains(q.dlg.Text, s) {
+					t.Errorf("%q lacks %q", q.dlg.Text, s)
+				}
+			}
+		}
+	}
 }

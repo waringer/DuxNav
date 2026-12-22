@@ -634,6 +634,9 @@ func (u *Window) recycler() func(context.Context, []string, func(orig, bin strin
 		if errors.Is(err, shell.ErrAborted) && ctx.Err() == nil {
 			return job.ErrDeclined
 		}
+		if errors.Is(err, shell.ErrNoBin) {
+			return job.ErrNoBin
+		}
 		return err
 	}
 }

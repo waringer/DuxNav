@@ -2,7 +2,6 @@ package widget
 
 import (
 	"image"
-	"strings"
 	"time"
 
 	"gioui.org/f32"
@@ -61,7 +60,7 @@ const (
 	TreeExtra                        // mouse button 4 or 5 (Button) on a row; Index -1 on the free area
 	TreeMenu                         // secondary click, at the release; Index -1 on the free area
 	TreeDragged                      // row Index was dragged (Secondary: with the right button)
-	TreeRenamed                      // the rename editor was submitted (Text)
+	TreeRenamed                      // the rename editor was submitted (Text as typed)
 )
 
 // TreeEvent is reported by Tree.Update.
@@ -372,7 +371,7 @@ func (t *Tree) updateEditor(gtx layout.Context, evs []TreeEvent) []TreeEvent {
 			break
 		}
 		if s, ok := ev.(widget.SubmitEvent); ok && t.renameRow >= 0 {
-			evs = append(evs, TreeEvent{Kind: TreeRenamed, Index: t.renameRow, Text: strings.TrimSpace(s.Text)})
+			evs = append(evs, TreeEvent{Kind: TreeRenamed, Index: t.renameRow, Text: s.Text})
 			t.renameRow = -1
 		}
 	}

@@ -4,9 +4,12 @@ import (
 	"context"
 	"errors"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync/atomic"
 	"time"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // Recycler is implemented by a file system that also moves entries into
@@ -54,8 +57,66 @@ func (j *job) recycle() {
 	j.recycleList(j.spec.Sources)
 }
 
-// recycleList moves srcs into the recycle bin.
+// cannotRecycle reports whether err says that an entry cannot go to the
+// recycle bin, but be deleted permanently.
+func cannotRecycle(err error) bool {
+	return errors.Is(err, ErrNoBin) || errors.Is(err, winpath.ErrInexact)
+}
+
+// recycleList moves srcs into the recycle bin. Those that cannot go there
+// are asked about afterwards: the system has no recycle bin for them
+// (ErrNoBin), or the shell would take them for another entry
+// (winpath.Inexact).
 func (j *job) recycleList(srcs []string) {
+	var left []Error
+	srcs = slices.DeleteFunc(slices.Clone(srcs), func(src string) bool {
+		if !winpath.Inexact(src) {
+			return false
+		}
+		left = append(left, Error{Path: src, Err: winpath.ErrInexact})
+		return true
+	})
+	if len(srcs) > 0 {
+		left = append(j.recycleExact(srcs), left...)
+	}
+	j.deleteInstead(left)
+}
+
+// deleteInstead asks about each of left, which cannot go to the recycle bin,
+// and deletes permanently what the user says; with Spec.DeleteNoBin all of
+// them unasked.
+func (j *job) deleteInstead(left []Error) {
+	left = slices.DeleteFunc(left, func(e Error) bool {
+		_, ok := j.exists(e.Path)
+		return !ok
+	})
+	var del []string
+	for k, e := range left {
+		if j.ctx.Err() != nil {
+			return
+		}
+		j.mu.Lock()
+		all := j.delAll || j.spec.DeleteNoBin
+		j.delMore = k < len(left)-1
+		j.mu.Unlock()
+		if !all {
+			j.setCurrent(e.Path)
+			if j.ask(e.Path, e.Err, false, true, Item{Src: e.Path}) != DeletePermanently {
+				j.files.Add(1)
+				j.filesDone.Add(1)
+				continue
+			}
+		}
+		del = append(del, e.Path)
+	}
+	if len(del) > 0 && j.ctx.Err() == nil {
+		j.deleteList(del)
+	}
+}
+
+// recycleExact moves srcs, which the shell can address, into the recycle
+// bin and returns those that cannot go there.
+func (j *job) recycleExact(srcs []string) (noBin []Error) {
 	n := int64(len(srcs))
 	j.files.Add(n)
 	for _, src := range srcs {
@@ -63,7 +124,7 @@ func (j *job) recycleList(srcs []string) {
 	}
 	if j.recycler() == nil {
 		j.fail(strings.Join(srcs, ", "), errUnsupported, Item{})
-		return
+		return nil
 	}
 	var counted atomic.Int64
 	done := func(orig, bin string) {
@@ -74,7 +135,11 @@ func (j *job) recycleList(srcs []string) {
 			j.addUndo(UndoStep{Op: UndoRestore, From: orig, To: bin})
 		}
 	}
-	defer func() { j.filesDone.Add(max(0, n-counted.Load())) }()
+	defer func() {
+		skipped := int64(len(noBin)) // counted by deleteInstead
+		j.files.Add(-skipped)
+		j.filesDone.Add(max(0, n-skipped-counted.Load()))
+	}()
 	call := func(srcs []string) error {
 		j.alive()
 		defer j.sysSince.Store(0)
@@ -84,15 +149,23 @@ func (j *job) recycleList(srcs []string) {
 	if err != nil && j.ctx.Err() == nil && !errors.Is(err, ErrDeclined) {
 		// One by one what is left, for an error (and a Redo) per source.
 		for _, src := range srcs {
+			if j.ctx.Err() != nil {
+				break
+			}
 			if _, ok := j.exists(src); !ok {
 				continue
 			}
 			for {
 				err := call([]string{src})
+				if errors.Is(err, ErrNoBin) {
+					noBin = append(noBin, Error{Path: src, Err: ErrNoBin})
+					break
+				}
 				if err == nil || errors.Is(err, ErrDeclined) || !j.retry(src, err, Item{Src: src}) {
 					break
 				}
 			}
 		}
 	}
+	return noBin
 }

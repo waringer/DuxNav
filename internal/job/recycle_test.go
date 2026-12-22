@@ -3,7 +3,9 @@ package job
 import (
 	"context"
 	"errors"
+	"os"
 	"path/filepath"
+	"slices"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -115,5 +117,104 @@ func TestRecycleSystemBusy(t *testing.T) {
 	step <- "end"
 	if i := wait(t, q, id); i.SystemBusy || i.State != Done {
 		t.Errorf("ended: busy %v, state %v", i.SystemBusy, i.State)
+	}
+}
+
+// Entries without a recycle bin are deleted unasked only with DeleteNoBin:
+// else each is asked about, "all" answers for the rest. The others are
+// recycled.
+func TestRecycleNoBin(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		noAsk   bool
+		del     bool // DeleteNoBin
+		answers []ErrorAction
+		left    []string // of a, b, c; ok can be recycled
+		errs    int
+	}{
+		{"one by one", false, false, []ErrorAction{DeletePermanently, SkipError, DeletePermanently}, []string{"b"}, 1},
+		{"delete all", false, false, []ErrorAction{SkipError, DeleteAll}, []string{"a"}, 1},
+		{"skip all", false, false, []ErrorAction{DeletePermanently, SkipAllErrors}, []string{"b", "c"}, 2},
+		{"unasked", true, false, nil, []string{"a", "b", "c"}, 3},
+		{"DeleteNoBin", false, true, nil, nil, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			root := t.TempDir()
+			var srcs []string
+			for _, n := range []string{"a", "ok", "b", "c"} {
+				write(t, filepath.Join(root, n, "f"), n)
+				srcs = append(srcs, filepath.Join(root, n))
+			}
+			var recycled []string
+			q := newQueue(t, Config{Recycle: func(_ context.Context, ps []string, done func(string, string)) error {
+				for _, p := range ps {
+					if filepath.Base(p) != "ok" {
+						return ErrNoBin
+					}
+					recycled = append(recycled, filepath.Base(p))
+					os.RemoveAll(p)
+					done(p, "")
+				}
+				return nil
+			}})
+			id := q.Add(Spec{Kind: Recycle, AskErrors: !c.noAsk, DeleteNoBin: c.del, Sources: srcs})
+			for k, a := range c.answers {
+				f := failure(t, q, id)
+				if !f.CanDelete || f.CanDeleteAll != (k < 2) || f.CanForce || f.CanRetry {
+					t.Errorf("question %d: %+v", k, f)
+				}
+				q.Answer(id, a)
+				waitAnswered(t, q, id, f)
+			}
+			i := wait(t, q, id)
+			var left []string
+			for _, n := range []string{"a", "b", "c", "ok"} {
+				if _, err := os.Stat(filepath.Join(root, n, "f")); err == nil {
+					left = append(left, n)
+				}
+			}
+			if !slices.Equal(left, c.left) || len(i.Errors) != c.errs || i.Files != i.FilesDone {
+				t.Errorf("left %q, errors %v, %d of %d", left, i.Errors, i.FilesDone, i.Files)
+			}
+			if !slices.Equal(recycled, []string{"ok"}) {
+				t.Errorf("recycled %q", recycled)
+			}
+		})
+	}
+}
+
+// DeleteNoBin holds for an Undo too, and for what RetryFailed repeats.
+func TestDeleteNoBinRetry(t *testing.T) {
+	for _, kind := range []Kind{Recycle, Undo} {
+		for _, del := range []bool{false, true} {
+			p := filepath.Join(t.TempDir(), "a")
+			write(t, p, "a")
+			var broken atomic.Bool
+			broken.Store(true)
+			q := newQueue(t, Config{Recycle: func(context.Context, []string, func(string, string)) error {
+				if broken.Load() {
+					return errors.New("shell")
+				}
+				return ErrNoBin
+			}})
+			s := Spec{Kind: Recycle, Sources: []string{p}}
+			if kind == Undo {
+				s, _ = UndoSpec([]UndoStep{{Op: UndoRecycle, To: p}})
+			}
+			s.DeleteNoBin = del
+			i := run(t, q, s)
+			if _, err := os.Stat(p); err != nil || len(i.Errors) != 1 {
+				t.Fatalf("%v: %v, errors %v", kind, err, i.Errors)
+			}
+			broken.Store(false)
+			id, ok := q.RetryFailed(i.ID)
+			if !ok {
+				t.Fatalf("%v: not repeated", kind)
+			}
+			i = wait(t, q, id)
+			if _, err := os.Stat(p); (err != nil) != del || (len(i.Errors) == 0) != del {
+				t.Errorf("%v, DeleteNoBin %v: %v, errors %v", kind, del, err, i.Errors)
+			}
+		}
 	}
 }

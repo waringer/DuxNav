@@ -63,18 +63,14 @@ func (j *job) bulkPairs() []Item {
 // entries in it can be renamed together: the deepest go first, so that the
 // paths of the others stay valid. On success every pair leaves an
 // UndoRename step and its target as result, both with the new names of the
-// folders above it.
+// folders above it. The names are not checked here (bulkPairs does so for
+// new ones): an Undo gives back old names, which may end with a dot or a
+// space.
 func (j *job) bulkRename(pairs []Item) {
 	j.mu.Lock()
 	j.noSkip = true
 	j.mu.Unlock()
 	j.files.Add(int64(len(pairs)))
-	for _, p := range pairs {
-		if err := ValidName(filepath.Base(p.Dst)); err != nil {
-			j.fail(p.Dst, err, Item{})
-			return
-		}
-	}
 	for _, p := range pairs {
 		j.touch(filepath.Dir(p.Src))
 	}

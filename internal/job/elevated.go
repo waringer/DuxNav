@@ -169,3 +169,13 @@ func (j *job) linker() func(ctx context.Context, lnk, target string) error {
 	}
 	return func(ctx context.Context, lnk, target string) error { return mark(l.Link(ctx, lnk, target)) }
 }
+
+// SameFile asks the helper; its errors are marked, also that it cannot.
+func (f elevatedFS) SameFile(src, dst string, link bool) (bool, error) {
+	sf, ok := f.FS.(elevate.SameFiler)
+	if !ok {
+		return false, mark(errUnsupported)
+	}
+	same, err := sf.SameFile(src, dst, link)
+	return same, mark(err)
+}

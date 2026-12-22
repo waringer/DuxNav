@@ -55,29 +55,50 @@ func resolvePaths(paths []string) []pathTarget {
 	return out
 }
 
-// openPaths shows paths (command line arguments) in tabs of the active
-// pane, see showPaths, once it is known which of them are files.
-func (u *Window) openPaths(paths []string) {
+// openPaths shows paths (command line arguments) in tabs of the pane that is
+// active now, see showPaths, once it is known which of them are files. The
+// paths of several calls show in the order of the calls: each waits for the
+// one before, which takes at most resolveLimit. opened is the tab that was
+// opened for the first path already, or nil.
+func (u *Window) openPaths(paths []string, opened *app.Lister) {
 	if len(paths) == 0 {
 		return
 	}
+	idx, prev, done := u.ws.Active, u.openDone, make(chan struct{})
+	u.openDone = done
 	go func() {
+		defer close(done)
 		ts := resolvePaths(paths)
-		u.post(func() { u.showPaths(ts) })
+		if prev != nil {
+			<-prev
+		}
+		u.post(func() { u.showPaths(idx, ts, opened) })
 	}()
 }
 
-// showPaths shows each of ts in a tab of the active pane: the one that
-// shows the folder already (W1b), else a new one. New tabs come behind the
-// current one in the order of ts. The last of ts becomes current, the
-// others load when shown.
-func (u *Window) showPaths(ts []pathTarget) {
-	idx, src := u.ws.Active, u.lister()
+// showPaths shows each of ts in a tab of pane idx, or of the active one if
+// that is no longer shown: the tab that shows the folder already (W1b), else
+// a new one. New tabs come behind the current one in the order of ts. The
+// last of ts becomes current, the others load when shown. With opened (see
+// openPaths) the first of ts has its tab. The focus stays with the user who
+// went to the other pane meanwhile.
+func (u *Window) showPaths(idx int, ts []pathTarget, opened *app.Lister) {
+	if !u.ws.Visible(idx) {
+		idx = u.ws.Active
+	}
 	pane := u.ws.Panes[idx]
-	after := pane.Current
+	src, after := pane.Lister(), pane.Current
+	var first pathTarget
+	if opened != nil {
+		first, ts = ts[0], ts[1:]
+	}
 	for n, t := range ts {
 		last := n == len(ts)-1
 		i := openTab(pane.Tabs, t.dir)
+		if i < 0 && opened != nil && app.SamePath(t.dir, first.dir) &&
+			app.SamePath(opened.Path, filepath.Join(first.dir, first.name)) {
+			i = pane.Index(opened) // still loading: its path is the file
+		}
 		if i < 0 {
 			l := u.addTab(idx, t.dir, after, last, src)
 			after++
@@ -97,7 +118,9 @@ func (u *Window) showPaths(ts []pathTarget) {
 			l.SelectWhenAppears([]string{t.name})
 		}
 	}
-	u.focusList = true
+	if idx == u.ws.Active {
+		u.focusList = true
+	}
 }
 
 // openRemote brings the window to the front and opens the paths of a later
@@ -107,7 +130,7 @@ func (u *Window) openRemote(paths []string) {
 	if u.hook != nil {
 		u.hook.activate()
 	}
-	u.openPaths(paths)
+	u.openPaths(paths, nil)
 }
 
 // openTab returns the index of the tab that shows path, or -1.

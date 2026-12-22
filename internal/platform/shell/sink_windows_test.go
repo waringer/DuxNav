@@ -43,3 +43,16 @@ func TestItemError(t *testing.T) {
 		t.Errorf("itemError(E_FAIL) = %v", err)
 	}
 }
+
+// An item the shell would not put into the recycle bin stops the operation
+// before it is deleted permanently.
+func TestSinkStopsWithoutBin(t *testing.T) {
+	s := newDeleteSink(context.Background(), nil)
+	defer s.close()
+	if hr := sinkPreDeleteItem(s.ptr(), 0x282, 0); hr != 0 || s.noBin { // the flags seen on NTFS
+		t.Fatalf("with a recycle bin: %#x, noBin %v", hr, s.noBin)
+	}
+	if hr := sinkPreDeleteItem(s.ptr(), 0x202, 0); hr != copyEngineUserCancelled || !s.noBin { // on WSL
+		t.Fatalf("without a recycle bin: %#x, noBin %v", hr, s.noBin)
+	}
+}
