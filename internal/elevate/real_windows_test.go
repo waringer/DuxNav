@@ -205,3 +205,33 @@ func TestLeaseDoesNotBlock(t *testing.T) {
 		t.Errorf("slow lease: %v", err)
 	}
 }
+
+// TestHelperSameFile: both entries belong to the job; a link may lead out
+// of its folders, but only yes or no comes back.
+func TestHelperSameFile(t *testing.T) {
+	dir := t.TempDir()
+	job, out := filepath.Join(dir, "job"), filepath.Join(dir, "secret")
+	for _, p := range []string{filepath.Join(job, "x.txt"), filepath.Join(out, "x.txt")} {
+		os.MkdirAll(filepath.Dir(p), 0o755)
+		os.WriteFile(p, nil, 0o644)
+	}
+	mklink(t, filepath.Join(job, "j"), out)
+	mklink(t, filepath.Join(job, "self"), job)
+	mklink(t, filepath.Join(job, "dead"), filepath.Join(out, "missing"))
+	l := realLease(t, job)
+	x := filepath.Join(job, "x.txt")
+	for _, p := range [][2]string{{x, filepath.Join(out, "x.txt")}, {filepath.Join(out, "x.txt"), x}, {x, filepath.Join(job, "j", "x.txt")}} {
+		if _, err := l.SameFile(p[0], p[1], true); !errors.Is(err, ErrOutsideJob) {
+			t.Errorf("SameFile(%s, %s) = %v, want ErrOutsideJob", p[0], p[1], err)
+		}
+	}
+	if same, err := l.SameFile(filepath.Join(job, "self", "x.txt"), x, false); !same || err != nil {
+		t.Errorf("behind a junction: %v, %v", same, err)
+	}
+	if same, err := l.SameFile(filepath.Join(job, "j"), x, true); same || err != nil {
+		t.Errorf("link that leads out: %v, %v", same, err)
+	}
+	if _, err := l.SameFile(filepath.Join(job, "dead"), x, true); !errors.Is(err, os.ErrNotExist) || strings.Contains(err.Error(), "secret") {
+		t.Errorf("dead link: %v, want not found without the path", err)
+	}
+}

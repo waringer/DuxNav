@@ -36,5 +36,8 @@ func (f *helperFS) Recycle(ctx context.Context, paths []string, owner uintptr, d
 	if errors.Is(err, shell.ErrAborted) && ctx.Err() == nil {
 		return elevate.ErrDeclined
 	}
+	if errors.Is(err, shell.ErrNoBin) {
+		return elevate.ErrNoBin
+	}
 	return err
 }

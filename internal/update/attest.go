@@ -45,7 +45,7 @@ var maxBundle int64 = 256 << 10
 
 // Trust is what a bundle is checked against: the Fulcio CA, the key of the
 // Rekor log, and the GitHub repository and workflow that built the
-// release.
+// release. The tag is not part of it: it comes from the release.
 type Trust struct {
 	Roots, Intermediates *x509.CertPool
 	Rekor                *ecdsa.PublicKey
@@ -64,7 +64,8 @@ func SetTrust(t Trust) (restore func()) {
 }
 
 // attest loads the bundle of the ZIP name of r and verifies it for the
-// SHA256 digest (hex). Every error is an ErrUnverified.
+// SHA256 digest (hex); it must come from a run on the tag of r. Every error
+// is an ErrUnverified.
 func attest(ctx context.Context, r Release, name, digest, agent string) error {
 	u := r.Assets[BundleName(name)]
 	if u == "" {
@@ -85,7 +86,7 @@ func attest(ctx context.Context, r Release, name, digest, agent string) error {
 	if int64(len(data)) > maxBundle {
 		return unverifiedf("the attestation is too large")
 	}
-	return verifyBundle(data, digest)
+	return verifyBundle(data, "refs/tags/"+r.Tag, name, digest)
 }
 
 // The parts of a Sigstore bundle (protobuf-specs, JSON form) that are
@@ -174,13 +175,14 @@ const (
 	dssePAEPrefix = "DSSEv1"
 )
 
-// verifyBundle checks that data, a Sigstore bundle, attests digest (the
-// SHA256 of a ZIP, hex) as built by trust's workflow: it was logged in
-// Rekor (signed entry timestamp), its certificate comes from Fulcio at
-// that time and names the repository and workflow, its DSSE signature
-// holds, and its in-toto statement has digest as a subject. Every error is
-// an ErrUnverified.
-func verifyBundle(data []byte, digest string) error {
+// verifyBundle checks that data, a Sigstore bundle, attests the ZIP name
+// with the SHA256 digest (hex) as built by trust's workflow on ref: it was
+// logged in Rekor (signed entry timestamp), its certificate comes from
+// Fulcio at that time and names the repository, workflow and ref, its DSSE
+// signature holds, and its in-toto statement has name with digest as a
+// subject. Without ref and name, the files of an older release would pass
+// as a newer one. Every error is an ErrUnverified.
+func verifyBundle(data []byte, ref, name, digest string) error {
 	var b sigBundle
 	if err := json.Unmarshal(data, &b); err != nil {
 		return unverifiedf("the attestation cannot be read: %w", err)
@@ -206,7 +208,7 @@ func verifyBundle(data []byte, digest string) error {
 	}); err != nil {
 		return unverifiedf("the certificate does not come from Sigstore: %w", err)
 	}
-	if err := identity(leaf); err != nil {
+	if err := identity(leaf, ref); err != nil {
 		return err
 	}
 	key, ok := leaf.PublicKey.(*ecdsa.PublicKey)
@@ -227,10 +229,18 @@ func verifyBundle(data []byte, digest string) error {
 	if st.Type != statementV1 || st.PredicateType != slsaProvV1 {
 		return unverifiedf("the statement is no build provenance (%s, %s)", st.Type, st.PredicateType)
 	}
+	other := ""
 	for _, s := range st.Subject {
-		if strings.EqualFold(s.Digest["sha256"], digest) {
+		if !strings.EqualFold(s.Digest["sha256"], digest) {
+			continue
+		}
+		if s.Name == name {
 			return nil
 		}
+		other = s.Name
+	}
+	if other != "" {
+		return unverifiedf("the attestation has this download under another name (%s)", other)
 	}
 	return unverifiedf("the attestation is not about this download")
 }
@@ -320,8 +330,8 @@ func logged(b *sigBundle, leaf *x509.Certificate) (time.Time, error) {
 }
 
 // identity checks that leaf was issued for a GitHub Actions run of
-// trust's workflow in trust's repository.
-func identity(leaf *x509.Certificate) error {
+// trust's workflow in trust's repository, on the Git ref.
+func identity(leaf *x509.Certificate, ref string) error {
 	if v := extension(leaf, oidIssuer); v != githubIssuer {
 		return unverifiedf("the certificate was not issued for GitHub Actions (%q)", v)
 	}
@@ -329,10 +339,19 @@ func identity(leaf *x509.Certificate) error {
 		return unverifiedf("the release was built in another repository (%q)", v)
 	}
 	prefix := trust.Repo + "/" + trust.Workflow + "@"
+	other := ""
 	for _, u := range leaf.URIs {
-		if strings.HasPrefix(u.String(), prefix) {
+		got, ok := strings.CutPrefix(u.String(), prefix)
+		if !ok {
+			continue
+		}
+		if got == ref {
 			return nil
 		}
+		other = got
+	}
+	if other != "" {
+		return unverifiedf("the attestation is for %s, not for %s", other, ref)
 	}
 	return unverifiedf("the release was built by another workflow (%v)", leaf.URIs)
 }

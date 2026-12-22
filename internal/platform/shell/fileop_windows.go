@@ -15,6 +15,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/platform/com"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 var (
@@ -40,9 +41,15 @@ const (
 // not fit into the recycle bin).
 var ErrAborted = errors.New("cancelled")
 
-// Recycle moves paths into the recycle bin. It blocks until done. The
-// shell asks (owned by owner) before deleting anything permanently, for
-// example files too large for the recycle bin; answering no leaves them.
+// ErrNoBin is returned by Recycle when a path cannot go to the recycle bin:
+// its place has none (WSL, network shares), say. The path and those after
+// it are left alone.
+var ErrNoBin = errors.New("cannot go to the recycle bin")
+
+// Recycle moves paths into the recycle bin. It blocks until done. Nothing is
+// deleted permanently unasked: Recycle stops with ErrNoBin before a path the
+// shell would not recycle, and if the shell itself finds out only later, it
+// asks (owned by owner); answering no leaves the path (ErrAborted).
 //
 // done (may be nil) is called for each of paths once it is gone, with the
 // path it got in the recycle bin; bin is "" if it was deleted permanently.
@@ -139,7 +146,11 @@ func recycle(ctx context.Context, paths []string, owner uintptr, done func(orig,
 			return err
 		}
 	}
-	if err := com.Check("PerformOperations", com.Call(op, 21)); err != nil {
+	err = com.Check("PerformOperations", com.Call(op, 21))
+	if sink.noBin {
+		return ErrNoBin
+	}
+	if err != nil {
 		var ce *com.Error
 		if errors.As(err, &ce) && uint32(ce.HR) == copyEngineUserCancelled {
 			return ErrAborted
@@ -182,7 +193,12 @@ func itemError(path string, hr uintptr) error {
 	return &os.PathError{Op: "recycle", Path: path, Err: err}
 }
 
+// shellItem returns the shell item of path. A path the shell would take for
+// another entry is refused (winpath.ErrInexact).
 func shellItem(path string) (unsafe.Pointer, error) {
+	if err := winpath.Check("recycle", path); err != nil {
+		return nil, err
+	}
 	name, err := syscall.UTF16PtrFromString(path)
 	if err != nil {
 		return nil, err

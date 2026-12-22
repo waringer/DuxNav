@@ -12,6 +12,7 @@ import (
 	"runtime"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
@@ -158,9 +159,9 @@ func copyFile(src, dst string) error {
 
 // Install replaces exe with the executable of st: it checks its SHA256,
 // copies it next to exe as exe.new, checks the copy, renames exe to
-// exe.old (Windows allows that for a running program) and exe.new to exe. The other files of the
-// release replace those next to exe that exist; a failure there is only
-// logged. The stage is removed afterwards.
+// exe.old (Windows allows that for a running program) and exe.new to exe.
+// The other files of the release replace those next to exe that exist; a
+// failure there is only logged. The stage is removed afterwards.
 func (st Stage) Install(exe string) error {
 	src := filepath.Join(st.dir, st.Tag)
 	sum, err := fileSum(filepath.Join(src, ExeName))
@@ -223,13 +224,37 @@ func (st Stage) Install(exe string) error {
 	return nil
 }
 
-// Cleanup removes what an update left next to exe: the old executable,
-// once it no longer runs, and a copy that was not renamed.
+// Cleanup tries to remove the old executable again after cleanupPause,
+// doubled each time up to cleanupMaxPause, for cleanupTimeout in all.
+// Variables for tests.
+var (
+	cleanupPause    = 100 * time.Millisecond
+	cleanupMaxPause = 2 * time.Second
+	cleanupTimeout  = 30 * time.Second
+)
+
+// Cleanup removes what an update left next to exe: a copy that was not
+// renamed, and the old executable once it no longer runs. After Update the
+// old process still ends while the new one starts, and Windows does not
+// remove a running program, so Cleanup waits for it (call it on a goroutine
+// of its own). What is left then goes at the next start.
 func Cleanup(exe string) {
-	for _, p := range []string{exe + ".old", exe + ".new"} {
-		if err := os.Remove(p); err != nil && !errors.Is(err, os.ErrNotExist) {
-			dlog.Printf("update: %v", err)
+	// Only once: later it could be the copy of the next update.
+	if err := os.Remove(exe + ".new"); err != nil && !errors.Is(err, os.ErrNotExist) {
+		dlog.Printf("update: %v", err)
+	}
+	deadline := time.Now().Add(cleanupTimeout)
+	for pause := cleanupPause; ; pause = min(2*pause, cleanupMaxPause) {
+		err := os.Remove(exe + ".old")
+		if err == nil || errors.Is(err, os.ErrNotExist) {
+			return
 		}
+		left := time.Until(deadline)
+		if left <= 0 {
+			dlog.Printf("update: %v; tried for %v", err, cleanupTimeout)
+			return
+		}
+		time.Sleep(min(pause, left))
 	}
 }
 

@@ -2,12 +2,12 @@ package ui
 
 import (
 	"io"
-	"os"
 	"slices"
 
 	"gioui.org/layout"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // Hex in the viewer (M10c3): the whole file, 16 bytes a line; the blocks
@@ -23,7 +23,7 @@ const (
 // viewerReadAt reads n bytes of the file at path from off (on a
 // goroutine); fewer at its end. A variable for the tests.
 var viewerReadAt = func(path string, off int64, n int) ([]byte, error) {
-	f, err := os.Open(path)
+	f, err := winpath.Open(path)
 	if err != nil {
 		return nil, err
 	}

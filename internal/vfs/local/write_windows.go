@@ -17,6 +17,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -283,7 +284,7 @@ func (f FS) CopyDirLink(src, dst string) error {
 		}
 		// Elevated, the privilege is there but not enabled without developer
 		// mode; CreateSymbolicLink enables it.
-		target, rerr := os.Readlink(src)
+		target, rerr := winpath.Readlink(src)
 		if rerr != nil {
 			return &os.PathError{Op: "link", Path: dst, Err: symlinkErr(err)}
 		}
@@ -368,7 +369,13 @@ func (FS) CopyMeta(src, dst string) error {
 }
 
 // HardLink gives the file src the further name dst (os.Link).
-func (FS) HardLink(src, dst string) error { return os.Link(src, dst) }
+func (FS) HardLink(src, dst string) error {
+	err := os.Link(winpath.Exact(src), winpath.Exact(dst))
+	if le, ok := err.(*os.LinkError); ok {
+		return &os.LinkError{Op: le.Op, Old: src, New: dst, Err: le.Err}
+	}
+	return err
+}
 
 // symlinkUnprivileged lets CreateSymbolicLink work without the privilege
 // in developer mode.

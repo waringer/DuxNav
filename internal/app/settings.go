@@ -529,9 +529,12 @@ type ListerSettings struct {
 	// DefaultRunEachAsk.
 	RunEachAsk *int `json:"runEachAsk,omitempty"`
 	// ConfirmRecycle makes Delete ask before it moves files and folders to
-	// the recycle bin (deleting for good always asks). Missing (also
-	// false): no question.
+	// the recycle bin. Missing (also false): no question.
 	ConfirmRecycle bool `json:"confirmRecycle,omitempty"`
+	// ConfirmNoBin makes Delete and Undo ask before they delete for good
+	// what cannot go to the recycle bin; Shift+Delete asks either way.
+	// Missing (also null): true.
+	ConfirmNoBin *bool `json:"confirmNoBin,omitempty"`
 	// RelativeDates makes the date columns show "Today", "Yesterday" and
 	// "2 days ago" with the time instead of the date of the last three
 	// days. Missing (also false): always the date.
@@ -594,6 +597,10 @@ func (s ListerSettings) RunEachAskFrom() int {
 // FullRow reports whether the whole row is the target in Details view
 // (see FullRowSelect).
 func (s ListerSettings) FullRow() bool { return s.FullRowSelect == nil || *s.FullRowSelect }
+
+// AskNoBin reports whether to ask before deleting for good what cannot go
+// to the recycle bin (see ConfirmNoBin).
+func (s ListerSettings) AskNoBin() bool { return s.ConfirmNoBin == nil || *s.ConfirmNoBin }
 
 // SlowClickWindow is SlowClick as a time: 0 for no limit, a negative
 // value if slow clicks are off (as widget.ColumnList.SlowWindow).

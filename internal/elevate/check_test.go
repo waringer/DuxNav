@@ -15,6 +15,7 @@ func TestHelperRejectsDevicePaths(t *testing.T) {
 		`\\.\PhysicalDrive0`, `\\.\C:\x`, `\\?\GLOBALROOT\Device\HarddiskVolume1\x`,
 		`\\?\Volume{01234567-89ab-cdef-0123-456789abcdef}\x`, `\??\C:\x`,
 		`rel\x`, `C:x`, `\x`, `C:\a\..\b`, `C:\a\...\b`, `\\srv`, `\\srv\..\x`, "C:\\a\x00b",
+		`C:\a:stream`, `C:\a:s\b`, `\\?\C:\a::$DATA`, `\\srv\sh\a:s`,
 	} {
 		if err := c.Mkdir(p); !errors.Is(err, ErrDevicePath) {
 			t.Errorf("Mkdir(%q) = %v, want ErrDevicePath", p, err)
@@ -28,7 +29,7 @@ func TestHelperRejectsDevicePaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, p := range []string{`C:\a`, `c:/a/b`, `\\?\C:\a`, `\\srv\sh\a`, `\\?\UNC\srv\sh\a`, `\\SRV\SH`} {
+	for _, p := range []string{`C:\a`, `c:/a/b`, `\\?\C:\a`, `\\srv\sh\a`, `\\?\UNC\srv\sh\a`, `\\SRV\SH`, `C:\a.\b.`} {
 		if err := l.Mkdir(p); err != nil {
 			t.Errorf("Mkdir(%q) = %v", p, err)
 		}

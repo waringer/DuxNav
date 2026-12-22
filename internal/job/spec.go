@@ -118,6 +118,9 @@ type Spec struct {
 	// KeepHardLinks (Copy, Move): further names of a file copied by the
 	// job become hard links to its first copy (local sources only).
 	KeepHardLinks bool
+	// DeleteNoBin (Recycle, Undo): what cannot go to the recycle bin is
+	// deleted permanently without asking (Failure.CanDelete).
+	DeleteNoBin bool
 }
 
 // State is the state of a job.
@@ -151,8 +154,13 @@ type Error struct {
 
 func (e Error) Error() string {
 	switch {
+	case errors.Is(e.Err, ErrMaybeSame): // whatever the reason in it is
+		return fmt.Sprintf("%s: %v", e.Path, e.Err)
 	case errors.Is(e.Err, fs.ErrPermission), errors.Is(e.Err, fs.ErrNotExist), errors.Is(e.Err, fs.ErrExist):
 		return e.Message() + ": " + e.Path
+	}
+	if pe, ok := e.Err.(*fs.PathError); ok && pe.Path == e.Path {
+		return fmt.Sprintf("%s: %v", e.Path, pe.Err) // the path once
 	}
 	return fmt.Sprintf("%s: %v", e.Path, e.Err)
 }
@@ -160,6 +168,8 @@ func (e Error) Error() string {
 // Message describes the error without the path.
 func (e Error) Message() string {
 	switch {
+	case errors.Is(e.Err, ErrMaybeSame):
+		return e.Err.Error()
 	case errors.Is(e.Err, fs.ErrPermission):
 		return "Access denied"
 	case errors.Is(e.Err, fs.ErrNotExist):
@@ -198,9 +208,14 @@ type Failure struct {
 	// CanElevate: the error is a missing right and the rest of the job can
 	// run elevated (RetryElevated).
 	CanElevate bool
-	// CanForce: the step can be done all the same (Force), e.g. an Undo of
-	// an entry changed since the job.
+	// CanForce: the step can be done all the same (Force): an Undo of
+	// an entry changed since the job, replacing a target that may be the
+	// source itself (ErrMaybeSame).
 	CanForce bool
+	// CanDelete: the entry cannot go to the recycle bin (ErrNoBin,
+	// winpath.ErrInexact), but be deleted permanently (DeletePermanently);
+	// CanDeleteAll: more such entries follow (DeleteAll).
+	CanDelete, CanDeleteAll bool
 	// ElevateErr is why the last RetryElevated failed (the UAC prompt was
 	// declined, say); nil if it was not tried.
 	ElevateErr error
@@ -216,7 +231,9 @@ const (
 	// RetryElevated runs the rest of the job elevated, beginning with the
 	// failed step (only if CanElevate).
 	RetryElevated
-	Force // do the step all the same (only if CanForce)
+	Force             // do the step all the same (only if CanForce)
+	DeletePermanently // instead of recycling (only if CanDelete)
+	DeleteAll         // and all further ones without asking (only if CanDeleteAll)
 )
 
 // Info is a snapshot of a job.
@@ -233,7 +250,7 @@ type Info struct {
 	CurrentSize, CurrentDone int64
 	Rate                     float64 // bytes per second, smoothed
 
-	Errors   []Error
+	Errors   []Error // shared by the snapshots: read only
 	Conflict *Conflict
 	Failure  *Failure
 	// Results are the new top-level entries, e.g. to select them; Touched

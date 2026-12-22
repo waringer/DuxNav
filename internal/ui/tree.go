@@ -275,7 +275,7 @@ func (u *Window) treeEvents(gtx layout.Context) {
 		case widget.TreeRenamed:
 			switch n.Kind {
 			case app.NodeFavorite:
-				u.favorites.Rename(n.Index, ev.Text)
+				u.favorites.Rename(n.Index, strings.TrimSpace(ev.Text))
 			case app.NodeDir:
 				u.treeRenameFolder(n, ev.Index, ev.Text)
 			}
@@ -289,11 +289,14 @@ func (u *Window) treeEvents(gtx layout.Context) {
 // the reason; a rename that fails in the job does so too (renameAgain).
 func (u *Window) treeRenameFolder(n *app.Node, i int, text string) {
 	old := filepath.Base(n.Path)
-	text = job.TrimName(text)
-	switch {
-	case text == old:
+	if text == old { // before trimming: it may end with a space
 		return
-	case text == "":
+	}
+	text = job.TrimName(text)
+	switch text {
+	case old:
+		return
+	case "":
 		u.tree.view.ResumeRename(i, old, "The name must not be empty")
 		return
 	}

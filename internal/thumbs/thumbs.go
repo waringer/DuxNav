@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 
 	_ "golang.org/x/image/bmp"
 	xdraw "golang.org/x/image/draw"
@@ -143,7 +144,7 @@ type head struct {
 // openHead opens path and reads its header, checking the limits; the
 // caller closes the file.
 func openHead(path string) (*os.File, head, error) {
-	f, err := os.Open(path)
+	f, err := winpath.Open(path)
 	if err != nil {
 		return nil, head{}, err
 	}

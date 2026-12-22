@@ -16,17 +16,14 @@ import (
 // value in answer: nil lets it look, an error is its result.
 func heldStat(t *testing.T) (n *atomic.Int32, answer chan error) {
 	n, answer = &atomic.Int32{}, make(chan error)
-	statPath = func(p string) (os.FileInfo, error) {
+	statPathHook.use(t, func(p string) (os.FileInfo, error) {
 		n.Add(1)
 		if err := <-answer; err != nil {
 			return nil, err
 		}
 		return os.Stat(p)
-	}
-	t.Cleanup(func() {
-		close(answer)
-		statPath = os.Stat
 	})
+	t.Cleanup(func() { close(answer) })
 	return n, answer
 }
 

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -16,6 +17,7 @@ import (
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/elevation"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -149,6 +151,9 @@ func (u *Window) addJob(s job.Spec, f jobFollow) int {
 	}
 	if s.Kind == job.Copy || s.Kind == job.Move {
 		s.KeepHardLinks = u.settings.Jobs.KeepHardLinks
+	}
+	if s.Kind == job.Recycle || s.Kind == job.Undo {
+		s.DeleteNoBin = !u.settings.Lister.AskNoBin()
 	}
 	id := u.queue().Add(s)
 	if id == 0 {
@@ -520,13 +525,36 @@ func failureQuestion(id int, k job.Kind, f *job.Failure) jobQuestion {
 			def = 1
 		}
 	}
+	maybeSame := errors.Is(f.Err, job.ErrMaybeSame)
 	if f.CanForce {
-		// Taking back what changed since is not the default: Skip is.
-		buttons = append([]string{"Undo anyway"}, buttons...)
+		// Taking back what changed since, or replacing what may be the source
+		// itself, is not the default: Skip is.
+		force := "Undo anyway"
+		if maybeSame {
+			force = "Replace anyway"
+		}
+		buttons = append([]string{force}, buttons...)
 		actions = append([]job.ErrorAction{job.Force}, actions...)
-		def++
+		def = slices.Index(buttons, "Skip")
 	}
 	text := f.Error.Error()
+	if maybeSame {
+		text += "\n\nIf they are the same file, replacing it loses the file."
+	}
+	if f.CanDelete {
+		// Skip is the default here too: Delete meant the recycle bin.
+		del, act := []string{"Delete permanently"}, []job.ErrorAction{job.DeletePermanently}
+		if f.CanDeleteAll {
+			del, act = append(del, "Delete all permanently"), append(act, job.DeleteAll)
+		}
+		def += len(del)
+		buttons, actions = append(del, buttons...), append(act, actions...)
+		why := "Windows has no recycle bin for this entry."
+		if errors.Is(f.Err, winpath.ErrInexact) {
+			why = "The name ends with a dot or a space. Windows cannot move such entries to the recycle bin."
+		}
+		text = f.Path + "\n\n" + why + " It can only be deleted permanently. This cannot be undone."
+	}
 	if f.ElevateErr != nil {
 		text += "\n\nRunning as administrator failed: " + f.ElevateErr.Error() + "."
 	}

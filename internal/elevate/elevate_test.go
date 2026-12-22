@@ -419,6 +419,8 @@ func (f recycleFS) Recycle(ctx context.Context, paths []string, owner uintptr, d
 		switch p {
 		case "no":
 			return fmt.Errorf("shell: %w", ErrDeclined)
+		case "nobin":
+			return fmt.Errorf("shell: %w", ErrNoBin)
 		case "block":
 			<-ctx.Done()
 			return ctx.Err()
@@ -441,6 +443,10 @@ func TestRecycle(t *testing.T) {
 	}
 	if err := c.Recycle(context.Background(), []string{tp("no")}, 0, nil); !errors.Is(err, ErrDeclined) {
 		t.Errorf("declined: Recycle = %v, want ErrDeclined", err)
+	}
+	<-f.owner
+	if err := c.Recycle(context.Background(), []string{tp("nobin")}, 0, nil); !errors.Is(err, ErrNoBin) {
+		t.Errorf("no recycle bin: Recycle = %v, want ErrNoBin", err)
 	}
 	<-f.owner
 	ctx, cancel := context.WithCancel(context.Background())
@@ -509,5 +515,38 @@ func TestCreateWithACL(t *testing.T) {
 	c := pair(t, struct{ FS }{local.FS{}})
 	if m, err := c.CreateWithACL(tp("a"), tp("b")); m || err != nil {
 		t.Errorf("without rights: %v, %v", m, err)
+	}
+}
+
+// sameFS answers SameFile and records the call.
+type sameFS struct {
+	local.FS
+	got  *string
+	same bool
+	err  error
+}
+
+func (f sameFS) SameFile(src, dst string, link bool) (bool, error) {
+	*f.got = fmt.Sprint(src, dst, link)
+	return f.same, f.err
+}
+
+func TestSameFile(t *testing.T) {
+	for _, f := range []sameFS{{same: true}, {}, {err: os.ErrPermission}} {
+		for _, link := range []bool{true, false} {
+			var got string
+			f.got = &got
+			same, err := pair(t, f).SameFile(tp("a"), tp("b"), link)
+			if same != f.same || !errors.Is(err, f.err) || (err == nil) != (f.err == nil) {
+				t.Errorf("SameFile = %v, %v, want %v, %v", same, err, f.same, f.err)
+			}
+			if want := fmt.Sprint(tp("a"), tp("b"), link); got != want {
+				t.Errorf("called with %s, want %s", got, want)
+			}
+		}
+	}
+	// A helper whose file system cannot tell says so.
+	if same, err := pair(t, struct{ FS }{local.FS{}}).SameFile(tp("a"), tp("b"), false); same || !errors.Is(err, errors.ErrUnsupported) {
+		t.Errorf("without SameFiler: %v, %v", same, err)
 	}
 }

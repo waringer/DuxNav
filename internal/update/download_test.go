@@ -65,7 +65,7 @@ func serveRelease(t *testing.T, data []byte, sums string) served {
 	}
 	s := testSigner(t)
 	bundle := new(atomic.Pointer[[]byte])
-	b := s.Bundle(sumOf(data))
+	b := s.Bundle(newTag, name, sumOf(data))
 	bundle.Store(&b)
 	hits, zips := new(atomic.Int32), new(atomic.Int32)
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -177,7 +177,7 @@ func TestDownloadErrors(t *testing.T) {
 			if c.name == "damaged" {
 				// The attestation is about the sum in the list, as from a
 				// release whose ZIP was damaged after it was attested.
-				b := r.signer.Bundle(strings.Repeat("ab", 32))
+				b := r.signer.Bundle(newTag, AssetName(newTag), strings.Repeat("ab", 32))
 				r.bundle.Store(&b)
 			}
 			ctx := context.Background()

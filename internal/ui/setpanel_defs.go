@@ -228,12 +228,24 @@ var settingDefs = []settingDef{
 	},
 	{
 		page: setPageLister, path: "lister.confirmRecycle", label: "Moving to the recycle bin",
-		help:      "Whether Delete asks before it moves files and folders to the recycle bin. Deleting for good always asks.",
+		help:      "Whether Delete asks before it moves files and folders to the recycle bin. Shift+Delete always asks.",
 		values:    []string{"false", "true"},
 		labels:    []string{"Without asking", "Ask first"},
 		get:       func(s *app.Settings) string { return strconv.FormatBool(s.Lister.ConfirmRecycle) },
 		set:       func(s *app.Settings, v string) { s.Lister.ConfirmRecycle = v == "true" },
 		jsonValue: func(v string) any { return v == "true" },
+	},
+	{
+		page: setPageLister, path: "lister.confirmNoBin", label: "Deleting without a recycle bin",
+		help:   "Whether Delete, and Undo of a copy, ask before they permanently delete what cannot go to the recycle bin, for example in WSL. Without asking, it is gone at once and cannot be restored. Shift+Delete always asks.",
+		values: []string{"true", "false"},
+		labels: []string{"Ask first", "Without asking"},
+		get:    func(s *app.Settings) string { return strconv.FormatBool(s.Lister.AskNoBin()) },
+		set: func(s *app.Settings, v string) {
+			on := v != "false"
+			s.Lister.ConfirmNoBin = &on
+		},
+		jsonValue: func(v string) any { return v != "false" },
 	},
 	{
 		page: setPageLister, path: "lister.relativeDates", label: "Dates in lists",

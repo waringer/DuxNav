@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -116,15 +117,22 @@ func (l *Lister) load(t loadTarget) {
 			}
 			l.push(gen, es, kc)
 		} else {
-			path := t.path
+			path, asked := t.path, t.path
 			linkFrom, follows := "", 0 // the first link followed, and how many
 			for {
 				err = p.List(ctx, path, func(b []vfs.Entry) { l.push(gen, b, kc) })
 				if err == nil || ctx.Err() != nil {
 					break
 				}
+				// A typed path with a dot or a space too many at the end.
+				if p := winpath.Loose(path); t.fileToFolder && path == t.path && p != path &&
+					errors.Is(err, fs.ErrNotExist) && !IsVirtual(path) {
+					path, asked = p, p
+					l.retarget(gen, path)
+					continue
+				}
 				// A file: its folder, with the cursor on it.
-				if t.fileToFolder && path == t.path && !platform.IsNetworkError(err) && !IsVirtual(path) {
+				if t.fileToFolder && path == asked && !platform.IsNetworkError(err) && !IsVirtual(path) {
 					if dir, name := parentOf(path); dir != ThisPC && name != "" {
 						if e, serr := p.Stat(dir, name); serr == nil && !e.IsDir() {
 							path = dir

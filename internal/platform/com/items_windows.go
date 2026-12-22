@@ -8,6 +8,8 @@ import (
 	"strings"
 	"syscall"
 	"unsafe"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 var (
@@ -17,8 +19,12 @@ var (
 	procSHGetDesktopFolder = shell32.NewProc("SHGetDesktopFolder")
 )
 
-// ParseName returns the absolute ID list of path; Free it.
+// ParseName returns the absolute ID list of path; Free it. A path the
+// shell would take for another entry is refused (winpath.ErrInexact).
 func ParseName(path string) (unsafe.Pointer, error) {
+	if err := winpath.Check("shell item", path); err != nil {
+		return nil, err
+	}
 	name, err := syscall.UTF16PtrFromString(path)
 	if err != nil {
 		return nil, err

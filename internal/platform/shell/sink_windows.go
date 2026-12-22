@@ -31,6 +31,7 @@ type deleteSink struct {
 	// and then calls the operation aborted.
 	failed     uintptr
 	failedPath string
+	noBin      bool // stopped before an item that cannot go to the recycle bin
 }
 
 var (
@@ -135,10 +136,24 @@ func sinkRelease(this uintptr) uintptr {
 // ends the whole operation, as if the user had cancelled it.
 const copyEngineUserCancelled = 0x80270000
 
+// tsfDeleteRecycleIfPossible (TSF_DELETE_RECYCLE_IF_POSSIBLE) is set for an
+// item that goes to the recycle bin. Without it the shell deletes the item
+// permanently, in some places (WSL) without the warning asked for
+// (FOF_WANTNUKEWARNING).
+const tsfDeleteRecycleIfPossible = 0x80
+
 // sinkPreDeleteItem: (flags, psiItem). It stops the operation once the
-// context is cancelled.
-func sinkPreDeleteItem(this, _, _ uintptr) uintptr {
-	if s := sinkOf(this); s != nil && s.ctx != nil && s.ctx.Err() != nil {
+// context is cancelled, and before an item is deleted permanently.
+func sinkPreDeleteItem(this, flags, _ uintptr) uintptr {
+	s := sinkOf(this)
+	if s == nil {
+		return 0
+	}
+	if s.ctx != nil && s.ctx.Err() != nil {
+		return copyEngineUserCancelled
+	}
+	if flags&tsfDeleteRecycleIfPossible == 0 {
+		s.noBin = true
 		return copyEngineUserCancelled
 	}
 	return 0

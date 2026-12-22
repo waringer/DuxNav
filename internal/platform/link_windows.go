@@ -15,6 +15,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/platform/com"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 var (
@@ -38,6 +39,9 @@ func LinkTarget(lnk string) (string, error) {
 // ReadLink reads the shortcut lnk like LinkTarget: Target and Dir with
 // %VAR% expanded, Args as written in the shortcut.
 func ReadLink(lnk string) (Link, error) {
+	if err := winpath.Check("read link", lnk); err != nil {
+		return Link{}, err
+	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	done, err := com.InitSTA()
@@ -158,6 +162,9 @@ func CreateLink(ctx context.Context, lnk, target string) error {
 // saveLink writes the shortcut lnk pointing to target, unless ctx ended
 // before.
 func saveLink(ctx context.Context, lnk, target string) error {
+	if err := winpath.Check("link", lnk); err != nil {
+		return err
+	}
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	done, err := com.InitSTA()

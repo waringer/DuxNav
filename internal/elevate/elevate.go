@@ -56,6 +56,13 @@ type ACLCreator interface {
 	CreateWithACL(path, model string) (bool, error)
 }
 
+// SameFiler is implemented by a file system that can tell whether replacing
+// dst with src would lose dst: both are one file, or src is a link (link)
+// that leads to dst; an error means that it cannot tell. local.FS does.
+type SameFiler interface {
+	SameFile(src, dst string, link bool) (bool, error)
+}
+
 // ErrGone is returned by calls after the connection to the helper ended.
 var ErrGone = errors.New("the elevated helper has ended")
 
@@ -73,6 +80,11 @@ var (
 // the shell with no (delete permanently?); a Recycler returns it, or an
 // error that matches it, for that.
 var ErrDeclined = errors.New("declined")
+
+// ErrNoBin is returned by Recycle when a path cannot go to the recycle bin
+// and would be deleted permanently; a Recycler returns it, or an error that
+// matches it, for that.
+var ErrNoBin = errors.New("cannot go to the recycle bin")
 
 type opCode uint8
 
@@ -99,6 +111,7 @@ const (
 	opCreateWithACL // Path: the new file, Path2: the model
 	opLease         // Paths: the folders of a job; the answer carries the lease
 	opUnlease       // ends the lease
+	opSameFile      // Path: the source, Path2: the target; only yes or no comes back
 )
 
 type request struct {
@@ -107,7 +120,7 @@ type request struct {
 	Op          opCode
 	Path, Path2 string
 	Data        []byte   // Create
-	Flag        bool     // CopyFile: overwrite; Symlink: folder link
+	Flag        bool     // CopyFile: overwrite; Symlink: folder link; SameFile: Path is a link
 	Paths       []string // Recycle
 	Owner       uint64   // Recycle: the owner window
 }
@@ -124,6 +137,7 @@ type response struct {
 	Orig, Bin   string // an entry gone in a Recycle
 	Lease       uint64 // opLease: the new lease
 	Made        bool   // CreateWithACL: the file was created
+	Same        bool   // SameFile
 	Err         *wireError
 }
 
@@ -147,6 +161,7 @@ const (
 	kindDevicePath
 	kindOutsideJob
 	kindNotLeased
+	kindNoBin
 )
 
 // wireError is an error on the wire. The job queue tells errors apart
@@ -182,6 +197,8 @@ func toWire(err error) *wireError {
 		w.Kind = kindCanceled
 	case errors.Is(err, ErrDeclined):
 		w.Kind = kindDeclined
+	case errors.Is(err, ErrNoBin):
+		w.Kind = kindNoBin
 	case errors.Is(err, ErrDevicePath):
 		w.Kind = kindDevicePath
 	case errors.Is(err, ErrOutsideJob):
@@ -221,6 +238,8 @@ func (w *wireError) err() error {
 		return context.Canceled
 	case kindDeclined:
 		return ErrDeclined
+	case kindNoBin:
+		return ErrNoBin
 	case kindCrossVolume:
 		return &sentinelError{w.Msg, vfs.ErrCrossVolume}
 	case kindDevicePath:
@@ -467,6 +486,13 @@ func (l *Lease) CreateWithACL(path, model string) (bool, error) {
 	return a.Made, err
 }
 
+// SameFile asks the helper whether replacing dst with src would lose dst
+// (see SameFiler); ErrUnsupported if its file system cannot tell.
+func (l *Lease) SameFile(src, dst string, link bool) (bool, error) {
+	a, err := l.call(context.Background(), request{Op: opSameFile, Path: src, Path2: dst, Flag: link}, nil)
+	return a.Same, err
+}
+
 // simple is a call without a context or parts.
 func (l *Lease) simple(r request) error {
 	_, err := l.call(context.Background(), r, nil)
@@ -654,6 +680,12 @@ func handle(ctx context.Context, fsys FS, r request, ack <-chan struct{}, reply 
 	case opCreateWithACL:
 		if ac, ok := fsys.(ACLCreator); ok {
 			a.Made, err = ac.CreateWithACL(r.Path, r.Path2)
+		}
+	case opSameFile:
+		if sf, ok := fsys.(SameFiler); ok {
+			a.Same, err = sf.SameFile(r.Path, r.Path2, r.Flag)
+		} else {
+			err = errors.ErrUnsupported
 		}
 	case opCopyFile:
 		var last time.Time

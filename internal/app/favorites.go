@@ -217,7 +217,7 @@ func (f *Favorites) CheckPath(path string, except int) (string, error) {
 	if strings.Trim(strings.Trim(path, `"`), " \t\r\n") == "" {
 		return "", ErrFavoriteNoPath
 	}
-	path = normalize(path)
+	path = normalize(strings.TrimRight(path, " \t\r\n"))
 	if !IsPseudo(path) && !isUNC(path) && !filepath.IsAbs(path) {
 		return "", ErrFavoriteRelative
 	}

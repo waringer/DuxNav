@@ -134,17 +134,16 @@ func TestSequenceLaterTimeout(t *testing.T) {
 	setLaterLimit(t, 50*time.Millisecond)
 	d, root := seqDriver(t, "Copy TO=x", "CreateFolder NAME=y")
 	gate := make(chan struct{})
-	statPath = func(p string) (os.FileInfo, error) {
+	statPathHook.use(t, func(p string) (os.FileInfo, error) {
 		<-gate
 		return os.Stat(p)
-	}
+	})
 	t.Cleanup(func() {
 		select {
 		case <-gate:
 		default:
 			close(gate)
 		}
-		statPath = os.Stat
 	})
 	mkdir(t, filepath.Join(root, "x"))
 	key := seqKey{bar: 0, button: 0}

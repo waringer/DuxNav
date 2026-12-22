@@ -5,9 +5,9 @@ import (
 	"errors"
 	"io"
 	"io/fs"
-	"os"
 	"path/filepath"
 
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -24,7 +24,7 @@ func linksToDir(dir string, de fs.DirEntry) bool {
 	if de.Type()&(fs.ModeSymlink|fs.ModeIrregular) == 0 {
 		return false
 	}
-	fi, err := os.Stat(filepath.Join(dir, de.Name()))
+	fi, err := winpath.Stat(filepath.Join(dir, de.Name()))
 	return err == nil && fi.IsDir()
 }
 

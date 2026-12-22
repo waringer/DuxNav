@@ -102,6 +102,9 @@ type Window struct {
 	closeWindow func()
 	postMu      sync.Mutex
 	posted      []func() // run on the UI goroutine at the next frame
+	// openDone is closed once the last call of openPaths posted its tabs;
+	// nil before the first.
+	openDone chan struct{}
 
 	pointer    image.Point // last pointer position in window coordinates
 	ptrTag     int

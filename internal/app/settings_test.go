@@ -1,6 +1,7 @@
 package app
 
 import (
+	"encoding/json"
 	"errors"
 	"io/fs"
 	"os"
@@ -75,6 +76,16 @@ func TestReadSettingsDoc(t *testing.T) {
 	b["lister"].(map[string]any)["slowClick"] = 501
 	if DocKey(a) == DocKey(b) {
 		t.Fatal("keys equal for different documents")
+	}
+}
+
+// lister.confirmNoBin is on unless it is false.
+func TestConfirmNoBinDefault(t *testing.T) {
+	for in, want := range map[string]bool{`{}`: true, `{"confirmNoBin": null}`: true, `{"confirmNoBin": true}`: true, `{"confirmNoBin": false}`: false} {
+		var s ListerSettings
+		if err := json.Unmarshal([]byte(in), &s); err != nil || s.AskNoBin() != want {
+			t.Errorf("%s: AskNoBin %v, %v", in, s.AskNoBin(), err)
+		}
 	}
 }
 

@@ -24,6 +24,7 @@ import (
 func TestMain(m *testing.M) {
 	foldOnOpen = false // the page tests see all rows; TestToolPanelFold turns it on
 	osClip = &fakeClip{}
+	installHooks()
 	app.SetFileOpener(func(string) error { return nil }) // also app.OpenPath
 	app.SetRealCase(func(p string) string { return p })  // paths as the tests built them
 	// The recycle bin is empty: no test reads the real one.

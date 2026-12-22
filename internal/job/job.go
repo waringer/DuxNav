@@ -48,7 +48,8 @@ type Config struct {
 	Stamp  func(path string) (platform.FileStamp, error)
 	// Recycle moves paths into the recycle bin; nil: not supported. It
 	// calls done for each of paths that is gone, with its path in the
-	// recycle bin ("" if it was deleted permanently).
+	// recycle bin ("" if it was deleted permanently). It returns ErrNoBin
+	// instead of deleting a path that cannot go there.
 	Recycle func(ctx context.Context, paths []string, done func(orig, bin string)) error
 	// Link creates the shortcut lnk to target; nil: not supported. It must
 	// return soon after ctx ends.
@@ -67,6 +68,11 @@ type Config struct {
 // recycle bin?). The paths it left stay where they are, without an error.
 // It is the same error as the elevated helper's.
 var ErrDeclined = elevate.ErrDeclined
+
+// ErrNoBin is returned by Config.Recycle when one of the paths cannot go to
+// the recycle bin; that one is left. It is the same error as the elevated
+// helper's.
+var ErrNoBin = elevate.ErrNoBin
 
 // DefaultSlots: SSDs take parallel I/O well, spinning and removable disks
 // do not, network shares are limited by latency rather than the device.
@@ -316,7 +322,7 @@ func (q *Queue) RetryFailed(id int) (int, bool) {
 	if len(items) == 0 {
 		return 0, false
 	}
-	s := Spec{Kind: i.Spec.Kind, Dest: i.Spec.Dest, Policy: i.Spec.Policy, AskErrors: i.Spec.AskErrors, Staged: i.Spec.Staged, Bin: i.Spec.Bin, LinkType: i.Spec.LinkType, Relative: i.Spec.Relative, KeepHardLinks: i.Spec.KeepHardLinks}
+	s := Spec{Kind: i.Spec.Kind, Dest: i.Spec.Dest, Policy: i.Spec.Policy, AskErrors: i.Spec.AskErrors, Staged: i.Spec.Staged, Bin: i.Spec.Bin, LinkType: i.Spec.LinkType, Relative: i.Spec.Relative, KeepHardLinks: i.Spec.KeepHardLinks, DeleteNoBin: i.Spec.DeleteNoBin}
 	if s.Kind == Restore {
 		r := RestoreSpec(items)
 		r.Policy, r.AskErrors = s.Policy, s.AskErrors
@@ -328,7 +334,7 @@ func (q *Queue) RetryFailed(id int) (int, bool) {
 		if !ok {
 			return 0, false
 		}
-		u.Policy, u.AskErrors = s.Policy, s.AskErrors
+		u.Policy, u.AskErrors, u.DeleteNoBin = s.Policy, s.AskErrors, s.DeleteNoBin
 		nid := q.add(u, id)
 		return nid, nid != 0
 	}
@@ -528,11 +534,13 @@ type job struct {
 	failure   *Failure
 	skipErrs  bool // SkipAllErrors was chosen
 	noSkip    bool // failures cannot be skipped (Failure.NoSkip)
+	delMore   bool // more entries wait to be asked about (Failure.CanDeleteAll)
+	delAll    bool // DeleteAll was chosen
 	current   string
 	curSize   int64
 	lane      string
 	running   time.Time
-	errs      []Error
+	errs      []Error    // only appended to: snapshots share it
 	undo      []UndoStep // like results and touched not changed once the job ended (info)
 	undoAt    stepIndex  // finds the steps of undo while the job runs
 	results   []string
@@ -573,7 +581,7 @@ func (j *job) info() Info {
 		Files: j.files.Load(), FilesDone: j.filesDone.Load(),
 		Bytes: j.bytes.Load(), BytesDone: j.bytesDone.Load(),
 		Current: j.current, CurrentSize: j.curSize, CurrentDone: j.curDone.Load(), Rate: j.rate,
-		Errors: append([]Error(nil), j.errs...), Conflict: j.conflict, Failure: j.failure,
+		Errors: j.errs[:len(j.errs):len(j.errs)], Conflict: j.conflict, Failure: j.failure,
 		Started: j.started, Running: j.running, Ended: j.ended, Lane: j.lane, Queued: int(j.queuePos.Load()),
 		DriveBusy:  j.slotWaits.Load() > 0 && j.slotHolds.Load() == 0,
 		SystemBusy: j.systemBusy(),
@@ -698,23 +706,30 @@ func (j *job) retry(path string, err error, redo Item) bool {
 }
 
 func (j *job) report(path string, err error, canRetry bool, redo Item) bool {
-	return j.ask(path, err, canRetry, false, redo)
+	return j.ask(path, err, canRetry, false, redo) == Retry
 }
 
-// ask reports the error err of path, asking about it if the job asks; it
-// reports whether to go on with the step: a Retry (canRetry) or, with
-// canForce, a Force.
-func (j *job) ask(path string, err error, canRetry, canForce bool, redo Item) bool {
+// ask reports the error err of path, asking about it if the job asks. It
+// returns how to go on with the step: Retry (canRetry; also elevated by now),
+// with canForce Force (DeletePermanently for what cannot be recycled), or
+// SkipError: not at all.
+func (j *job) ask(path string, err error, canRetry, canForce bool, redo Item) ErrorAction {
 	if j.ctx.Err() != nil && errors.Is(err, context.Canceled) {
-		return false // not an error of the entry
+		return SkipError // not an error of the entry
 	}
 	// Denied before the job ran elevated (a step running in parallel to the
 	// one that asked): the helper tries again unasked.
 	deniedBefore := func() bool {
 		return canRetry && j.isElevated() && errors.Is(err, fs.ErrPermission) && !fromHelper(err)
 	}
+	again := func() ErrorAction {
+		if j.ctx.Err() != nil {
+			return SkipError
+		}
+		return Retry
+	}
 	if deniedBefore() {
-		return j.ctx.Err() == nil
+		return again()
 	}
 	e := Error{Path: path, Err: err}
 	if redo.Src != "" {
@@ -733,17 +748,20 @@ func (j *job) ask(path string, err error, canRetry, canForce bool, redo Item) bo
 		ask = !j.skipErrs // Skip all may have been chosen meanwhile
 		j.mu.Unlock()
 		if deniedBefore() { // the question before ours made the job elevated
-			return j.ctx.Err() == nil
+			return again()
 		}
 	}
 	if !ask {
 		j.addError(e)
-		return false
+		return SkipError
 	}
 	j.mu.Lock()
-	noSkip := j.noSkip
+	noSkip, more := j.noSkip, j.delMore
 	j.mu.Unlock()
 	f := &Failure{Error: e, CanRetry: canRetry, NoSkip: noSkip, CanElevate: j.canElevate(err, canRetry), CanForce: canForce}
+	if canForce && cannotRecycle(err) {
+		f.CanForce, f.CanDelete, f.CanDeleteAll = false, true, more
+	}
 	var a ErrorAction
 	for {
 		select { // a stale answer
@@ -769,7 +787,7 @@ func (j *job) ask(path string, err error, canRetry, canForce bool, redo Item) bo
 		j.q.changed()
 		eerr := j.elevate()
 		if eerr == nil {
-			return true
+			return Retry
 		}
 		g := *f
 		g.ElevateErr = eerr
@@ -780,14 +798,18 @@ func (j *job) ask(path string, err error, canRetry, canForce bool, redo Item) bo
 	if a == SkipAllErrors {
 		j.skipErrs = true
 	}
+	if a == DeleteAll && f.CanDeleteAll {
+		j.delAll = true
+		a = DeletePermanently
+	}
 	j.mu.Unlock()
-	if a == Force && canForce && j.ctx.Err() == nil {
+	if (a == Force && f.CanForce || a == DeletePermanently && f.CanDelete) && j.ctx.Err() == nil {
 		j.q.changed()
-		return true
+		return a
 	}
 	if a == Retry && canRetry && j.ctx.Err() == nil {
 		j.q.changed()
-		return true
+		return a
 	}
 	if j.ctx.Err() == nil {
 		e.Asked = true
@@ -795,7 +817,7 @@ func (j *job) ask(path string, err error, canRetry, canForce bool, redo Item) bo
 	} else {
 		j.q.changed()
 	}
-	return false
+	return SkipError
 }
 
 func (j *job) addError(e Error) {

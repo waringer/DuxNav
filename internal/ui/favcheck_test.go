@@ -14,7 +14,7 @@ func hangFavStat(t *testing.T, hang *atomic.Value) (calls func(string) int) {
 	gate := make(chan struct{})
 	var mu sync.Mutex
 	n := map[string]int{}
-	favStat = func(p string) (os.FileInfo, error) {
+	favStatHook.use(t, func(p string) (os.FileInfo, error) {
 		mu.Lock()
 		n[p]++
 		mu.Unlock()
@@ -22,11 +22,8 @@ func hangFavStat(t *testing.T, hang *atomic.Value) (calls func(string) int) {
 			<-gate
 		}
 		return os.Stat(p)
-	}
-	t.Cleanup(func() {
-		close(gate)
-		favStat = os.Stat
 	})
+	t.Cleanup(func() { close(gate) })
 	return func(p string) int {
 		mu.Lock()
 		defer mu.Unlock()

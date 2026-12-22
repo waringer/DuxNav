@@ -6,12 +6,14 @@ import (
 	"strings"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // FinalPath returns the path path really leads to, with junctions,
 // symbolic links and mount folders on the way resolved. path must exist.
 func FinalPath(path string) (string, error) {
-	p, err := windows.UTF16PtrFromString(path)
+	p, err := windows.UTF16PtrFromString(winpath.Exact(path))
 	if err != nil {
 		return "", err
 	}

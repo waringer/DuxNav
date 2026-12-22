@@ -27,11 +27,12 @@ import (
 
 // fakeRecycle records recycled paths and deletes them, or with bin set
 // moves them there like the recycle bin does; block (if set) holds it until
-// the job is cancelled.
+// the job is cancelled; noBin (if set) is a place without a recycle bin.
 type fakeRecycle struct {
 	mu    sync.Mutex
 	paths []string
 	block bool
+	noBin bool
 	bin   string
 }
 
@@ -39,6 +40,9 @@ func (f *fakeRecycle) recycle(ctx context.Context, paths []string, done func(ori
 	if f.block {
 		<-ctx.Done()
 		return ctx.Err()
+	}
+	if f.noBin {
+		return job.ErrNoBin
 	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -958,6 +962,74 @@ func TestConflictAllByCtrlEnter(t *testing.T) {
 	if d.tq().IsOpen() {
 		t.Fatal("asked again after Ctrl+Enter")
 	}
+}
+
+// Without a recycle bin Delete and Undo of a copy ask before they delete
+// for good (Skip keeps the file), or do not if lister.confirmNoBin is off;
+// Shift+Delete asks either way.
+func TestDeleteConfirmNoBin(t *testing.T) {
+	d := newFileDriver(t, "a.txt")
+	d.useQueue(&fakeRecycle{noBin: true})
+	l := d.u.lister()
+	a, x := l.Join("a.txt"), l.Join("x.txt")
+	src := filepath.Join(t.TempDir(), "x.txt")
+	if err := os.WriteFile(src, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	idle := func() bool { return len(d.u.jobs.follow) == 0 }
+	undoCopy := func() {
+		t.Helper()
+		d.u.addJob(job.Spec{Kind: job.Copy, Sources: []string{src}, Dest: l.Path}, jobFollow{l: l, dir: l.Path})
+		d.waitFor("copied", func() bool { return exists(x) && idle() })
+		d.settleFocus()
+		d.key("Z", key.ModShortcut)
+	}
+	skip := func(what, path string) {
+		t.Helper()
+		d.waitFor(what+": the question", func() bool { return d.tq().IsOpen() })
+		d.frame()
+		if !strings.Contains(d.tq().Text, "deleted permanently") {
+			t.Fatalf("%s: question %q", what, d.tq().Text)
+		}
+		d.key(key.NameReturn, 0) // Skip is the default
+		d.waitFor(what+": skipped", idle)
+		if !exists(path) {
+			t.Fatalf("%s: deleted although skipped", what)
+		}
+		d.settleFocus()
+	}
+	gone := func(what, path string) {
+		t.Helper()
+		d.waitFor(what+": deleted", func() bool {
+			if d.tq().IsOpen() {
+				t.Fatalf("%s: asked although the setting is off", what)
+			}
+			return !exists(path) && idle()
+		})
+		d.settleFocus()
+	}
+	d.settleFocus()
+
+	d.key(key.NameDeleteForward, 0) // cursor on a.txt
+	skip("Delete", a)
+	undoCopy()
+	skip("Undo", x)
+	if err := os.Remove(x); err != nil {
+		t.Fatal(err)
+	}
+
+	off := false
+	d.u.settings.Lister.ConfirmNoBin = &off
+	undoCopy()
+	gone("Undo", x)
+	d.waitFor("only a.txt listed", func() bool { return l.IndexOf("x.txt") < 0 && l.IndexOf("a.txt") >= 0 })
+	l.MoveCursor(l.IndexOf("a.txt"), false, false)
+	d.key(key.NameDeleteForward, key.ModShift)
+	d.tabDialogIs("Delete permanently")
+	d.key(key.NameEscape, 0)
+	d.settleFocus()
+	d.key(key.NameDeleteForward, 0)
+	gone("Delete", a)
 }
 
 // With lister.confirmRecycle Delete asks before it moves to the recycle bin

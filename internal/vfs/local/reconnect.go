@@ -4,6 +4,7 @@ import (
 	"os"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // The platform calls of openDir; variables so tests can fake them.
@@ -39,7 +40,7 @@ func openDir(dir string) (*os.File, error) {
 }
 
 func tryOpen(dir string) (*os.File, error) {
-	d, err := os.Open(dir)
+	d, err := winpath.Open(dir)
 	if err != nil {
 		tried, rerr := reconnect(dir)
 		if !tried {
@@ -48,7 +49,7 @@ func tryOpen(dir string) (*os.File, error) {
 		if rerr != nil {
 			return nil, rerr
 		}
-		if d, err = os.Open(dir); err != nil {
+		if d, err = winpath.Open(dir); err != nil {
 			return nil, err
 		}
 	}

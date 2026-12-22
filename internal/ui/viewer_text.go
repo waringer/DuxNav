@@ -3,7 +3,6 @@ package ui
 import (
 	"fmt"
 	"image"
-	"os"
 	"unicode/utf8"
 
 	"gioui.org/font"
@@ -16,6 +15,7 @@ import (
 	"gioui.org/widget/material"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // Text in the viewer (M10c2): the start of a file that is not a picture,
@@ -25,7 +25,7 @@ import (
 // viewerReadText reads the start of a text file for the viewer (on a
 // goroutine); a variable for the tests.
 var viewerReadText = func(path string, limit int, force bool) (app.TextPreview, error) {
-	f, err := os.Open(path)
+	f, err := winpath.Open(path)
 	if err != nil {
 		return app.TextPreview{}, err
 	}
