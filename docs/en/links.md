@@ -57,6 +57,7 @@ A **symbolic link** points to a file or folder, also on another drive or a share
 ### Limits
 - Junctions only to folders and not to network folders; they may point to another local drive.
 - Relative targets only with the command, not from the menus.
+- Entries whose name [ends with a dot or a space](file-operations.md#names-that-end-with-a-dot-or-a-space) get no shortcuts (`.lnk`); a symbolic link to them works.
 
 ## Keeping hard links when copying
 

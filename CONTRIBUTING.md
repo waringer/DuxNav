@@ -28,6 +28,7 @@ Open an issue before you start on a new feature or a larger change. The [roadmap
 [Architecture](docs/en/dev/architecture.md) explains the packages and the threading model. The most important rules:
 
 - **The UI thread never touches the file system.** No `os.Stat`, no reading or writing of files, not even “just quickly”. That work runs in a goroutine, and the result comes back through `post` (in commands: `cmdCtx.later`).
+- **Files and folders of the user only through `winpath`,** not through `os` or Win32 directly; a test [enforces this](docs/en/dev/building.md#the-guard-for-paths).
 - **No native OS dialogs, no modal chains, no dead ends.** Panels take effect at once; messages appear where they belong.
 - **Errors as dialogs, never in the status bar.** Input (rename, new folder) is checked before anything happens; an error shows as a hint at the input, which stays open.
 - **A tab never changes its settings on its own.** Only the user, a command or a preset changes them.

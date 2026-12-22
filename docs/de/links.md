@@ -57,6 +57,7 @@ Ein **symbolischer Link** verweist auf eine Datei oder einen Ordner, auch auf ei
 ### Grenzen
 - Junctions nur zu Ordnern und nicht zu Netzwerkordnern; sie dürfen auf ein anderes lokales Laufwerk zeigen.
 - Relative Ziele nur über den Befehl, nicht über die Menüs.
+- Einträge, deren Name [auf Punkt oder Leerzeichen endet](file-operations.md#namen-mit-punkt-oder-leerzeichen-am-ende), bekommen keine Verknüpfungen (`.lnk`); ein symbolischer Link auf sie geht.
 
 ## Hardlinks beim Kopieren erhalten
 

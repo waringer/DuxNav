@@ -25,7 +25,7 @@ Counter examples: `{counter:3}` → `001, 002`; `{counter::0}` → `0, 1`; `{cou
 - Errors name the column of the placeholder.
 
 **Conflicts** block the whole rename:
-- invalid: empty, forbidden characters, a Windows device name, a space or dot at the end;
+- invalid: empty or only spaces, forbidden characters, a Windows device name;
 - too long: more than 255 characters;
 - duplicate: two entries would get the same name (on Windows also when they differ only in case);
 - exists: another entry in the folder already has the name and is not renamed itself.

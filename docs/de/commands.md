@@ -116,7 +116,7 @@ Set VIEW=list HIDDEN=on
 | … `NEWTAB BACKGROUND` | In einem neuen Hintergrund-Tab |
 | … `OTHER` | Im anderen Lister (auch mit `UP`, `BACK`, `FORWARD`, `REFRESH`) |
 | `Open` | Eintrag am Cursor öffnen: Ordner betreten, Datei mit ihrem Standardprogramm öffnen |
-| `Open PATH=<Pfad>` oder `Open <Pfad>` | Datei mit ihrem Standardprogramm öffnen bzw. Ordner (oder eine Verknüpfung auf einen Ordner) im Lister zeigen. Relative Pfade gelten ab dem Ordner des Listers |
+| `Open PATH=<Pfad>` oder `Open <Pfad>` | Datei mit ihrem Standardprogramm öffnen bzw. Ordner (oder eine Verknüpfung auf einen Ordner) im Lister zeigen. Relative Pfade gelten ab dem Ordner des Listers. Dateien, deren Name [auf Punkt oder Leerzeichen endet](file-operations.md#trotzdem-öffnen), öffnen sich nur, wenn die Einstellungen es erlauben |
 | `Open NEWTAB [BACKGROUND]`, `Open OTHER`, `Open NEWTAB [BACKGROUND] OTHER` | Den Ordner am Cursor in einem neuen Tab, im anderen Lister bzw. in einem neuen Tab dort. Der neue Tab kommt nach vorn; mit `BACKGROUND` bleibt der aktuelle Tab vorn (wie bei `Go` und `Tree OPEN`) |
 | `Open CONTAINING [PATH=<Pfad>] [NEWTAB [BACKGROUND]] [OTHER]` | Den Ordner von `<Pfad>` (relativ zum Ordner des Tabs) zeigen, mit dem Cursor darauf; ohne `PATH` in Suchergebnissen den Ordner des Treffers am Cursor. So springen die Einträge von [„Other hard links“](links.md#springen) |
 | `Open LINKTARGET [NEWTAB [BACKGROUND]] [OTHER]` | Zum Ziel des symbolischen Links bzw. der Junction am Cursor: Ein Ordner wird geöffnet, eine Datei in ihrem Ordner mit dem Cursor darauf gezeigt („Go to link target“, siehe [Links](links.md#springen)). Fehlt das Ziel, ist das ein Fehler |
@@ -201,6 +201,7 @@ Set VIEW=list HIDDEN=on
   - Bei genau einem Eintrag ist jeder andere Pfad sein neuer Pfad: ein neuer Name in einem vorhandenen Ordner oder eine vorhandene Datei, die ersetzt wird (der Job fragt vorher). `Move TO=neu.txt` benennt so den Eintrag am Cursor um.
   - Ein relativer Pfad gilt ab dem Ordner des Listers.
   - Ordner werden nicht angelegt. Ein fehlender Zielordner ist ein Fehler.
+  - Der Pfad gilt genau wie geschrieben, auch mit [Punkt oder Leerzeichen am Ende](file-operations.md#namen-mit-punkt-oder-leerzeichen-am-ende): `TO=C:\one.` meint nicht den Ordner `C:\one`.
   - Meldet Windows, dass der Server oder das Laufwerk nicht erreichbar ist, scheitert der Befehl sofort mit „Server not reachable“ bzw. „Drive not connected“ und dem Grund.
   - Nur die Groß- und Kleinschreibung eines Namens ändern geht mit `Move` nicht; dafür `Rename`.
 
@@ -217,6 +218,7 @@ Set VIEW=list HIDDEN=on
 - `ADMIN` startet das Programm mit Administratorrechten (nach der UAC-Abfrage von Windows). PowerShell und Eingabeaufforderung beginnen dann in System32.
 - `DIRECT` startet das Programm als gewöhnlichen Prozess, nicht über die Windows-Shell. App-Aliase wie `wt.exe` (Windows Terminal) brauchen das. Dokumente öffnen sich damit nicht, und mit `ADMIN` geht es nicht. `wt` beachtet den Arbeitsordner nur mit dem Parameter `-d .`.
 - `EACH` startet das Programm einmal je Eintrag, nacheinander. Ab einer bestimmten Zahl von Einträgen fragt DuxNav vorher (Einstellung „Ask before starting a program for many files“, Standard 10). Der erste Fehler stoppt die übrigen Starts.
+- Endet der Name des Programms oder einer Datei unter den Parametern [auf Punkt oder Leerzeichen](file-operations.md#trotzdem-öffnen), startet `Run` nur, wenn die Einstellungen es erlauben. Ein Ordner mit so einem Namen kann nicht Arbeitsordner sein; dann mit `DIR` einen anderen nennen.
 
 Beispiele:
 

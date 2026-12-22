@@ -116,7 +116,7 @@ Set VIEW=list HIDDEN=on
 | … `NEWTAB BACKGROUND` | In a new background tab |
 | … `OTHER` | In the other lister (also with `UP`, `BACK`, `FORWARD`, `REFRESH`) |
 | `Open` | Open the entry at the cursor: enter a folder, open a file with its default program |
-| `Open PATH=<path>` or `Open <path>` | Open a file with its default program, or show a folder (or a shortcut to a folder) in the lister. Relative paths start at the lister's folder |
+| `Open PATH=<path>` or `Open <path>` | Open a file with its default program, or show a folder (or a shortcut to a folder) in the lister. Relative paths start at the lister's folder. Files whose name [ends with a dot or a space](file-operations.md#opening-them-anyway) open only if the settings allow it |
 | `Open NEWTAB [BACKGROUND]`, `Open OTHER`, `Open NEWTAB [BACKGROUND] OTHER` | The folder at the cursor in a new tab, in the other lister, or in a new tab there. The new tab comes to the front; with `BACKGROUND` the current tab stays in front (as with `Go` and `Tree OPEN`) |
 | `Open CONTAINING [PATH=<path>] [NEWTAB [BACKGROUND]] [OTHER]` | Show the folder of `<path>` (relative to the tab's folder) with the cursor on it; without `PATH`, in search results, the folder of the hit at the cursor. The entries of [“Other hard links”](links.md#jumping) use it |
 | `Open LINKTARGET [NEWTAB [BACKGROUND]] [OTHER]` | Go to the target of the symbolic link or junction at the cursor: a folder is opened, a file shown in its folder with the cursor on it (“Go to link target”, see [Links](links.md#jumping)). A missing target is an error |
@@ -201,6 +201,7 @@ Set VIEW=list HIDDEN=on
   - With exactly one entry, any other path is its new path: a new name in an existing folder, or an existing file that is replaced (the job asks first). `Move TO=new.txt` therefore renames the entry at the cursor.
   - A relative path starts at the lister's folder.
   - Folders are not created. A missing target folder is an error.
+  - The path applies exactly as written, also with a [dot or a space at the end](file-operations.md#names-that-end-with-a-dot-or-a-space): `TO=C:\one.` does not mean the folder `C:\one`.
   - If Windows reports that the server or drive cannot be reached, the command fails at once with “Server not reachable” or “Drive not connected” and the reason.
   - Changing only the case of a name does not work with `Move`; use `Rename`.
 
@@ -217,6 +218,7 @@ Set VIEW=list HIDDEN=on
 - `ADMIN` starts the program with administrator rights (after the Windows UAC prompt). PowerShell and the command prompt then start in System32.
 - `DIRECT` starts the program as a plain process, not through the Windows shell. App aliases such as `wt.exe` (Windows Terminal) need it. It cannot open documents and cannot be combined with `ADMIN`. `wt` only respects the working folder with the parameter `-d .`.
 - `EACH` starts the program once per entry, one after another. From a certain number of entries DuxNav asks first (setting “Ask before starting a program for many files”, default 10). The first error stops the remaining starts.
+- If the name of the program or of a file among the parameters [ends with a dot or a space](file-operations.md#opening-them-anyway), `Run` starts it only if the settings allow it. A folder with such a name cannot be the working folder; name another one with `DIR`.
 
 Examples:
 

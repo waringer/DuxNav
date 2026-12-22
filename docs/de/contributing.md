@@ -28,6 +28,7 @@ Vor einer neuen Funktion oder einer größeren Änderung bitte erst ein Issue ö
 [Architektur](dev/architecture.md) erklärt die Pakete und das Thread-Modell. Die wichtigsten Regeln:
 
 - **Der UI-Thread greift nie auf das Dateisystem zu.** Kein `os.Stat`, kein Lesen oder Schreiben von Dateien, auch nicht „nur kurz“. Solche Arbeit läuft in einer Goroutine, das Ergebnis kommt über `post` zurück (in Befehlen: `cmdCtx.later`).
+- **Dateien und Ordner des Nutzers nur über `winpath`,** nicht direkt über `os` oder Win32; ein Test [erzwingt das](dev/building.md#der-wächter-für-pfade).
 - **Keine nativen OS-Dialoge, keine modalen Ketten, keine Sackgassen.** Panels wirken sofort; Meldungen erscheinen an Ort und Stelle.
 - **Fehler als Dialog, nie in der Statusleiste.** Eingaben (Umbenennen, neuer Ordner) werden vorab geprüft; ein Fehler erscheint als Hinweis an der Eingabe, die offen bleibt.
 - **Ein Tab ändert seine Einstellungen nie von selbst.** Nur der Nutzer, ein Befehl oder ein Preset ändert sie.

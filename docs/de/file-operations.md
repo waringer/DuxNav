@@ -16,7 +16,7 @@ Beim Schließen von DuxNav mit laufenden Jobs kommt eine Nachfrage.
 
 Ein Job, der länger als etwa eine Sekunde dauert, bekommt ein eigenes Fenster, wie bei Directory Opus. Ein Klick auf die Job-Anzeige in der Statusleiste öffnet es ebenfalls. Die Einstellung „Open job window“ (Seite „Jobs“ in den [Einstellungen](settings.md#jobs)) ändert, wann sich das Fenster von selbst öffnet: nie, sofort oder nach 1 (Standard), 3 oder 10 Sekunden. Ein Job, der mit Fehlern endet, öffnet sein Fenster immer.
 
-- **Progress:** aktuelle Datei und Gesamtfortschritt mit Balken, verstrichene und verbleibende Zeit, ein Durchsatz-Graph. Das Zählen der Dateien und Bytes läuft der Arbeit voraus; Summen und Restzeit stehen so früh fest, auch bei großen Bäumen.
+- **Progress:** aktuelle Datei (bei mehreren gleichzeitig die zuerst begonnene) und Gesamtfortschritt mit Balken, verstrichene und verbleibende Zeit, ein Durchsatz-Graph. Das Zählen der Dateien und Bytes läuft der Arbeit voraus; Summen und Restzeit stehen so früh fest, auch bei großen Bäumen.
 - **Skip** überspringt die aktuelle Datei, **Pause** hält an und setzt fort, **Cancel** bricht den Job ab.
 - **Queue** listet die Jobs, die auf dasselbe Ziel-Laufwerk warten, in der Reihenfolge, in der sie laufen. Umsortieren per Ziehen am Griff oder mit Strg+↑ / Strg+↓, mit ▶ (Strg+Enter) sofort parallel starten, mit × (Entf) abbrechen.
 - **Errors** listet nach dem Ende, was fehlgeschlagen ist. **Retry failed** wiederholt nur die fehlgeschlagenen Einträge im selben Fenster, **Close** räumt den Job weg.
@@ -31,9 +31,9 @@ Gibt es eine Datei am Ziel schon, fragt DuxNav: **Overwrite**, **Only if newer**
 
 **Overwrite** ersetzt die alte Datei erst, wenn die neue vollständig ist: DuxNav kopiert in eine temporäre Datei `<Name>.~duxnav<n>` daneben und tauscht beide in einem Schritt. Scheitert die Kopie oder wird sie abgebrochen, bleibt die alte Datei, wie sie war. Sind Quelle und Ziel in Wahrheit dieselbe Datei (über einen Hardlink, eine Junction oder eine Freigabe) oder ist die Quelle ein Link, der zum Ziel führt, meldet der Job „source and target are the same file“ und ändert nichts.
 
-Kann DuxNav nicht feststellen, ob es dieselbe Datei ist, etwa weil es das Ziel eines Links nicht lesen darf, fragt es: **Replace anyway**, **Retry**, **Retry as admin** (wenn Rechte fehlen), **Skip** (vorausgewählt), **Skip all** oder **Cancel job**. Ist es doch dieselbe Datei, geht sie mit „Replace anyway“ verloren. Bei gewöhnlichen Dateien kommt die Frage nur, wenn auch Größe und Zeiten gleich sind.
+Kann DuxNav nicht feststellen, ob es dieselbe Datei ist, etwa weil es das Ziel eines Links nicht lesen darf oder dessen Server nicht erreicht, fragt es: **Replace anyway**, **Retry**, **Retry as admin** (wenn Rechte fehlen), **Skip** (vorausgewählt), **Skip all** oder **Cancel job**. Ist es doch dieselbe Datei, geht sie mit „Replace anyway“ verloren. Bei gewöhnlichen Dateien kommt die Frage nur, wenn auch Größe und Zeiten gleich sind.
 
-Liegt im Zielordner eine Datei dieses Namens, die DuxNav nicht sehen darf, meldet der Job „Access denied“; nach [Retry as admin](#retry-as-admin) folgt die übliche Konfliktfrage.
+Liegt im Zielordner eine Datei dieses Namens, die DuxNav nicht sehen darf, meldet der Job „Access denied“; nach [Retry as admin](#retry-as-admin) folgt die übliche Konfliktfrage. Kann DuxNav aus einem anderen Grund nicht nach dem Ziel sehen, etwa weil der Server nicht erreichbar ist, fragt es wie bei jedem anderen Fehler.
 
 Hat die alte Datei eigene Zugriffsrechte (Vererbung aus oder zusätzliche Einträge), behält die neue sie. Lassen sich diese Rechte nicht lesen oder erlauben sie kein Schreiben, fragt DuxNav wie bei jedem anderen Fehler. Der Besitzer wird nicht übernommen. Eine schreibgeschützte Datei, die sich nicht ersetzen lässt, bleibt schreibgeschützt.
 
@@ -48,6 +48,8 @@ Ein Ordner lässt sich nicht in sich selbst kopieren oder verschieben, auch nich
 ## Fehler
 
 Scheitert ein Eintrag, fragt DuxNav sofort: **Retry**, **Skip**, **Skip all** oder **Cancel job**. Der Rest des Jobs läuft währenddessen weiter.
+
+Scheitert eine Kopie, entfernt DuxNav die unvollständige Datei sofort. **Retry** sieht wieder nach dem Ziel: Liegt dort inzwischen eine Datei, etwa von einem anderen Programm, folgt die [Konfliktfrage](#konflikte). Ließ sich die unvollständige Datei nicht entfernen, etwa weil das Netz weg war, kommt die Frage auch für sie.
 
 Konflikt- und Fehlerfragen erscheinen im Job-Fenster, solange der Job eines hat. Sonst erscheinen sie über dem Tab, aus dem der Job gestartet wurde (siehe [Fragen im Tab](interface.md#fragen-im-tab)).
 
@@ -79,7 +81,8 @@ Endgültig Gelöschtes und überschriebene Dateien kommen nicht zurück.
 - **F2** benennt in der Liste um. Ein weiteres F2 markiert Name, Endung oder alles. Tab und ↓ / ↑ übernehmen und springen zum nächsten bzw. vorigen Eintrag (bei Mehrfachauswahl nur unter den ausgewählten). Enter oder ein Klick außerhalb übernimmt, Esc bricht ab.
 - Ein **langsamer Doppelklick** auf den Namen eines ausgewählten Eintrags benennt ebenfalls um, wie im Explorer. Das Zeitfenster lässt sich im Panel „Settings“ einstellen oder abschalten.
 - **Strg+N** legt einen neuen Ordner an. `a\b` legt verschachtelte Ordner an. „Multiple folders, one per line“ (Alt+M) legt mehrere auf einmal an; Shift+Enter legt sie dann an. Strg+Enter legt den Ordner an und öffnet ihn.
-- Ungültige Namen (verbotene Zeichen, Gerätenamen wie `CON`) und leere werden abgewiesen, bevor etwas passiert; der Grund steht an der Eingabe, die offen bleibt. Ein Ordner, den es schon gibt, gilt als angelegt. Scheitert das Anlegen im Job, kommt der Dialog mit dem Ordner und dem Grund zurück.
+- Namen gelten wie eingegeben, auch mit Leerzeichen am Anfang und Ende und mit [Punkt oder Leerzeichen am Ende](#namen-mit-punkt-oder-leerzeichen-am-ende). Bei „Multiple folders“ werden leere Zeilen und solche nur aus Leerzeichen übersprungen.
+- Ungültige Namen (verbotene Zeichen, Gerätenamen wie `CON`), leere und solche nur aus Leerzeichen werden abgewiesen, bevor etwas passiert; der Grund steht an der Eingabe, die offen bleibt. Ein Ordner, den es schon gibt, gilt als angelegt. Scheitert das Anlegen im Job, kommt der Dialog mit dem Ordner und dem Grund zurück.
 - Viele Dateien nach Muster umbenennen: Panel „Rename“ (Shift+F2).
 
 ## Löschen
@@ -87,18 +90,32 @@ Endgültig Gelöschtes und überschriebene Dateien kommen nicht zurück.
 - **Entf** legt die Auswahl in den Papierkorb. Standardmäßig ohne Nachfrage; wer eine möchte, stellt im Panel „Settings“ „Moving to the recycle bin“ auf „Ask first“.
 - **Shift+Entf** löscht endgültig, immer mit Nachfrage.
 - **Ohne Papierkorb:** Manche Orte haben keinen, etwa WSL (`\\wsl.localhost`). Dort legt Entf zuerst in den Papierkorb, was hineingeht, und fragt dann zum Rest: **Delete permanently**, **Delete all permanently** (wenn weitere Einträge folgen), **Skip** (vorausgewählt), **Skip all** oder **Cancel job**. Wer die Frage nicht möchte, stellt im Panel „Settings“ „Deleting without a recycle bin“ auf „Without asking“; Entf löscht solche Einträge dann sofort, und sie kommen nicht zurück.
+- Lässt sich ein Eintrag nicht lesen, etwa weil Rechte fehlen oder ein Server weg ist, und auch nicht in den Papierkorb legen, [fragt](#fehler) DuxNav wie bei jedem anderen Fehler.
 
 ## Namen mit Punkt oder Leerzeichen am Ende
 
-WSL, ein NAS oder andere Systeme können Namen wie `foo.` oder `foo ` (mit Leerzeichen am Ende) anlegen. Windows selbst hält sie oft für `foo`; DuxNav unterscheidet sie beim Auflisten, Kopieren, Verschieben, Umbenennen und Löschen. Einiges läuft über die Shell von Windows, die solche Namen nicht ansprechen kann, und ist deshalb eingeschränkt:
+WSL, ein NAS oder andere Systeme können Namen wie `foo.` oder `foo ` (mit Leerzeichen am Ende) anlegen, und DuxNav auch: [Neue Namen](#umbenennen-und-neue-ordner) gelten wie eingegeben. Windows selbst hält sie oft für `foo`, und der Explorer und viele Programme können sie nicht öffnen.
 
-- **Papierkorb:** Sie lassen sich nur endgültig löschen; Entf fragt wie an Orten [ohne Papierkorb](#löschen).
+In DuxNav meint ein Pfad immer genau den Eintrag, den er nennt, beim Auflisten, Kopieren, Verschieben, Umbenennen und Löschen ebenso wie in der Pfadleiste, bei Favoriten und in Befehlen. Gibt es `C:\foo.` nicht, meldet DuxNav „Not found“ und öffnet nicht ersatzweise `C:\foo`. Ein Pfad mit einem Punkt oder Leerzeichen zu viel am Ende wird deshalb nicht gefunden.
+
+Einiges läuft über die Shell von Windows, die solche Namen nicht ansprechen kann, und ist deshalb eingeschränkt. Das gilt auch für Einträge in einem Ordner mit so einem Namen:
+
+- **Papierkorb:** Sie lassen sich nur endgültig löschen; Entf fragt wie an Orten [ohne Papierkorb](#löschen). Kann ein Ordner wegen eines solchen Namens darin nicht in den Papierkorb, nennt die Frage diesen Eintrag.
+- **Öffnen und Starten** wird abgelehnt, und die Meldung nennt den Grund; siehe unten.
 - **Kontextmenü:** Die Einträge von Windows fehlen, die eigenen von DuxNav bleiben.
-- **Nicht möglich:** Ziehen mit der Maus, auch zwischen den Listern, und Öffnen mit dem zugeordneten Programm.
-- **Verknüpfungen** auf so einen Eintrag funktionieren nicht: Windows speichert den Namen ohne den Punkt oder das Leerzeichen, eine Verknüpfung auf `foo.` führt also zu `foo`.
+- **Ziehen** mit der Maus geht nicht, auch nicht zwischen den Listern.
+- **Verknüpfungen** auf so einen Eintrag werden abgelehnt, weil sie zu `foo` führen würden. [Symbolische Links](links.md#symbolische-links-und-junctions-anlegen) gehen.
 - **Zwischenablage:** Kopieren und Einfügen in DuxNav geht; der Explorer kann ein eingefügtes `foo.` für `foo` halten.
-- **Neue Namen** dürfen nicht mit Punkt oder Leerzeichen enden. F2 lässt einen solchen Namen, wie er ist, wenn man ihn nicht ändert.
-- **In der Pfadleiste** öffnet ein eingetippter Pfad mit einem Punkt oder Leerzeichen zu viel den Ordner ohne dieses Zeichen, wenn es keinen genau passenden Eintrag gibt: `C:\Windows.` öffnet `C:\Windows`.
+- **Icons:** DuxNav zeigt das Icon des Typs, kein eigenes des Eintrags.
+
+### Trotzdem öffnen
+
+Steht die Einstellung „Opening names that end with a dot or a space“ (Seite „Lister“ in den [Einstellungen](settings.md#lister)) auf „Start directly“, startet DuxNav das Programm selbst, ohne die Shell und mit dem genauen Pfad. Das gilt für Doppelklick, `Open`, `Run` und Dateien, die man auf ein Programm zieht, auch wenn so eine Datei nur ein Parameter ist. Alle anderen Dateien öffnen sich weiter über Windows.
+
+- **Nicht jedes Programm macht mit:** Manche, etwa Visual Studio Code, öffnen auch dann ohne Hinweis `foo`. DuxNav kann das nicht erkennen. Sicher ist nur, die Datei umzubenennen.
+- **Auch dann nicht möglich:** der Start als Administrator, Batch-Dateien (`.bat`, `.cmd`), Dateien ohne Endung und Typen, deren Programm nur Windows starten kann, etwa manche Store-Apps. Die Meldung nennt den Grund.
+- **Arbeitsordner:** Kein Programm kann einen Ordner wie `foo.` als Arbeitsordner nutzen. `Run` braucht dort mit `DIR=` einen anderen.
+- Die Windows-Warnung für Dateien aus dem Internet erscheint bei direkt gestarteten Dateien nicht.
 
 ## Papierkorb
 
@@ -136,7 +153,7 @@ Aus der Liste (die Auswahl oder die Zeile unter dem Zeiger), dem Baum oder der P
 
 Dateien auf ein Programm (`.exe`, `.com`, `.bat`, `.cmd`) oder eine Verknüpfung zu einem Programm in der Liste ziehen startet es mit den Dateien als Parameter („Open with …“). Eine Verknüpfung wirkt wie im Explorer: Ihre eigenen Parameter stehen vorn, ihr Arbeitsordner gilt, und „Als Administrator ausführen“ fragt per UAC. Mit Strg oder Shift werden die Dateien stattdessen in den Ordner kopiert bzw. verschoben.
 
-Dateien, die aus einem Archivprogramm wie 7-Zip gezogen werden, lassen sich keinem Programm übergeben; man entpackt sie zuerst.
+Dateien, die aus einem Archivprogramm wie 7-Zip gezogen werden, lassen sich keinem Programm übergeben; man entpackt sie zuerst. Zu Namen mit Punkt oder Leerzeichen am Ende siehe [Trotzdem öffnen](#trotzdem-öffnen).
 
 ### Links aus dem Browser
 

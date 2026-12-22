@@ -38,7 +38,7 @@ internal/platform/   Plattformcode (Laufwerke, bekannte Ordner, Verknüpfungen, 
   platform/clip        Zwischenablage
   platform/com         COM-Hilfen
   platform/win         Fenster-Hook
-  platform/winpath     genaue Pfade für Namen mit Punkt oder Leerzeichen am Ende
+  platform/winpath     der eine Weg zu den Einträgen des Nutzers im Dateisystem, mit genauen Pfaden
 internal/samefile/   ob beim Ersetzen eines Eintrags durch einen anderen die Datei verloren ginge (Job-Queue und Hilfsprozess)
 internal/stage/      Zwischenlager für gedroppte Dateien, die ihre Quelle sofort löscht
 internal/fontlist/   installierte Schriftfamilien
@@ -74,7 +74,9 @@ Daraus folgen weitere Regeln:
 
 - Das Gio-Fenster pumpt keine Nachrichten, während es einen Frame zeichnet. UI-Code darf nie eine synchrone Nachricht an das eigene Fenster schicken oder ein anderes Fenster synchron bedienen; das führt zum Deadlock.
 - Das OLE-Drop-Ziel läuft auf einem eigenen Thread. Alles, was es an der Oberfläche tut, geht über `post`.
-- Win32 lässt einen Punkt oder ein Leerzeichen am Ende eines Namens weg: `C:\a\foo.` meint `C:\a\foo`, und das kann ein anderer Eintrag sein. Aufrufe, die einen Pfad öffnen, nehmen ihn über `winpath.Exact` (oder `winpath.Open`, `Stat`, `Lstat`, `Readlink`), das `\\?\` nur dort ergänzt, wo es nötig ist. Die Shell kennt keine genaue Form; Code, der sie aufruft, prüft den Pfad vorher mit `winpath.Check`.
+- Win32 schreibt gewöhnliche Pfade um: Es lässt einen Punkt oder ein Leerzeichen am Ende eines Namens weg (`C:\a\foo.` meint `C:\a\foo`, und das kann ein anderer Eintrag sein), hält `NUL` für ein Gerät und lehnt lange Pfade ab. Genau ist nur die Form `\\?\`. Jeder Zugriff auf Einträge des Nutzers geht deshalb durch `internal/platform/winpath`: Seine Funktionen ersetzen die aus `os` (`winpath.Stat`, `Open`, `ReadDir` …), `winpath.UTF16` gibt einen Pfad an Win32, `winpath.Long` liefert die genaue Form. Fehler nennen den gewöhnlichen Pfad. `TestGuard` [erzwingt das](building.md#der-wächter-für-pfade).
+- Die Shell kennt keine genaue Form. `winpath.ShellUTF16` gibt ihr einen Pfad und lehnt einen ab, den sie für einen anderen Eintrag hielte (`winpath.ErrInexact`). Was etwas öffnet oder startet, geht über `platform.Open`, `Run`, `RunParams` oder `Start`; dort entscheidet `internal/platform/direct.go`, ob die Shell es tut, DuxNav das Programm direkt startet oder es abgelehnt wird.
+- Go zählt manche Netzfehler zu `fs.ErrNotExist`. Bevor Code einen Eintrag für verschwunden hält, fragt er auch `platform.IsNetworkError`; sonst sieht ein Server, der kurz weg ist, wie eine gelöschte Datei aus.
 
 ## Dateisystem-Abstraktion
 
