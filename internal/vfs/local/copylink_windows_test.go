@@ -15,6 +15,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // mkSymlink creates a link, or skips the test without the right to.
@@ -43,7 +45,7 @@ func age(t *testing.T, path string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, _ := utf16(path)
+	p, _ := winpath.UTF16(path)
 	if err := windows.SetFileAttributes(p, windows.FILE_ATTRIBUTE_HIDDEN|windows.FILE_ATTRIBUTE_READONLY); err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +65,7 @@ func wantSameLink(t *testing.T, src, dst string) {
 	}
 	var fa [2]windows.Win32FileAttributeData
 	for i, path := range []string{src, dst} {
-		p, _ := utf16(path)
+		p, _ := winpath.UTF16(path)
 		if err := windows.GetFileAttributesEx(p, windows.GetFileExInfoStandard, (*byte)(unsafe.Pointer(&fa[i]))); err != nil {
 			t.Fatal(err)
 		}
@@ -205,7 +207,7 @@ func TestCopySymlinkDenied(t *testing.T) {
 	if b, err := os.ReadFile(p("old")); err != nil || string(b) != "old" {
 		t.Errorf("target: %q, %v", b, err)
 	}
-	q, _ := utf16(p("old"))
+	q, _ := winpath.UTF16(p("old"))
 	if a, _ := windows.GetFileAttributes(q); a&windows.FILE_ATTRIBUTE_READONLY == 0 || a&windows.FILE_ATTRIBUTE_HIDDEN == 0 {
 		t.Errorf("attributes of the target: %#x", a)
 	}

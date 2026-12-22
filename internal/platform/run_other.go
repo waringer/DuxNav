@@ -35,3 +35,6 @@ func JoinArgs(args []string) string {
 	}
 	return strings.Join(q, " ")
 }
+
+// startExact is only needed on Windows.
+func startExact(string, string, string) error { return errors.ErrUnsupported }

@@ -19,6 +19,7 @@ import (
 	"sync/atomic"
 
 	"github.com/waringer/DuxNav/internal/platform/winpath"
+	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
 // prefix starts the name of a process's staging folder in the temp
@@ -82,7 +83,7 @@ func Stage(paths []string) (staged []string, dir string, err error) {
 	root := filepath.Join(tempDir(), prefix+strconv.Itoa(os.Getpid()))
 	dir = filepath.Join(root, strconv.FormatInt(seq.Add(1), 10))
 	rootMu.Lock()
-	err = os.MkdirAll(dir, 0o755)
+	err = winpath.MkdirAll(dir, 0o755)
 	rootMu.Unlock()
 	if err != nil {
 		return nil, "", err
@@ -97,7 +98,7 @@ func Stage(paths []string) (staged []string, dir string, err error) {
 		// One folder per source: sources from different folders may share
 		// a name.
 		sub := filepath.Join(dir, strconv.Itoa(i))
-		if err := os.Mkdir(sub, 0o755); err != nil {
+		if err := winpath.Mkdir(sub, 0o755); err != nil {
 			return nil, dir, err
 		}
 		to := filepath.Join(sub, filepath.Base(p))
@@ -111,26 +112,26 @@ func Stage(paths []string) (staged []string, dir string, err error) {
 
 // put stages the entry from at to.
 func put(from, to string) error {
-	from, to = winpath.Exact(from), winpath.Exact(to)
-	fi, err := os.Lstat(from)
+	fi, err := winpath.Lstat(from)
 	if err != nil {
 		return err
 	}
 	switch {
 	case fi.Mode()&(fs.ModeSymlink|fs.ModeIrregular) != 0:
-		target, err := os.Readlink(from)
+		target, err := winpath.Readlink(from)
 		if err != nil {
 			return err
 		}
-		return os.Symlink(target, to)
+		ti, err := winpath.Stat(from) // fails if the target is gone
+		return local.FS{}.Symlink(target, to, err == nil && ti.IsDir())
 	case fi.IsDir():
 		// Owner rwx is forced on purpose: the folder must be writable to be
 		// filled and later removed, so a read-only original (0o555) would
 		// break both. Folder permissions are not part of the staged copy.
-		if err := os.Mkdir(to, fi.Mode().Perm()|0o700); err != nil {
+		if err := winpath.Mkdir(to, fi.Mode().Perm()|0o700); err != nil {
 			return err
 		}
-		ents, err := os.ReadDir(from)
+		ents, err := winpath.ReadDir(from)
 		if err != nil {
 			return err
 		}
@@ -139,9 +140,9 @@ func put(from, to string) error {
 				return err
 			}
 		}
-		return os.Chtimes(to, fi.ModTime(), fi.ModTime())
+		return winpath.Chtimes(to, fi.ModTime(), fi.ModTime())
 	default:
-		if os.Link(from, to) == nil {
+		if winpath.Link(from, to) == nil {
 			return nil
 		}
 		return copyFile(from, to, fi)
@@ -151,12 +152,12 @@ func put(from, to string) error {
 // copyFile copies the file from to the new file to, for volumes without
 // hard links.
 func copyFile(from, to string, fi fs.FileInfo) error {
-	src, err := os.Open(from)
+	src, err := winpath.Open(from)
 	if err != nil {
 		return err
 	}
 	defer src.Close()
-	dst, err := os.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, fi.Mode().Perm())
+	dst, err := winpath.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, fi.Mode().Perm())
 	if err != nil {
 		return err
 	}
@@ -167,7 +168,7 @@ func copyFile(from, to string, fi fs.FileInfo) error {
 	if err != nil {
 		return err
 	}
-	return os.Chtimes(to, fi.ModTime(), fi.ModTime())
+	return winpath.Chtimes(to, fi.ModTime(), fi.ModTime())
 }
 
 // Remove removes the staging folder dir from Stage, and the process's
@@ -176,9 +177,9 @@ func Remove(dir string) error {
 	if dir == "" {
 		return nil
 	}
-	err := os.RemoveAll(dir)
+	err := winpath.RemoveAll(dir)
 	rootMu.Lock()
-	os.Remove(filepath.Dir(dir)) // fails while other drops are staged
+	winpath.Remove(filepath.Dir(dir)) // fails while other drops are staged
 	rootMu.Unlock()
 	return err
 }
@@ -187,7 +188,7 @@ func Remove(dir string) error {
 // behind by a crash.
 func Sweep() error {
 	t := tempDir()
-	ents, err := os.ReadDir(t)
+	ents, err := winpath.ReadDir(t)
 	if err != nil {
 		return err
 	}
@@ -203,7 +204,7 @@ func Sweep() error {
 		if err != nil || pid == 0 || pid == uint64(os.Getpid()) || running(uint32(pid)) {
 			continue
 		}
-		if err := os.RemoveAll(filepath.Join(t, n)); err != nil {
+		if err := winpath.RemoveAll(filepath.Join(t, n)); err != nil {
 			errs = append(errs, err)
 		}
 	}

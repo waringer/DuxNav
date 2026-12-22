@@ -64,8 +64,7 @@ func (j *job) bulkPairs() []Item {
 // paths of the others stay valid. On success every pair leaves an
 // UndoRename step and its target as result, both with the new names of the
 // folders above it. The names are not checked here (bulkPairs does so for
-// new ones): an Undo gives back old names, which may end with a dot or a
-// space.
+// new ones): an Undo gives back old names, whatever they are.
 func (j *job) bulkRename(pairs []Item) {
 	j.mu.Lock()
 	j.noSkip = true

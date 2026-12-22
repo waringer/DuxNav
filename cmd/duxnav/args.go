@@ -1,6 +1,7 @@
 package main
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -12,7 +13,8 @@ import (
 // absolute path. The shell runs `"duxnav.exe" "%V"`; for a drive root %V
 // is `B:\`, and the backslash before the closing quote escapes it, so the
 // argument arrives as `B:"`. The stray quote is dropped and a bare drive
-// gets its root back (W1b).
+// gets its root back (W1b). filepath.Abs is for paths like "C:foo" only: it
+// asks Windows, which makes foo of "foo.", also in a full path.
 func startArg(s string) string {
 	if s == "" {
 		return ""
@@ -21,7 +23,16 @@ func startArg(s string) string {
 	if len(s) == 2 && s[1] == ':' {
 		s += `\`
 	}
-	if abs, err := filepath.Abs(s); err == nil {
+	if wd, err := os.Getwd(); err == nil && s != "" && filepath.VolumeName(s) == "" && !filepath.IsAbs(s) {
+		if os.IsPathSeparator(s[0]) {
+			wd = filepath.VolumeName(wd) // from the root of the drive
+		}
+		s = wd + string(filepath.Separator) + s
+	}
+	if filepath.IsAbs(s) {
+		return filepath.Clean(s)
+	}
+	if abs, err := filepath.Abs(s); err == nil { // "C:foo"
 		s = abs
 	}
 	return s

@@ -12,8 +12,19 @@ import (
 // one) as a plain process, without the shell, and does not wait for it.
 // Unlike Run it opens no documents and takes no elevation, but it also
 // starts programs the shell opens silently to nothing, such as the app
-// execution aliases of Windows (wt.exe).
+// execution aliases of Windows (wt.exe). For paths Windows would take for
+// another entry see SetStartDirect.
 func Start(file string, args []string, dir string) error {
+	direct, err := checkStart(file, dir, false)
+	if err != nil {
+		return err
+	}
+	if args, err = PassPaths(args); err != nil {
+		return err
+	}
+	if direct {
+		return startExact(file, JoinArgs(args), dir)
+	}
 	cmd := exec.Command(file, args...)
 	cmd.Dir = dir
 	if err := cmd.Start(); err != nil {

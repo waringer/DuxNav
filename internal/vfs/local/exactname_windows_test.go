@@ -4,6 +4,8 @@ package local
 
 import (
 	"context"
+	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"testing"
@@ -129,4 +131,39 @@ func TestExactNamesWatch(t *testing.T) {
 	case <-ctx.Done():
 		t.Error("no change reported for foo.")
 	}
+}
+
+// Links to "foo." lead there, not to foo next to it.
+func TestExactNamesLinks(t *testing.T) {
+	var f FS
+	dir := twins(t)
+	dot := filepath.Join(dir, "foo.")
+	check := func(name, target string) {
+		t.Helper()
+		p := filepath.Join(dir, name)
+		if _, err := os.Stat(filepath.Join(p, "in[foo.]")); err != nil {
+			des, _ := os.ReadDir(p)
+			t.Errorf("%s does not show foo.: %v; it holds %v", name, err, des)
+		}
+		if got, err := os.Readlink(p); err != nil || got != target {
+			t.Errorf("%s: Readlink = %q, %v; want %q", name, got, err, target)
+		}
+	}
+	if err := f.Junction(dot, filepath.Join(dir, "junction")); err != nil {
+		t.Fatal(err)
+	}
+	check("junction", dot)
+
+	err := f.Symlink(dot, filepath.Join(dir, "absolute"), true)
+	if errors.Is(err, fs.ErrPermission) {
+		t.Skip("no right to create symbolic links:", err)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	check("absolute", dot)
+	if err := f.Symlink("foo.", filepath.Join(dir, "relative"), true); err != nil {
+		t.Fatal(err)
+	}
+	check("relative", "foo.")
 }

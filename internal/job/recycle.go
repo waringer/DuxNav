@@ -3,6 +3,8 @@ package job
 import (
 	"context"
 	"errors"
+	"fmt"
+	"io/fs"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -10,6 +12,7 @@ import (
 	"time"
 
 	"github.com/waringer/DuxNav/internal/platform/winpath"
+	"github.com/waringer/DuxNav/internal/vfs"
 )
 
 // Recycler is implemented by a file system that also moves entries into
@@ -63,10 +66,52 @@ func cannotRecycle(err error) bool {
 	return errors.Is(err, ErrNoBin) || errors.Is(err, winpath.ErrInexact)
 }
 
+// InsideError says that a folder cannot go to the recycle bin because of the
+// entry Name (relative to it) somewhere in it: the shell cannot address it
+// (winpath.ErrInexact) and finds nothing where it takes it to be.
+type InsideError struct{ Name string }
+
+func (e *InsideError) Error() string {
+	return fmt.Sprintf("it contains \"%s\": %v", e.Name, winpath.ErrInexact)
+}
+func (e *InsideError) Unwrap() error { return winpath.ErrInexact }
+
+// inexactIn returns the path, relative to the folder src, of an entry in it
+// that the shell cannot address; "" if there is none or src is no folder.
+// Links are not followed, folders that cannot be listed are passed over.
+func (j *job) inexactIn(src string) string {
+	e, ok := j.exists(src)
+	if !ok || !isTree(&e) {
+		return ""
+	}
+	j.scanning.Store(true)
+	defer j.scanning.Store(false)
+	for dirs := []string{""}; len(dirs) > 0 && j.ctx.Err() == nil; {
+		dir := dirs[len(dirs)-1]
+		dirs = dirs[:len(dirs)-1]
+		found := ""
+		j.fsys().List(j.ctx, filepath.Join(src, dir), func(b []vfs.Entry) {
+			for i := range b {
+				p := filepath.Join(dir, b[i].Name)
+				if found == "" && winpath.Inexact(filepath.Join(src, p)) {
+					found = p
+				}
+				if isTree(&b[i]) {
+					dirs = append(dirs, p)
+				}
+			}
+		})
+		if found != "" {
+			return found
+		}
+	}
+	return ""
+}
+
 // recycleList moves srcs into the recycle bin. Those that cannot go there
 // are asked about afterwards: the system has no recycle bin for them
-// (ErrNoBin), or the shell would take them for another entry
-// (winpath.Inexact).
+// (ErrNoBin), or the shell would take them or an entry in them for another
+// one (winpath.Inexact).
 func (j *job) recycleList(srcs []string) {
 	var left []Error
 	srcs = slices.DeleteFunc(slices.Clone(srcs), func(src string) bool {
@@ -84,11 +129,19 @@ func (j *job) recycleList(srcs []string) {
 
 // deleteInstead asks about each of left, which cannot go to the recycle bin,
 // and deletes permanently what the user says; with Spec.DeleteNoBin all of
-// them unasked.
+// them unasked. What is gone meanwhile is passed over; what cannot be read is
+// not taken for gone, but asked about.
 func (j *job) deleteInstead(left []Error) {
 	left = slices.DeleteFunc(left, func(e Error) bool {
-		_, ok := j.exists(e.Path)
-		return !ok
+		if j.ctx.Err() != nil {
+			return true // cancelled: nothing is deleted any more
+		}
+		_, exists, ok := j.target(e.Path, Item{Src: e.Path})
+		if !ok { // reported
+			j.files.Add(1)
+			j.filesDone.Add(1)
+		}
+		return !exists
 	})
 	var del []string
 	for k, e := range left {
@@ -152,16 +205,34 @@ func (j *job) recycleExact(srcs []string) (noBin []Error) {
 			if j.ctx.Err() != nil {
 				break
 			}
-			if _, ok := j.exists(src); !ok {
-				continue
-			}
 			for {
+				// Looked at before each try: it may go while the job asks.
+				_, unread := j.stat(src)
+				if missing(unread) {
+					break
+				}
+				// The shell may be able to recycle what cannot be read.
 				err := call([]string{src})
 				if errors.Is(err, ErrNoBin) {
 					noBin = append(noBin, Error{Path: src, Err: ErrNoBin})
 					break
 				}
-				if err == nil || errors.Is(err, ErrDeclined) || !j.retry(src, err, Item{Src: src}) {
+				// The shell misses an entry in the folder: trying again would
+				// not help. Only for this error: after another one (a file in
+				// use) the folder may still go to the bin.
+				if unread == nil && errors.Is(err, fs.ErrNotExist) {
+					if name := j.inexactIn(src); name != "" {
+						noBin = append(noBin, Error{Path: src, Err: &InsideError{Name: name}})
+						break
+					}
+				}
+				if err == nil || errors.Is(err, ErrDeclined) {
+					break
+				}
+				if unread != nil {
+					err = unread // says why, and whether rights would help
+				}
+				if !j.retry(src, err, Item{Src: src}) {
 					break
 				}
 			}

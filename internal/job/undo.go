@@ -340,8 +340,8 @@ func (j *job) dropBinInfo() {
 		if u.Op != UndoRestore {
 			continue
 		}
-		if _, ok := j.exists(u.To); ok {
-			continue // not restored
+		if _, err := j.stat(u.To); !missing(err) {
+			continue // not restored, or it cannot be told
 		}
 		dst, ok := moved[pathKey(u.To)]
 		if !ok {
@@ -363,14 +363,15 @@ func (j *job) dropBinInfo() {
 
 // dropBinRecords removes the record ($I…) of each recycle bin item among
 // the sources of a Delete that is gone; an item that is still there (in
-// part) keeps it, so the bin still shows its name and place.
+// part, or cannot be read) keeps it, so the bin still shows its name and
+// place.
 func (j *job) dropBinRecords() {
 	for _, src := range j.spec.Sources {
 		info := binInfo(src)
 		if info == "" {
 			continue
 		}
-		if _, ok := j.exists(src); ok {
+		if _, err := j.stat(src); !missing(err) {
 			continue
 		}
 		j.fsys().Remove(info) // best effort, as in dropBinInfo

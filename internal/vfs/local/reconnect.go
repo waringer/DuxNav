@@ -1,8 +1,6 @@
 package local
 
 import (
-	"os"
-
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
@@ -28,7 +26,7 @@ var (
 // It also keeps the disconnected marks of network drives: an open that fails
 // with a network error marks the drive, a successful one clears the mark
 // (platform.SetDriveOffline, which notifies a change).
-func openDir(dir string) (*os.File, error) {
+func openDir(dir string) (*winpath.File, error) {
 	d, err := tryOpen(dir)
 	if err == nil {
 		return d, nil
@@ -39,7 +37,7 @@ func openDir(dir string) (*os.File, error) {
 	return nil, err
 }
 
-func tryOpen(dir string) (*os.File, error) {
+func tryOpen(dir string) (*winpath.File, error) {
 	d, err := winpath.Open(dir)
 	if err != nil {
 		tried, rerr := reconnect(dir)

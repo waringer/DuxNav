@@ -549,11 +549,14 @@ func failureQuestion(id int, k job.Kind, f *job.Failure) jobQuestion {
 		}
 		def += len(del)
 		buttons, actions = append(del, buttons...), append(act, actions...)
-		why := "Windows has no recycle bin for this entry."
-		if errors.Is(f.Err, winpath.ErrInexact) {
-			why = "The name ends with a dot or a space. Windows cannot move such entries to the recycle bin."
+		why := "Windows has no recycle bin for this entry. It"
+		var in *job.InsideError
+		if errors.As(f.Err, &in) {
+			why = fmt.Sprintf("The folder contains \"%s\". Windows cannot move entries whose name ends with a dot or a space to the recycle bin. The folder", in.Name)
+		} else if errors.Is(f.Err, winpath.ErrInexact) {
+			why = "The name ends with a dot or a space. Windows cannot move such entries to the recycle bin. It"
 		}
-		text = f.Path + "\n\n" + why + " It can only be deleted permanently. This cannot be undone."
+		text = f.Path + "\n\n" + why + " can only be deleted permanently. This cannot be undone."
 	}
 	if f.ElevateErr != nil {
 		text += "\n\nRunning as administrator failed: " + f.ElevateErr.Error() + "."

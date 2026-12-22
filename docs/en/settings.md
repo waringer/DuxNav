@@ -48,6 +48,7 @@ Settings with many options (language, font) have a filter field above a list: ty
 | Right click in Details view | **The menu of the row's entry** / The menu of the folder (only the name is the entry). Only with “The whole row” | `lister.rowRightClick`: `"row"` / `"name"` |
 | Slow double click on a name | Off / Within 1 second / Within 2.5 seconds / Within 5 seconds / **No time limit (like Explorer)**: how long after the previous click on a selected entry a second click still starts renaming | `lister.slowClick`: `0` (off), milliseconds, or missing (no limit) |
 | Ask before starting a program for many files | Never / From 2, 5, **10**, 25 or 100 files: from how many entries `Run … EACH` asks first | `lister.runEachAsk`: `0` (never) or a number |
+| Opening names that end with a dot or a space | **Refuse** / Start directly: Windows takes `name.` for `name` and would open the wrong entry. With “Start directly”, DuxNav starts the program itself with the exact path; some programs open the wrong entry even then, without a notice. Also applies to entries in folders with such names. See [Opening them anyway](file-operations.md#opening-them-anyway) | `lister.inexactNames`: `"refuse"` / `"direct"` |
 | Moving to the recycle bin | **Without asking** / Ask first. Shift+Del always asks | `lister.confirmRecycle`: `false` / `true` |
 | Deleting without a recycle bin | **Ask first** / Without asking: whether Del, and undoing a copy, ask before they permanently delete what cannot go to the recycle bin, for example in WSL. Without asking, it is gone at once and cannot be restored. Shift+Del always asks. Applies from the next job. See [Delete](file-operations.md#delete) | `lister.confirmNoBin`: `true` / `false` |
 | Dates in lists | **Always the date** / Today, Yesterday, 2 days ago: for the last three days the date columns show “Today 14:03” and so on. Sorting is still by time | `lister.relativeDates`: `false` / `true` |
@@ -66,6 +67,7 @@ The section “Thumbnails” at the bottom of the page “Lister”.
 | Size of the thumbnail cache | 128 / 256 / **512** / 1024 / 4096 MB: above this, DuxNav removes the oldest thumbnails; a smaller value cleans up at once | `thumbnails.cacheSize`: number in MB, 1 to 65536 |
 
 - **Clear cache** (a button, not a setting) deletes the thumbnails on disk and in memory; the visible ones are made again. Below it, the usage, for example “12.3 MB of 512.0 MB used.”
+- The thumbnails are in the subfolder `v1` of the cache folder. Other files there are neither counted nor deleted.
 - With the cache, thumbnails are there at once the next time. Size and modification time of the file belong to the key: a changed file gets a new thumbnail.
 - If the folder cannot be used (for example it is a file, or there is no write access), a dialog says why; the thumbnails are then made each time without cache.
 

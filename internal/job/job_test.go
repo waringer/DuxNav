@@ -572,15 +572,15 @@ func TestLargeFileProgress(t *testing.T) {
 }
 
 func TestValidName(t *testing.T) {
-	for _, ok := range []string{"a", "a b.txt", ".git", "Ü", "CONSOLE", "nul2", "COM0", "LPT10", "xcon", ".nul", " ", "a "} {
+	for _, ok := range []string{"a", "a b.txt", ".git", "Ü", "CONSOLE", "nul2", "COM0", "LPT10", "xcon", ".nul", "a.", "a ", " a", "...", " .", " ", "a "} {
 		if err := ValidName(ok); err != nil {
 			t.Errorf("%q: %v", ok, err)
 		}
 	}
-	bad := []string{"", ".", "..", "a/b", "a\x01"}
+	bad := []string{"", ".", "..", "a/b", "a\x01", " ", " \t"}
 	if runtime.GOOS == "windows" {
-		bad = append(bad, "a?", `a\b`, "a:", "a.", "a ",
-			"CON", "nul", "Nul.txt", "aux.tar.gz", "PRN ", "prn .txt", "COM1", "lpt9.log", "COM²", "conin$")
+		bad = append(bad, "a?", `a\b`, "a:",
+			"CON", "CON.", "nul", "Nul.txt", "aux.tar.gz", "PRN ", "prn .txt", "COM1", "lpt9.log", "COM²", "conin$")
 	}
 	for _, b := range bad {
 		if ValidName(b) == nil {
@@ -589,17 +589,11 @@ func TestValidName(t *testing.T) {
 	}
 }
 
-// TrimName removes ASCII blanks only; a no-break space (U+00A0) is part of
-// the name, also in a Mkdir job.
-func TestTrimName(t *testing.T) {
-	for in, want := range map[string]string{" a\t\r\n": "a", "   ": " ", " b ": " b ", "  ": ""} {
-		if got := TrimName(in); got != want {
-			t.Errorf("TrimName(%q) = %q, want %q", in, got, want)
-		}
-	}
+// A no-break space (U+00A0) is a name, no blank, also in a Mkdir job.
+func TestNoBreakSpaceName(t *testing.T) {
 	root := t.TempDir()
 	q := newQueue(t, Config{})
-	noErrors(t, run(t, q, Spec{Kind: Mkdir, Dest: root, Names: []string{"   "}}))
+	noErrors(t, run(t, q, Spec{Kind: Mkdir, Dest: root, Names: []string{" "}}))
 	if fi, err := os.Stat(filepath.Join(root, " ")); err != nil || !fi.IsDir() {
 		t.Fatalf("no folder U+00A0: %v", err)
 	}

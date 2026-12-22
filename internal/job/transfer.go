@@ -337,73 +337,77 @@ func (j *job) skipped(it item, move bool, kept *keeper) {
 	}
 }
 
+// place decides about the target dst of it, which may exist: the path to
+// copy to, whether that replaces a file there, and whether that file may
+// have rights of its own (rights). ok is false if the entry is not copied;
+// it is accounted then.
+func (j *job) place(it item, dst string, move bool, kept *keeper) (to string, replace, rights, ok bool) {
+	redo := Item{it.src, it.dst}
+	leave := func() (string, bool, bool, bool) {
+		j.skipped(it, move, kept)
+		return dst, false, false, false
+	}
+	de, exists, ok := j.target(dst, redo)
+	switch {
+	case !ok:
+		return leave()
+	case !exists:
+		return dst, false, false, true
+	case de.IsDir() && !de.Has(vfs.AttrLink) || it.e.IsDir():
+		j.fail(dst, errTypeClash, redo)
+		return leave()
+	case j.isSame(it.src, dst): // another name of it: replacing would lose it
+		j.fail(dst, errSameFile, redo)
+		return leave()
+	}
+	switch j.resolve(it.src, it.e, dst, de) {
+	case Skip:
+		return leave()
+	case KeepBoth:
+		dst = j.freeName(filepath.Dir(dst), numberedFrom2(filepath.Base(dst), false))
+		j.markDst(it.src, it.top, dst)
+		return dst, false, false, true
+	}
+	if !j.mayReplace(it.src, dst, it.e.Has(vfs.AttrLink)) {
+		return leave()
+	}
+	return dst, true, !it.e.Has(vfs.AttrLink) && !de.Has(vfs.AttrLink), true
+}
+
 // copyEntry copies one file or folder link.
 func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 	defer j.markFinished(it) // copied, skipped or failed
 	if j.gate() != nil {
 		return
 	}
-	tok := j.setCurrentFile(it.src, it.e.Size)
+	j.setCurrentFile(it.src, it.e.Size)
 	unclaim, ok := j.claim(it.dst)
 	if !ok {
 		return
 	}
 	defer unclaim()
-	dst, overwrite := it.dst, false
-	rights := false // the file replaced may have rights of its own
-	de, exists, ok := j.target(dst, Item{it.src, it.dst})
+	// Replacing dst: copy to a temp file next to it, then replace dst in one
+	// step, so that a failed or cancelled copy leaves dst as it was.
+	dst, replace, rights, ok := j.place(it, it.dst, move, kept)
 	if !ok {
-		j.skipped(it, move, kept)
 		return
-	}
-	if exists {
-		if de.IsDir() && !de.Has(vfs.AttrLink) || it.e.IsDir() {
-			j.fail(dst, errTypeClash, Item{it.src, it.dst})
-			j.skipped(it, move, kept)
-			return
-		}
-		if j.isSame(it.src, dst) { // another name of it: replacing would lose it
-			j.fail(dst, errSameFile, Item{it.src, it.dst})
-			j.skipped(it, move, kept)
-			return
-		}
-		switch j.resolve(it.src, it.e, dst, de) {
-		case Skip:
-			j.skipped(it, move, kept)
-			return
-		case KeepBoth:
-			dst = j.freeName(filepath.Dir(dst), numberedFrom2(filepath.Base(dst), false))
-			j.markDst(it.src, it.top, dst)
-		default:
-			if !j.mayReplace(it.src, dst, it.e.Has(vfs.AttrLink)) {
-				j.skipped(it, move, kept)
-				return
-			}
-			overwrite = true
-			rights = !it.e.Has(vfs.AttrLink) && !de.Has(vfs.AttrLink)
-		}
 	}
 	shared := "" // the copy, for further names of a file with more
 	if f, first := j.sharedFile(it); first {
 		defer func() { f.finish(shared) }() // after a panic too: no one waits for ever
-	} else if f != nil && j.linkShared(f, dst, overwrite, rights) {
+	} else if f != nil && j.linkShared(f, dst, replace, rights) {
 		j.bytesDone.Add(it.e.Size)
 		j.filesDone.Add(1)
-		j.copied(it, dst, overwrite, move, kept, sourceMark{unchecked: true}) // checked with the first name
+		j.copied(it, dst, replace, move, kept, sourceMark{unchecked: true}) // checked with the first name
 		return
 	}
-	// Replacing dst: copy to a temp file next to it, then replace dst in one
-	// step, so that a failed or cancelled copy leaves dst as it was.
-	replace, target := overwrite, dst
+	target, overwrite := dst, false
 	own := false // target is a temp file of this entry, to be removed
-	if replace {
-		overwrite = false
-		defer func() {
-			if own {
-				j.fsys().Remove(target)
-			}
-		}()
-	}
+	defer func() {
+		if own {
+			j.fsys().Remove(target)
+		}
+	}()
 	if it.e.Size >= bigFile {
 		j.big.Lock() // before the slots, or two workers could wait for each other
 		defer j.big.Unlock()
@@ -412,14 +416,21 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 	var err error
 	release := func() {}
 	defer func() { release() }() // after a panic too; releasing twice is harmless
+	var file *activeFile
 	for taken := 0; ; {
 		release, err = j.acquire(j.ctx, it.sv, dv)
 		if err != nil {
 			release = func() {}
 			return
 		}
+		if file == nil { // only now it is its turn
+			file = j.beginFile(it.src, it.e.Size)
+			defer j.endFile(file) // once: before j.big is unlocked for the next one
+		}
+		file.done.Store(0)
 		var reported int64
 		skip := false
+		started := false // CopyFile created target: it reports progress only then
 		if move && !it.e.IsDir() {
 			pre = j.mark(it.src)
 		}
@@ -443,9 +454,10 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 			own = replace
 			fctx, done := j.fileCtx()
 			err = j.fsys().CopyFile(fctx, it.src, target, overwrite, func(done, total int64) {
+				started = true
 				j.bytesDone.Add(done - reported)
 				reported = done
-				j.fileProgress(tok, done)
+				file.done.Store(done)
 				if j.isPaused() {
 					// Paused jobs hold no slots: other jobs on these
 					// volumes go on meanwhile.
@@ -465,11 +477,13 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 			}
 		}
 		release()
+		if err != nil && !replace && started && !errors.Is(err, fs.ErrExist) {
+			// The rest the provider kept goes now: later no one could tell it
+			// from the file of someone else. If it stays, the retry asks.
+			j.fsys().Remove(target)
+		}
 		if skip { // Queue.Skip: leave the file out like a skipped conflict
 			j.bytesDone.Add(-reported)
-			if _, ok := j.exists(target); ok && !overwrite && !replace {
-				j.fsys().Remove(target) // a partial copy the provider kept
-			}
 			j.skipped(it, move, kept)
 			return
 		}
@@ -486,8 +500,11 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 			j.bytesDone.Add(it.e.Size)
 			break
 		}
-		if _, ok := j.exists(target); ok && !replace && !overwrite && !errors.Is(err, fs.ErrExist) {
-			overwrite = true // the rest of the failed attempt, not a new file
+		if !replace { // something may be there by now: decided like the first time
+			if dst, replace, rights, ok = j.place(it, dst, move, kept); !ok {
+				return
+			}
+			target = dst
 		}
 	}
 	for err == nil && replace {

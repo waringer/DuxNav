@@ -72,7 +72,7 @@ func realCase(path string, find func(path string) (string, bool), shares func(se
 // findName returns the name of the entry path as stored (not the target of
 // a link).
 func findName(path string) (string, bool) {
-	p, err := windows.UTF16PtrFromString(winpath.Exact(path))
+	p, err := winpath.UTF16(path)
 	if err != nil {
 		return "", false
 	}

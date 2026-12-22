@@ -91,7 +91,8 @@ func searchFrom(l *app.Lister, a command.Args) string {
 }
 
 // resolveFrom is the folder a search with FROM=from starts in, in the lister
-// l (see searchFrom); "" if there is none.
+// l (see searchFrom); "" if there is none. Spaces at its end belong to the
+// name.
 func resolveFrom(l *app.Lister, from string) string {
 	base := l.Path
 	if app.IsSearch(base) {
@@ -102,7 +103,7 @@ func resolveFrom(l *app.Lister, from string) string {
 	if app.IsPseudo(base) {
 		base = ""
 	}
-	from = strings.TrimSpace(from)
+	from = strings.TrimLeft(from, " \t\r\n")
 	switch {
 	case from == "":
 		return base

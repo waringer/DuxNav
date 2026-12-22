@@ -25,7 +25,7 @@ Beispiele für den Zähler: `{counter:3}` → `001, 002`; `{counter::0}` → `0,
 - Fehler nennen die Spalte des Platzhalters.
 
 **Konflikte** sperren das ganze Umbenennen:
-- ungültig: leer, verbotene Zeichen, ein Gerätename von Windows, Leerzeichen oder Punkt am Ende;
+- ungültig: leer oder nur Leerzeichen, verbotene Zeichen, ein Gerätename von Windows;
 - zu lang: über 255 Zeichen;
 - doppelt: Zwei Einträge bekämen denselben Namen (unter Windows auch, wenn sie sich nur in Groß/Klein unterscheiden);
 - existiert: Ein anderer Eintrag des Ordners heißt schon so und wird nicht selbst umbenannt.

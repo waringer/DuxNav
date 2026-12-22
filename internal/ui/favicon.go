@@ -21,6 +21,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/icons"
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
@@ -49,7 +50,7 @@ var existingSystemIconFiles = func() []string {
 	var out []string
 	for _, f := range systemIconFiles {
 		path := filepath.Join(root, "System32", f)
-		if _, err := os.Stat(path); err == nil {
+		if _, err := winpath.Stat(path); err == nil {
 			out = append(out, path)
 		}
 	}
@@ -351,9 +352,11 @@ func (u *Window) setIconSource(file string) {
 	gen := p.gen
 	go func() {
 		n, problem := 0, ""
-		if _, err := os.Stat(file); err != nil {
+		if _, err := winpath.Stat(file); err != nil {
 			problem = "File not found: " + file
-		} else if n = platform.IconCount(file); n == 0 {
+		} else if n, err = platform.IconCount(file); err != nil {
+			problem = "Cannot " + err.Error() + "."
+		} else if n == 0 {
 			problem = "No icons in " + filepath.Base(file) + "."
 		}
 		u.post(func() {
@@ -684,7 +687,7 @@ func (u *Window) iconPathEvent(gtx layout.Context, ev dwidget.PathEvent) {
 	case dwidget.PathBlur:
 		p.path.SetText(p.shown)
 	case dwidget.PathSubmit:
-		text := strings.TrimSpace(ev.Text)
+		text := strings.TrimLeft(ev.Text, " \t\r\n") // a name may end with a space
 		if text == "" {
 			u.setIconSource("")
 			return
@@ -709,7 +712,7 @@ func (u *Window) useIconPath(path string) {
 	p.pathGen++
 	gen := p.pathGen
 	go func() {
-		fi, err := os.Stat(path)
+		fi, err := winpath.Stat(path)
 		u.post(func() {
 			if gen != p.pathGen || !p.show {
 				return

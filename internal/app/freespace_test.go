@@ -163,6 +163,7 @@ func TestRefreshFreeUnchanged(t *testing.T) {
 	l.Navigate(makeTree(t, 1))
 	h.settle(t)
 	<-done
+	l.stopWatch() // a virus scanner touching the new files redraws too
 	before := h.quiet(t)
 	for i := range 3 {
 		fail.Store(i == 1)

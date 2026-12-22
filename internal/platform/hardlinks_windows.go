@@ -55,7 +55,7 @@ func Stamp(path string) (FileStamp, error) {
 // without access to its content.
 func fileInfo(path string) (windows.ByHandleFileInformation, error) {
 	var fi windows.ByHandleFileInformation
-	p, err := windows.UTF16PtrFromString(winpath.Exact(path))
+	p, err := winpath.UTF16(path)
 	if err != nil {
 		return fi, err
 	}
@@ -76,19 +76,43 @@ var (
 	procFindNextFileNameW  = windows.NewLazySystemDLL("kernel32.dll").NewProc("FindNextFileNameW")
 )
 
+// realEntry returns the path of the entry path itself (a link is not
+// followed), with the folders on the way resolved and its name as stored.
+func realEntry(path string) (string, error) {
+	dir, err := FinalPath(filepath.Dir(path))
+	if err != nil {
+		return "", err
+	}
+	name, ok := findName(path)
+	if !ok {
+		return "", windows.ERROR_FILE_NOT_FOUND
+	}
+	return filepath.Join(dir, name), nil
+}
+
 // HardLinkNames returns the other names (full paths) of the file at path,
-// at most limit of them; none for a file with one name.
+// at most limit of them; none for a file with one name. path may lead there
+// through junctions or short names; the names returned do not.
 func HardLinkNames(path string, limit int) ([]string, error) {
-	p, err := windows.UTF16PtrFromString(winpath.Exact(path))
+	p, err := winpath.UTF16(path)
 	if err != nil {
 		return nil, err
 	}
-	// The names come without the volume: \dir\name.
-	vol := make([]uint16, windows.MAX_PATH+1)
-	if err := windows.GetVolumePathName(p, &vol[0], uint32(len(vol))); err != nil {
+	// The names come without the volume (\dir\name) and with all folders
+	// resolved, so the volume and the own name are those of the real path.
+	self := filepath.Clean(path)
+	if real, err := realEntry(path); err == nil {
+		self = real
+	}
+	v, err := winpath.UTF16(self)
+	if err != nil {
 		return nil, err
 	}
-	root := strings.TrimRight(stripLongPrefix(windows.UTF16ToString(vol)), `\`)
+	vol := make([]uint16, windows.MAX_PATH+1)
+	if err := windows.GetVolumePathName(v, &vol[0], uint32(len(vol))); err != nil {
+		return nil, err
+	}
+	root := strings.TrimRight(winpath.Plain(windows.UTF16ToString(vol)), `\`)
 	buf := make([]uint16, 1024)
 	n := uint32(len(buf))
 	h, _, e := procFindFirstFileNameW.Call(uintptr(unsafe.Pointer(p)), 0, uintptr(unsafe.Pointer(&n)), uintptr(unsafe.Pointer(&buf[0])))
@@ -96,7 +120,6 @@ func HardLinkNames(path string, limit int) ([]string, error) {
 		return nil, e
 	}
 	defer windows.FindClose(windows.Handle(h))
-	self := filepath.Clean(path)
 	var out []string
 	for {
 		name := root + windows.UTF16ToString(buf[:n])

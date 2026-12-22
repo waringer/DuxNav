@@ -528,6 +528,11 @@ type ListerSettings struct {
 	// the program once per item: 0 never asks, missing (also null) is
 	// DefaultRunEachAsk.
 	RunEachAsk *int `json:"runEachAsk,omitempty"`
+	// InexactNames is how files and programs are opened whose path the
+	// shell of Windows takes for another entry (a name ends with a dot or
+	// a space), InexactRefuse or InexactDirect; missing or unknown is
+	// InexactRefuse (see StartsDirect).
+	InexactNames string `json:"inexactNames,omitempty"`
 	// ConfirmRecycle makes Delete ask before it moves files and folders to
 	// the recycle bin. Missing (also false): no question.
 	ConfirmRecycle bool `json:"confirmRecycle,omitempty"`
@@ -597,6 +602,16 @@ func (s ListerSettings) RunEachAskFrom() int {
 // FullRow reports whether the whole row is the target in Details view
 // (see FullRowSelect).
 func (s ListerSettings) FullRow() bool { return s.FullRowSelect == nil || *s.FullRowSelect }
+
+// Values of ListerSettings.InexactNames.
+const (
+	InexactRefuse = "refuse" // not opened, the dialog says why
+	InexactDirect = "direct" // the program is started without the shell
+)
+
+// StartsDirect reports whether paths the shell cannot address are opened
+// without it (see InexactNames).
+func (s ListerSettings) StartsDirect() bool { return s.InexactNames == InexactDirect }
 
 // AskNoBin reports whether to ask before deleting for good what cannot go
 // to the recycle bin (see ConfirmNoBin).

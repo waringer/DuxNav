@@ -54,12 +54,12 @@ func TestNewFoldersSingleKeepsSemicolon(t *testing.T) {
 }
 
 // TestNewFoldersNoBreakSpace: a no-break space (U+00A0) is part of a name,
-// not a blank to trim, in the dialog and in the job.
+// no blank line, in the dialog and in the job.
 func TestNewFoldersNoBreakSpace(t *testing.T) {
 	d, root := openNewFolders(t, true)
 	d.typeText(" ")
 	d.key(key.NameReturn, 0)
-	d.typeText(" a\\ b ")
+	d.typeText("a\\ b")
 	d.key(key.NameReturn, key.ModShift)
 	d.waitFor("folders", func() bool {
 		return isDir(filepath.Join(root, " ")) && isDir(filepath.Join(root, "a", " b"))

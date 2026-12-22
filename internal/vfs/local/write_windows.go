@@ -9,7 +9,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"strings"
 	"sync"
 	"sync/atomic"
 	"syscall"
@@ -36,27 +35,9 @@ const (
 	progressCancel       = 1
 )
 
-// longPath returns p in the `\\?\` form that raw Win32 calls need for paths
-// longer than MAX_PATH. The os package does this on its own; CopyFileEx,
-// MoveFileEx and friends do not.
-func longPath(p string) string {
-	if strings.HasPrefix(p, `\\?\`) || strings.HasPrefix(p, `\\.\`) {
-		return p
-	}
-	if strings.HasPrefix(p, `\\`) {
-		return `\\?\UNC\` + filepath.Clean(p)[2:]
-	}
-	if filepath.IsAbs(p) {
-		return `\\?\` + filepath.Clean(p)
-	}
-	return p
-}
-
-func utf16(p string) (*uint16, error) { return windows.UTF16PtrFromString(longPath(p)) }
-
 // Mkdir creates one folder.
 func (FS) Mkdir(path string) error {
-	p, err := utf16(path)
+	p, err := winpath.UTF16(path)
 	if err != nil {
 		return err
 	}
@@ -73,7 +54,7 @@ func (FS) Rename(from, to string) error { return moveFile(from, to, 0) }
 // MoveFileEx refuses to replace read-only files, so to loses that first
 // and gets it back if it cannot be replaced.
 func (FS) RenameReplace(from, to string) error {
-	if t, err := utf16(to); err == nil {
+	if t, err := winpath.UTF16(to); err == nil {
 		if attrs, err := windows.GetFileAttributes(t); err == nil && attrs&windows.FILE_ATTRIBUTE_READONLY != 0 {
 			windows.SetFileAttributes(t, attrs&^windows.FILE_ATTRIBUTE_READONLY)
 			if err := moveFile(from, to, windows.MOVEFILE_REPLACE_EXISTING); err != nil {
@@ -90,7 +71,7 @@ func (FS) RenameReplace(from, to string) error {
 // files lose the attribute while the handle is open, since flushing needs
 // write access.
 func (FS) Flush(path string) error {
-	p, err := utf16(path)
+	p, err := winpath.UTF16(path)
 	if err != nil {
 		return err
 	}
@@ -112,11 +93,11 @@ func (FS) Flush(path string) error {
 }
 
 func moveFile(from, to string, flags uint32) error {
-	f, err := utf16(from)
+	f, err := winpath.UTF16(from)
 	if err != nil {
 		return err
 	}
-	t, err := utf16(to)
+	t, err := winpath.UTF16(to)
 	if err != nil {
 		return err
 	}
@@ -138,7 +119,7 @@ func (e crossVolume) Unwrap() error        { return e.error }
 // Remove deletes a file, link or empty folder. Read-only entries lose the
 // attribute first, as Explorer does.
 func (FS) Remove(path string) error {
-	p, err := utf16(path)
+	p, err := winpath.UTF16(path)
 	if err != nil {
 		return err
 	}
@@ -212,11 +193,11 @@ func (f FS) CopyFile(ctx context.Context, src, dst string, overwrite bool, progr
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	s, err := utf16(src)
+	s, err := winpath.UTF16(src)
 	if err != nil {
 		return err
 	}
-	d, err := utf16(dst)
+	d, err := winpath.UTF16(dst)
 	if err != nil {
 		return err
 	}
@@ -270,7 +251,7 @@ func (f FS) CopyDirLink(src, dst string) error {
 	if err != nil {
 		return &os.PathError{Op: "readlink", Path: src, Err: err}
 	}
-	d, err := utf16(dst)
+	d, err := winpath.UTF16(dst)
 	if err != nil {
 		return err
 	}
@@ -297,7 +278,7 @@ func (f FS) CopyDirLink(src, dst string) error {
 }
 
 func openReparse(path string, access uint32) (windows.Handle, error) {
-	p, err := utf16(path)
+	p, err := winpath.UTF16(path)
 	if err != nil {
 		return 0, err
 	}
@@ -342,7 +323,7 @@ const metaAttrs = windows.FILE_ATTRIBUTE_READONLY | windows.FILE_ATTRIBUTE_HIDDE
 // CopyMeta copies attributes and the three times of folder or link src to
 // dst; links are not followed.
 func (FS) CopyMeta(src, dst string) error {
-	s, err := utf16(src)
+	s, err := winpath.UTF16(src)
 	if err != nil {
 		return err
 	}
@@ -360,7 +341,7 @@ func (FS) CopyMeta(src, dst string) error {
 		return &os.PathError{Op: "settime", Path: dst, Err: err}
 	}
 	if a := fa.FileAttributes & metaAttrs; a != 0 {
-		d, _ := utf16(dst)
+		d, _ := winpath.UTF16(dst)
 		if err := windows.SetFileAttributes(d, a); err != nil {
 			return &os.PathError{Op: "chattr", Path: dst, Err: err}
 		}
@@ -369,13 +350,7 @@ func (FS) CopyMeta(src, dst string) error {
 }
 
 // HardLink gives the file src the further name dst (os.Link).
-func (FS) HardLink(src, dst string) error {
-	err := os.Link(winpath.Exact(src), winpath.Exact(dst))
-	if le, ok := err.(*os.LinkError); ok {
-		return &os.LinkError{Op: le.Op, Old: src, New: dst, Err: le.Err}
-	}
-	return err
-}
+func (FS) HardLink(src, dst string) error { return winpath.Link(src, dst) }
 
 // symlinkUnprivileged lets CreateSymbolicLink work without the privilege
 // in developer mode.
@@ -408,12 +383,14 @@ func symlinkErr(err error) error {
 
 // Symlink creates the symbolic link dst to target; dir makes it a folder
 // link (not derived from the target, which may be missing or relative).
+// Windows keeps a relative target as it is, but drops dots and spaces at the
+// end of an absolute one.
 func (FS) Symlink(target, dst string, dir bool) error {
-	d, err := utf16(dst)
+	d, err := winpath.UTF16(dst)
 	if err != nil {
 		return err
 	}
-	t, err := windows.UTF16PtrFromString(target)
+	t, err := windows.UTF16PtrFromString(winpath.LinkTarget(target))
 	if err != nil {
 		return err
 	}
@@ -433,7 +410,7 @@ func (FS) Junction(target, dst string) error {
 	if !filepath.IsAbs(target) {
 		return &os.LinkError{Op: "junction", Old: target, New: dst, Err: errors.New("the target is not an absolute path")}
 	}
-	d, err := utf16(dst)
+	d, err := winpath.UTF16(dst)
 	if err != nil {
 		return err
 	}

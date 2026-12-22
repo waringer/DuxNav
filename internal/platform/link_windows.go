@@ -39,7 +39,8 @@ func LinkTarget(lnk string) (string, error) {
 // ReadLink reads the shortcut lnk like LinkTarget: Target and Dir with
 // %VAR% expanded, Args as written in the shortcut.
 func ReadLink(lnk string) (Link, error) {
-	if err := winpath.Check("read link", lnk); err != nil {
+	name, err := winpath.ShellUTF16("read link", lnk)
+	if err != nil {
 		return Link{}, err
 	}
 	runtime.LockOSThread()
@@ -60,10 +61,7 @@ func ReadLink(lnk string) (Link, error) {
 		return Link{}, &com.Error{Op: "IPersistFile", HR: 0x80004002}
 	}
 	defer com.Release(pf)
-	name, err := syscall.UTF16PtrFromString(lnk)
-	if err != nil {
-		return Link{}, err
-	}
+
 	// IPersistFile::Load(pszFileName, dwMode = STGM_READ)
 	if err := com.Check("IPersistFile.Load", com.Call(pf, 5, uintptr(unsafe.Pointer(name)), 0)); err != nil {
 		return Link{}, err
@@ -160,9 +158,14 @@ func CreateLink(ctx context.Context, lnk, target string) error {
 }
 
 // saveLink writes the shortcut lnk pointing to target, unless ctx ended
-// before.
+// before. The shell would take either for another entry if it is inexact.
 func saveLink(ctx context.Context, lnk, target string) error {
-	if err := winpath.Check("link", lnk); err != nil {
+	name, err := winpath.ShellUTF16("link", lnk)
+	if err != nil {
+		return err
+	}
+	t, err := winpath.ShellUTF16("link", target)
+	if err != nil {
 		return err
 	}
 	runtime.LockOSThread()
@@ -178,10 +181,7 @@ func saveLink(ctx context.Context, lnk, target string) error {
 		return err
 	}
 	defer com.Release(sl)
-	t, err := syscall.UTF16PtrFromString(target)
-	if err != nil {
-		return err
-	}
+
 	// IShellLinkW::SetPath
 	if err := com.Check("IShellLink.SetPath", com.Call(sl, 20, uintptr(unsafe.Pointer(t)))); err != nil {
 		return err
@@ -191,10 +191,6 @@ func saveLink(ctx context.Context, lnk, target string) error {
 		return &com.Error{Op: "IPersistFile", HR: 0x80004002}
 	}
 	defer com.Release(pf)
-	name, err := syscall.UTF16PtrFromString(lnk)
-	if err != nil {
-		return err
-	}
 	if err := ctx.Err(); err != nil {
 		return err // given up: lnk may be another file's name meanwhile
 	}

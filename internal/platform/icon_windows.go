@@ -6,6 +6,7 @@ import (
 	"errors"
 	"image"
 	"image/draw"
+	"path/filepath"
 	"runtime"
 	"strings"
 	"sync"
@@ -15,6 +16,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"github.com/waringer/DuxNav/internal/platform/com"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 var (
@@ -93,8 +95,19 @@ var iconInit sync.Once
 // for icons that differ per file (programs, shortcuts, folders with their
 // own icon). A path starting with "::" names a shell object by CLSID
 // (::{20D04FE0-3AEA-1069-A2D8-08002B30309D} is This PC); it is always asked
-// as the item itself.
+// as the item itself. The shell cannot ask an item like "foo.": it gets the
+// icon of its type.
 func IconIndex(path string, dir, real bool) (IconID, error) {
+	if real && winpath.Inexact(path) {
+		if !dir { // the caller does not know, or it is a file
+			fi, err := winpath.Stat(path)
+			if err != nil {
+				return 0, err
+			}
+			dir = fi.IsDir()
+		}
+		path, real = "x"+strings.TrimRight(filepath.Base(path), ". "), false
+	}
 	flags := uintptr(shgfiSysIconIndex | shgfiSmallIcon)
 	var attr uintptr
 	if !real {
@@ -110,8 +123,11 @@ func IconIndex(path string, dir, real bool) (IconID, error) {
 // IconOverlay returns the shell icon of the item path as IconIndex does,
 // with its overlay (the shortcut arrow, the marks of cloud storage). It asks
 // the overlay handlers, other programs' code, which may take long or hang;
-// IconIndex does not.
+// IconIndex does not. For an item the shell cannot ask it returns 0.
 func IconOverlay(path string) (IconID, error) {
+	if winpath.Inexact(path) {
+		return 0, nil
+	}
 	// The overlay index needs SHGFI_ICON as well.
 	return fileInfoIcon(path, 0, shgfiSysIconIndex|shgfiSmallIcon|shgfiIcon|shgfiOverlayIndex)
 }

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -16,6 +17,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // runCall is one start of a program by Run.
@@ -164,6 +166,33 @@ func TestRunErrors(t *testing.T) {
 		t.Fatalf("dialog %q", d.tq().Text)
 	}
 	d.key(key.NameEscape, 0)
+}
+
+// TestRunInexact: the dialog for a refused start (a name that ends with a
+// dot) names the program once and a refused working folder besides it.
+func TestRunInexact(t *testing.T) {
+	d, root := runDriver(t, "a.txt", "b.txt")
+	d.setRunEachAsk(0)
+	var fail error // set before each line runs
+	holdRun(t, func() error { return fail })
+	prog, dir := filepath.Join(root, "foo.", "x.exe"), filepath.Join(root, "foo.")
+	d.selectFiles("a.txt", "b.txt")
+	for _, c := range []struct {
+		line, op, path, want string
+	}{
+		{"Run PATH=" + command.Quote(prog), "start", prog, "Run: start " + prog + ": " + winpath.ErrInexact.Error()},
+		{"Run PATH=x.exe DIR=" + command.Quote(dir), "start in", dir, "Run: x.exe: start in " + dir + ": " + winpath.ErrInexact.Error()},
+		{"Run EACH PATH=" + command.Quote(prog) + " {file}", "start", prog, "Run: start " + prog + ": " + winpath.ErrInexact.Error() + " (0 of 2 started)"},
+	} {
+		fail = &fs.PathError{Op: c.op, Path: c.path, Err: winpath.ErrInexact}
+		d.runReported(c.line)
+		d.waitFor("error dialog", func() bool { return d.tq().IsOpen() })
+		if _, got, _ := strings.Cut(d.tq().Text, "\n"); got != c.want {
+			t.Errorf("%s: dialog %q, want %q", c.line, got, c.want)
+		}
+		d.key(key.NameEscape, 0)
+		d.settle()
+	}
 }
 
 // TestRunUIThread: the program starts in the background, not on the UI

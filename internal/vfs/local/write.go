@@ -14,16 +14,16 @@ func (FS) InheritACL(path string) error { return platform.InheritACL(path) }
 
 // Create writes a new file; it fails if path exists.
 func (FS) Create(path string, data []byte) error {
-	f, err := os.OpenFile(winpath.Exact(path), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o666)
+	f, err := winpath.OpenFile(path, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o666)
 	if err != nil {
-		return winpath.Err(err, path)
+		return err
 	}
 	_, err = f.Write(data)
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
 	if err != nil {
-		os.Remove(winpath.Exact(path))
+		winpath.Remove(path)
 	}
 	return err
 }

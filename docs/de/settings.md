@@ -48,6 +48,7 @@ Einstellungen mit vielen Optionen (Sprache, Schrift) haben ein Filterfeld über 
 | Right click in Details view | **The menu of the row's entry** / The menu of the folder (only the name is the entry). Nur bei „The whole row“ | `lister.rowRightClick`: `"row"` / `"name"` |
 | Slow double click on a name | Off / Within 1 second / Within 2.5 seconds / Within 5 seconds / **No time limit (like Explorer)**: wie lange nach dem vorigen Klick auf einen ausgewählten Eintrag ein zweiter Klick noch das Umbenennen startet | `lister.slowClick`: `0` (aus), Millisekunden oder fehlt (ohne Grenze) |
 | Ask before starting a program for many files | Never / From 2, 5, **10**, 25 oder 100 files: ab wie vielen Einträgen `Run … EACH` vorher fragt | `lister.runEachAsk`: `0` (nie) oder eine Zahl |
+| Opening names that end with a dot or a space | **Refuse** / Start directly: Windows hält `name.` für `name` und würde den falschen Eintrag öffnen. Mit „Start directly“ startet DuxNav das Programm selbst mit dem genauen Pfad; manche Programme öffnen auch dann ohne Hinweis den falschen Eintrag. Gilt auch für Einträge in Ordnern mit solchen Namen. Siehe [Trotzdem öffnen](file-operations.md#trotzdem-öffnen) | `lister.inexactNames`: `"refuse"` / `"direct"` |
 | Moving to the recycle bin | **Without asking** / Ask first. Shift+Entf fragt immer | `lister.confirmRecycle`: `false` / `true` |
 | Deleting without a recycle bin | **Ask first** / Without asking: ob Entf und das Rückgängigmachen einer Kopie fragen, bevor sie endgültig löschen, was nicht in den Papierkorb kann, etwa in WSL. Ohne Frage ist es sofort weg und kommt nicht zurück. Shift+Entf fragt immer. Gilt ab dem nächsten Job. Siehe [Löschen](file-operations.md#löschen) | `lister.confirmNoBin`: `true` / `false` |
 | Dates in lists | **Always the date** / Today, Yesterday, 2 days ago: Für die letzten drei Tage zeigen die Datumsspalten „Today 14:03“ usw. Sortiert wird weiter nach der Zeit | `lister.relativeDates`: `false` / `true` |
@@ -66,6 +67,7 @@ Der Abschnitt „Thumbnails“ unten auf der Seite „Lister“.
 | Size of the thumbnail cache | 128 / 256 / **512** / 1024 / 4096 MB: Darüber entfernt DuxNav die ältesten Thumbnails; ein kleinerer Wert räumt sofort auf | `thumbnails.cacheSize`: Zahl in MB, 1 bis 65536 |
 
 - **Clear cache** (ein Knopf, keine Einstellung) löscht die Thumbnails auf der Platte und im Speicher; die sichtbaren entstehen neu. Darunter steht die Belegung, z. B. „12.3 MB of 512.0 MB used.“
+- Die Thumbnails liegen im Unterordner `v1` des Cache-Ordners. Andere Dateien darin werden weder gezählt noch gelöscht.
 - Mit dem Cache sind die Thumbnails beim nächsten Mal sofort da. Größe und Änderungszeit der Datei gehören zum Schlüssel: Eine geänderte Datei bekommt ein neues Thumbnail.
 - Ist der Ordner nicht nutzbar (z. B. eine Datei oder ohne Schreibrecht), sagt ein Dialog, warum; die Thumbnails entstehen dann jedes Mal ohne Cache.
 

@@ -12,6 +12,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // symlinkData returns the reparse data of path if it is a symbolic link.
@@ -49,7 +50,7 @@ func (f FS) copyFileLink(src, dst string, data []byte, overwrite bool) error {
 // createFileLink creates the file link path with the reparse data of
 // another one; it fails if path exists.
 func createFileLink(path string, data []byte) error {
-	p, err := utf16(path)
+	p, err := winpath.UTF16(path)
 	if err != nil {
 		return err
 	}

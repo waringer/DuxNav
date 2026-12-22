@@ -132,6 +132,10 @@ In PowerShell, set a variable for the session and run the tests:
 $env:DUXNAV_TEST_CLIPBOARD = '1'; go test ./internal/platform/clip
 ```
 
+### The guard for paths
+
+`TestGuard` in `internal/platform/winpath/guard_test.go` searches the source of `internal` and `cmd` and fails where code calls functions such as `os.Stat`, `filepath.Abs` or `windows.UTF16PtrFromString` directly. Use the counterparts in `winpath` instead (see [Architecture](architecture.md#windows-specific-traps)). Exceptions, for example for DuxNav's own files, are in the list `allowed` there, each with its reason; the test also reports exceptions nobody needs any more. It does not check tests and files for other systems (`*_other.go`).
+
 ### Interface tests
 
 The interface tests send mouse and keyboard events through Gio's input router (`input.Router`) and look at the result; they need no window. In Gio, events only reach handlers that were registered in an earlier frame, and pointer handlers need an enclosing area; a test therefore usually draws one frame before it sends events.

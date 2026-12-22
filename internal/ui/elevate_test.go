@@ -101,6 +101,18 @@ func TestFailureQuestionNoBin(t *testing.T) {
 	}
 }
 
+// TestFailureQuestionInside: a folder that cannot go to the recycle bin
+// because of an entry in it: the question names both.
+func TestFailureQuestionInside(t *testing.T) {
+	q := failureQuestion(1, job.Recycle, &job.Failure{CanDelete: true, Error: job.Error{Path: `C:\a`, Err: &job.InsideError{Name: `x\b `}}})
+	if want := []string{"Delete permanently", "Skip", "Skip all", "Cancel job"}; !slices.Equal(q.dlg.Buttons, want) || q.dlg.Buttons[q.def] != "Skip" {
+		t.Errorf("buttons %v, default %d", q.dlg.Buttons, q.def)
+	}
+	if !strings.HasPrefix(q.dlg.Text, "C:\\a\n\nThe folder contains \"x\\b \". ") {
+		t.Errorf("text %q", q.dlg.Text)
+	}
+}
+
 // unstampedUI returns steps without their stamps, for comparing paths.
 func unstampedUI(steps []job.UndoStep) []job.UndoStep {
 	out := slices.Clone(steps)

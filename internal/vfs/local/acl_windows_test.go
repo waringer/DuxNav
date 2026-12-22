@@ -10,6 +10,8 @@ import (
 	"testing"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 func setDACL(t *testing.T, path, sddl string) {
@@ -28,14 +30,14 @@ func setDACL(t *testing.T, path, sddl string) {
 	} else {
 		info |= windows.UNPROTECTED_DACL_SECURITY_INFORMATION
 	}
-	if err := windows.SetNamedSecurityInfo(longPath(path), windows.SE_FILE_OBJECT, info, nil, nil, dacl, nil); err != nil {
+	if err := windows.SetNamedSecurityInfo(winpath.Long(path), windows.SE_FILE_OBJECT, info, nil, nil, dacl, nil); err != nil {
 		t.Fatal(err)
 	}
 }
 
 func daclOf(t *testing.T, path string) string {
 	t.Helper()
-	sd, err := windows.GetNamedSecurityInfo(longPath(path), windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
+	sd, err := windows.GetNamedSecurityInfo(winpath.Long(path), windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
 	if err != nil {
 		t.Fatal(err)
 	}

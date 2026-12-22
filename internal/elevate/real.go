@@ -4,10 +4,11 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // folders are what the calls of a lease may touch: the roots as the job
@@ -49,7 +50,7 @@ func (final resolver) real(p string, follow bool) (string, error) {
 		p = parent
 	}
 	for {
-		r, err := final(longForm(p))
+		r, err := final(winpath.Long(p))
 		if err == nil {
 			p = r
 			break
@@ -61,7 +62,7 @@ func (final resolver) real(p string, follow bool) (string, error) {
 		if parent == p {
 			break // no such drive here; the call itself will say so
 		}
-		if _, err := os.Lstat(longForm(p)); err == nil {
+		if _, err := winpath.Lstat(p); err == nil {
 			return "", fmt.Errorf("%w: %s is a link to something missing", ErrOutsideJob, p)
 		}
 		rest = append(rest, filepath.Base(p))
@@ -71,16 +72,4 @@ func (final resolver) real(p string, follow bool) (string, error) {
 		p = strings.TrimSuffix(p, sepOf()) + sepOf() + name
 	}
 	return p, nil
-}
-
-// longForm returns the normalized path p as the file system calls use it:
-// on Windows with `\\?\`, which also allows long paths.
-func longForm(p string) string {
-	switch {
-	case !windowsPaths:
-		return p
-	case strings.HasPrefix(p, `\\`):
-		return `\\?\UNC\` + p[2:]
-	}
-	return `\\?\` + p
 }

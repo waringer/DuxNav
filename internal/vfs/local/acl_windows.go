@@ -9,6 +9,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // CreateWithACL creates the empty file path with the access rights (DACL)
@@ -18,7 +20,7 @@ import (
 // false: the file gets the rights of its folder as any other. The rights
 // are there from the start, so path never has those of the folder.
 func (FS) CreateWithACL(path, model string) (bool, error) {
-	sd, err := windows.GetNamedSecurityInfo(longPath(model), windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
+	sd, err := windows.GetNamedSecurityInfo(winpath.Long(model), windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
 	if noACLs(err) || errors.Is(err, fs.ErrNotExist) {
 		return false, nil
 	}
@@ -28,7 +30,7 @@ func (FS) CreateWithACL(path, model string) (bool, error) {
 	if own, err := ownRights(sd); err != nil || !own {
 		return false, err
 	}
-	p, err := utf16(path)
+	p, err := winpath.UTF16(path)
 	if err != nil {
 		return false, err
 	}

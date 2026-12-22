@@ -117,8 +117,7 @@ func parentOf(path string) (parent, name string) {
 // normalize cleans a user supplied path. "This PC" (any case) and the empty
 // string mean ThisPC; a bare drive letter becomes its root. Only ASCII
 // blanks are trimmed: a folder may be named a no-break space (U+00A0). A
-// space at the end of a full path stays, a name may end with one; the loader
-// drops it if there is no such folder (winpath.Loose).
+// space at the end of a full path stays: a name may end with one.
 func normalize(p string) string {
 	p = strings.TrimRight(strings.TrimLeft(strings.Trim(p, `"`), " \t\r\n"), "\t\r\n")
 	if !filepath.IsAbs(p) {

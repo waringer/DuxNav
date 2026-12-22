@@ -32,6 +32,10 @@ const touchAfter = 24 * time.Hour
 // that ended while writing; pruning removes it.
 const staleTemp = time.Hour
 
+// tempPattern names the temporary files (os.CreateTemp); isTemp recognizes
+// them.
+const tempPattern = "duxnav-*.tmp"
+
 // jpegQuality is the quality of the thumbnails without transparency.
 const jpegQuality = 85
 
@@ -55,7 +59,9 @@ func DirOf(setting, configDir, cacheDir string) string {
 // file that cannot be decoded is remembered as an empty ".err" file. The
 // total size is held below a limit by removing the oldest files (by their
 // modification time, which a hit renews) in the background. Several caches,
-// also of several processes, can share a folder.
+// also of several processes, can share a folder. The folder can be one the
+// user chose and hold files of others: only what ownDir, isCacheFile and
+// isTemp recognize is counted and removed.
 type Cache struct {
 	dir string // the folder "v1"; "" without disk
 	err error  // why there is no disk although a folder was given
@@ -105,7 +111,7 @@ func usable(dir string) error {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(dir, "*.tmp")
+	f, err := os.CreateTemp(dir, tempPattern)
 	if err != nil {
 		return err
 	}
@@ -163,11 +169,12 @@ var (
 	clearPause = 20 * time.Millisecond
 )
 
-// Clear removes all cache files. Thumbnails being made meanwhile are not
-// stored; counting and pruning end early. Another program that has the
-// folder or a file open (another DuxNav, a virus scanner) makes RemoveAll
-// fail, mostly for a moment only; it is tried again a few times. It can
-// wait: never call it on the UI goroutine.
+// Clear removes all cache files and the folders that are empty then; what is
+// not of the cache stays. Thumbnails being made meanwhile are not stored;
+// counting and pruning end early. Another program that has a folder or a
+// file open (another DuxNav, a virus scanner) makes removing fail, mostly
+// for a moment only; it is tried again a few times. It can wait: never call
+// it on the UI goroutine.
 func (c *Cache) Clear() error {
 	if c.dir == "" {
 		return nil
@@ -184,7 +191,7 @@ func (c *Cache) Clear() error {
 	c.mu.Unlock()
 	pause := clearPause
 	for try := 1; ; try++ {
-		err := os.RemoveAll(c.dir)
+		err := c.removeOwn()
 		if err == nil {
 			break
 		}
@@ -195,6 +202,31 @@ func (c *Cache) Clear() error {
 		pause *= 2
 	}
 	return os.MkdirAll(c.dir, 0o755)
+}
+
+// removeOwn removes the files of the cache, then its folders that are empty.
+// It goes on after an error and returns the first one; what is already gone
+// is none. fsMu is held for writing.
+func (c *Cache) removeOwn() error {
+	var first error
+	note := func(err error) {
+		if first == nil && err != nil && !errors.Is(err, fs.ErrNotExist) {
+			first = err
+		}
+	}
+	dirs, err := c.eachOwn(func(p string, _ fs.DirEntry, _ bool) bool {
+		note(os.Remove(p))
+		return true
+	})
+	note(err)
+	for _, dir := range dirs {
+		entries, err := os.ReadDir(dir)
+		note(err)
+		if err == nil && len(entries) == 0 {
+			note(os.Remove(dir))
+		}
+	}
+	return first
 }
 
 // Get returns the thumbnail of the file path with the given size and
@@ -320,7 +352,7 @@ func (c *Cache) store(name string, data []byte, gen int) {
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return
 	}
-	f, err := os.CreateTemp(dir, "*.tmp")
+	f, err := os.CreateTemp(dir, tempPattern)
 	if err != nil {
 		return
 	}
@@ -361,6 +393,79 @@ type cacheFile struct {
 // duringWalk is called by tests when a walk starts.
 var duringWalk func()
 
+// isHex reports whether s consists of n lower case hex digits.
+func isHex(s string, n int) bool {
+	return len(s) == n && strings.Trim(s, "0123456789abcdef") == ""
+}
+
+// ownDir reports whether d, an entry of the folder "v1", is a folder of the
+// cache. Links and junctions are none (IsDir is false for them). The case
+// does not count: where a folder "AB" is there already, Windows puts the
+// files of "ab" into it.
+func ownDir(d fs.DirEntry) bool {
+	return d.IsDir() && isHex(strings.ToLower(d.Name()), 2)
+}
+
+// isCacheFile reports whether name in the folder dir is that of a cache
+// file: a key with one of the extensions, in the folder of its first digits.
+func isCacheFile(dir, name string) bool {
+	k, ext, _ := strings.Cut(name, ".")
+	return isHex(k, 2*sha256.Size) && k[:2] == strings.ToLower(dir) &&
+		(ext == "jpg" || ext == "png" || ext == "err")
+}
+
+// isTemp reports whether name is that of a temporary file (tempPattern).
+// old accepts those from before the prefix too, which are only a number.
+func isTemp(name string, old bool) bool {
+	n, ok := strings.CutSuffix(name, ".tmp")
+	if !ok {
+		return false
+	}
+	n, prefixed := strings.CutPrefix(n, "duxnav-")
+	return (prefixed || old) && n != "" && strings.Trim(n, "0123456789") == ""
+}
+
+// eachOwn calls f for the files of the cache, the temporary ones (temp)
+// included, until it returns false. Nothing else is touched, and no other
+// folder is read. It returns the folders of the cache read and the first
+// error of reading one, but goes on after it.
+func (c *Cache) eachOwn(f func(p string, d fs.DirEntry, temp bool) bool) (dirs []string, first error) {
+	top, first := os.ReadDir(c.dir)
+	for _, e := range top {
+		p := filepath.Join(c.dir, e.Name())
+		if !ownDir(e) {
+			// Here only usable writes. Its files from before the prefix are left:
+			// a number alone does not say enough outside the folders of the cache.
+			if !isLinkOrDir(e) && isTemp(e.Name(), false) && !f(p, e, true) {
+				return dirs, first
+			}
+			continue
+		}
+		dirs = append(dirs, p)
+		entries, err := os.ReadDir(p)
+		if first == nil {
+			first = err
+		}
+		for _, d := range entries {
+			temp := isTemp(d.Name(), true)
+			if isLinkOrDir(d) || !temp && !isCacheFile(e.Name(), d.Name()) {
+				continue
+			}
+			if !f(filepath.Join(p, d.Name()), d, temp) {
+				return dirs, first
+			}
+		}
+	}
+	return dirs, first
+}
+
+// isLinkOrDir reports whether d is a folder or a symbolic link, never a file
+// of the cache. Other irregular files count as files: those in a cloud
+// folder can be such.
+func isLinkOrDir(d fs.DirEntry) bool {
+	return d.Type()&(fs.ModeDir|fs.ModeSymlink) != 0
+}
+
 // walk lists the cache files; temporary files left over are removed.
 // After a Clear (c.gen is not gen any more) it ends early, as its result
 // is dropped. fsMu is held for reading.
@@ -369,28 +474,23 @@ func (c *Cache) walk(gen int) []cacheFile {
 		duringWalk()
 	}
 	var files []cacheFile
-	filepath.WalkDir(c.dir, func(p string, d fs.DirEntry, err error) error {
+	// What cannot be read is left out.
+	c.eachOwn(func(p string, d fs.DirEntry, temp bool) bool {
 		c.mu.Lock()
 		cleared := gen != c.gen
 		c.mu.Unlock()
 		if cleared {
-			return filepath.SkipAll
-		}
-		if err != nil || d.IsDir() {
-			return nil
+			return false
 		}
 		info, err := d.Info()
-		if err != nil {
-			return nil
+		switch {
+		case err != nil:
+		case !temp:
+			files = append(files, cacheFile{p, info.Size(), info.ModTime()})
+		case time.Since(info.ModTime()) > staleTemp:
+			os.Remove(p)
 		}
-		if strings.HasSuffix(p, ".tmp") {
-			if time.Since(info.ModTime()) > staleTemp {
-				os.Remove(p)
-			}
-			return nil
-		}
-		files = append(files, cacheFile{p, info.Size(), info.ModTime()})
-		return nil
+		return true
 	})
 	return files
 }

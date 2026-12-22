@@ -24,9 +24,9 @@ type dropProgram struct {
 }
 
 // programAt is the program of the program row path: no parameters of its
-// own, its folder as working folder.
+// own, its folder as working folder (platform.StartDir).
 func programAt(path string) *dropProgram {
-	return &dropProgram{path: path, dir: filepath.Dir(path), name: filepath.Base(path)}
+	return &dropProgram{path: path, dir: platform.StartDir(path), name: filepath.Base(path)}
 }
 
 // programOfLink is the program the shortcut lnk points to as link says:
@@ -35,7 +35,7 @@ func programAt(path string) *dropProgram {
 func programOfLink(lnk string, link platform.Link) *dropProgram {
 	p := &dropProgram{path: link.Target, args: link.Args, dir: link.Dir, admin: link.Admin}
 	if p.dir == "" {
-		p.dir = filepath.Dir(link.Target)
+		p.dir = platform.StartDir(link.Target)
 	}
 	name := filepath.Base(lnk)
 	p.name = name[:len(name)-len(filepath.Ext(name))]
@@ -105,7 +105,7 @@ func (u *Window) dropOnProgram(z dropZone, paths []string) {
 		u.tabError(z.l, "Cannot open with "+p.name, errVolatileOpen)
 		return
 	}
-	params := strings.TrimSpace(p.args + " " + platform.JoinArgs(paths))
+
 	row := p.path // the row shown as being opened: the shortcut, if any
 	if z.via != "" {
 		row = z.via
@@ -117,7 +117,11 @@ func (u *Window) dropOnProgram(z dropZone, paths []string) {
 		if l != nil && !p.admin { // elevated: waits for the UAC prompt
 			end, _ = l.BeginOpen(row, false)
 		}
-		err := startProgram(p.path, params, p.dir, p.admin, owner)
+		args, err := platform.PassPaths(paths)
+		if err == nil {
+			params := strings.TrimSpace(p.args + " " + platform.JoinArgs(args))
+			err = startProgram(p.path, params, p.dir, p.admin, owner)
+		}
 		end()
 		if err == nil || errors.Is(err, platform.ErrDeclined) {
 			return
@@ -125,4 +129,9 @@ func (u *Window) dropOnProgram(z dropZone, paths []string) {
 		dlog.Errorf("drop: open with %s: %v", p.path, err)
 		u.post(func() { u.tabError(l, "Cannot open with "+p.name, err.Error()) })
 	}()
+}
+
+// applyInexactNames makes opening and starting follow lister.inexactNames.
+func applyInexactNames(u *Window) {
+	platform.SetStartDirect(u.settings.Lister.StartsDirect())
 }

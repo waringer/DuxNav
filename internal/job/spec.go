@@ -156,7 +156,7 @@ func (e Error) Error() string {
 	switch {
 	case errors.Is(e.Err, ErrMaybeSame): // whatever the reason in it is
 		return fmt.Sprintf("%s: %v", e.Path, e.Err)
-	case errors.Is(e.Err, fs.ErrPermission), errors.Is(e.Err, fs.ErrNotExist), errors.Is(e.Err, fs.ErrExist):
+	case errors.Is(e.Err, fs.ErrPermission), missing(e.Err), errors.Is(e.Err, fs.ErrExist):
 		return e.Message() + ": " + e.Path
 	}
 	if pe, ok := e.Err.(*fs.PathError); ok && pe.Path == e.Path {
@@ -172,7 +172,7 @@ func (e Error) Message() string {
 		return e.Err.Error()
 	case errors.Is(e.Err, fs.ErrPermission):
 		return "Access denied"
-	case errors.Is(e.Err, fs.ErrNotExist):
+	case missing(e.Err):
 		return "Not found"
 	case errors.Is(e.Err, fs.ErrExist):
 		return "Already exists"
@@ -213,7 +213,7 @@ type Failure struct {
 	// source itself (ErrMaybeSame).
 	CanForce bool
 	// CanDelete: the entry cannot go to the recycle bin (ErrNoBin,
-	// winpath.ErrInexact), but be deleted permanently (DeletePermanently);
+	// winpath.ErrInexact, InsideError), but be deleted permanently (DeletePermanently);
 	// CanDeleteAll: more such entries follow (DeleteAll).
 	CanDelete, CanDeleteAll bool
 	// ElevateErr is why the last RetryElevated failed (the UAC prompt was

@@ -2,6 +2,7 @@ package ui
 
 import (
 	"path/filepath"
+	"strings"
 	"unicode/utf8"
 
 	"github.com/waringer/DuxNav/internal/app"
@@ -55,10 +56,8 @@ func (u *Window) finishRename(p paneParts, text string, move int) {
 			return
 		}
 	}
-	if text != shownName(l, old) { // else no rename, even if it ends with a space
-		text = job.TrimName(text)
-	}
-	if text == "" {
+	text = cutLineBreak(text)
+	if text != shownName(l, old) && job.BlankName(text) {
 		// Not a silent cancel (that is Esc): back to the old name with a hint.
 		u.renameEntry(p, l.IndexOf(old), "", "The name must not be empty")
 		return
@@ -78,6 +77,15 @@ func (u *Window) finishRename(p paneParts, text string, move int) {
 	if next != "" {
 		u.renameEntry(p, l.IndexOf(next), "", "")
 	}
+}
+
+// cutLineBreak removes a line break pasted behind a name. The editors of one
+// line turn "\r\n" into "\r ", which nobody can type or see.
+func cutLineBreak(name string) string {
+	if i := strings.IndexByte(name, '\r'); i >= 0 && job.BlankName(name[i:]) {
+		return name[:i]
+	}
+	return name
 }
 
 // shownName is the name the entry name of l shows: a search hit is named

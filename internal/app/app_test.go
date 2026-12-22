@@ -725,11 +725,11 @@ func TestActivateFollowsFolderShortcut(t *testing.T) {
 	alpha := filepath.Join(root, "alpha")
 	old := linkedDir
 	t.Cleanup(func() { linkedDir = old })
-	linkedDir = func(p string) string {
+	linkedDir = func(p string) (string, error) {
 		if p == lnk {
-			return alpha
+			return alpha, nil
 		}
-		return ""
+		return "", nil
 	}
 	h := newHarness(t)
 	l := h.l

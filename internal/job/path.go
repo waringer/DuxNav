@@ -114,22 +114,23 @@ func copyName(name string, dir bool, n int) string {
 
 var errBadName = errors.New("invalid name")
 
-// TrimName removes the ASCII blanks around a name typed by the user. Other
-// spaces belong to the name: a folder may be named a no-break space
-// (U+00A0), which strings.TrimSpace would remove.
-func TrimName(name string) string { return strings.Trim(name, " \t\r\n") }
+// BlankName reports whether name is empty or only ASCII blanks, which counts
+// as no name. Other spaces are one: a folder may be named a no-break space
+// (U+00A0).
+func BlankName(name string) bool { return strings.Trim(name, " \t\r\n") == "" }
 
-// ValidName checks a new name typed by the user.
+// ValidName checks a new name typed by the user. It may end with a dot or a
+// space: whether that is possible is up to the file system.
 func ValidName(name string) error {
 	if name == "" || name == "." || name == ".." {
 		return errBadName
 	}
+	if BlankName(name) {
+		return fmt.Errorf("%w: must not be blank", errBadName)
+	}
 	bad := "/\x00"
 	if runtime.GOOS == "windows" {
 		bad = `<>:"/\|?*`
-		if strings.HasSuffix(name, " ") || strings.HasSuffix(name, ".") {
-			return fmt.Errorf("%w: must not end with a space or dot", errBadName)
-		}
 	}
 	for _, r := range name {
 		switch {

@@ -610,6 +610,7 @@ func (u *Window) loadSettings() []string {
 	}
 	applyThumbCache(u) // on its own goroutine
 	applyLogLevel(u)
+	applyInexactNames(u)
 	dlog.Printf("DuxNav %s started (%s)", version.Version(), version.Platform())
 	applyUpdateCheck(u) // on a timer; the check on its own goroutine
 	u.loadUpdateStage() // on its own goroutine

@@ -16,7 +16,6 @@ import (
 	_ "image/jpeg"
 	_ "image/png"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"runtime/debug"
 	"strings"
@@ -143,7 +142,7 @@ type head struct {
 
 // openHead opens path and reads its header, checking the limits; the
 // caller closes the file.
-func openHead(path string) (*os.File, head, error) {
+func openHead(path string) (*winpath.File, head, error) {
 	f, err := winpath.Open(path)
 	if err != nil {
 		return nil, head{}, err
@@ -157,7 +156,7 @@ func openHead(path string) (*os.File, head, error) {
 }
 
 // readHead reads the header of the image file f.
-func readHead(f *os.File) (hd head, err error) {
+func readHead(f *winpath.File) (hd head, err error) {
 	defer guard(f.Name(), &err)
 	st, err := f.Stat()
 	if err != nil {

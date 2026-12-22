@@ -22,10 +22,7 @@ var (
 // ParseName returns the absolute ID list of path; Free it. A path the
 // shell would take for another entry is refused (winpath.ErrInexact).
 func ParseName(path string) (unsafe.Pointer, error) {
-	if err := winpath.Check("shell item", path); err != nil {
-		return nil, err
-	}
-	name, err := syscall.UTF16PtrFromString(path)
+	name, err := winpath.ShellUTF16("shell item", path)
 	if err != nil {
 		return nil, err
 	}

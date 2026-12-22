@@ -38,7 +38,7 @@ internal/platform/   platform code (drives, known folders, links, rights), Windo
   platform/clip        clipboard
   platform/com         COM helpers
   platform/win         window hook
-  platform/winpath     exact paths for names that end with a dot or a space
+  platform/winpath     the one way to the user's entries in the file system, with exact paths
 internal/samefile/   whether replacing one entry with another would lose the file (job queue and helper)
 internal/stage/      holding area for dropped files that their source deletes at once
 internal/fontlist/   installed font families
@@ -74,7 +74,9 @@ Some more rules follow from this:
 
 - The Gio window does not pump messages while it draws a frame. UI code must never send a synchronous message to its own window or operate another window synchronously; that deadlocks.
 - The OLE drop target runs on a thread of its own. Everything it does to the interface goes through `post`.
-- Win32 drops a dot or space at the end of a name: `C:\a\foo.` means `C:\a\foo`, which may be another entry. Calls that open a path take it through `winpath.Exact` (or `winpath.Open`, `Stat`, `Lstat`, `Readlink`), which adds `\\?\` only where it is needed. The shell has no exact form; code that calls it checks the path with `winpath.Check` first.
+- Win32 rewrites ordinary paths: it drops a dot or space at the end of a name (`C:\a\foo.` means `C:\a\foo`, which may be another entry), takes `NUL` for a device and refuses long paths. Only the `\\?\` form is exact. Every access to entries of the user therefore goes through `internal/platform/winpath`: its functions replace those of `os` (`winpath.Stat`, `Open`, `ReadDir` …), `winpath.UTF16` passes a path to Win32, `winpath.Long` returns the exact form. Errors name the ordinary path. `TestGuard` [enforces this](building.md#the-guard-for-paths).
+- The shell knows no exact form. `winpath.ShellUTF16` passes a path to it and refuses one the shell would take for another entry (`winpath.ErrInexact`). Whatever opens or starts something goes through `platform.Open`, `Run`, `RunParams` or `Start`; `internal/platform/direct.go` decides there whether the shell does it, DuxNav starts the program directly, or it is refused.
+- Go counts some network errors as `fs.ErrNotExist`. Before code takes an entry for missing, it also asks `platform.IsNetworkError`; otherwise a server that is away for a moment looks like a deleted file.
 
 ## File system abstraction
 
