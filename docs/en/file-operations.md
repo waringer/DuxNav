@@ -31,6 +31,10 @@ If a file already exists at the destination, DuxNav asks: **Overwrite**, **Only 
 
 **Overwrite** replaces the old file only once the new one is complete: DuxNav copies to a temporary file `<name>.~duxnav<n>` next to it and swaps the two in one step. If the copy fails or is cancelled, the old file stays as it was. If source and target turn out to be the same file (through a hard link, a junction or a share), or the source is a link that leads to the target, the job reports “source and target are the same file” and changes nothing.
 
+If DuxNav cannot tell whether they are the same file, for example because it may not read the target of a link, it asks: **Replace anyway**, **Retry**, **Retry as admin** (if access is missing), **Skip** (preselected), **Skip all** or **Cancel job**. If they are the same file after all, “Replace anyway” loses it. For ordinary files the question comes only if size and times are the same too.
+
+If the target folder holds a file of that name which DuxNav may not see, the job reports “Access denied”; after [Retry as admin](#retry-as-admin) the usual conflict question follows.
+
 If the old file has access rights of its own (inheritance switched off or additional entries), the new one keeps them. If these rights cannot be read or do not let you write, DuxNav asks like for any other error. The owner is not carried over. A read-only file that cannot be replaced stays read-only.
 
 Copying into the same folder creates “Name - Copy”.
@@ -62,7 +66,7 @@ The helper stays for 30 seconds after the last elevated job, so another “Retry
 | Rename | Renames back |
 | New folder, new file, new shortcut | Removes it |
 | Move | Moves back to the old place |
-| Copy | Moves the new copies to the recycle bin |
+| Copy | Moves the new copies to the recycle bin; where there is none, asks as for [Del](#delete) |
 | Delete to the recycle bin | Restores at the old place, with the folder's permissions, as Explorer's “Restore” does |
 | Restore from the recycle bin | Moves back to the recycle bin |
 
@@ -82,6 +86,19 @@ Entries deleted permanently and files that were overwritten cannot be restored.
 
 - **Del** moves the selection to the recycle bin. By default it does not ask; set “Moving to the recycle bin” to “Ask first” in the panel “Settings” if you want a confirmation.
 - **Shift+Del** deletes permanently, always with a confirmation.
+- **Without a recycle bin:** some places have none, for example WSL (`\\wsl.localhost`). There, Del first moves what it can to the recycle bin and then asks about the rest: **Delete permanently**, **Delete all permanently** (if more entries follow), **Skip** (preselected), **Skip all** or **Cancel job**. If you do not want the question, set “Deleting without a recycle bin” to “Without asking” in the panel “Settings”; Del then deletes such entries at once, and they cannot be restored.
+
+## Names that end with a dot or a space
+
+WSL, a NAS or other systems can create names such as `foo.` or `foo ` (with a space at the end). Windows itself often takes them for `foo`; DuxNav keeps them apart when listing, copying, moving, renaming and deleting. Some things go through the Windows shell, which cannot address such names, so they are limited:
+
+- **Recycle bin:** they can only be deleted permanently; Del asks as in places [without a recycle bin](#delete).
+- **Context menu:** the entries of Windows are missing, DuxNav's own remain.
+- **Not possible:** dragging with the mouse, also between the listers, and opening with the associated program.
+- **Shortcuts** to such an entry do not work: Windows stores the name without the dot or space, so a shortcut to `foo.` leads to `foo`.
+- **Clipboard:** copy and paste in DuxNav works; Explorer may take a pasted `foo.` for `foo`.
+- **New names** cannot end with a dot or a space. F2 leaves such a name as it is if you do not change it.
+- **In the path bar**, a typed path with a dot or space too many opens the folder without it if there is no exact match: `C:\Windows.` opens `C:\Windows`.
 
 ## Recycle Bin
 

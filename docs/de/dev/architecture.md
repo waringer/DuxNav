@@ -38,6 +38,8 @@ internal/platform/   Plattformcode (Laufwerke, bekannte Ordner, Verknüpfungen, 
   platform/clip        Zwischenablage
   platform/com         COM-Hilfen
   platform/win         Fenster-Hook
+  platform/winpath     genaue Pfade für Namen mit Punkt oder Leerzeichen am Ende
+internal/samefile/   ob beim Ersetzen eines Eintrags durch einen anderen die Datei verloren ginge (Job-Queue und Hilfsprozess)
 internal/stage/      Zwischenlager für gedroppte Dateien, die ihre Quelle sofort löscht
 internal/fontlist/   installierte Schriftfamilien
 internal/diag/       dlog (Log mit Stufen), pprofsrv (pprof-Server), dump (Goroutine-Dump)
@@ -72,6 +74,7 @@ Daraus folgen weitere Regeln:
 
 - Das Gio-Fenster pumpt keine Nachrichten, während es einen Frame zeichnet. UI-Code darf nie eine synchrone Nachricht an das eigene Fenster schicken oder ein anderes Fenster synchron bedienen; das führt zum Deadlock.
 - Das OLE-Drop-Ziel läuft auf einem eigenen Thread. Alles, was es an der Oberfläche tut, geht über `post`.
+- Win32 lässt einen Punkt oder ein Leerzeichen am Ende eines Namens weg: `C:\a\foo.` meint `C:\a\foo`, und das kann ein anderer Eintrag sein. Aufrufe, die einen Pfad öffnen, nehmen ihn über `winpath.Exact` (oder `winpath.Open`, `Stat`, `Lstat`, `Readlink`), das `\\?\` nur dort ergänzt, wo es nötig ist. Die Shell kennt keine genaue Form; Code, der sie aufruft, prüft den Pfad vorher mit `winpath.Check`.
 
 ## Dateisystem-Abstraktion
 

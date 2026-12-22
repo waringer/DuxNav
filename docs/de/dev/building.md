@@ -122,6 +122,9 @@ Die Tests berühren weder die eigene Konfiguration noch die Zwischenablage oder 
 | `DUXNAV_TEST_VOLUME=<Pfad>` | Protokolliert, zu welchem Laufwerk ein Pfad gehört, etwa zu einem Netzlaufwerk |
 | `DUXNAV_TEST_WATCH=<Ordner>` | Beobachtet den Ordner zwei Sekunden lang, nur lesend; gedacht für Netzlaufwerke |
 | `DUXNAV_TEST_SERVER=<Server>` | Server für den UNC-Test (Standard `localhost`); er braucht mindestens eine sichtbare Freigabe |
+| `DUXNAV_TEST_NOBIN=<Ordner>` | Prüft in einem Ordner ohne Papierkorb, etwa `\\wsl.localhost\Ubuntu\tmp`, dass nichts ungefragt endgültig gelöscht wird |
+
+Tests weisen Paketvariablen, die Goroutinen im Hintergrund lesen, etwa `statPath` oder `readLink`, nie selbst zu: Eine Goroutine kann ihren Test überleben, und der Race-Detector meldet das. Stattdessen die Funktion dahinter austauschen (`testHook.use` in `internal/ui/hooks_test.go`, `useReadLink` in `internal/app/main_test.go`).
 
 In PowerShell die Variable für die Sitzung setzen und die Tests starten:
 
@@ -208,6 +211,6 @@ git push origin Alpha-2026-12-09.01
 
 Der Workflow `.github/workflows/release.yml` prüft dann, dass der Commit auf `master` liegt und `CHANGELOG.md` den Abschnitt hat, führt alle Prüfungen von `ci.yml` aus (x64 und Windows auf ARM). Er baut `duxnav.exe` für x64 und ARM64 mit der Version aus dem Tag, auch in der Versionsinformation der Exe, und veröffentlicht ein Pre-Release mit `duxnav-<Tag>-windows-amd64.zip` und `duxnav-<Tag>-windows-arm64.zip` (jeweils Programm, Lizenzen, README, Changelog) und `SHA256SUMS.txt`. Vor dem Veröffentlichen erzeugt er für diese drei Dateien eine signierte [Attestation](../updates.md#herkunft-prüfen) und legt sie dem Release als `attestation.sigstore.json` bei. Der Text des Releases ist der Abschnitt aus `CHANGELOG.md`, gefolgt von einem Hinweis, dass der ARM64-Build nicht von Hand ausprobiert ist. Scheitert ein Schritt, entsteht kein Release; nach der Korrektur den Tag löschen (lokal und auf GitHub) und neu setzen.
 
-Das [Update](../updates.md) in DuxNav verlässt sich auf diese Namen: die ZIP-Datei `duxnav-<Tag>-windows-<arch>.zip` mit `duxnav.exe` auf oberster Ebene und `SHA256SUMS.txt` mit einer Zeile je ZIP-Datei. Wer sie in `release.yml` ändert, nimmt allen schon installierten Versionen das Update. Versionen nach `Alpha-2026-12-18.01` prüfen außerdem `attestation.sigstore.json` und erwarten, dass sie von `.github/workflows/release.yml` in diesem Repository stammt; werden das Asset, die Workflow-Datei oder das Repository umbenannt, können sie das Update nicht prüfen und fragen vor dem Installieren nach.
+Das [Update](../updates.md) in DuxNav verlässt sich auf diese Namen: die ZIP-Datei `duxnav-<Tag>-windows-<arch>.zip` mit `duxnav.exe` auf oberster Ebene und `SHA256SUMS.txt` mit einer Zeile je ZIP-Datei. Wer sie in `release.yml` ändert, nimmt allen schon installierten Versionen das Update. Versionen nach `Alpha-2026-12-18.01` prüfen außerdem `attestation.sigstore.json` und erwarten, dass sie von `.github/workflows/release.yml` in diesem Repository stammt; werden das Asset, die Workflow-Datei oder das Repository umbenannt, können sie das Update nicht prüfen und fragen vor dem Installieren nach. Versionen nach `Alpha-2026-12-21.01` erwarten außerdem, dass die Attestation zum Tag des Releases und zum Namen der ZIP-Datei gehört; ein auf einem Branch gebautes Release gilt als nicht geprüft.
 
 Mehr dazu, wie Änderungen entstehen, steht in [Mitarbeiten](../contributing.md).

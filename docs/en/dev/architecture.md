@@ -38,6 +38,8 @@ internal/platform/   platform code (drives, known folders, links, rights), Windo
   platform/clip        clipboard
   platform/com         COM helpers
   platform/win         window hook
+  platform/winpath     exact paths for names that end with a dot or a space
+internal/samefile/   whether replacing one entry with another would lose the file (job queue and helper)
 internal/stage/      holding area for dropped files that their source deletes at once
 internal/fontlist/   installed font families
 internal/diag/       dlog (log with levels), pprofsrv (pprof server), dump (goroutine dump)
@@ -72,6 +74,7 @@ Some more rules follow from this:
 
 - The Gio window does not pump messages while it draws a frame. UI code must never send a synchronous message to its own window or operate another window synchronously; that deadlocks.
 - The OLE drop target runs on a thread of its own. Everything it does to the interface goes through `post`.
+- Win32 drops a dot or space at the end of a name: `C:\a\foo.` means `C:\a\foo`, which may be another entry. Calls that open a path take it through `winpath.Exact` (or `winpath.Open`, `Stat`, `Lstat`, `Readlink`), which adds `\\?\` only where it is needed. The shell has no exact form; code that calls it checks the path with `winpath.Check` first.
 
 ## File system abstraction
 
