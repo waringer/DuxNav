@@ -132,7 +132,7 @@ func (u *Window) suggestFrom(gtx layout.Context, s *searchPanel, l *app.Lister) 
 		return // typing asks; a text set by sync does not
 	}
 	s.fromLine, s.fromSeq = t, f.Seq()
-	if base := resolveFrom(l, ""); base != s.fromSug.base {
+	if base := folderOf(l.Path); base != s.fromSug.base {
 		s.fromSug.base = base
 		s.fromSug.reset()
 	}
@@ -261,10 +261,12 @@ func (u *Window) submitSearch(gtx layout.Context, p paneParts) {
 		return
 	}
 	f, bad := s.filter()
-	from := resolveFrom(l, s.fields[searchFrom0].Text())
+	from, ferr := resolveFrom(l, s.fields[searchFrom0].Text())
 	path := ""
 	switch {
 	case bad >= 0:
+	case ferr != nil:
+		s.bad[searchFrom0], bad = "Not a full path", searchFrom0
 	case from == "":
 		s.bad[searchFrom0], bad = "No folder to search in here; give one", searchFrom0
 	default:

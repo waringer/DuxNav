@@ -7,7 +7,7 @@ The search looks through a folder and all folders below it and shows the hits in
 ## Searching
 
 - **Ctrl+F** opens the [Search panel](#the-search-panel); the command line takes `Search *.go`.
-- **Where:** by default the folder of the active tab. `FROM=` names another folder, also relative to the tab's folder; `\x` starts at the root of the tab's drive. A search from a results tab starts again where the shown search began.
+- **Where:** by default the folder of the active tab. `FROM=` names another folder, also relative to the tab's folder; `\x` starts at the root of the tab's drive. `%VAR%` and `~` are expanded; `C:x` without `\` is an error (see [Relative paths](commands.md#relative-paths)). A search from a results tab starts again where the shown search began.
 - **Criteria:** a name pattern, plus `SIZE`, `MODIFIED`, `CREATED`, `ATTR`, `EXT` and `SHOW` as for `Filter`. Without a pattern every entry that meets the other criteria is a hit (`Search SIZE=>10MB`). Folders are hits when name, dates and attributes match; with `SHOW=files`, `SIZE` or `EXT` folders are never hits.
 - **Hidden and system entries** are searched only if the tab shows them.
 - **Shortcuts and junctions** to folders are not followed: they can be hits, but their content is not searched.

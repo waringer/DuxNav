@@ -155,6 +155,9 @@ func TestUnreadErrorOnce(t *testing.T) {
 	if m := (Error{Path: "x", Err: unreadError("x", fs.ErrPermission, shell)}).Error(); m != "Access denied: x" {
 		t.Errorf("both denied: %q", m)
 	}
+	if m := (Error{Path: "x", Err: unreadError("x", errOdd, &fs.PathError{Op: "recycle", Path: "x", Err: errOdd})}).Error(); m != "x: disk on fire" {
+		t.Errorf("both the same: %q", m)
+	}
 	shell.Err = errors.New("in use")
 	if m := (Error{Path: "x", Err: unreadError("x", errOdd, shell)}).Error(); m != "x: disk on fire (recycle bin: in use)" {
 		t.Errorf("path in the shell's error: %q", m)

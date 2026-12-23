@@ -84,6 +84,17 @@ func wait(t *testing.T, q *Queue, id int) Info {
 	return Info{}
 }
 
+// waitFiles waits until n files of job id are done.
+func waitFiles(t *testing.T, q *Queue, id int, n int64) {
+	t.Helper()
+	for end := time.Now().Add(10 * time.Second); snapshot(q, id).FilesDone < n; time.Sleep(2 * time.Millisecond) {
+		if time.Now().After(end) {
+			i := snapshot(q, id)
+			t.Fatalf("%d files done, want %d (%v)", i.FilesDone, n, i.State)
+		}
+	}
+}
+
 func write(t *testing.T, path, data string) {
 	t.Helper()
 	os.MkdirAll(filepath.Dir(path), 0o755)
@@ -449,8 +460,9 @@ func TestPauseAndCancel(t *testing.T) {
 	if m := len(tree(t, dst)); m > n+1 {
 		t.Fatalf("copied on while paused: %d → %d", n, m)
 	}
+	done := snapshot(q, id).FilesDone
 	q.Resume(id)
-	time.Sleep(150 * time.Millisecond)
+	waitFiles(t, q, id, done+1)
 	q.Cancel(id)
 	i := wait(t, q, id)
 	if i.State != Cancelled || len(i.Errors) != 0 {

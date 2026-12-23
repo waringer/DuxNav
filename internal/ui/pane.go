@@ -566,6 +566,7 @@ func (u *Window) layoutPatternBar(gtx layout.Context, p paneParts) layout.Dimens
 	if !tv.patternSelect {
 		label = "Deselect:"
 	}
+	tv.pattern.MarkBlanks = u.settings.Lister.MarksBlanks()
 	if s, ok := tv.pattern.Layout(gtx, u.th, label); ok {
 		pat, err := app.ParsePattern(s)
 		if err != nil {
@@ -584,6 +585,7 @@ func (u *Window) layoutFilterBar(gtx layout.Context, l *app.Lister, tv *tabView)
 		return widget.LayoutStatus(gtx, u.th, widget.Status{Left: "Jump: " + j, LeftColor: u.th.Accent})
 	}
 	tv.filter.Clear = true // × clears by mouse
+	tv.filter.MarkBlanks = u.settings.Lister.MarksBlanks()
 	return tv.filter.Layout(gtx, u.th, fmt.Sprintf("%d of %d", l.Len(), l.Dirs+l.Files))
 }
 

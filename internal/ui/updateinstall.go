@@ -27,10 +27,12 @@ var (
 // installs it (V1c). The swap itself is done by main, before the window
 // opens or after it closed (update.Pending, Stage.Install).
 type updateInstall struct {
-	dl     *updateDownload // the running download; nil if none
-	staged string          // the release ready to be installed; "" if none
-	err    error           // of the last download that ran unasked
-	errAt  time.Time
+	dl       *updateDownload // the running download; nil if none
+	staged   string          // the release ready to be installed; "" if none
+	stagedBy *updateDownload // the download it came with; nil: found at the start
+	stage    updateStage     // the folder it lies in
+	err      error           // of the last download that ran unasked
+	errAt    time.Time
 
 	restart     bool   // the window closes to install and start anew
 	updatedFrom string // the version the running one replaced; "" if none
@@ -44,6 +46,7 @@ type updateDownload struct {
 	manual      bool // asked for: restart once it is done, errors as dialog
 	done, total atomic.Int64
 	pct         atomic.Int32 // the last percentage drawn, -1 at first
+	dropped     atomic.Bool  // its stage must not stay (dropDownload)
 }
 
 // percent is how much is loaded, -1 if the size is not known.
@@ -63,12 +66,11 @@ func (u *Window) loadUpdateStage() {
 	if !update.IsRelease(cur) {
 		return // a dev build leaves the stage of a release alone
 	}
-	go func() {
-		exe, err := updateExe()
+	u.upd.inst.stage.start(func(dir string, err error) {
 		if err != nil {
 			return
 		}
-		dir, err := updateStageDir()
+		exe, err := updateExe()
 		if err != nil {
 			return
 		}
@@ -90,7 +92,7 @@ func (u *Window) loadUpdateStage() {
 			u.upd.inst.staged = st.Tag
 			u.invalidate()
 		})
-	}()
+	})
 }
 
 // applyUpdateInstall follows update.install: at "start" a release found
@@ -102,24 +104,11 @@ func applyUpdateInstall(u *Window) {
 		return
 	}
 	if c.inst.dl != nil && !c.inst.dl.manual {
-		c.inst.dl.cancel()
-		c.inst.dl = nil
+		c.inst.dropDownload()
 	}
 	if c.inst.staged != "" {
-		c.inst.staged = ""
-		discardStage()
+		c.inst.dropStaged()
 	}
-}
-
-// discardStage removes the stage in the background.
-func discardStage() {
-	go func() {
-		if dir, err := updateStageDir(); err == nil {
-			if err := update.Discard(dir); err != nil {
-				dlog.Printf("update: %v", err)
-			}
-		}
-	}()
 }
 
 // downloadFound starts the download of the release found, unasked, if
@@ -153,13 +142,12 @@ func (u *Window) startDownload(manual, unverified bool) {
 	d.pct.Store(-1)
 	c.inst.dl = d
 	from := appVersion()
-	go func() {
-		st, err := func() (update.Stage, error) {
-			exe, err := updateExe()
+	c.inst.stage.start(func(dir string, err error) {
+		st, err := c.inst.stage.load(d, dir, func() (update.Stage, error) {
 			if err != nil {
 				return update.Stage{}, err
 			}
-			dir, err := updateStageDir()
+			exe, err := updateExe()
 			if err != nil {
 				return update.Stage{}, err
 			}
@@ -171,22 +159,17 @@ func (u *Window) startDownload(manual, unverified bool) {
 					u.invalidate()
 				}
 			})
-		}()
+		})
 		u.post(func() {
 			cancel()
-			if c.inst.dl != d { // cancelled meanwhile
-				// Done all the same: the stage would be installed at the
-				// next start. A new download replaces it itself.
-				if err == nil && c.inst.dl == nil {
-					discardStage()
-				}
+			if c.inst.dl != d { // dropped meanwhile, its stage too
 				return
 			}
 			c.inst.dl = nil
 			u.downloaded(d, st, err)
 			u.invalidate()
 		})
-	}()
+	})
 	u.invalidate()
 }
 
@@ -210,7 +193,7 @@ func (u *Window) downloaded(d *updateDownload, st update.Stage, err error) {
 		}
 	default:
 		dlog.Printf("update: %s downloaded and checked", st.Tag)
-		c.inst.staged, c.inst.err = st.Tag, nil
+		c.inst.staged, c.inst.stagedBy, c.inst.err = st.Tag, d, nil
 		if d.manual {
 			restartUpdate(u)
 		}
@@ -219,9 +202,8 @@ func (u *Window) downloaded(d *updateDownload, st update.Stage, err error) {
 
 // cancelDownload stops the running download.
 func (u *Window) cancelDownload() {
-	if d := u.upd.inst.dl; d != nil {
-		d.cancel()
-		u.upd.inst.dl = nil
+	if u.upd.inst.dl != nil {
+		u.upd.inst.dropDownload()
 		u.invalidate()
 	}
 }

@@ -108,6 +108,16 @@ func TestSettingsSchemaValid(t *testing.T) {
 	}
 }
 
+// TestSettingsSchemaNull: null is valid where docs/settings.md names it.
+func TestSettingsSchemaNull(t *testing.T) {
+	sch := compileSchema(t, settingsSchema())
+	for _, p := range []string{"lister.slowClick", "lister.runEachAsk", "lister.confirmNoBin", "lister.markBlanks", "lister.markExtBlanks", "lister.sortLanguage", "appearance.fontSize", "appearance.font", "diagnostics.pprofPort"} {
+		if err := validate(t, sch, settingsWith(t, p, nil)); err != nil {
+			t.Errorf("%s = null: %v", p, err)
+		}
+	}
+}
+
 // TestSettingsSchemaRejects: wrong values, unknown fields and a negative
 // time are errors.
 func TestSettingsSchemaRejects(t *testing.T) {
@@ -119,6 +129,7 @@ func TestSettingsSchemaRejects(t *testing.T) {
 		{"lister.typeAhead", "jupm"},
 		{"lister.rowRightClick", 1},
 		{"lister.fullRowSelect", "yes"},
+		{"lister.markBlanks", "yes"},
 		{"lister.slowClick", -1},
 		{"lister.slowClick", "fast"},
 		{"lister.sortLanguage", 7},

@@ -111,6 +111,30 @@ type sourceMark struct {
 	err       error // neither readable
 }
 
+// leftSource is a source that a move copied to dst but could not remove, for
+// Queue.RetryFailed.
+type leftSource struct {
+	dst  string
+	mark sourceMark // what was copied
+}
+
+// noteLeft notes that the source src is left.
+func (j *job) noteLeft(src string, l leftSource) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	if j.left == nil {
+		j.left = map[string]leftSource{}
+	}
+	j.left[pathKey(src)] = l
+}
+
+// leftSources returns what noteLeft noted; the job has ended.
+func (j *job) leftSources() map[string]leftSource {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	return j.left
+}
+
 // mark reads the mark of path. The stamp is read by this process; where it
 // has no access, the entry comes from the file system of the job, which may
 // be the elevated helper's.

@@ -171,10 +171,11 @@ func (j *job) deleteInstead(left []Error) {
 // recycled (shell). unread counts: it says why, and whether rights would
 // help. What the shell said is noted unless it is the same.
 func unreadError(src string, unread, shell error) error {
-	if errors.Is(unread, fs.ErrPermission) && errors.Is(shell, fs.ErrPermission) {
+	why := Error{Path: src, Err: shell}.Message()
+	if why == (Error{Path: src, Err: unread}).Message() {
 		return unread
 	}
-	return &notedError{unread, "recycle bin: " + Error{Path: src, Err: shell}.Message()}
+	return &notedError{unread, "recycle bin: " + why}
 }
 
 // recycleExact moves srcs, which the shell can address, into the recycle

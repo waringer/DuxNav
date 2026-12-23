@@ -41,7 +41,9 @@ Kopieren in denselben Ordner legt „Name - Copy“ an.
 
 ## Auf ein anderes Laufwerk verschieben
 
-Verschieben auf ein anderes Laufwerk kopiert zuerst und entfernt dann die Quelle. DuxNav entfernt eine Quelldatei erst, wenn ihre Kopie auf der Platte steht, nicht nur im Cache; viele kleine Dateien dauern deshalb etwas länger. Hat sich die Quelle während der Kopie geändert, bleibt sie, und der Job meldet „source changed during the copy; it was kept“. Sie bleibt auch, wenn DuxNav nicht feststellen kann, ob sie sich geändert hat.
+Verschieben auf ein anderes Laufwerk kopiert zuerst und entfernt dann die Quelle. DuxNav entfernt eine Quelldatei erst, wenn ihre Kopie auf der Platte steht, nicht nur im Cache; viele kleine Dateien dauern deshalb etwas länger. Hat sich die Quelle seit Beginn der Kopie geändert, bleibt sie, und der Job meldet „source changed since the copy started; it was kept“. Sie bleibt auch, wenn DuxNav nicht feststellen kann, ob sie sich geändert hat.
+
+Lässt sich eine Quelldatei nicht entfernen, etwa weil ein anderes Programm sie festhält, prüft DuxNav sie vor jedem weiteren Versuch erneut, bei „Retry“ ebenso wie bei „Retry failed“. Eine inzwischen geänderte Datei bleibt also. „Retry failed“ wiederholt dann das ganze Verschieben, mit der [Konfliktfrage](#konflikte) zur schon vorhandenen Kopie.
 
 Ein Ordner lässt sich nicht in sich selbst kopieren oder verschieben, auch nicht auf dem Umweg über eine Junction. Kann DuxNav das nicht prüfen, fragt es wie bei jedem anderen Fehler, statt zu kopieren.
 
@@ -49,7 +51,7 @@ Ein Ordner lässt sich nicht in sich selbst kopieren oder verschieben, auch nich
 
 Scheitert ein Eintrag, fragt DuxNav sofort: **Retry**, **Skip**, **Skip all** oder **Cancel job**. Der Rest des Jobs läuft währenddessen weiter, auch Dateien, die vorhandene ersetzen, wenn die [Konfliktfrage](#konflikte) schon für alle beantwortet ist. Auf einer Festplatte (HDD), wo Dateien nacheinander kopiert werden, wartet der Job auf die Antwort.
 
-Dateien, die scheitern, während eine Frage offen ist, warten auf ihre. Bei **Retry** versuchen sie es zuerst noch einmal, und DuxNav fragt nur nach dem, was dann noch scheitert. Blockiert etwa ein laufendes Programm mehrere Dateien, genügt es, es zu beenden und einmal „Retry“ zu wählen.
+Dateien, die scheitern, während eine Frage offen ist, warten auf ihre. **Retry** gilt für alle, auch für die mit einem anderen Grund: Sie versuchen es zuerst noch einmal, und DuxNav fragt nur nach dem, was dann noch scheitert. Blockiert etwa ein laufendes Programm mehrere Dateien, genügt es, es zu beenden und einmal „Retry“ zu wählen.
 
 Scheitert eine Kopie, entfernt DuxNav die unvollständige Datei sofort. **Retry** sieht wieder nach dem Ziel: Liegt dort inzwischen eine Datei, etwa von einem anderen Programm, folgt die [Konfliktfrage](#konflikte). Ließ sich die unvollständige Datei nicht entfernen, etwa weil das Netz weg war, kommt die Frage auch für sie.
 

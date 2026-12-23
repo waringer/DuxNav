@@ -7,7 +7,7 @@ Die Suche durchsucht einen Ordner und alle Ordner darunter und zeigt die Treffer
 ## Suchen
 
 - **Strg+F** öffnet das [Panel „Search“](#panel-search); die Befehlszeile nimmt `Search *.go`.
-- **Wo:** standardmäßig im Ordner des aktiven Tabs. `FROM=` nennt einen anderen Ordner, auch relativ zum Ordner des Tabs; `\x` beginnt an der Wurzel des Laufwerks des Tabs. Eine Suche aus einem Ergebnis-Tab beginnt wieder dort, wo die gezeigte Suche begann.
+- **Wo:** standardmäßig im Ordner des aktiven Tabs. `FROM=` nennt einen anderen Ordner, auch relativ zum Ordner des Tabs; `\x` beginnt an der Wurzel des Laufwerks des Tabs. `%VAR%` und `~` werden aufgelöst; `C:x` ohne `\` ist ein Fehler (siehe [Relative Pfade](commands.md#relative-pfade)). Eine Suche aus einem Ergebnis-Tab beginnt wieder dort, wo die gezeigte Suche begann.
 - **Kriterien:** ein Namensmuster, dazu `SIZE`, `MODIFIED`, `CREATED`, `ATTR`, `EXT` und `SHOW` wie bei `Filter`. Ohne Muster ist jeder Eintrag ein Treffer, der die übrigen Kriterien erfüllt (`Search SIZE=>10MB`). Ordner sind Treffer, wenn Name, Datum und Attribute passen; mit `SHOW=files`, `SIZE` oder `EXT` sind Ordner nie Treffer.
 - **Versteckte und System-Einträge** werden nur durchsucht, wenn der Tab sie zeigt.
 - **Verknüpfungen und Junctions** auf Ordner werden nicht verfolgt: Sie können Treffer sein, ihr Inhalt wird aber nicht durchsucht.

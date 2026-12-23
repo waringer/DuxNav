@@ -138,7 +138,8 @@ var readShortcut = ReadLink
 // a shortcut and the shell would take its target or working folder for
 // another entry; done is false if file is one for the shell. params follow
 // those of the shortcut, dir is the working folder if it names none. A bare
-// name is looked for in dir, as the shell does first.
+// name is looked for in dir, as the shell does first; one like "x.lnk." is
+// never for the shell, which would take x.lnk.
 func startShortcut(file, params, dir string, admin bool) (done bool, err error) {
 	if typeExt(file) != ".lnk" {
 		return false, nil
@@ -148,6 +149,13 @@ func startShortcut(file, params, dir string, admin bool) (done bool, err error) 
 			return false, nil
 		}
 		file = filepath.Join(dir, file)
+		// The callers could not tell for the bare name.
+		if direct, err := checkStart(file, dir, admin); err != nil || direct {
+			if err == nil {
+				err = startExact(file, params, dir)
+			}
+			return true, err
+		}
 	}
 	l, err := readShortcut(file)
 	if err != nil || !winpath.Inexact(l.Target) && !winpath.Inexact(l.Dir) {

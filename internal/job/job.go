@@ -340,7 +340,7 @@ func (q *Queue) RetryFailed(id int) (int, bool) {
 		s.Sources = append(s.Sources, it.Src)
 	}
 	if s.Kind == Copy || s.Kind == Move {
-		s.Items = items
+		s.Items, s.left = items, old.leftSources()
 	}
 	nid := q.add(s, id)
 	return nid, nid != 0
@@ -517,8 +517,9 @@ type job struct {
 	askMu     sync.Mutex // one question (conflict or failure) at a time; only steps that ask take it
 	errAnswer chan ErrorAction
 	answer    chan Resolution
-	big       sync.Mutex  // large files one after another
-	shared    sharedFiles // Spec.KeepHardLinks: files with more names, by identity
+	big       sync.Mutex            // large files one after another
+	shared    sharedFiles           // Spec.KeepHardLinks: files with more names, by identity
+	left      map[string]leftSource // sources of a move copied but not removed, by pathKey
 	claimMu   sync.Mutex
 	claimed   map[string]chan struct{} // targets a worker is writing, closed when done
 

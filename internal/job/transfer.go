@@ -106,7 +106,11 @@ func (j *job) transfer(move bool) {
 				return
 			}
 			j.setCurrent(src)
-			j.removeRetry(src, Item{Src: src})
+			if l, ok := j.spec.left[pathKey(src)]; ok {
+				j.removeSource(src, l.dst, l.mark, true)
+			} else { // a folder: goes only if it is empty
+				j.removeRetry(src, Item{Src: src})
+			}
 			j.filesDone.Add(1)
 		}
 	}
@@ -542,7 +546,7 @@ func (j *job) copied(it item, dst string, overwrite, move bool, kept *keeper, pr
 		} else {
 			j.restamp(dst) // a step of this job for dst stays valid
 		}
-	case j.settled(it, dst, pre) && j.removeRetry(it.src, Item{Src: it.src}):
+	case j.settled(it, dst, pre) && j.removeSource(it.src, it.dst, pre, false):
 		j.addUndo(UndoStep{Op: UndoMove, From: it.src, To: dst})
 	default:
 		kept.add(it.src)
@@ -586,6 +590,36 @@ func (j *job) settled(it item, dst string, pre sourceMark) bool {
 		return false
 	}
 	return true
+}
+
+// removeSource removes src, which a move copied to dst, asking about errors;
+// it reports success. m is what was copied: before each further try, with
+// check before the first too, src must still be that, or an edit made while
+// the question was open would be lost. Changed, it stays, which is reported
+// with the move to repeat.
+func (j *job) removeSource(src, dst string, m sourceMark, check bool) bool {
+	for ; ; check = true {
+		if check {
+			if err := j.unchangedSince(src, m); err != nil {
+				if _, serr := j.stat(src); !missing(serr) { // gone: Remove says so
+					j.fail(src, err, Item{src, dst})
+					return false
+				}
+			}
+		}
+		err := j.fsys().Remove(src)
+		if err == nil {
+			j.sourceRemoved(src)
+			return true
+		}
+		if m.unchecked { // nothing to compare so far: from now on there is
+			m = j.mark(src)
+		}
+		j.noteLeft(src, leftSource{dst: dst, mark: m})
+		if !j.retry(src, err, Item{Src: src}) {
+			return false
+		}
+	}
 }
 
 // removeRetry removes p, asking about errors; it reports success. redo

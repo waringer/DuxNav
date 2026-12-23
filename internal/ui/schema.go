@@ -124,6 +124,10 @@ func settingsSchema() *config.Schema {
 	return root.Closed()
 }
 
+// nullIsTrue are the settings with two options that may also be null in the
+// file, which is true, as if they were missing.
+var nullIsTrue = map[string]bool{"lister.confirmNoBin": true, "lister.markBlanks": true, "lister.markExtBlanks": true}
+
 // settingSchema is the schema of the value of setting d.
 func settingSchema(d settingDef) *config.Schema {
 	s := &config.Schema{Description: d.label + ": " + d.help}
@@ -189,6 +193,10 @@ func settingSchema(d settingDef) *config.Schema {
 			s.Enum = append(s.Enum, j)
 		}
 		s.EnumDescriptions = d.labels
+		if nullIsTrue[d.path] {
+			s.Enum = append(s.Enum, nil)
+			s.EnumDescriptions = append(slices.Clone(d.labels), "The default, as true")
+		}
 	}
 	return s
 }

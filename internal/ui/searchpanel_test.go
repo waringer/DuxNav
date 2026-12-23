@@ -182,7 +182,7 @@ func TestSearchPanelChecks(t *testing.T) {
 	}
 	d.enterField(searchCrit0+2, "")
 
-	for _, c := range []struct{ from, hint string }{{"nope", "Not found"}, {"a.txt", "Not a folder"}} {
+	for _, c := range []struct{ from, hint string }{{"nope", "Not found"}, {"a.txt", "Not a folder"}, {"C:x", "Not a full path"}} {
 		d.enterField(searchFrom0, c.from)
 		d.key(key.NameReturn, 0)
 		d.waitFor(c.from, func() bool { d.frame(); return s.fields[searchFrom0].Hint != "" })

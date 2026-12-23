@@ -131,11 +131,7 @@ func (s *stepJob) shows(name string, done int64) {
 // waitDone waits until n files are done.
 func (s *stepJob) waitDone(n int64) {
 	s.Helper()
-	for end := time.Now().Add(5 * time.Second); snapshot(s.q, s.id).FilesDone < n; time.Sleep(2 * time.Millisecond) {
-		if time.Now().After(end) {
-			s.Fatalf("%d files done, want %d", snapshot(s.q, s.id).FilesDone, n)
-		}
-	}
+	waitFiles(s.T, s.q, s.id, n)
 }
 
 // ends waits for the job and checks that no file is left in work.

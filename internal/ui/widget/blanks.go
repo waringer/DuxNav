@@ -68,22 +68,24 @@ func extBlanks(s string) (from, to int) {
 }
 
 // edgeBlanks returns which runes of s are blanks at its edges, of a path at
-// those of each part; nil if there are none.
-func edgeBlanks(s string) []bool { return blanksBetween(s, isSeparator) }
+// those of each part; nil if there are none. In a name that ends with a dot
+// those before the dot count too (dotBlanks).
+func edgeBlanks(s string) []bool { return blanksBetween(s, isSeparator, true) }
 
 // textBlanks is edgeBlanks of a text that is no path: only its own edges
 // count.
-func textBlanks(s string) []bool { return blanksBetween(s, func(rune) bool { return false }) }
+func textBlanks(s string) []bool { return blanksBetween(s, func(rune) bool { return false }, false) }
 
 // lineBlanks is edgeBlanks of paths, one per line.
 func lineBlanks(s string) []bool {
-	return blanksBetween(s, func(r rune) bool { return r == '\n' || r == '\r' || isSeparator(r) })
+	return blanksBetween(s, func(r rune) bool { return r == '\n' || r == '\r' || isSeparator(r) }, true)
 }
 
 // blanksBetween returns which runes of s are blanks at the edges of its
 // parts, those between the runes for which sep is; nil if there are none.
-func blanksBetween(s string, sep func(rune) bool) []bool {
-	if !hasEdgeBlank(s, sep) {
+// With dots those of dotBlanks count too.
+func blanksBetween(s string, sep func(rune) bool, dots bool) []bool {
+	if !hasEdgeBlank(s, sep, dots) {
 		return nil
 	}
 	rs := []rune(s)
@@ -108,9 +110,37 @@ func blanksBetween(s string, sep func(rune) bool) []bool {
 				marks[i] = true
 			}
 		}
+		if dots {
+			dotBlanks(rs[start:end], marks[start:end])
+		}
 		start = end + 1
 	}
 	return marks
+}
+
+// dotBlanks marks the blanks of name before a dot at its end ("name .",
+// "name . ."), and those before what looks like its extension then
+// ("name .txt."), which extBlanks takes for none.
+func dotBlanks(name []rune, marks []bool) {
+	end, dot := len(name), false
+	for ; end > 0 && (name[end-1] == '.' || unicode.IsSpace(name[end-1])); end-- {
+		dot = dot || name[end-1] == '.'
+	}
+	if !dot {
+		return
+	}
+	for i := end; i < len(name); i++ {
+		if name[i] != '.' {
+			marks[i] = true
+		}
+	}
+	i := end - 1
+	for i >= 0 && name[i] != '.' {
+		i--
+	}
+	for i--; i >= 0 && unicode.IsSpace(name[i]); i-- {
+		marks[i] = true
+	}
 }
 
 // layoutEditor lays ed out, with mark the blanks that marks finds in its
@@ -124,24 +154,28 @@ func layoutEditor(gtx layout.Context, th *theme.Theme, ed material.EditorStyle, 
 }
 
 // hasEdgeBlank reports whether a part of s between separators (sep) starts
-// or ends with a blank, without allocating: nearly no name does.
-func hasEdgeBlank(s string, sep func(rune) bool) bool {
-	edge, blank := true, false // at the start of a part; the last rune was a blank
+// or ends with a blank, or with dots ends with a dot and has a blank before
+// one, without allocating: nearly no name does.
+func hasEdgeBlank(s string, sep func(rune) bool, dots bool) bool {
+	edge, blank := true, false  // at the start of a part; the last rune was a blank
+	dot, before := false, false // the last rune was a dot; a blank stood before one
 	for _, r := range s {
 		if sep(r) {
-			if blank {
+			if blank || dots && dot && before {
 				return true
 			}
-			edge = true
+			edge, dot, before = true, false, false
 			continue
 		}
+		dot = r == '.'
+		before = before || dot && blank
 		blank = unicode.IsSpace(r)
 		if blank && edge {
 			return true
 		}
 		edge = false
 	}
-	return blank
+	return blank || dots && dot && before
 }
 
 func isSeparator(r rune) bool { return r < utf8.RuneSelf && os.IsPathSeparator(uint8(r)) }

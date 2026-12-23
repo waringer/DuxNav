@@ -82,10 +82,8 @@ func (u *Window) cell(l *app.Lister, cs []widget.Column, i, j int) widget.Cell {
 		return widget.Cell{Text: app.AttrString(e.Attr), Color: dim}
 	case idLinks:
 		return u.linksCell(l, i)
-	case idOrigin:
-		return widget.Cell{Text: app.Origin(e), Color: dim}
-	case idFolder:
-		return widget.Cell{Text: app.Origin(e), Color: dim}
+	case idOrigin, idFolder:
+		return widget.Cell{Text: app.Origin(e), Color: dim, MarkBlanks: u.settings.Lister.MarksBlanks()}
 	case idDeleted:
 		if d := app.Deleted(e); d != 0 {
 			return widget.Cell{Text: u.formatDate(d), Color: dim}

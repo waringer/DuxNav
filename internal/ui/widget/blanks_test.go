@@ -25,26 +25,38 @@ import (
 func TestMarkBlanks(t *testing.T) {
 	sep := string(os.PathSeparator)
 	for in, want := range map[string]string{
-		"":                      "",
-		"a.txt":                 "a.txt",
-		"my file.txt":           "my file.txt",
-		"a.txt ":                "a.txt#",
-		"  b":                   "##b",
-		" a b ":                 "#a b#",
-		"a\u00a0":               "a#",
-		"\u3000a":               "#a",
-		"\u00a0":                "#",
-		"n":                     "n",
-		"n n":                   "n n",
-		"␣a·":                   "␣a·",
-		"name .txt":             "name .txt",
-		" \u0301a":              " \u0301a", // an accent on a blank
-		"  \u0301a":             "# \u0301a",
-		"dir" + sep + " a":      "dir" + sep + "#a",
-		"dir " + sep + "a b ":   "dir#" + sep + "a b#",
-		"dir" + sep + "a b":     "dir" + sep + "a b",
-		sep + sep + "srv" + sep: sep + sep + "srv" + sep,
-		"日本 ":                   "日本#",
+		"":                       "",
+		"a.txt":                  "a.txt",
+		"my file.txt":            "my file.txt",
+		"a.txt ":                 "a.txt#",
+		"  b":                    "##b",
+		" a b ":                  "#a b#",
+		"a\u00a0":                "a#",
+		"\u3000a":                "#a",
+		"\u00a0":                 "#",
+		"n":                      "n",
+		"n n":                    "n n",
+		"␣a·":                    "␣a·",
+		"name .txt":              "name .txt",
+		" \u0301a":               " \u0301a", // an accent on a blank
+		"  \u0301a":              "# \u0301a",
+		"dir" + sep + " a":       "dir" + sep + "#a",
+		"dir " + sep + "a b ":    "dir#" + sep + "a b#",
+		"dir" + sep + "a b":      "dir" + sep + "a b",
+		sep + sep + "srv" + sep:  sep + sep + "srv" + sep,
+		"日本 ":                    "日本#",
+		"name .":                 "name#.",
+		"name  ...":              "name##...",
+		"name . .":               "name#.#.",
+		"name . ":                "name#.#",
+		"name .txt.":             "name#.txt.",
+		"日本 .txt. ":              "日本#.txt.#",
+		"a b.txt.":               "a b.txt.",
+		"a .b.txt.":              "a .b.txt.",
+		" .":                     "#.",
+		"..":                     "..",
+		"dir ." + sep + "a .txt": "dir#." + sep + "a .txt",
+		"dir .x" + sep + "a.":    "dir .x" + sep + "a.",
 	} {
 		s, marks := markBlanks(in, true, false)
 		rs := []rune(s)
@@ -80,7 +92,7 @@ func TestExtBlanks(t *testing.T) {
 		"a .b.txt":                {"a .b.txt", "a .b.txt"},
 		" .txt":                   {"#.txt", "#.txt"},
 		".gitignore":              {".gitignore", ".gitignore"},
-		"name .":                  {"name .", "name ."},
+		"name .":                  {"name .", "name#."},
 		"name ":                   {"name ", "name#"},
 		"dir .x" + sep + "a .txt": {"dir .x" + sep + "a#.txt", "dir .x" + sep + "a#.txt"},
 		"dir .x" + sep + "a":      {"dir .x" + sep + "a", "dir .x" + sep + "a"},
@@ -443,6 +455,27 @@ func TestMarkBlanksInputBar(t *testing.T) {
 	}
 	if n := pixels(" H ", true, true); n != 0 {
 		t.Errorf("off: %d px", n)
+	}
+}
+
+// TestMarkBlanksFilterField: the quick filter marks the blanks at the edges
+// of its text, not at a separator or before a dot, with MarkBlanks only.
+func TestMarkBlanksFilterField(t *testing.T) {
+	pixels := func(text string, mark bool) int {
+		f := FilterField{MarkBlanks: mark}
+		f.Set(text)
+		return bluePixels(t, image.Pt(300, 40), func(gtx layout.Context, th *theme.Theme) { f.Layout(gtx, th, "") })
+	}
+	off := pixels(" H ", false) // the label has the colour too
+	if n := pixels("H", true); n != off {
+		t.Errorf("%d px without blanks, %d unmarked", n, off)
+	}
+	one, two := pixels("H ", true)-off, pixels(" H ", true)-off
+	if one <= 0 || two != 2*one {
+		t.Errorf("one blank: %d px, two: %d", one, two)
+	}
+	if n := pixels(`H \ H .`, true) - off; n != 0 {
+		t.Errorf("blanks inside: %d px", n)
 	}
 }
 

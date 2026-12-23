@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -655,6 +656,9 @@ func (s runStart) failed(err error) error {
 	return fmt.Errorf("Run: %s: %w", s.path, err)
 }
 
+// addressStart is the beginning of an address like https://….
+var addressStart = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*://`)
+
 // runPath expands variables and ~ in p and makes a relative path absolute
 // from base. With bare, a name without folder part stays as it is (Windows
 // searches programs by name, first in the working folder, which is wanted),
@@ -664,7 +668,7 @@ func runPath(p, base string, bare bool) (string, error) {
 	if full == "" {
 		return base, nil
 	}
-	if bare && filepath.VolumeName(full) == "" && (!strings.ContainsAny(full, `\/`) || strings.Contains(full, "://")) {
+	if bare && filepath.VolumeName(full) == "" && (!strings.ContainsAny(full, `\/`) || addressStart.MatchString(full)) {
 		return full, nil
 	}
 	full, ok := winpath.Resolve(base, full)
@@ -822,16 +826,17 @@ var statPath = winpath.Stat
 // the lister (folderOf). An existing folder is returned with into true: the entries
 // go into it. With one (a single source) TO may also be the new path of
 // that entry, like cp and mv: an existing file (replaced, the job asks) or
-// a name that does not exist yet in an existing folder.
+// a name that does not exist yet in an existing folder. With a separator at
+// its end TO must be an existing folder.
 func resolveTo(base, raw string, one bool) (path string, into bool, err error) {
 	path = expandPath(raw)
+	folder := strings.HasSuffix(path, `\`) || strings.HasSuffix(path, "/") // lost in the resolved form
 	if !filepath.IsAbs(path) {
 		var ok bool
 		if path, ok = winpath.Resolve(folderOf(base), path); !ok {
 			return "", false, fmt.Errorf("TO: %w", notFull(raw))
 		}
 	}
-	folder := strings.HasSuffix(path, `\`) || strings.HasSuffix(path, "/") // lost in the exact form
 	fi, err := statPath(path)
 	switch {
 	case err == nil && fi.IsDir():
@@ -844,11 +849,10 @@ func resolveTo(base, raw string, one bool) (path string, into bool, err error) {
 		return "", false, errors.New("TO: " + app.UnreachableText(path, err))
 	case !errors.Is(err, fs.ErrNotExist):
 		return "", false, fmt.Errorf("TO: %w", err)
-	case !one:
-		return "", false, errors.New("TO: folder " + quoteName(path) + " not found")
+	case !one || folder:
+		return "", false, errors.New("TO: folder " + quoteName(filepath.Clean(path)) + " not found")
 	}
-	// A new name in an existing folder; with a trailing separator dir is
-	// path itself, which does not exist.
+	// A new name in an existing folder.
 	dir := filepath.Dir(path)
 	switch fi, err := statPath(dir); {
 	case platform.IsNetworkError(err):
@@ -906,14 +910,23 @@ func linkEntry(l *app.Lister, i int) bool {
 	return l.Entry(i).Attr&vfs.AttrLink != 0
 }
 
+// linkDest returns the full path of target, read from the link at path.
+func linkDest(path, target string) (string, error) {
+	full, ok := winpath.Resolve(filepath.Dir(path), target)
+	if !ok {
+		return "", notFull(target)
+	}
+	return full, nil
+}
+
 // openLinkTarget shows the target of the link at path (Open LINKTARGET):
 // a folder is opened, a file shown in its folder with the cursor on it.
 // The target is read in the background.
 func openLinkTarget(c *cmdCtx, a command.Args, path string) error {
 	return c.later(func() (func() error, error) {
 		target, err := winpath.Readlink(path)
-		if full, ok := winpath.Resolve(filepath.Dir(path), target); err == nil && ok {
-			target = full
+		if err == nil {
+			target, err = linkDest(path, target)
 		}
 		var fi os.FileInfo
 		if err == nil {

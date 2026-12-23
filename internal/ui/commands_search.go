@@ -86,21 +86,24 @@ func searchFilter(a command.Args, check bool) (app.AdvFilter, error) {
 // searchFrom is where Search a starts in the lister l: FROM (relative to
 // the folder of l), else the folder of l, the folder of the search it shows.
 // "" if there is none (This PC, the recycle bin).
-func searchFrom(l *app.Lister, a command.Args) string {
+func searchFrom(l *app.Lister, a command.Args) (string, error) {
 	return resolveFrom(l, a.String("FROM"))
 }
 
 // resolveFrom is the folder a search with FROM=from starts in, in the lister
-// l (see searchFrom); "" if there is none. Spaces at its end belong to the
-// name.
-func resolveFrom(l *app.Lister, from string) string {
+// l (see searchFrom), typed as in the path bar (app.TypedPath, expandPath);
+// "" if from is empty and l shows no folder.
+func resolveFrom(l *app.Lister, from string) (string, error) {
 	base := folderOf(l.Path)
-	from = strings.TrimLeft(from, " \t\r\n")
-	if from == "" {
-		return base
+	path := app.TypedPath(expandPath(from))
+	if path == "" {
+		return base, nil
 	}
-	full, _ := winpath.Resolve(base, from)
-	return full
+	full, ok := winpath.Resolve(base, path)
+	if !ok {
+		return "", notFull(from)
+	}
+	return full, nil
 }
 
 // searchEnabled: STOP only while a search runs; without FROM a search
@@ -116,7 +119,7 @@ func searchEnabled(c *cmdCtx, a command.Args) error {
 		}
 		return nil
 	}
-	if !a.Has("FROM") && searchFrom(l, a) == "" {
+	if !a.Has("FROM") && folderOf(l.Path) == "" {
 		return notHere(searchCmd)
 	}
 	return nil
@@ -140,7 +143,10 @@ func runSearch(c *cmdCtx, a command.Args) error {
 		l.StopLoading()
 		return nil
 	}
-	from := searchFrom(l, a)
+	from, err := searchFrom(l, a)
+	if err != nil {
+		return fmt.Errorf("%s: FROM: %w", searchCmd, err)
+	}
 	if from == "" {
 		if a.Has("FROM") {
 			return fmt.Errorf("%s: FROM must be a folder: %s", searchCmd, a.String("FROM"))
