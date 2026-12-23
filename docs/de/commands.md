@@ -87,7 +87,8 @@ Set VIEW=list HIDDEN=on
 | `C:` | Die Wurzel des Laufwerks |
 | `C:x` | Ein Fehler („… is not a full path“), weil Windows ihn ab einem Ordner nähme, den man nicht sieht |
 
-- In This PC und im Papierkorb gibt es keinen Ordner, ab dem ein relativer Pfad gelten könnte; er ist dort ebenfalls ein Fehler.
+- In This PC und im Papierkorb gibt es keinen Ordner, ab dem ein relativer Pfad gelten könnte; er ist dort ebenfalls ein Fehler. Nur `Restore TO=` rechnet ab dem Ordner des anderen Listers; zeigt der keinen Ordner, braucht `TO` einen vollen Pfad.
+- **Ein Leerzeichen am Anfang** gehört in `Go`, `Search FROM=` und der Pfadleiste zum Namen: ` foo` ist der Ordner mit dem Leerzeichen. Vor einem vollen Pfad, einem Laufwerk, einem Anführungszeichen oder einem Namen wie „This PC“ zählt es nicht.
 - `Go … OTHER` nimmt einen relativen Pfad ab dem Lister, in dem der Befehl läuft, nicht ab dem anderen.
 - Zu einem bloßen Programmnamen bei `Run` siehe [Programme](#programme).
 
@@ -215,7 +216,7 @@ Set VIEW=list HIDDEN=on
   - Ein vorhandener Ordner nimmt die Einträge auf.
   - Bei genau einem Eintrag ist jeder andere Pfad sein neuer Pfad: ein neuer Name in einem vorhandenen Ordner oder eine vorhandene Datei, die ersetzt wird (der Job fragt vorher). `Move TO=neu.txt` benennt so den Eintrag am Cursor um.
   - Ein [relativer Pfad](#relative-pfade) gilt ab dem Ordner des Listers.
-  - Ordner werden nicht angelegt. Ein fehlender Zielordner ist ein Fehler.
+  - Ordner werden nicht angelegt. Ein fehlender Zielordner ist ein Fehler. Mit `\` am Ende meint `TO` immer einen Ordner: `Move TO=neu\` scheitert, wenn es keinen Ordner `neu` gibt, statt den Eintrag umzubenennen.
   - Der Pfad gilt genau wie geschrieben, auch mit [Punkt oder Leerzeichen am Ende](file-operations.md#namen-mit-punkt-oder-leerzeichen-am-ende): `TO=C:\one.` meint nicht den Ordner `C:\one`.
   - Meldet Windows, dass der Server oder das Laufwerk nicht erreichbar ist, scheitert der Befehl sofort mit „Server not reachable“ bzw. „Drive not connected“ und dem Grund.
   - Nur die Groß- und Kleinschreibung eines Namens ändern geht mit `Move` nicht; dafür `Rename`.
@@ -234,6 +235,7 @@ Set VIEW=list HIDDEN=on
 - `DIRECT` startet das Programm als gewöhnlichen Prozess, nicht über die Windows-Shell. App-Aliase wie `wt.exe` (Windows Terminal) brauchen das. Dokumente öffnen sich damit nicht, und mit `ADMIN` geht es nicht. `wt` beachtet den Arbeitsordner nur mit dem Parameter `-d .`.
 - `EACH` startet das Programm einmal je Eintrag, nacheinander. Ab einer bestimmten Zahl von Einträgen fragt DuxNav vorher (Einstellung „Ask before starting a program for many files“, Standard 10). Der erste Fehler stoppt die übrigen Starts.
 - Endet der Name des Programms, des Ziels einer Verknüpfung oder einer Datei unter den Parametern [auf Punkt oder Leerzeichen](file-operations.md#trotzdem-öffnen), startet `Run` nur, wenn die Einstellungen es erlauben. Ein Ordner mit so einem Namen kann nicht Arbeitsordner sein; dann mit `DIR` einen anderen nennen.
+- Nennt eine Verknüpfung einen eigenen Arbeitsordner, gilt dieser, nicht `DIR`. Führt sie zu einer weiteren Verknüpfung, prüft DuxNav deren Ziel nicht.
 
 Beispiele:
 

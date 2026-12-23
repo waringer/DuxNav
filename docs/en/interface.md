@@ -58,15 +58,16 @@ Entries appear while a folder is still being read, and lists with hundreds of th
 
 ### Names that are cut off
 
-If the mouse rests on a text that is cut off, the full text appears over it after half a second: in every view of the lister, in Details in every column, and in the [folder tree](#folder-tree). On a [tab](#tabs) the full name appears above the tab, so that its × stays free. Clicks, dragging and the mouse wheel act on the entry below; after a click the text stays away until the mouse moves to another one.
+If the mouse rests on a text that is cut off, the full text appears over it after half a second: in every view of the lister, in Details in every column, and in the [folder tree](#folder-tree). On a [tab](#tabs) the full name appears above the tab, so that its × stays free. Clicks, dragging and the mouse wheel act on the entry below; after a click the text stays away until the mouse moves to another one. While a visible lister shows the suggestions of its path bar or a [question in the tab](#questions-in-a-tab), no such text appears.
 
 ### Spaces in names
 
 Spaces at the edge of a name are easily overlooked, and many programs cannot open names that end with one. DuxNav marks each of them with a small bracket (like `␣`) in the accent color:
-- **At the start or end of a name:** in the listers, the folder tree, the preview of the panel [“Rename”](rename.md#the-rename-panel), and while you type a name: with F2, in that panel and in the dialog “New folders”. Other blanks count too, such as the no-break space.
+- **At the start or end of a name:** in the listers, the folder tree, the preview of the panel [“Rename”](rename.md#the-rename-panel), and while you type a name: with F2, in that panel and in the dialog “New folders”. Other blanks count too, such as the no-break space. If a name ends with a dot, the spaces before it are marked as well (`name .`, `name .txt.`).
+- **In paths and filters:** in the columns “Folder” (search results) and “Original location” (Recycle Bin) at the edges of each folder name, and at the start and end of the text in the [quick filter](#quick-filter) and in the bar for selecting by pattern (“Select:”, “Deselect:”), where a space counts too.
 - **Before the extension** of a file (`name .txt`): in the listers, while you rename there with F2, and in the preview of the panel “Rename”. Only the last dot counts, so `a .tar.gz` has no bracket.
 
-Two [settings](settings.md#lister) switch the brackets off, one for each kind. The name itself never contains them. Tabs, the path bar and the job window show none.
+Two [settings](settings.md#lister) switch the brackets off: one those before the extension, the other all the rest. The name itself never contains them. Tabs, the path bar and the job window show none.
 
 ### Thumbnails
 

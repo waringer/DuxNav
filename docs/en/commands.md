@@ -87,7 +87,8 @@ Set VIEW=list HIDDEN=on
 | `C:` | The root of the drive |
 | `C:x` | An error (“… is not a full path”), because Windows would take it from a folder you cannot see |
 
-- In This PC and in the Recycle Bin there is no folder to start from, so a relative path is an error there too.
+- In This PC and in the Recycle Bin there is no folder to start from, so a relative path is an error there too. Only `Restore TO=` starts at the folder of the other lister; if that one shows no folder, `TO` needs a full path.
+- **A space at the start** belongs to the name in `Go`, `Search FROM=` and the path bar: ` foo` is the folder with the space. Before a full path, a drive, a quotation mark or a name such as “This PC” it does not count.
 - `Go … OTHER` takes a relative path from the lister the command runs in, not from the other one.
 - For a bare program name in `Run` see [Programs](#programs).
 
@@ -215,7 +216,7 @@ Set VIEW=list HIDDEN=on
   - An existing folder receives the entries.
   - With exactly one entry, any other path is its new path: a new name in an existing folder, or an existing file that is replaced (the job asks first). `Move TO=new.txt` therefore renames the entry at the cursor.
   - A [relative path](#relative-paths) starts at the lister's folder.
-  - Folders are not created. A missing target folder is an error.
+  - Folders are not created. A missing target folder is an error. With `\` at the end, `TO` always means a folder: `Move TO=new\` fails if there is no folder `new`, instead of renaming the entry.
   - The path applies exactly as written, also with a [dot or a space at the end](file-operations.md#names-that-end-with-a-dot-or-a-space): `TO=C:\one.` does not mean the folder `C:\one`.
   - If Windows reports that the server or drive cannot be reached, the command fails at once with “Server not reachable” or “Drive not connected” and the reason.
   - Changing only the case of a name does not work with `Move`; use `Rename`.
@@ -234,6 +235,7 @@ Set VIEW=list HIDDEN=on
 - `DIRECT` starts the program as a plain process, not through the Windows shell. App aliases such as `wt.exe` (Windows Terminal) need it. It cannot open documents and cannot be combined with `ADMIN`. `wt` only respects the working folder with the parameter `-d .`.
 - `EACH` starts the program once per entry, one after another. From a certain number of entries DuxNav asks first (setting “Ask before starting a program for many files”, default 10). The first error stops the remaining starts.
 - If the name of the program, of the target of a shortcut or of a file among the parameters [ends with a dot or a space](file-operations.md#opening-them-anyway), `Run` starts it only if the settings allow it. A folder with such a name cannot be the working folder; name another one with `DIR`.
+- If a shortcut names a working folder of its own, that one applies, not `DIR`. If it leads to another shortcut, DuxNav does not check the target of that one.
 
 Examples:
 

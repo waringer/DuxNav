@@ -41,7 +41,9 @@ Copying into the same folder creates “Name - Copy”.
 
 ## Moving to another drive
 
-Moving to another drive copies first and then removes the source. DuxNav removes a source file only once its copy is written to the disk, not just to the cache, so many small files take somewhat longer. If the source changed during the copy, it stays, and the job reports “source changed during the copy; it was kept”. It also stays if DuxNav cannot tell whether it changed.
+Moving to another drive copies first and then removes the source. DuxNav removes a source file only once its copy is written to the disk, not just to the cache, so many small files take somewhat longer. If the source changed since the copy started, it stays, and the job reports “source changed since the copy started; it was kept”. It also stays if DuxNav cannot tell whether it changed.
+
+If a source file cannot be removed, for example because another program holds it, DuxNav checks it again before each further try, with “Retry” as well as with “Retry failed”. A file you edited meanwhile therefore stays. “Retry failed” then repeats the whole move, with the [conflict question](#conflicts) about the copy that is already there.
 
 A folder cannot be copied or moved into itself, also not by way of a junction. If DuxNav cannot check this, it asks like for any other error instead of copying.
 
@@ -49,7 +51,7 @@ A folder cannot be copied or moved into itself, also not by way of a junction. I
 
 If an entry fails, DuxNav asks at once: **Retry**, **Skip**, **Skip all** or **Cancel job**. The rest of the job keeps running meanwhile, also files that replace existing ones if the [conflict question](#conflicts) is already answered for all. On a hard disk, where files are copied one after another, the job waits for the answer.
 
-Files that fail while a question is open wait for theirs. If you choose **Retry**, they try again first, and DuxNav asks only about what still fails. If a running program blocks several files, for example, it is enough to close it and choose “Retry” once.
+Files that fail while a question is open wait for theirs. If you choose **Retry**, it applies to all of them, also to those that failed for another reason: they try again first, and DuxNav asks only about what still fails. If a running program blocks several files, for example, it is enough to close it and choose “Retry” once.
 
 If a copy fails, DuxNav removes the incomplete file at once. **Retry** looks at the target again: if there is a file by now, for example from another program, the [conflict question](#conflicts) follows. If the incomplete file could not be removed, for example because the network was away, the question comes for that file too.
 

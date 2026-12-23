@@ -58,15 +58,16 @@ Einträge erscheinen, während ein Ordner noch gelesen wird, und Listen mit Hund
 
 ### Gekürzte Namen
 
-Ruht die Maus auf einem gekürzten Text, erscheint er nach einer halben Sekunde vollständig darüber: in jeder Ansicht des Listers, in Details in jeder Spalte, und im [Ordnerbaum](#ordnerbaum). Auf einem [Tab](#tabs) steht der volle Name über dem Tab, damit sein × frei bleibt. Klicks, Ziehen und Mausrad wirken auf den Eintrag darunter; nach einem Klick bleibt der Text weg, bis die Maus auf einen anderen wechselt.
+Ruht die Maus auf einem gekürzten Text, erscheint er nach einer halben Sekunde vollständig darüber: in jeder Ansicht des Listers, in Details in jeder Spalte, und im [Ordnerbaum](#ordnerbaum). Auf einem [Tab](#tabs) steht der volle Name über dem Tab, damit sein × frei bleibt. Klicks, Ziehen und Mausrad wirken auf den Eintrag darunter; nach einem Klick bleibt der Text weg, bis die Maus auf einen anderen wechselt. Solange ein sichtbarer Lister die Vorschläge seiner Pfadleiste oder eine [Frage im Tab](#fragen-im-tab) zeigt, erscheint kein solcher Text.
 
 ### Leerzeichen in Namen
 
 Leerzeichen am Rand eines Namens übersieht man leicht, und viele Programme können Namen nicht öffnen, die auf eines enden. DuxNav markiert jedes davon mit einer kleinen Klammer (wie `␣`) in der Akzentfarbe:
-- **Am Anfang oder Ende eines Namens:** in den Listern, im Ordnerbaum, in der Vorschau des [Panels „Rename“](rename.md#panel-rename) und beim Eintippen eines Namens: mit F2, in diesem Panel und im Dialog „New folders“. Auch andere Leerzeichen zählen, etwa das geschützte.
+- **Am Anfang oder Ende eines Namens:** in den Listern, im Ordnerbaum, in der Vorschau des [Panels „Rename“](rename.md#panel-rename) und beim Eintippen eines Namens: mit F2, in diesem Panel und im Dialog „New folders“. Auch andere Leerzeichen zählen, etwa das geschützte. Endet ein Name auf einen Punkt, sind auch die Leerzeichen davor markiert (`name .`, `name .txt.`).
+- **In Pfaden und Filtern:** in den Spalten „Folder“ (Suchergebnisse) und „Original location“ (Papierkorb) am Rand jedes Ordnernamens sowie am Anfang und Ende des Texts im [Schnellfilter](#schnellfilter) und in der Leiste zum Auswählen nach Muster („Select:“, „Deselect:“), wo ein Leerzeichen mitzählt.
 - **Vor der Endung** einer Datei (`name .txt`): in den Listern, beim Umbenennen dort mit F2 und in der Vorschau des Panels „Rename“. Nur der letzte Punkt zählt, `a .tar.gz` hat also keine Klammer.
 
-Zwei [Einstellungen](settings.md#lister) schalten die Klammern ab, eine je Art. Im Namen selbst stehen sie nie. Tabs, Pfadleiste und Job-Fenster zeigen keine.
+Zwei [Einstellungen](settings.md#lister) schalten die Klammern ab: eine die vor der Endung, die andere alle übrigen. Im Namen selbst stehen sie nie. Tabs, Pfadleiste und Job-Fenster zeigen keine.
 
 ### Thumbnails
 

@@ -21,7 +21,7 @@ Eine Datei mit Hardlinks hat mehrere Namen, in einem oder mehreren Ordnern desse
 Im Kontextmenü einer einzelnen Datei bzw. eines einzelnen Links:
 
 - **Other hard links ▸:** die anderen Namen der Datei als volle Pfade, höchstens 20, danach ein grauer Eintrag „… N more“. Ein Klick zeigt den Ordner dieses Namens mit dem Cursor darauf (`Open CONTAINING PATH=…`); Back führt zurück. Die Namen kommen mit der Linkzahl; solange sie fehlt, fehlt auch das Untermenü. Nur in Ordnern, nicht in Suchergebnissen und nicht auf Netzlaufwerken.
-- **Go to link target** an einem symbolischen Link oder einer Junction, auch in Suchergebnissen: öffnet den Zielordner bzw. zeigt die Zieldatei in ihrem Ordner (`Open LINKTARGET`). Fehlt das Ziel, ist das ein Fehler.
+- **Go to link target** an einem symbolischen Link oder einer Junction, auch in Suchergebnissen: öffnet den Zielordner bzw. zeigt die Zieldatei in ihrem Ordner (`Open LINKTARGET`). Fehlt das Ziel, ist das ein Fehler, ebenso ein Ziel wie `C:foo` ohne `\` nach dem Doppelpunkt.
 
 ## Hardlinks anlegen
 

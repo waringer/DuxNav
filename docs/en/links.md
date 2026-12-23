@@ -21,7 +21,7 @@ A file with hard links has several names, in one or more folders of the same dri
 In the context menu of a single file or link:
 
 - **Other hard links ▸:** the other names of the file as full paths, at most 20, then a grey entry “… N more”. A click shows the folder of that name with the cursor on it (`Open CONTAINING PATH=…`); Back returns. The names come with the link count; while it is not there yet, the submenu is missing. Only in folders, not in search results and not on network drives.
-- **Go to link target** on a symbolic link or a junction, also in search results: opens the target folder, or shows the target file in its folder (`Open LINKTARGET`). A missing target is an error.
+- **Go to link target** on a symbolic link or a junction, also in search results: opens the target folder, or shows the target file in its folder (`Open LINKTARGET`). A missing target is an error, and so is one such as `C:foo` without `\` after the colon.
 
 ## Creating hard links
 
