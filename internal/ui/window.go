@@ -626,6 +626,7 @@ func (u *Window) Layout(gtx layout.Context) layout.Dimensions {
 	u.renamePanel.origin = u.renamePanel.origin.Add(off)
 	u.toolCmds.origin = u.toolCmds.origin.Add(off)
 
+	u.setTipRooms(gtx)
 	u.buildDropMap(gtx)
 	u.dragHover(gtx)
 	u.layoutDropHover(gtx)

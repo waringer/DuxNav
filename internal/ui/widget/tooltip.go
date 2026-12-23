@@ -15,6 +15,25 @@ import (
 // shows.
 const tipDelay = 500 * time.Millisecond
 
+// restTimer is the wait until the pointer has rested for tipDelay.
+type restTimer struct {
+	at    time.Time
+	woken bool // wake was called for the end of the wait
+}
+
+func (r *restTimer) start(gtx layout.Context) { r.at, r.woken = gtx.Now, false }
+
+// rested reports whether tipDelay has passed since start; until then it
+// asks once for a frame at the end (wake, may be nil).
+func (r *restTimer) rested(gtx layout.Context, wake func(d time.Duration)) bool {
+	wait := tipDelay - gtx.Now.Sub(r.at)
+	if wait > 0 && !r.woken && wake != nil {
+		r.woken = true
+		wake(wait)
+	}
+	return wait <= 0
+}
+
 // Tooltip shows a tip below a control the pointer rests on, after
 // tipDelay. A widget keeps one Tooltip for all its controls and calls
 // Layout each frame with the hovered one.
@@ -32,8 +51,7 @@ type Tooltip struct {
 	Room image.Rectangle
 
 	key    int // hovered control + 1, 0 for none
-	at     time.Time
-	woken  bool
+	rest   restTimer
 	drawn  string // tip drawn by the last Layout
 	drawnY int    // its top edge
 	drawnX int    // its left edge
@@ -50,16 +68,13 @@ func (t *Tooltip) Reset() { t.key = 0 }
 func (t *Tooltip) Layout(gtx layout.Context, th *theme.Theme, key int, tip string, r image.Rectangle) {
 	t.drawn = ""
 	if key != t.key {
-		t.key, t.at, t.woken = key, gtx.Now, false
+		t.key = key
+		t.rest.start(gtx)
 	}
 	if key == 0 || tip == "" {
 		return
 	}
-	if wait := tipDelay - gtx.Now.Sub(t.at); wait > 0 {
-		if !t.woken && t.Wake != nil {
-			t.woken = true
-			t.Wake(wait)
-		}
+	if !t.rest.rested(gtx, t.Wake) {
 		return
 	}
 	pad := gtx.Dp(th.Pad)

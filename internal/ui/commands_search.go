@@ -3,11 +3,11 @@ package ui
 import (
 	"errors"
 	"fmt"
-	"path/filepath"
 	"strings"
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // searchCmd is the name of the command Search.
@@ -94,27 +94,13 @@ func searchFrom(l *app.Lister, a command.Args) string {
 // l (see searchFrom); "" if there is none. Spaces at its end belong to the
 // name.
 func resolveFrom(l *app.Lister, from string) string {
-	base := l.Path
-	if app.IsSearch(base) {
-		if q, err := app.ParseSearchPath(base); err == nil {
-			base = q.From
-		}
-	}
-	if app.IsPseudo(base) {
-		base = ""
-	}
+	base := folderOf(l.Path)
 	from = strings.TrimLeft(from, " \t\r\n")
-	switch {
-	case from == "":
+	if from == "" {
 		return base
-	case filepath.IsAbs(from) || strings.HasPrefix(from, `\\`):
-		return filepath.Clean(from)
-	case base != "" && driveRooted(from):
-		return filepath.Clean(filepath.VolumeName(base) + from)
-	case base != "" && filepath.VolumeName(from) == "":
-		return filepath.Join(base, from)
 	}
-	return ""
+	full, _ := winpath.Resolve(base, from)
+	return full
 }
 
 // searchEnabled: STOP only while a search runs; without FROM a search

@@ -210,8 +210,10 @@ func (f *PathField) Layout(gtx layout.Context, th *theme.Theme) (ev PathEvent, o
 			break
 		}
 		if s, isSubmit := e.(widget.SubmitEvent); isSubmit {
-			// ASCII blanks only: a name may be a no-break space (U+00A0).
-			ev, ok = PathEvent{Kind: PathSubmit, Text: strings.Trim(s.Text, " \t\r\n")}, true
+			// ASCII blanks only: a name may be a no-break space (U+00A0). A
+			// space at the end stays: a name may end with one.
+			text := strings.TrimRight(strings.TrimLeft(s.Text, " \t\r\n"), "\t\r\n")
+			ev, ok = PathEvent{Kind: PathSubmit, Text: text}, true
 			if f.sugSel >= 0 && f.sugSel < len(f.suggest) {
 				ev.Text, ev.File = f.suggest[f.sugSel].Path, f.suggest[f.sugSel].File
 			}

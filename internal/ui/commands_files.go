@@ -475,7 +475,11 @@ func runContextMenu(c *cmdCtx, a command.Args) error {
 func runOpen(c *cmdCtx, a command.Args) error {
 	l := c.p.l
 	if a.Has("CONTAINING") && a.Has("PATH") {
-		revealIn(c, a, openArgPath(c, a))
+		path, err := openArgPath(c, a)
+		if err != nil {
+			return err
+		}
+		revealIn(c, a, path)
 		return nil
 	}
 	if a.Has("PATH") {
@@ -521,7 +525,10 @@ var openPath = app.OpenPath
 // (or a shortcut to one) in the lister. Relative paths start at the folder
 // of the lister.
 func openPathCmd(c *cmdCtx, a command.Args) error {
-	path := openArgPath(c, a)
+	path, err := openArgPath(c, a)
+	if err != nil {
+		return err
+	}
 	folderOnly := a.Has("NEWTAB") || a.Has("OTHER")
 	end, ok := c.p.l.BeginOpen(path, !folderOnly)
 	if !ok {
@@ -571,16 +578,22 @@ var runProgram = func(file string, args []string, dir string, admin, direct bool
 // first error or declined prompt stops the rest. Unless with ADMIN (which
 // waits for the UAC prompt) a start shows as being opened (BeginOpen).
 func runRun(c *cmdCtx, a command.Args) error {
-	base := c.p.l.Path
-	if app.IsPseudo(base) {
-		base = ""
+	base, dir := folderOf(c.p.l.Path), c.p.l.Path
+	if app.IsPseudo(dir) {
+		dir = "" // also in a search, whose hits lie in many folders
 	}
 	each := a.Has("EACH")
 	var starts []runStart
 	for _, a := range a.Each() {
-		s := runStart{path: runPath(a.String("PATH"), base, true), args: a.Values("ARGS"), dir: base}
+		s := runStart{args: a.Values("ARGS"), dir: dir}
+		var err error
+		if s.path, err = runPath(a.String("PATH"), base, true); err != nil {
+			return fmt.Errorf("Run: %w", err)
+		}
 		if a.Has("DIR") {
-			s.dir = runPath(a.String("DIR"), base, false)
+			if s.dir, err = runPath(a.String("DIR"), base, false); err != nil {
+				return fmt.Errorf("Run: DIR: %w", err)
+			}
 		}
 		starts = append(starts, s)
 	}
@@ -643,20 +656,22 @@ func (s runStart) failed(err error) error {
 }
 
 // runPath expands variables and ~ in p and makes a relative path absolute
-// from base (if not empty). With bare, a name without folder part stays as
-// it is: Windows searches programs by name.
-func runPath(p, base string, bare bool) string {
-	p = expandPath(p)
-	if vol := filepath.VolumeName(p); vol != "" && vol == p {
-		return p + `\`
+// from base. With bare, a name without folder part stays as it is (Windows
+// searches programs by name, first in the working folder, which is wanted),
+// and so does an address like https://…, which the shell opens.
+func runPath(p, base string, bare bool) (string, error) {
+	full := expandPath(p)
+	if full == "" {
+		return base, nil
 	}
-	if base == "" || filepath.IsAbs(p) || filepath.VolumeName(p) != "" {
-		return p
+	if bare && filepath.VolumeName(full) == "" && (!strings.ContainsAny(full, `\/`) || strings.Contains(full, "://")) {
+		return full, nil
 	}
-	if bare && !strings.ContainsAny(p, `\/`) {
-		return p
+	full, ok := winpath.Resolve(base, full)
+	if !ok {
+		return "", notFull(p)
 	}
-	return filepath.Join(base, p)
+	return full, nil
 }
 
 // openFolderIn shows folder path as Open does: in the lister of c, with
@@ -803,18 +818,18 @@ var statPath = winpath.Stat
 
 // resolveTo checks the TO value raw of Copy, Move and Clipboard PASTE
 // before a job starts. It reads the file system: never call it on the UI
-// thread (cmdCtx.later). A relative path is taken from base, the folder of
-// the lister. An existing folder is returned with into true: the entries
+// thread (cmdCtx.later). A relative path is taken from base, the location of
+// the lister (folderOf). An existing folder is returned with into true: the entries
 // go into it. With one (a single source) TO may also be the new path of
 // that entry, like cp and mv: an existing file (replaced, the job asks) or
 // a name that does not exist yet in an existing folder.
 func resolveTo(base, raw string, one bool) (path string, into bool, err error) {
 	path = expandPath(raw)
 	if !filepath.IsAbs(path) {
-		if filepath.VolumeName(path) != "" || strings.HasPrefix(path, `\`) || strings.HasPrefix(path, "/") || app.IsPseudo(base) {
-			return "", false, errors.New("TO: " + quoteName(raw) + " is not a full path")
+		var ok bool
+		if path, ok = winpath.Resolve(folderOf(base), path); !ok {
+			return "", false, fmt.Errorf("TO: %w", notFull(raw))
 		}
-		path = filepath.Join(base, path)
 	}
 	folder := strings.HasSuffix(path, `\`) || strings.HasSuffix(path, "/") // lost in the exact form
 	fi, err := statPath(path)
@@ -872,15 +887,13 @@ func isDisabled(err error) bool {
 
 // openArgPath is PATH of Open: variables expanded, relative to the folder
 // of the lister, "C:" as the drive.
-func openArgPath(c *cmdCtx, a command.Args) string {
-	path := expandPath(a.String("PATH"))
-	if vol := filepath.VolumeName(path); vol != "" && vol == path {
-		path += `\` // "C:" is the drive
+func openArgPath(c *cmdCtx, a command.Args) (string, error) {
+	raw := a.String("PATH")
+	path, ok := winpath.Resolve(folderOf(c.p.l.Path), expandPath(raw))
+	if !ok {
+		return "", fmt.Errorf("Open: %w", notFull(raw))
 	}
-	if base := c.p.l.Path; !filepath.IsAbs(path) && filepath.VolumeName(path) == "" && !app.IsPseudo(base) {
-		path = filepath.Join(base, path)
-	}
-	return path
+	return path, nil
 }
 
 // linkEntry reports whether row i of l is a symbolic link or junction
@@ -899,8 +912,8 @@ func linkEntry(l *app.Lister, i int) bool {
 func openLinkTarget(c *cmdCtx, a command.Args, path string) error {
 	return c.later(func() (func() error, error) {
 		target, err := winpath.Readlink(path)
-		if err == nil && !filepath.IsAbs(target) {
-			target = filepath.Join(filepath.Dir(path), target)
+		if full, ok := winpath.Resolve(filepath.Dir(path), target); err == nil && ok {
+			target = full
 		}
 		var fi os.FileInfo
 		if err == nil {

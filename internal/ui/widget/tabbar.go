@@ -146,6 +146,12 @@ type TabBar struct {
 	Close TabCloseMode
 	// Wake asks for a frame after d (for the tooltip delay).
 	Wake func(d time.Duration)
+	// NoTips hides the tips of cut names: something covers the bar.
+	NoTips bool
+	// TipRoom is the space the tips of cut names stay inside, relative to
+	// the bar; empty: the width of the bar.
+	TipRoom image.Rectangle
+	nameTip TextTip // of the tabs
 
 	tag   int
 	first int // first visible tab
@@ -275,12 +281,14 @@ func (b *TabBar) Update(gtx layout.Context) []TabEvent {
 			continue
 		case pointer.Release, pointer.Cancel:
 			b.down = false
+			b.ptr = p // not followed while a tab is dragged
 			if from := b.drag - 1; from >= 0 {
 				evs = append(evs, TabEvent{Kind: TabDragEnded, Index: from, Pos: pe.Position, Out: b.dragOut, Mods: pe.Modifiers, Cancelled: pe.Kind == pointer.Cancel})
 			}
 			b.drag, b.dragOut = 0, false
 			continue
 		}
+		b.nameTip.Hush()
 		if extra := pe.Buttons & (pointer.ButtonQuaternary | pointer.ButtonQuinary); extra != 0 {
 			idx := hit
 			if p.In(b.left) || p.In(b.right) || p.In(b.plus) {
@@ -574,6 +582,7 @@ func (b *TabBar) Layout(gtx layout.Context, th *theme.Theme, items []TabItem, cu
 		b.drawButton(gtx, th, uiicons.TabScrollRight, "›", b.right, r, b.first < maxFirst)
 	}
 	b.layoutTip(gtx, th, maxFirst)
+	b.layoutTextTip(gtx, th, items)
 
 	if i := b.insert - 1; i >= 0 {
 		b.drawInsert(gtx, th, i, x)
@@ -674,9 +683,15 @@ func showsX(mode TabCloseMode, current, hover bool) bool {
 	return false
 }
 
-// tabWidth is the width of tab it in the bar; only TabCloseAlways keeps
-// room for the ×, the others a padding after the name.
+// tabWidth is the width of tab it in the bar: its natural one between the
+// limits.
 func tabWidth(gtx layout.Context, th *theme.Theme, it TabItem, mode TabCloseMode) int {
+	return min(max(tabNaturalWidth(gtx, th, it, mode), gtx.Dp(tabMinWidth)), gtx.Dp(tabMaxWidth))
+}
+
+// tabNaturalWidth is the width tab it needs to show its whole name; only
+// TabCloseAlways keeps room for the ×, the others a padding after the name.
+func tabNaturalWidth(gtx layout.Context, th *theme.Theme, it TabItem, mode TabCloseMode) int {
 	end := gtx.Dp(th.Pad)
 	if mode == TabCloseAlways {
 		end = gtx.Dp(tabClose)
@@ -688,7 +703,7 @@ func tabWidth(gtx layout.Context, th *theme.Theme, it TabItem, mode TabCloseMode
 	if lockIcon(gtx, th, it) {
 		w += uiSlot(gtx, th)
 	}
-	return min(max(w, gtx.Dp(tabMinWidth)), gtx.Dp(tabMaxWidth))
+	return w
 }
 
 // LayoutTabGhost draws tab it as it follows the pointer while it is

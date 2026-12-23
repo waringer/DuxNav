@@ -39,6 +39,8 @@ type TreeRow struct {
 	Dim      bool     // missing favorites
 	Current  bool     // the location of the active lister
 	Icon     IconFunc // nil: no icon slot (group headers)
+	// MarkBlanks draws the blanks at the edges of Label as Cell.MarkBlanks.
+	MarkBlanks bool
 }
 
 // TreeRows describes the content of a Tree for one frame.
@@ -47,6 +49,8 @@ type TreeRows struct {
 	Cursor  int
 	Focused bool
 	Row     func(i int) TreeRow
+	// NoTips hides the tips of cut labels: something covers the tree.
+	NoTips bool
 }
 
 // TreeEventKind is the kind of a TreeEvent.
@@ -104,6 +108,12 @@ type Tree struct {
 	// Wake asks for a frame after d (any goroutine), for the double click
 	// time; nil: InvalidateCmd{At}, which replays input events.
 	Wake func(d time.Duration)
+
+	// TipRoom is the space the tips of cut labels stay inside, relative to
+	// the tree; empty: the tree.
+	TipRoom image.Rectangle
+	tip     TextTip
+	rowW    int // width of the rows in the last layout, px
 
 	press     treePress
 	renameRow int // row being renamed, -1 if none
@@ -271,6 +281,7 @@ func (t *Tree) Update(gtx layout.Context, rows TreeRows) []TreeEvent {
 		row := t.RowAt(pe.Position.Y, rows.N)
 		switch pe.Kind {
 		case pointer.Press:
+			t.tip.Hush()
 			if extra := pe.Buttons & (pointer.ButtonQuaternary | pointer.ButtonQuinary); extra != 0 {
 				evs = append(evs, TreeEvent{Kind: TreeExtra, Index: row, Mods: pe.Modifiers, Button: extra})
 				continue
@@ -456,6 +467,7 @@ func (t *Tree) Layout(gtx layout.Context, th *theme.Theme, rows TreeRows) layout
 	dims := ls.Layout(gtx, rows.N, func(gtx layout.Context, i int) layout.Dimensions {
 		r := rows.Row(i)
 		size := image.Pt(gtx.Constraints.Max.X, t.rowH)
+		t.rowW = size.X
 		if r.Current {
 			sel := th.SelInactive
 			if rows.Focused {
@@ -477,9 +489,10 @@ func (t *Tree) Layout(gtx layout.Context, th *theme.Theme, rows TreeRows) layout
 			st := op.Offset(image.Pt(x-gtx.Dp(th.Pad), 0)).Push(gtx.Ops)
 			ig := gtx
 			ig.Constraints = layout.Exact(image.Pt(max(size.X-x+gtx.Dp(th.Pad), 0), t.rowH))
-			x += layoutIcon(ig, th, r.Icon) - gtx.Dp(th.Pad)
+			layoutIcon(ig, th, r.Icon)
 			st.Pop()
 		}
+		x = t.labelX(gtx, th, r)
 		w := max(size.X-x, 0)
 		st := op.Offset(image.Pt(x, 0)).Push(gtx.Ops)
 		cg := gtx
@@ -495,7 +508,9 @@ func (t *Tree) Layout(gtx layout.Context, th *theme.Theme, rows TreeRows) layout
 				ed.TextSize = th.TextSize
 				ed.Color = th.Fg
 				ed.SelectionColor = th.Sel
-				return layout.Inset{Left: th.Pad}.Layout(gtx, ed.Layout)
+				return layout.Inset{Left: th.Pad}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					return layoutEditor(gtx, th, ed, r.MarkBlanks, edgeBlanks)
+				})
 			})
 		} else {
 			c := th.Fg
@@ -506,12 +521,14 @@ func (t *Tree) Layout(gtx layout.Context, th *theme.Theme, rows TreeRows) layout
 			if r.Bold {
 				weight = font.Bold
 			}
-			th.TextWeight(cg, r.Label, text.Start, c, weight)
+			label, marks := Cell{Text: r.Label, MarkBlanks: r.MarkBlanks}.shown()
+			th.TextMarked(cg, label, marks, text.Start, c, weight, font.Regular)
 		}
 		st.Pop()
 		return layout.Dimensions{Size: size}
 	})
 	t.layoutHint(gtx, th)
+	t.layoutTextTip(gtx, th, rows)
 	return dims
 }
 

@@ -20,13 +20,11 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/update"
-	"github.com/waringer/DuxNav/internal/update/attesttest"
 )
 
 // installSrv serves testNewer with a ZIP for this system and its
-// checksum and an attestation by a test signer, which is the trust
-// meanwhile; the ZIP waits while gate is set, and fails with 404 when
-// missing is set.
+// checksum and an attestation by updateSigner; the ZIP waits while gate is
+// set, and fails with 404 when missing is set.
 type installSrv struct {
 	gate     atomic.Pointer[chan struct{}]
 	missing  atomic.Bool
@@ -54,10 +52,7 @@ func installServer(t *testing.T) (*installSrv, string) {
 	z.Close()
 	data := b.Bytes()
 	sum := sha256.Sum256(data)
-	signer := attesttest.New("https://github.com/waringer/DuxNav", ".github/workflows/release.yml")
-	t.Cleanup(update.SetTrust(update.Trust{Roots: signer.Roots, Intermediates: signer.Intermediates,
-		Rekor: signer.Rekor, Repo: signer.Repo, Workflow: signer.Workflow}))
-	bundle := signer.Bundle(testNewer, update.AssetName(testNewer), hex.EncodeToString(sum[:]))
+	bundle := updateSigner.Bundle(testNewer, update.AssetName(testNewer), hex.EncodeToString(sum[:]))
 	s := new(installSrv)
 	var base string
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -98,14 +93,15 @@ func installServer(t *testing.T) (*installSrv, string) {
 	// Never the real configuration: the stage lies in a folder of the
 	// test, set before any driver (which sets the configuration later).
 	dir := filepath.Join(t.TempDir(), "update")
-	oldVersion, oldAPI, oldFirst, oldEvery, oldExe, oldDir := appVersion, update.API, updateFirst, updateEvery, updateExe, updateStageDir
+	oldVersion, oldFirst, oldEvery := appVersion, updateFirst, updateEvery
 	appVersion = func() string { return testRelease }
-	update.API, updateFirst, updateEvery, update.AllowHTTP = srv.URL, 10*time.Millisecond, time.Hour, true
-	updateExe = func() (string, error) { return exe, nil }
-	updateStageDir = func() (string, error) { return dir, nil }
+	updateFirst, updateEvery = 10*time.Millisecond, time.Hour
+	updateAPIHook.use(t, srv.Config.Handler.ServeHTTP)
+	updateExeHook.use(t, func() (string, error) { return exe, nil })
+	updateStageDirHook.use(t, func() (string, error) { return dir, nil })
 	t.Cleanup(func() {
 		s.open()
-		appVersion, update.API, updateFirst, updateEvery, update.AllowHTTP, updateExe, updateStageDir = oldVersion, oldAPI, oldFirst, oldEvery, false, oldExe, oldDir
+		appVersion, updateFirst, updateEvery = oldVersion, oldFirst, oldEvery
 		srv.Close()
 	})
 	return s, dir

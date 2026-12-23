@@ -239,6 +239,20 @@ func (s renameStep) textOff(i int) bool {
 	return false
 }
 
+// isNumber reports whether text field i takes a number; the others take a
+// part of a name.
+func (s renameStep) isNumber(i int) bool {
+	switch s.kind {
+	case stepNumber:
+		return i != numSep
+	case stepRemove:
+		return true
+	case stepInsert:
+		return i == charAt
+	}
+	return false
+}
+
 // boxOff reports whether check box i does not count with the other
 // settings: From end of a number step only at a position.
 func (s renameStep) boxOff(i int) bool {

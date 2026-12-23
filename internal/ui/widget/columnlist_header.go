@@ -294,7 +294,7 @@ func (c *ColumnList) fit(gtx layout.Context, th *theme.Theme, rows Rows, j int) 
 	if rows.Cell != nil {
 		var top candHeap // the longest texts, shortest on top
 		for i := range rows.N {
-			s := rows.Cell(i, j).Text
+			s, _ := rows.Cell(i, j).shown()
 			n := utf8.RuneCountInString(s)
 			switch {
 			case len(top) < fitCandidates:

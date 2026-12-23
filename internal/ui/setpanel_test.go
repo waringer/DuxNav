@@ -263,17 +263,17 @@ func TestSettingsPanel(t *testing.T) {
 		t.Fatalf("Ctrl+Shift+Tab: page %d", p.pages.Value)
 	}
 	// Tab: pages → typeAhead → fullRowSelect → rowRightClick → slowClick → runEachAsk →
-	// inexactNames → confirmRecycle → confirmNoBin → relativeDates → freeSpaceLocal → freeSpaceNetwork → the filter and the list of sortLanguage →
+	// inexactNames → confirmRecycle → confirmNoBin → relativeDates → markBlanks → markExtBlanks → freeSpaceLocal → freeSpaceNetwork → the filter and the list of sortLanguage →
 	// the thumbnails (show, cacheDir, cacheSize, Clear cache) → the viewer
 	// (position, wrap, textLimit) → search → pages; Shift+Tab back.
-	for _, want := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 0} {
+	for _, want := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 0} {
 		d.key(key.NameTab, 0)
 		d.settleFocus()
 		if got := p.focusedStop(); got != want {
 			t.Fatalf("Tab: stop %d, want %d", got, want)
 		}
 	}
-	for range 19 { // over the search, the viewer and the thumbnails back to rowRightClick
+	for range 21 { // over the search, the viewer and the thumbnails back to rowRightClick
 		d.key(key.NameTab, key.ModShift)
 		d.settleFocus()
 	}
@@ -780,11 +780,11 @@ func TestSettingsSortLanguage(t *testing.T) {
 	if p.form.Position.Offset != 0 {
 		t.Fatalf("form scrolled at open: %d", p.form.Position.Offset)
 	}
-	for range 12 {
+	for range 14 {
 		d.key(key.NameTab, 0)
 		d.settleFocus()
 	}
-	if p.focusedStop() != 12 || !l.filterFocused {
+	if p.focusedStop() != 14 || !l.filterFocused {
 		t.Fatalf("Tab: stop %d", p.focusedStop())
 	}
 	d.frame()
@@ -841,7 +841,7 @@ func TestSettingsSortLanguage(t *testing.T) {
 	// Tab to the list; typing there goes on in the field; a click chooses.
 	d.key(key.NameTab, 0)
 	d.settleFocus()
-	if p.focusedStop() != 13 || !l.focused {
+	if p.focusedStop() != 15 || !l.focused {
 		t.Fatalf("Tab: stop %d", p.focusedStop())
 	}
 	d.typeText("neutral")
@@ -903,7 +903,7 @@ func TestSettingsSortLanguageLocked(t *testing.T) {
 	d.key(key.NameReturn, 0) // the Configuration dialog
 	d.settleFocus()
 	d.openSettings()
-	for range 12 {
+	for range 14 {
 		d.key(key.NameTab, 0)
 		d.settleFocus()
 	}

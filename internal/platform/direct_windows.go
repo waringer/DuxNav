@@ -130,13 +130,35 @@ func noProgram(ext string) string {
 	return fmt.Sprintf("no program is known that can be started directly for %s files", ext)
 }
 
-// openShortcut opens the shortcut lnk itself if the shell would open
-// another entry than its target; done is false if it is one for the shell.
-func openShortcut(lnk string) (done bool, err error) {
-	l, err := ReadLink(lnk)
+// readShortcut is ReadLink; a variable for tests, which cannot make a
+// shortcut to an inexact target.
+var readShortcut = ReadLink
+
+// startShortcut starts the target of file itself, or refuses to, if file is
+// a shortcut and the shell would take its target or working folder for
+// another entry; done is false if file is one for the shell. params follow
+// those of the shortcut, dir is the working folder if it names none. A bare
+// name is looked for in dir, as the shell does first.
+func startShortcut(file, params, dir string, admin bool) (done bool, err error) {
+	if typeExt(file) != ".lnk" {
+		return false, nil
+	}
+	if !filepath.IsAbs(file) {
+		if dir == "" || filepath.Base(file) != file {
+			return false, nil
+		}
+		file = filepath.Join(dir, file)
+	}
+	l, err := readShortcut(file)
 	if err != nil || !winpath.Inexact(l.Target) && !winpath.Inexact(l.Dir) {
 		return false, nil
 	}
-
-	return true, RunParams(l.Target, l.Args, l.Dir, l.Admin, 0)
+	if l.Dir != "" {
+		dir = l.Dir
+	}
+	if _, err := checkStart(l.Target, dir, admin || l.Admin); err != nil {
+		return true, err
+	}
+	// Not refused, so it is the target that is inexact: never for the shell.
+	return true, startExact(l.Target, strings.TrimSpace(l.Args+" "+params), dir)
 }

@@ -184,15 +184,77 @@ func TestCommandOf(t *testing.T) {
 	}
 }
 
-// A shortcut to an ordinary target is one for the shell. (One to "foo."
-// cannot be made here; openShortcut goes on as RunParams.)
-func TestOpenShortcutOrdinary(t *testing.T) {
+// Run and Open look into a shortcut: an inexact target or working folder in
+// it never gets to the shell. The shortcuts do not exist (they cannot be
+// made), so that nothing can start by mistake.
+func TestStartShortcut(t *testing.T) {
+	dir, long := inexactDir(t, `p.exe.`, `foo.\in`, `ok.exe`)
+	got := holdDirect(t, nil)
+	t.Cleanup(func() { readShortcut = ReadLink })
+	lnk := dir + `\none.lnk`
+	target := Link{Target: dir + `\p.exe.`, Args: `/l "x y"`, Dir: `C:\l`}
+	noDir := Link{Target: dir + `\p.exe.`}
+	admin := Link{Target: dir + `\p.exe.`, Admin: true}
+	badDir := Link{Target: dir + `\ok.exe`, Dir: dir + `\foo.`}
+	run := func(file, dir string, admin bool) func() error {
+		return func() error { return Run(file, []string{"a b"}, dir, admin, 0) }
+	}
+	for _, c := range []struct {
+		name     string
+		link     Link
+		start    func() error
+		want     started
+		off, err string // the reason with the setting off, and on
+	}{
+		{"Run", target, run(lnk, `C:\w`, false), started{long + `\p.exe.`, `"` + long + `\p.exe." /l "x y" "a b"`, `C:\l`}, whyOff, ""},
+		{"Run, no folder in it", noDir, run(lnk, `C:\w`, false), started{long + `\p.exe.`, `"` + long + `\p.exe." "a b"`, `C:\w`}, whyOff, ""},
+		{"Run, bare name", noDir, run("none.lnk", dir, false), started{long + `\p.exe.`, `"` + long + `\p.exe." "a b"`, dir}, whyOff, ""},
+		{"RunParams", target, func() error { return RunParams(lnk, "", "", false, 0) }, started{long + `\p.exe.`, `"` + long + `\p.exe." /l "x y"`, `C:\l`}, whyOff, ""},
+		{"Open", target, func() error { return Open(lnk) }, started{long + `\p.exe.`, `"` + long + `\p.exe." /l "x y"`, `C:\l`}, whyOff, ""},
+		{"ADMIN", target, run(lnk, `C:\w`, true), started{}, whyOff, whyAdmin},
+		{"admin in it", admin, run(lnk, `C:\w`, false), started{}, whyOff, whyAdmin},
+		{"folder in it", badDir, run(lnk, `C:\w`, false), started{}, whyFolder, whyFolder},
+	} {
+		readShortcut = func(p string) (Link, error) {
+			if p != lnk {
+				t.Errorf("%s: read %q", c.name, p)
+			}
+			return c.link, nil
+		}
+		for _, on := range []bool{false, true} {
+			SetStartDirect(on)
+			*got = nil
+			why := c.off
+			if on {
+				why = c.err
+			}
+			err := c.start()
+			if why != "" {
+				if !errors.Is(err, winpath.ErrInexact) || len(*got) != 0 || !strings.Contains(err.Error(), why) {
+					t.Errorf("%s, %v: %v, started %q", c.name, on, err, *got)
+				}
+			} else if err != nil || len(*got) != 1 || (*got)[0] != c.want {
+				t.Errorf("%s: %v\n got %q\nwant %q", c.name, err, *got, c.want)
+			}
+		}
+	}
+	// No shortcut: not even looked at.
+	readShortcut = func(p string) (Link, error) { t.Errorf("read %q", p); return target, nil }
+	for _, f := range []string{dir + `\ok.exe`, "https://x/y.lnk", `sub\y.lnk`} {
+		if done, err := startShortcut(f, "", dir, false); done || err != nil {
+			t.Errorf("%s: done %v, %v", f, done, err)
+		}
+	}
+}
+
+// A shortcut to an ordinary target is one for the shell.
+func TestStartShortcutOrdinary(t *testing.T) {
 	dir, _ := inexactDir(t, `ok.txt`)
 	lnk := filepath.Join(dir, "l.lnk")
 	if err := CreateLink(context.Background(), lnk, dir+`\ok.txt`); err != nil {
 		t.Fatal(err)
 	}
-	if done, err := openShortcut(lnk); done || err != nil {
+	if done, err := startShortcut(lnk, "", "", false); done || err != nil {
 		t.Errorf("done %v, %v", done, err)
 	}
 }

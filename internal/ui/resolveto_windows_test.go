@@ -88,7 +88,9 @@ func TestResolveToPathInMessage(t *testing.T) {
 		{`C:\fehlt\x\`, true, `TO: folder "C:\fehlt\x" not found`},
 		{`\\srv\share\a`, false, `TO: folder "\\srv\share\a" not found`},
 		{file, false, `TO: "` + file + `" is not a folder`},
-		{`\a\b`, true, `TO: "\a\b" is not a full path`},
+		{`\a\b`, true, `TO: folder "C:\a" not found`},
+		{`a\b`, true, `TO: folder "C:\base\a" not found`},
+		{`C:a`, true, `TO: "C:a" is not a full path`},
 	} {
 		if _, _, err := resolveTo(`C:\base`, c.to, c.one); err == nil || err.Error() != c.want {
 			t.Errorf("%s, one %v: %v, want %s", c.to, c.one, err, c.want)

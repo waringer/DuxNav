@@ -290,20 +290,21 @@ func TestBreadcrumbRightDragNoMenu(t *testing.T) {
 }
 
 // dirOf lists a path rooted without drive (\x) on the drive of base, a
-// relative one in base; others as typed.
+// relative one in base, others as typed; none that depends on the process.
 func TestSuggestDirOf(t *testing.T) {
 	for _, c := range []struct{ base, parent, want string }{
 		{`D:\a\b`, `\`, `D:\`},
-		{`D:\a\b`, `\x\`, `D:\x\`},
-		{`D:\a\b`, `/x/`, `D:/x/`},
-		{`\\srv\share\a`, `\x\`, `\\srv\share\x\`},
+		{`D:\a\b`, `\x\`, `D:\x`},
+		{`D:\a\b`, `/x/`, `D:\x`},
+		{`D:\a\b`, `D:x\`, ``},
+		{`\\srv\share\a`, `\x\`, `\\srv\share\x`},
 		{`D:\a\b`, `x\`, `D:\a\b\x`},
 		{`D:\a\b`, `E:\x\`, `E:\x\`},
 		{`D:\a\b`, `\\srv\`, `\\srv\`},
 		{`D:\a\b`, `\\`, `\\`},
 		{`D:\a\b`, "", `D:\a\b`},
-		{"", `\x\`, `\x\`},
-		{app.ThisPC, `x\`, `x\`},
+		{"", `\x\`, ``},
+		{app.ThisPC, `x\`, ``},
 	} {
 		s := pathSuggest{base: c.base}
 		if got := s.dirOf(c.parent); got != c.want {

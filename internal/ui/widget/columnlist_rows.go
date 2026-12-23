@@ -20,7 +20,8 @@ func (c Cell) draw(gtx layout.Context, th *theme.Theme, align text.Alignment) {
 	if c.Italic {
 		style = font.Italic
 	}
-	th.TextFont(gtx, c.Text, align, c.Color, font.Normal, style)
+	s, marks := c.shown()
+	th.TextMarked(gtx, s, marks, align, c.Color, font.Normal, style)
 }
 
 // nameSlot returns the indent of row i in the first column, px, and
@@ -132,7 +133,7 @@ func (c *ColumnList) layoutRows(gtx layout.Context, th *theme.Theme, rows Rows) 
 			tst := op.Offset(image.Pt(slot, 0)).Push(gtx.Ops)
 			if j == c.EditCol && i == c.renameRow {
 				c.editX = x + slot
-				c.layoutEditor(cgtx, th)
+				c.layoutEditor(cgtx, th, cl)
 			} else {
 				cl.draw(cgtx, th, col.Align)
 				if cl.Frame {

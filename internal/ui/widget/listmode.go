@@ -290,7 +290,7 @@ func (c *ColumnList) itemOfContent(main int, cross float32) int {
 // name of the longest ones (by runes) with the icon, between the limits.
 // It is measured again when the content changes (rows.Content, N).
 func (c *ColumnList) listItemWidth(gtx layout.Context, th *theme.Theme, rows Rows) int {
-	key := listWidthKey{rows.Content, rows.N, gtx.Metric.PxPerDp, th.TextSize, th.Face}
+	key := listWidthKey{rows.Content, rows.N, gtx.Metric.PxPerDp, th.TextSize, th.Face, rows.MarkBlanks, rows.MarkExt}
 	if key == c.itemWKey && c.itemWFor > 0 {
 		return c.itemWFor
 	}
@@ -298,7 +298,7 @@ func (c *ColumnList) listItemWidth(gtx layout.Context, th *theme.Theme, rows Row
 	if rows.Cell != nil {
 		var top candHeap
 		for i := range rows.N {
-			s := rows.Cell(i, 0).Text
+			s, _ := rows.Cell(i, 0).shown()
 			n := utf8.RuneCountInString(s)
 			switch {
 			case len(top) < listWidthCandidates:
@@ -329,6 +329,8 @@ type listWidthKey struct {
 	scale   float32
 	text    unit.Sp       // the text size of the theme
 	face    font.Typeface // and its font
+	marks   bool          // Rows.MarkBlanks
+	ext     bool          // Rows.MarkExt
 }
 
 // setMode switches the arrangement; the first item on screen stays about
@@ -396,7 +398,8 @@ func (c *ColumnList) layoutListItems(gtx layout.Context, th *theme.Theme, rows R
 				break
 			}
 			cl := rows.Cell(i, 0)
-			lw := min(slot+th.TextWidth(gtx, cl.Text), cellW)
+			name, _ := cl.shown()
+			lw := min(slot+th.TextWidth(gtx, name), cellW)
 			c.setHandle(i, image.Rect(0, 0, lw, c.rowH))
 			st := op.Offset(image.Pt(0, s*c.rowH)).Push(gtx.Ops)
 			c.fillCell(gtx, th, rows, i, image.Pt(cellW, c.rowH)) // the whole cell, like a row in Details
@@ -423,19 +426,19 @@ func (c *ColumnList) layoutListItems(gtx layout.Context, th *theme.Theme, rows R
 		// Wider than the column if the name needs it, within the list.
 		w := max(cellW-slot, c.renameTextW(gtx, th))
 		w = min(w, max(c.width-editAt.X, cellW-slot))
-		c.deferEditor(gtx, th, editAt, w)
+		c.deferEditor(gtx, th, rows.Cell(c.renameRow, 0), editAt, w)
 	}
 	return dims
 }
 
-// deferEditor draws the rename editor at (relative to the rows area) with
+// deferEditor draws the rename editor of cl at (relative to the rows area) with
 // width w over the items.
-func (c *ColumnList) deferEditor(gtx layout.Context, th *theme.Theme, at image.Point, w int) {
+func (c *ColumnList) deferEditor(gtx layout.Context, th *theme.Theme, cl Cell, at image.Point, w int) {
 	m := op.Record(gtx.Ops)
 	st := op.Offset(at).Push(gtx.Ops)
 	egtx := gtx
 	egtx.Constraints = layout.Exact(image.Pt(w, c.rowH))
-	c.layoutEditor(egtx, th)
+	c.layoutEditor(egtx, th, cl)
 	st.Pop()
 	op.Defer(gtx.Ops, m.Stop())
 }
@@ -511,7 +514,7 @@ func (c *ColumnList) layoutTiles(gtx layout.Context, th *theme.Theme, rows Rows)
 		w := min(max(editW, gtx.Dp(tileEditW)), c.width-c.barW)
 		x := editSlot*c.tileW + (editW-w)/2
 		x = min(max(x, 0), c.width-c.barW-w)
-		c.deferEditor(gtx, th, image.Pt(x, c.lineTop(editLine)-c.lineTop(p.First)-p.Offset+editY), w)
+		c.deferEditor(gtx, th, rows.Cell(c.renameRow, 0), image.Pt(x, c.lineTop(editLine)-c.lineTop(p.First)-p.Offset+editY), w)
 	}
 	return dims
 }
@@ -536,13 +539,16 @@ func (c *ColumnList) drawTileIcon(gtx layout.Context, ic Icon, band image.Rectan
 // the last "…" and the end, where names of a series differ (numbers,
 // extension).
 func (c *ColumnList) layoutTileName(gtx layout.Context, th *theme.Theme, cl Cell, box image.Rectangle) image.Rectangle {
+	name, marks := cl.shown()
+	cl.Text = name // measured and cut as shown
 	cut := c.tileNameCut(gtx, th, cl, box.Dx())
 	if !cut.cut {
-		return drawTileText(gtx, th, cl, cl.Text, tileNameLines, box)
+		return drawTileText(gtx, th, cl, name, marks, tileNameLines, box)
 	}
+	headMarks, tailMarks := cutMarks(marks, cut.head, cut.tail)
 	lineH := box.Dy() / tileNameLines
-	r := drawTileText(gtx, th, cl, cut.head, 1, image.Rect(box.Min.X, box.Min.Y, box.Max.X, box.Min.Y+lineH))
-	return r.Union(drawTileText(gtx, th, cl, cut.tail, 1, image.Rect(box.Min.X, box.Min.Y+lineH, box.Max.X, box.Max.Y)))
+	r := drawTileText(gtx, th, cl, cut.head, headMarks, 1, image.Rect(box.Min.X, box.Min.Y, box.Max.X, box.Min.Y+lineH))
+	return r.Union(drawTileText(gtx, th, cl, cut.tail, tailMarks, 1, image.Rect(box.Min.X, box.Min.Y+lineH, box.Max.X, box.Max.Y)))
 }
 
 // tileLabel is the label of the name of cl in a tile.
@@ -557,13 +563,19 @@ func tileLabel(th *theme.Theme, cl Cell, s string, lines int) material.LabelStyl
 	return lbl
 }
 
-// drawTileText draws s centred in box in up to lines lines and returns
-// the area it covers.
-func drawTileText(gtx layout.Context, th *theme.Theme, cl Cell, s string, lines int, box image.Rectangle) image.Rectangle {
+// drawTileText draws s with its marks (nil: none) centred in box in up to
+// lines lines and returns the area it covers.
+func drawTileText(gtx layout.Context, th *theme.Theme, cl Cell, s string, marks []bool, lines int, box image.Rectangle) image.Rectangle {
 	lgtx := gtx
 	lgtx.Constraints = layout.Constraints{Max: box.Size()}
 	m := op.Record(gtx.Ops)
-	d := tileLabel(th, cl, s, lines).Layout(lgtx)
+	lbl := tileLabel(th, cl, s, lines)
+	var d layout.Dimensions
+	if marks != nil {
+		d = theme.LayoutMarked(lgtx, lbl, marks, th.Accent)
+	} else {
+		d = lbl.Layout(lgtx)
+	}
 	call := m.Stop()
 	at := image.Pt(box.Min.X+(box.Dx()-d.Size.X)/2, box.Min.Y)
 	st := op.Offset(at).Push(gtx.Ops)
@@ -592,7 +604,7 @@ type (
 // maxTileNameCuts bounds the remembered cuts; beyond it they start anew.
 const maxTileNameCuts = 4096
 
-// tileNameCut returns how the name of cl is cut for a box w wide,
+// tileNameCut returns how the text of cl (as shown) is cut for a box w wide,
 // remembered: measuring it takes several layouts of the text.
 func (c *ColumnList) tileNameCut(gtx layout.Context, th *theme.Theme, cl Cell, w int) tileNameCut {
 	k := tileNameKey{text: cl.Text, w: w, size: gtx.Sp(th.TextSize), italic: cl.Italic, textScale: gtx.Metric.PxPerSp}

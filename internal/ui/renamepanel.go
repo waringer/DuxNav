@@ -675,6 +675,19 @@ func patternCompletions(text string, caret int) (from, to int, items []dwidget.C
 
 func isPatternLetter(c byte) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' }
 
+// renameCell is cell j of row i of the preview as drawn: the names with
+// their blanks at the edges marked, those of the folders before them too,
+// and those before the extension of a file.
+func (u *Window) renameCell(i, j int) dwidget.Cell {
+	c := u.renamePanel.cellOf(u.th, i, j)
+	if j != renameColStatus {
+		items := u.renamePanel.items
+		c.MarkBlanks = u.settings.Lister.MarksBlanks()
+		c.MarkExt = i < len(items) && !items[i].Dir && u.settings.Lister.MarksExtBlanks()
+	}
+	return c
+}
+
 // cellOf is cell j of row i of the preview: conflicts in the error colour
 // with the reason, unchanged names dimmed.
 func (r *renamePanel) cellOf(th *theme.Theme, i, j int) dwidget.Cell {
@@ -802,6 +815,7 @@ func (u *Window) layoutRenamePanel(gtx layout.Context) layout.Dimensions {
 		if j >= nt {
 			continue
 		}
+		f.MarkBlanks = u.settings.Lister.MarksBlanks() && !step.isNumber(j)
 		h := rowH
 		if j == nt-1 { // the status below
 			h = 2 * rowH
@@ -856,11 +870,13 @@ func (u *Window) layoutRenamePanel(gtx layout.Context) layout.Dimensions {
 	at(0, y, w, btnY-gap-y, func(gtx layout.Context) {
 		theme.Fill(gtx, th.Bg, gtx.Constraints.Max)
 		r.list.Layout(gtx, th, dwidget.Rows{
-			N:        len(r.items),
-			Cursor:   r.cursor,
-			Focused:  gtx.Focused(r.list.Tag()),
-			Selected: func(int) bool { return false },
-			Cell:     func(i, j int) dwidget.Cell { return r.cellOf(th, i, j) },
+			MarkBlanks: u.settings.Lister.MarksBlanks(),
+			MarkExt:    u.settings.Lister.MarksExtBlanks(),
+			N:          len(r.items),
+			Cursor:     r.cursor,
+			Focused:    gtx.Focused(r.list.Tag()),
+			Selected:   func(int) bool { return false },
+			Cell:       func(i, j int) dwidget.Cell { return u.renameCell(i, j) },
 		})
 		theme.Frame(gtx, th.Border, gtx.Constraints.Max, gtx.Dp(1))
 	})

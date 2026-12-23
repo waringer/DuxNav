@@ -52,6 +52,9 @@ type InputBar struct {
 	// the other stay apart (panel "Filter"); the frame is in the accent
 	// colour while the field has the focus.
 	Boxed bool
+	// MarkBlanks marks the blanks at the start and the end of the text as
+	// Cell.MarkBlanks does, for a part of a name; not while Off.
+	MarkBlanks bool
 
 	left     Leave
 	fieldX   int // x of the field in the last Layout
@@ -302,7 +305,9 @@ func (b *InputBar) Layout(gtx layout.Context, th *theme.Theme, label string) (st
 		ed.TextSize = th.TextSize
 		ed.Color = fg
 		ed.SelectionColor = th.Sel
-		return layout.Inset{Left: th.Pad, Right: th.Pad}.Layout(gtx, ed.Layout)
+		return layout.Inset{Left: th.Pad, Right: th.Pad}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			return layoutEditor(gtx, th, ed, b.MarkBlanks && !b.Off, textBlanks)
+		})
 	})
 	// The list above the editor, over the rest of the window.
 	pos := image.Pt(0, -b.comp.Size(gtx, th, w).Y)

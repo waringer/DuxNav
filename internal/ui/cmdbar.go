@@ -91,7 +91,7 @@ func (u *Window) suggestCmdPaths(s *pathSuggest, c command.Completion, base, des
 		s.exts = exts
 	}
 	if q.Var == "" {
-		s.base = base
+		s.base = folderOf(base)
 		u.suggest(s, q.Value, vis)
 		return
 	}

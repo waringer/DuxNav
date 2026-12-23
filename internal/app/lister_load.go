@@ -234,8 +234,8 @@ func linkTarget(path string) string {
 	if err != nil || t == "" {
 		return ""
 	}
-	if !filepath.IsAbs(t) {
-		t = filepath.Join(filepath.Dir(path), t) // relative symlink
+	if full, ok := winpath.Resolve(filepath.Dir(path), t); ok { // relative symlink
+		t = full
 	}
 	return normalize(t)
 }

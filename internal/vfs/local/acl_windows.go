@@ -10,6 +10,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
+	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
@@ -21,7 +22,7 @@ import (
 // are there from the start, so path never has those of the folder.
 func (FS) CreateWithACL(path, model string) (bool, error) {
 	sd, err := windows.GetNamedSecurityInfo(winpath.Long(model), windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
-	if noACLs(err) || errors.Is(err, fs.ErrNotExist) {
+	if noACLs(err) || noModel(err) {
 		return false, nil
 	}
 	if err != nil {
@@ -55,6 +56,13 @@ func (FS) CreateWithACL(path, model string) (bool, error) {
 func noACLs(err error) bool {
 	return errors.Is(err, windows.ERROR_NOT_SUPPORTED) || errors.Is(err, windows.ERROR_INVALID_FUNCTION) ||
 		errors.Is(err, windows.ERROR_CALL_NOT_IMPLEMENTED)
+}
+
+// noModel reports whether err means that there is no file to take the rights
+// of. A server that cannot be reached does not say so, though Go counts
+// ERROR_BAD_NETPATH as fs.ErrNotExist.
+func noModel(err error) bool {
+	return errors.Is(err, fs.ErrNotExist) && !platform.IsNetworkError(err)
 }
 
 // ownRights reports whether the DACL of sd holds more than what the folder

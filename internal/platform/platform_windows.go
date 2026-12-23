@@ -3,7 +3,6 @@
 package platform
 
 import (
-	"path/filepath"
 	"strings"
 	"unsafe"
 
@@ -172,10 +171,8 @@ func Open(path string) error {
 		}
 		return startExact(path, "", "")
 	}
-	if typeExt(path) == ".lnk" && filepath.IsAbs(path) {
-		if done, err := openShortcut(path); done {
-			return err
-		}
+	if done, err := startShortcut(path, "", "", false); done {
+		return err
 	}
 	file, err := windows.UTF16PtrFromString(path)
 	if err != nil {

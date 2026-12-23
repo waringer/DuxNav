@@ -55,7 +55,8 @@ func Run(file string, args []string, dir string, admin bool, owner uintptr) erro
 
 // RunParams is Run with the parameters as one finished command line text
 // ("": none), e.g. the arguments of a shortcut followed by quoted paths. For
-// a file or dir the shell would take for another entry see SetStartDirect.
+// a file or dir the shell would take for another entry, also in a shortcut,
+// see SetStartDirect.
 func RunParams(file, params string, dir string, admin bool, owner uintptr) error {
 	direct, err := checkStart(file, dir, admin)
 	if err != nil {
@@ -63,6 +64,9 @@ func RunParams(file, params string, dir string, admin bool, owner uintptr) error
 	}
 	if direct {
 		return startExact(file, params, dir)
+	}
+	if done, err := startShortcut(file, params, dir, admin); done {
+		return err
 	}
 	verb := "open"
 	if admin {

@@ -89,6 +89,26 @@ func TestConfirmNoBinDefault(t *testing.T) {
 	}
 }
 
+// lister.markBlanks is on unless it is false.
+func TestMarkBlanksDefault(t *testing.T) {
+	for in, want := range map[string]bool{`{}`: true, `{"markBlanks": null}`: true, `{"markBlanks": true}`: true, `{"markBlanks": false}`: false} {
+		var s ListerSettings
+		if err := json.Unmarshal([]byte(in), &s); err != nil || s.MarksBlanks() != want {
+			t.Errorf("%s: MarksBlanks %v, %v", in, s.MarksBlanks(), err)
+		}
+	}
+}
+
+// lister.markExtBlanks is on unless it is false, whatever markBlanks is.
+func TestMarkExtBlanksDefault(t *testing.T) {
+	for in, want := range map[string]bool{`{}`: true, `{"markBlanks": false}`: true, `{"markExtBlanks": null}`: true, `{"markExtBlanks": false}`: false} {
+		var s ListerSettings
+		if err := json.Unmarshal([]byte(in), &s); err != nil || s.MarksExtBlanks() != want {
+			t.Errorf("%s: MarksExtBlanks %v, %v", in, s.MarksExtBlanks(), err)
+		}
+	}
+}
+
 // TestSettingsCreatedWithSchema: a settings.json created at the start
 // names its schema.
 func TestSettingsCreatedWithSchema(t *testing.T) {

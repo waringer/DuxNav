@@ -507,6 +507,9 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 			target = dst
 		}
 	}
+	// The user's leave to overwrite is for the path, whatever is there by now:
+	// asking again after each change, a file that is written to all the time
+	// (a log) could never be replaced.
 	for err == nil && replace {
 		err = j.fsys().RenameReplace(target, dst)
 		if err == nil {

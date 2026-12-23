@@ -111,6 +111,18 @@ func TestCreateWithACL(t *testing.T) {
 	}
 }
 
+// TestNoModel: a server that is away is an error, not a file without rights.
+func TestNoModel(t *testing.T) {
+	for err, want := range map[error]bool{
+		windows.ERROR_FILE_NOT_FOUND: true, windows.ERROR_PATH_NOT_FOUND: true,
+		windows.ERROR_BAD_NETPATH: false, windows.ERROR_BAD_NET_NAME: false, windows.ERROR_ACCESS_DENIED: false, nil: false,
+	} {
+		if got := noModel(err); got != want {
+			t.Errorf("%v: %v", err, got)
+		}
+	}
+}
+
 // TestRenameReplaceKeepsReadOnly: a read-only file that cannot be replaced
 // stays read-only.
 func TestRenameReplaceKeepsReadOnly(t *testing.T) {

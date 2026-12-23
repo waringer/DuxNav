@@ -38,6 +38,9 @@ type Dialog struct {
 	Buttons []string
 	Cancel  int  // button pressed by Esc
 	Input   bool // show a text field (Enter in it presses the selected button)
+	// MarkBlanks marks the blanks at the edges of the names in the text
+	// field, one per line, as Cell.MarkBlanks does.
+	MarkBlanks bool
 	// Option labels the check box (none if empty, plain text); Alt with
 	// OptionKey (a letter key, "" for none) toggles it.
 	Option    string
@@ -469,7 +472,9 @@ func (d *Dialog) Layout(gtx layout.Context, th *theme.Theme) {
 				ed.TextSize = th.TextSize
 				ed.Color = th.Fg
 				ed.SelectionColor = th.Sel
-				return inset.Layout(gtx, ed.Layout)
+				return inset.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+					return layoutEditor(gtx, th, ed, d.MarkBlanks, lineBlanks)
+				})
 			})
 			return layout.Dimensions{Size: sz}
 		}))
