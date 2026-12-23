@@ -181,6 +181,12 @@ func (t *Theme) TextWeight(gtx layout.Context, s string, align text.Alignment, c
 // TextFont is Text with a font weight and style (e.g. italic for
 // placeholders of entries still to create).
 func (t *Theme) TextFont(gtx layout.Context, s string, align text.Alignment, c color.NRGBA, weight font.Weight, style font.Style) layout.Dimensions {
+	return t.TextMarked(gtx, s, nil, align, c, weight, style)
+}
+
+// TextMarked is TextFont with the runes of marks drawn as marked blanks in
+// Accent (LayoutMarked); nil: none.
+func (t *Theme) TextMarked(gtx layout.Context, s string, marks []bool, align text.Alignment, c color.NRGBA, weight font.Weight, style font.Style) layout.Dimensions {
 	size := gtx.Constraints.Max
 	pad := gtx.Dp(t.Pad)
 	inner := gtx
@@ -203,6 +209,9 @@ func (t *Theme) TextFont(gtx layout.Context, s string, align text.Alignment, c c
 	dir.Layout(inner, func(gtx layout.Context) layout.Dimensions {
 		gtx.Constraints.Min.X = gtx.Constraints.Max.X
 		gtx.Constraints.Min.Y = 0 // W/E keep Min.Y; the label would fill it top-aligned
+		if marks != nil {
+			return LayoutMarked(gtx, lbl, marks, t.Accent)
+		}
 		return lbl.Layout(gtx)
 	})
 	cl.Pop()

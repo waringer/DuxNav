@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -114,12 +115,39 @@ func parentOf(path string) (parent, name string) {
 	return parent, name
 }
 
+// unquoted returns the typed path p without quotes around it and without
+// blanks and line breaks that cannot belong to it. A space at its end can,
+// but not one behind the closing quote.
+func unquoted(p string) string {
+	p = strings.TrimRight(strings.TrimLeft(p, " \t\r\n"), "\t\r\n")
+	if strings.HasPrefix(p, `"`) {
+		p = strings.TrimRight(p, " \t\r\n")
+	}
+	return strings.TrimRight(strings.TrimLeft(strings.Trim(p, `"`), " \t\r\n"), "\t\r\n")
+}
+
+// Location returns the location that p, typed by the user, means in the
+// folder base ("": none): a name like "This PC" or a virtual location
+// itself, a path as winpath.Resolve takes it. ok is false if that cannot be
+// told. Navigate takes any path from the working folder of the process.
+func Location(base, p string) (loc string, ok bool) {
+	p = unquoted(p)
+	if n := normalize(p); IsPseudo(n) {
+		return n, true
+	}
+	full, ok := winpath.Resolve(base, p)
+	if !ok {
+		return "", false
+	}
+	return normalize(full), true
+}
+
 // normalize cleans a user supplied path. "This PC" (any case) and the empty
 // string mean ThisPC; a bare drive letter becomes its root. Only ASCII
 // blanks are trimmed: a folder may be named a no-break space (U+00A0). A
 // space at the end of a full path stays: a name may end with one.
 func normalize(p string) string {
-	p = strings.TrimRight(strings.TrimLeft(strings.Trim(p, `"`), " \t\r\n"), "\t\r\n")
+	p = unquoted(p)
 	if !filepath.IsAbs(p) {
 		p = strings.TrimRight(p, " \t\r\n")
 	}

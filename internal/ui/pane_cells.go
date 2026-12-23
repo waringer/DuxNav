@@ -13,6 +13,13 @@ import (
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
+// nameCell is the cell of the name of e in c, its blanks marked as the
+// settings say; folders have no extension.
+func (u *Window) nameCell(e *vfs.Entry, c color.NRGBA) widget.Cell {
+	s := &u.settings.Lister
+	return widget.Cell{Text: e.DisplayName(), Color: c, MarkBlanks: s.MarksBlanks(), MarkExt: !e.IsDir() && s.MarksExtBlanks()}
+}
+
 func (u *Window) cell(l *app.Lister, cs []widget.Column, i, j int) widget.Cell {
 	th := u.th
 	e := l.Entry(i)
@@ -24,7 +31,9 @@ func (u *Window) cell(l *app.Lister, cs []widget.Column, i, j int) widget.Cell {
 	if l.IsPlaceholder(i) { // a job has still to create it
 		switch id {
 		case idName:
-			return widget.Cell{Text: e.DisplayName(), Color: dim, Italic: true}
+			c := u.nameCell(e, dim)
+			c.Italic = true
+			return c
 		case idSize:
 			if !e.IsDir() {
 				return widget.Cell{Text: app.FormatSize(e.Size), Color: dim}
@@ -51,7 +60,7 @@ func (u *Window) cell(l *app.Lister, cs []widget.Column, i, j int) widget.Cell {
 		if e.IsHidden() {
 			c = dim
 		}
-		return widget.Cell{Text: e.DisplayName(), Color: c}
+		return u.nameCell(e, c)
 	case idSize:
 		switch {
 		case !e.IsDir():

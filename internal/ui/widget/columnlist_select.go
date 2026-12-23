@@ -111,7 +111,7 @@ func (c *ColumnList) nameHandle(gtx layout.Context, i int) (l, r int) {
 	if th == nil || rows.Cell == nil || i < 0 || i >= rows.N || len(c.Columns) == 0 {
 		return 0, 0
 	}
-	if key := (listWidthKey{rows.Content, rows.N, gtx.Metric.PxPerDp, th.TextSize, th.Face}); key != c.nameWKey || len(c.nameW) != rows.N {
+	if key := (listWidthKey{rows.Content, rows.N, gtx.Metric.PxPerDp, th.TextSize, th.Face, rows.MarkBlanks, rows.MarkExt}); key != c.nameWKey || len(c.nameW) != rows.N {
 		c.nameWKey = key
 		c.nameW = slices.Grow(c.nameW[:0], rows.N)[:rows.N]
 		for k := range c.nameW {
@@ -119,7 +119,8 @@ func (c *ColumnList) nameHandle(gtx layout.Context, i int) (l, r int) {
 		}
 	}
 	if c.nameW[i] < 0 {
-		c.nameW[i] = th.TextWidth(gtx, rows.Cell(i, 0).Text)
+		s, _ := rows.Cell(i, 0).shown()
+		c.nameW[i] = th.TextWidth(gtx, s)
 	}
 	colW := c.colPx(gtx, 0)
 	l, _ = rows.nameSlot(gtx, th, i)
@@ -189,6 +190,7 @@ func (c *ColumnList) rowPointerEvents(gtx layout.Context, n int, evs []ListEvent
 		case pointer.Cancel:
 			evs = c.rowCancel(gtx, evs)
 		default: // a press
+			c.tip.Hush()
 			evs = c.rowPress(gtx, pe, n, evs)
 		}
 	}

@@ -99,7 +99,7 @@ func TestSettingsSchemaValid(t *testing.T) {
 			"groups": [{"id": "network", "show": false}, {"id": "favorites", "show": true}],
 			"userFolders": [{"id": "downloads", "show": true}, {"id": "home", "show": false}], "recycleBin": "thisPC"},
 		"lister": {"typeAhead": "jump", "rowRightClick": "name", "slowClick": 1234,
-			"sortLanguage": "de-u-co-phonebk", "fullRowSelect": false, "runEachAsk": 7, "inexactNames": "direct", "confirmRecycle": true, "confirmNoBin": false},
+			"sortLanguage": "de-u-co-phonebk", "fullRowSelect": false, "runEachAsk": 7, "inexactNames": "direct", "confirmRecycle": true, "confirmNoBin": false, "markBlanks": false, "markExtBlanks": false},
 		"tabs": {"wheelDown": "right", "showDrive": false, "filterBanner": false},
 		"appearance": {"toolbarIcons": "large"},
 		"thumbnails": {"show": false, "cacheDir": "D:\\thumbs", "cacheSize": 2048}}`

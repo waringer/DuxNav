@@ -152,12 +152,25 @@ type Error struct {
 	Redo *Item
 }
 
+// notedError is err with a note the user is to see besides it. What can be
+// done about it (retry, run elevated) only depends on err.
+type notedError struct {
+	err  error
+	note string
+}
+
+func (e *notedError) Error() string { return fmt.Sprintf("%v (%s)", e.err, e.note) }
+func (e *notedError) Unwrap() error { return e.err }
+
 func (e Error) Error() string {
+	var ne *notedError
 	switch {
 	case errors.Is(e.Err, ErrMaybeSame): // whatever the reason in it is
 		return fmt.Sprintf("%s: %v", e.Path, e.Err)
 	case errors.Is(e.Err, fs.ErrPermission), missing(e.Err), errors.Is(e.Err, fs.ErrExist):
 		return e.Message() + ": " + e.Path
+	case errors.As(e.Err, &ne):
+		return e.Path + ": " + e.Message()
 	}
 	if pe, ok := e.Err.(*fs.PathError); ok && pe.Path == e.Path {
 		return fmt.Sprintf("%s: %v", e.Path, pe.Err) // the path once
@@ -167,6 +180,10 @@ func (e Error) Error() string {
 
 // Message describes the error without the path.
 func (e Error) Message() string {
+	var ne *notedError
+	if errors.As(e.Err, &ne) {
+		return fmt.Sprintf("%s (%s)", Error{Path: e.Path, Err: ne.err}.Message(), ne.note)
+	}
 	switch {
 	case errors.Is(e.Err, ErrMaybeSame):
 		return e.Err.Error()

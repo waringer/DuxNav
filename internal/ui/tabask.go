@@ -32,6 +32,7 @@ func copyDialog(dst *widget.Dialog, d widget.Dialog) {
 	dst.Cancel, dst.Option, dst.Checked, dst.Input = d.Cancel, d.Option, d.Checked, false
 	dst.OptionKey, dst.OnOption, dst.Validate = d.OptionKey, d.OnOption, d.Validate
 	dst.AllMods, dst.Options, dst.Body = d.AllMods, d.Options, d.Body
+	dst.MarkBlanks = d.MarkBlanks
 }
 
 // tabOpen reports whether l is a tab of a pane.

@@ -460,8 +460,9 @@ func (c *ColumnList) updateEditor(gtx layout.Context, evs []ListEvent) []ListEve
 	return evs
 }
 
-// layoutEditor draws the rename editor into the exact constraints of gtx.
-func (c *ColumnList) layoutEditor(gtx layout.Context, th *theme.Theme) {
+// layoutEditor draws the rename editor of cl into the exact constraints of
+// gtx.
+func (c *ColumnList) layoutEditor(gtx layout.Context, th *theme.Theme, cl Cell) {
 	// Presses here belong to the editor; NotePress ends renaming for others.
 	// A parent area of the editor: it sees presses on the text too, which
 	// the editor's own handler would keep from a sibling.
@@ -482,7 +483,11 @@ func (c *ColumnList) layoutEditor(gtx layout.Context, th *theme.Theme) {
 		ed.TextSize = th.TextSize
 		ed.Color = th.Fg
 		ed.SelectionColor = th.Sel
-		return layout.Inset{Left: th.Pad, Right: th.Pad}.Layout(gtx, ed.Layout)
+		return layout.Inset{Left: th.Pad, Right: th.Pad}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+			return layoutEditor(gtx, th, ed, cl.MarkBlanks || cl.MarkExt, func(s string) []bool {
+				return nameBlanks(s, cl.MarkBlanks, cl.MarkExt)
+			})
+		})
 	})
 	if c.renameErr != "" {
 		c.layoutRenameError(gtx, th)

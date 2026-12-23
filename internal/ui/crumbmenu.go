@@ -2,6 +2,7 @@ package ui
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"image"
 	"os"
@@ -14,6 +15,7 @@ import (
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/icons"
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -140,31 +142,43 @@ type suggestCache struct {
 }
 
 // dirOf returns the folder to list for typed folder part parent: parent
-// expanded, a relative one joined to base, one rooted without drive (\x)
-// on the drive of base; "" if there is none.
+// expanded, as winpath.Resolve takes it in base; "" if there is none.
 func (s *pathSuggest) dirOf(parent string) string {
-	hasBase := s.base != "" && s.base != app.ThisPC
 	if parent == "" {
-		if hasBase {
-			return s.base
-		}
-		return ""
+		return s.base
 	}
 	d := expandPath(parent)
-	switch {
-	case !hasBase:
-	case driveRooted(d):
-		d = filepath.VolumeName(s.base) + d
-	case filepath.VolumeName(d) == "":
-		d = filepath.Join(s.base, d)
+	if filepath.IsAbs(d) {
+		return d
 	}
+	d, _ = winpath.Resolve(s.base, d)
 	return d
 }
 
-// driveRooted reports whether p starts at the root of a drive it does not
-// name (\x, /x); \\server is a volume.
-func driveRooted(p string) bool {
-	return filepath.VolumeName(p) == "" && (strings.HasPrefix(p, `\`) || strings.HasPrefix(p, "/"))
+// folderOf is the folder relative paths start from in a lister at p: p, or
+// where the search p started; "" if there is none (This PC, the recycle
+// bin).
+func folderOf(p string) string {
+	if app.IsSearch(p) {
+		return searchEditPath(p)
+	}
+	if app.IsPseudo(p) {
+		return ""
+	}
+	return p
+}
+
+// notFull is the error for a typed path that winpath.Resolve cannot tell.
+func notFull(p string) error { return errors.New(quoteName(p) + " is not a full path") }
+
+// goPath returns the location that p, typed by the user, means in a lister
+// at the location at: variables expanded, a relative path from folderOf(at).
+func goPath(at, p string) (string, error) {
+	full, ok := app.Location(folderOf(at), expandPath(p))
+	if !ok {
+		return "", notFull(p)
+	}
+	return full, nil
 }
 
 // matches returns the suggestions for typed text q from listed entries fs

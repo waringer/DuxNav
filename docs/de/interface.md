@@ -56,6 +56,18 @@ Die Kacheln füllen die Breite der Liste: So viele, wie passen, kommen in eine Z
 
 Einträge erscheinen, während ein Ordner noch gelesen wird, und Listen mit Hunderttausenden Einträgen scrollen flüssig. Icons lädt DuxNav im Hintergrund, die sichtbaren Zeilen zuerst. Ändern sich Dateien, aktualisiert sich die Liste von selbst, auch auf Netzlaufwerken.
 
+### Gekürzte Namen
+
+Ruht die Maus auf einem gekürzten Text, erscheint er nach einer halben Sekunde vollständig darüber: in jeder Ansicht des Listers, in Details in jeder Spalte, und im [Ordnerbaum](#ordnerbaum). Auf einem [Tab](#tabs) steht der volle Name über dem Tab, damit sein × frei bleibt. Klicks, Ziehen und Mausrad wirken auf den Eintrag darunter; nach einem Klick bleibt der Text weg, bis die Maus auf einen anderen wechselt.
+
+### Leerzeichen in Namen
+
+Leerzeichen am Rand eines Namens übersieht man leicht, und viele Programme können Namen nicht öffnen, die auf eines enden. DuxNav markiert jedes davon mit einer kleinen Klammer (wie `␣`) in der Akzentfarbe:
+- **Am Anfang oder Ende eines Namens:** in den Listern, im Ordnerbaum, in der Vorschau des [Panels „Rename“](rename.md#panel-rename) und beim Eintippen eines Namens: mit F2, in diesem Panel und im Dialog „New folders“. Auch andere Leerzeichen zählen, etwa das geschützte.
+- **Vor der Endung** einer Datei (`name .txt`): in den Listern, beim Umbenennen dort mit F2 und in der Vorschau des Panels „Rename“. Nur der letzte Punkt zählt, `a .tar.gz` hat also keine Klammer.
+
+Zwei [Einstellungen](settings.md#lister) schalten die Klammern ab, eine je Art. Im Namen selbst stehen sie nie. Tabs, Pfadleiste und Job-Fenster zeigen keine.
+
 ### Thumbnails
 
 In den Kachelansichten zeigen Bilder (JPEG, PNG, GIF, BMP, TIFF, WebP) ein Thumbnail statt des Icons ihres Typs, in Ordnern und in Suchergebnissen.
@@ -121,6 +133,7 @@ Der Baum links hat die Gruppen Favorites, User Folders, This PC und Network. Er 
 
 - Jedes Segment des Pfads ist klickbar. ❯ hinter einem Segment öffnet ein Menü seiner Unterordner.
 - **Strg+L**, **F4** oder ein Klick auf die freie Fläche der Pfadleiste bearbeitet den Pfad. Beim Tippen erscheinen Vorschläge; ↓ ↑ wählen, Tab oder → übernehmen, Enter geht hin, Esc schließt. `%VAR%` und `~` werden aufgelöst. Ein Dateipfad öffnet den Ordner der Datei mit dem Cursor auf ihr; ausgeführt wird nichts.
+- Ein relativer Pfad wie `sub` oder `..\anderer` gilt ab dem Ordner des Listers, `\x` ab der Wurzel seines Laufwerks (siehe [Relative Pfade](commands.md#relative-pfade)).
 - ← → ↑ ⟳ gehen zurück, vor, eine Ebene hoch und laden neu. Ein Rechtsklick auf ← oder → zeigt den Verlauf. Die Maustasten 4 und 5 gehen ebenfalls zurück und vor.
 - Zurück und Vor setzen den Cursor wieder auf den Eintrag, auf dem er stand, und die Liste dahin, wo sie stand, auch in den Icon-Ansichten. Hoch tut das ebenso, wenn man aus dem übergeordneten Ordner durch diesen Ordner heruntergekommen ist; sonst kommt der Cursor auf den Ordner, aus dem man kommt.
 - ★ öffnet das Favoritenmenü; ein Rechtsklick auf ★ oder **Strg+D** nimmt den aktuellen Ordner in die Favoriten auf bzw. entfernt ihn (siehe [Favoriten](favorites.md)).

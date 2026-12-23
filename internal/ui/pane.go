@@ -85,6 +85,7 @@ func (tv *tabView) jumpPrefix(now time.Time) string {
 func newTabView() *tabView {
 	tv := &tabView{list: widget.NewColumnList(defaultColumns())}
 	tv.list.Band = true
+	tv.list.TextTips = true
 	tv.list.FixedCols = 1 // Name stays first
 	tv.sug.show = tv.crumb.Field().SetSuggestions
 	tv.sug.active = func() bool { return tv.crumb.Editing }
@@ -400,8 +401,11 @@ func (u *Window) layoutPane(gtx layout.Context, i int) layout.Dimensions {
 				Cursor:        cursor,
 				Focused:       tv.listFocused,
 				Inactive:      !active,
+				NoTips:        u.tipsBlocked(p),
 				Selected:      l.IsSelected,
 				Content:       l.Content,
+				MarkBlanks:    u.settings.Lister.MarksBlanks(),
+				MarkExt:       u.settings.Lister.MarksExtBlanks(),
 				Cell:          func(i, j int) widget.Cell { return u.cell(l, tv.list.Columns, i, j) },
 				Icon:          func(i, px int) widget.Icon { return u.rowIcon(l, i, px) },
 				IconHeight:    func(i, px int) int { return u.rowIconHeight(l, i, px) },
@@ -526,9 +530,14 @@ func (u *Window) layoutTopBar(gtx layout.Context, p paneParts) layout.Dimensions
 				p.tv.crumb.Open = &p.pv.dropOpen
 			}
 			if target, ok := p.tv.crumb.Layout(gtx, u.th, l.Path); ok {
-				l.Navigate(expandPath(target))
+				if path, err := goPath(l.Path, target); err != nil {
+					u.tabError(l, "Cannot open", err.Error())
+				} else {
+					l.Navigate(path)
+				}
 			}
 			if q, ok := p.tv.crumb.Query(); ok {
+				p.tv.sug.base = folderOf(l.Path)
 				u.suggest(&p.tv.sug, q, l.Visibility())
 			} else if !p.tv.crumb.Editing && p.tv.sug.cache.dir != "" {
 				p.tv.sug.reset() // list again in the next edit
@@ -766,6 +775,7 @@ func (u *Window) layoutTabBar(gtx layout.Context, p paneParts, active bool) layo
 	p.pv.tabs.WheelDownRight = u.settings.Tabs.WheelDown == app.WheelDownRight
 	p.pv.tabs.Close = tabCloseMode(u.settings.Tabs)
 	p.pv.tabs.Wake = u.wakeAfter
+	p.pv.tabs.NoTips = u.navTipsBlocked()
 	// tabX is the context of a command on tab t (the clicked one).
 	tabX := func(t int) (cmdTarget, bool) {
 		if t < 0 || t >= len(pane.Tabs) {

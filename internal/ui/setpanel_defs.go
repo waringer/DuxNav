@@ -271,6 +271,30 @@ var settingDefs = []settingDef{
 		jsonValue: func(v string) any { return v == "true" },
 	},
 	{
+		page: setPageLister, path: "lister.markBlanks", label: "Spaces at the start or end of names",
+		help:   "Whether lists, the folder tree, the rename preview and the fields for names mark such spaces, which are not to be seen otherwise. Many programs cannot open names that end with a space.",
+		values: []string{"true", "false"},
+		labels: []string{"Mark", "Do not mark"},
+		get:    func(s *app.Settings) string { return strconv.FormatBool(s.Lister.MarksBlanks()) },
+		set: func(s *app.Settings, v string) {
+			on := v != "false"
+			s.Lister.MarkBlanks = &on
+		},
+		jsonValue: func(v string) any { return v != "false" },
+	},
+	{
+		page: setPageLister, path: "lister.markExtBlanks", label: "Spaces before the extension",
+		help:   "Whether lists, their field for a new name and the rename preview mark spaces between the name of a file and its extension, as in \"name .txt\".",
+		values: []string{"true", "false"},
+		labels: []string{"Mark", "Do not mark"},
+		get:    func(s *app.Settings) string { return strconv.FormatBool(s.Lister.MarksExtBlanks()) },
+		set: func(s *app.Settings, v string) {
+			on := v != "false"
+			s.Lister.MarkExtBlanks = &on
+		},
+		jsonValue: func(v string) any { return v != "false" },
+	},
+	{
 		page: setPageLister, path: "lister.freeSpaceLocal", label: "Free space on local drives",
 		help:   "How often the free space in the status bar and in This PC is read again, to follow what other programs write and delete. Never: only when a folder loads and after jobs.",
 		values: app.FreeSpaceValues,

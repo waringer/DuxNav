@@ -31,6 +31,10 @@ func TestStartArg(t *testing.T) {
 		`..`:            filepath.Dir(dir),
 		`\foo.`:         filepath.VolumeName(dir) + `\foo.`,
 		`\\srv\sh\foo.`: `\\srv\sh\foo.`,
+
+		filepath.VolumeName(dir) + `foo.`:     dir + `\foo.`, // the folder of the drive
+		filepath.VolumeName(dir) + `foo.\x `:  dir + `\foo.\x `,
+		filepath.VolumeName(dir) + `..\foo. `: filepath.Dir(dir) + `\foo. `,
 	} {
 		if got := startArg(in); got != want {
 			t.Errorf("startArg(%q) = %q, want %q", in, got, want)

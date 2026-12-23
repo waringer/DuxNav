@@ -107,9 +107,10 @@ func TestSettingsSearch(t *testing.T) {
 	// The keys of the tree and its toolbar button are linked after them
 	// (TestSettingsSearchLinks).
 	d.search("tree")
-	want := []int{follow, hidden, defIndex(t, "tree.showSystem"), defIndex(t, "tree.recycleBin"), treeGroupsItem, userFoldersItem,
+	// lister.markBlanks names the tree in its help.
+	want := []int{defIndex(t, "lister.markBlanks"), follow, hidden, defIndex(t, "tree.showSystem"), defIndex(t, "tree.recycleBin"), treeGroupsItem, userFoldersItem,
 		linkItem(setPageKeyboard), linkItem(setPageMouse), linkItem(setPageToolbars)}
-	if items := p.formItems(); !slices.Equal(items, want) || p.hits.count() != 6+p.hits.links[0]+p.hits.links[1]+p.hits.links[2] {
+	if items := p.formItems(); !slices.Equal(items, want) || p.hits.count() != 7+p.hits.links[0]+p.hits.links[1]+p.hits.links[2] {
 		t.Fatalf("tree: items %v, want %v, count %d", items, want, p.hits.count())
 	}
 	if _, ok := p.stopY[p.treeGroups.Tag()]; !ok {
@@ -120,7 +121,7 @@ func TestSettingsSearch(t *testing.T) {
 	if stops != 1+len(want)+1 {
 		t.Fatalf("tree: %d stops", stops)
 	}
-	for _, w := range []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 0} {
+	for _, w := range []int{0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 0} {
 		d.key(key.NameTab, 0)
 		d.settleFocus()
 		if got := p.focusedStop(); got != w {
@@ -135,7 +136,7 @@ func TestSettingsSearch(t *testing.T) {
 	// ↓ in the field goes to the first hit.
 	d.key(key.NameDownArrow, 0)
 	d.settleFocus()
-	if !p.checks[follow].Focused() {
+	if p.focusedStop() != 1 { // 0 is the page list
 		t.Fatalf("↓ in the field: stop %d", p.focusedStop())
 	}
 

@@ -311,22 +311,38 @@ func (j *job) unchanged(u UndoStep, redo Item) bool {
 }
 
 // inBin drops the restores (UndoRestore) from items whose entry is no
-// longer in the recycle bin, with an error for each.
+// longer in the recycle bin or cannot be read there, with an error for each.
 func (j *job) inBin(items []Item) []Item {
 	restores := j.itemSteps(UndoRestore)
 	var out []Item
 	for _, it := range items {
-		if _, ok := restores[it]; ok {
-			if _, ok := j.exists(it.Src); !ok {
-				j.files.Add(1)
-				j.fail(it.Dst, errNotInBin, Item{})
-				j.filesDone.Add(1)
-				continue
-			}
+		if _, ok := restores[it]; ok && !j.readableInBin(it) {
+			j.files.Add(1)
+			j.filesDone.Add(1)
+			continue
 		}
 		out = append(out, it)
 	}
 	return out
+}
+
+// readableInBin reports whether the entry it is to restore is in the recycle
+// bin. If not, the error is reported; one that cannot be read is not taken
+// for gone, but asked about.
+func (j *job) readableInBin(it Item) bool {
+	for {
+		_, err := j.stat(it.Src)
+		if err == nil {
+			return true
+		}
+		if missing(err) {
+			j.fail(it.Dst, errNotInBin, Item{})
+			return false
+		}
+		if !j.retry(it.Dst, &notedError{err, "in the recycle bin"}, it) {
+			return false
+		}
+	}
 }
 
 // dropBinInfo finishes every entry restored out of the recycle bin: it

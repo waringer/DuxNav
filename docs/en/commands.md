@@ -76,6 +76,21 @@ Set VIEW=list HIDDEN=on
 - If the command fails after you answer, the reason appears below the input, which stays open.
 - A menu entry with a prompt is never greyed out, because only your answer decides whether there is anything to do.
 
+## Relative paths
+
+`Go`, `Open`, `Run`, `Search FROM=`, `TO=` and the [path bar](interface.md#path-bar) take a path that is not complete in the same way:
+
+| Path | Meaning |
+|---|---|
+| `sub`, `..\other` | From the lister's folder; in a tab with search results from the folder the search started in |
+| `\x` | From the root of the drive or share the lister shows |
+| `C:` | The root of the drive |
+| `C:x` | An error (“… is not a full path”), because Windows would take it from a folder you cannot see |
+
+- In This PC and in the Recycle Bin there is no folder to start from, so a relative path is an error there too.
+- `Go … OTHER` takes a relative path from the lister the command runs in, not from the other one.
+- For a bare program name in `Run` see [Programs](#programs).
+
 ## When a command has nothing to do
 
 - A command with nothing to do reports `not available here`, for example Paste with an empty clipboard, `Undo` with no history or `Tab CLOSE` on the last tab. The command line shows this; a key stays silent.
@@ -110,13 +125,13 @@ Set VIEW=list HIDDEN=on
 | `Go UP`, `Go BACK`, `Go FORWARD`, `Go REFRESH` | Parent folder, back, forward, reload |
 | `Go BACK COUNT=<n>`, `Go FORWARD COUNT=<n>` | n steps back or forward |
 | `Go BACK MENU`, `Go FORWARD MENU` | History menu; add `OTHER` for the other lister's history |
-| `Go PATH=<path>` or `Go <path>` | Open a folder; `%VAR%` and `~` are expanded. A file path opens its folder with the cursor on the file |
+| `Go PATH=<path>` or `Go <path>` | Open a folder; `%VAR%` and `~` are expanded, [relative paths](#relative-paths) start at the lister's folder. A file path opens its folder with the cursor on the file |
 | `Go THISPC`, `Go RECYCLEBIN` | Open “This PC” or the Recycle Bin |
 | … `NEWTAB` | In a new tab (with a path, `THISPC` or `RECYCLEBIN`) |
 | … `NEWTAB BACKGROUND` | In a new background tab |
 | … `OTHER` | In the other lister (also with `UP`, `BACK`, `FORWARD`, `REFRESH`) |
 | `Open` | Open the entry at the cursor: enter a folder, open a file with its default program |
-| `Open PATH=<path>` or `Open <path>` | Open a file with its default program, or show a folder (or a shortcut to a folder) in the lister. Relative paths start at the lister's folder. Files whose name [ends with a dot or a space](file-operations.md#opening-them-anyway) open only if the settings allow it |
+| `Open PATH=<path>` or `Open <path>` | Open a file with its default program, or show a folder (or a shortcut to a folder) in the lister. [Relative paths](#relative-paths) start at the lister's folder. Files whose name [ends with a dot or a space](file-operations.md#opening-them-anyway) open only if the settings allow it |
 | `Open NEWTAB [BACKGROUND]`, `Open OTHER`, `Open NEWTAB [BACKGROUND] OTHER` | The folder at the cursor in a new tab, in the other lister, or in a new tab there. The new tab comes to the front; with `BACKGROUND` the current tab stays in front (as with `Go` and `Tree OPEN`) |
 | `Open CONTAINING [PATH=<path>] [NEWTAB [BACKGROUND]] [OTHER]` | Show the folder of `<path>` (relative to the tab's folder) with the cursor on it; without `PATH`, in search results, the folder of the hit at the cursor. The entries of [“Other hard links”](links.md#jumping) use it |
 | `Open LINKTARGET [NEWTAB [BACKGROUND]] [OTHER]` | Go to the target of the symbolic link or junction at the cursor: a folder is opened, a file shown in its folder with the cursor on it (“Go to link target”, see [Links](links.md#jumping)). A missing target is an error |
@@ -199,7 +214,7 @@ Set VIEW=list HIDDEN=on
 - `TO` for `Copy` and `Move`:
   - An existing folder receives the entries.
   - With exactly one entry, any other path is its new path: a new name in an existing folder, or an existing file that is replaced (the job asks first). `Move TO=new.txt` therefore renames the entry at the cursor.
-  - A relative path starts at the lister's folder.
+  - A [relative path](#relative-paths) starts at the lister's folder.
   - Folders are not created. A missing target folder is an error.
   - The path applies exactly as written, also with a [dot or a space at the end](file-operations.md#names-that-end-with-a-dot-or-a-space): `TO=C:\one.` does not mean the folder `C:\one`.
   - If Windows reports that the server or drive cannot be reached, the command fails at once with “Server not reachable” or “Drive not connected” and the reason.
@@ -211,14 +226,14 @@ Set VIEW=list HIDDEN=on
 |---|---|
 | `Run PATH=<program> [parameters …] [DIR=<folder>] [ADMIN] [DIRECT] [EACH]` | Start a program without waiting for it |
 
-- `PATH` is required. `%VAR%` and `~` are expanded; a relative path with a folder part starts at the lister's folder.
+- `PATH` is required. `%VAR%` and `~` are expanded; a [relative path](#relative-paths) with a folder part starts at the lister's folder. A web address such as `https://…` opens in the browser.
 - A bare name such as `notepad.exe` is looked up by Windows, **first in the working folder**: if a file of that name is there, it starts. A full path such as `%SystemRoot%\System32\cmd.exe` is safe. A document opens with its program.
 - The plain values are the parameters, each quoted on its own; `{selpaths}` gives one per file.
-- `DIR` is the working folder, by default the lister's folder.
+- `DIR` is the working folder, by default the lister's folder; in search results there is no default.
 - `ADMIN` starts the program with administrator rights (after the Windows UAC prompt). PowerShell and the command prompt then start in System32.
 - `DIRECT` starts the program as a plain process, not through the Windows shell. App aliases such as `wt.exe` (Windows Terminal) need it. It cannot open documents and cannot be combined with `ADMIN`. `wt` only respects the working folder with the parameter `-d .`.
 - `EACH` starts the program once per entry, one after another. From a certain number of entries DuxNav asks first (setting “Ask before starting a program for many files”, default 10). The first error stops the remaining starts.
-- If the name of the program or of a file among the parameters [ends with a dot or a space](file-operations.md#opening-them-anyway), `Run` starts it only if the settings allow it. A folder with such a name cannot be the working folder; name another one with `DIR`.
+- If the name of the program, of the target of a shortcut or of a file among the parameters [ends with a dot or a space](file-operations.md#opening-them-anyway), `Run` starts it only if the settings allow it. A folder with such a name cannot be the working folder; name another one with `DIR`.
 
 Examples:
 

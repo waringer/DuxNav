@@ -167,6 +167,16 @@ func (j *job) deleteInstead(left []Error) {
 	}
 }
 
+// unreadError is the error of src that can neither be read (unread) nor
+// recycled (shell). unread counts: it says why, and whether rights would
+// help. What the shell said is noted unless it is the same.
+func unreadError(src string, unread, shell error) error {
+	if errors.Is(unread, fs.ErrPermission) && errors.Is(shell, fs.ErrPermission) {
+		return unread
+	}
+	return &notedError{unread, "recycle bin: " + Error{Path: src, Err: shell}.Message()}
+}
+
 // recycleExact moves srcs, which the shell can address, into the recycle
 // bin and returns those that cannot go there.
 func (j *job) recycleExact(srcs []string) (noBin []Error) {
@@ -230,7 +240,7 @@ func (j *job) recycleExact(srcs []string) (noBin []Error) {
 					break
 				}
 				if unread != nil {
-					err = unread // says why, and whether rights would help
+					err = unreadError(src, unread, err)
 				}
 				if !j.retry(src, err, Item{Src: src}) {
 					break

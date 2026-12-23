@@ -3,7 +3,6 @@ package ui
 import (
 	"image"
 	"net/http"
-	"net/http/httptest"
 	"strings"
 	"sync/atomic"
 	"testing"
@@ -13,7 +12,6 @@ import (
 	"gioui.org/io/key"
 
 	"github.com/waringer/DuxNav/internal/ui/widget"
-	"github.com/waringer/DuxNav/internal/update"
 )
 
 const (
@@ -42,7 +40,7 @@ func updateServer(t *testing.T, dev bool, handler func(r *http.Request)) *update
 	n := new(updateSrv)
 	tag := testNewer
 	n.tag.Store(&tag)
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	updateAPIHook.use(t, func(w http.ResponseWriter, r *http.Request) {
 		n.Add(1)
 		if handler != nil {
 			handler(r)
@@ -57,15 +55,14 @@ func updateServer(t *testing.T, dev bool, handler func(r *http.Request)) *update
 			pre = "true"
 		}
 		w.Write([]byte(`[{"tag_name": "` + tag + `", "name": "newer", "html_url": "` + testPage(tag) + `", "prerelease": ` + pre + `}]`))
-	}))
-	oldVersion, oldAPI, oldFirst, oldEvery := appVersion, update.API, updateFirst, updateEvery
+	})
+	oldVersion, oldFirst, oldEvery := appVersion, updateFirst, updateEvery
 	if !dev {
 		appVersion = func() string { return testRelease }
 	}
-	update.API, updateFirst, updateEvery = srv.URL, 10*time.Millisecond, time.Hour
+	updateFirst, updateEvery = 10*time.Millisecond, time.Hour
 	t.Cleanup(func() {
-		appVersion, update.API, updateFirst, updateEvery = oldVersion, oldAPI, oldFirst, oldEvery
-		srv.Close()
+		appVersion, updateFirst, updateEvery = oldVersion, oldFirst, oldEvery
 	})
 	return n
 }

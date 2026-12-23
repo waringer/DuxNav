@@ -574,7 +574,11 @@ func runGo(c *cmdCtx, a command.Args) error {
 		path := app.ThisPC
 		switch what {
 		case "PATH":
-			path = expandPath(a.String("PATH"))
+			// Relative to the lister of the command also with OTHER, as the
+			// suggestions of the command bar are.
+			if path, err = goPath(c.p.l.Path, a.String("PATH")); err != nil {
+				return err
+			}
 		case "RECYCLEBIN":
 			path = app.RecycleBin
 		}

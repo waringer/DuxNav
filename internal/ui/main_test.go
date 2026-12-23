@@ -24,7 +24,6 @@ import (
 func TestMain(m *testing.M) {
 	foldOnOpen = false // the page tests see all rows; TestToolPanelFold turns it on
 	osClip = &fakeClip{}
-	installHooks()
 	app.SetFileOpener(func(string) error { return nil }) // also app.OpenPath
 	app.SetRealCase(func(p string) string { return p })  // paths as the tests built them
 	// The recycle bin is empty: no test reads the real one.
@@ -41,6 +40,7 @@ func TestMain(m *testing.M) {
 	// tests that need them set their own (installServer).
 	updateStageDir = func() (string, error) { return "", errors.New("no update stage in tests") }
 	updateExe = func() (string, error) { return "", errors.New("no executable in tests") }
+	installHooks() // after the variables it covers got their defaults
 	// Files have one name; no test holds handles of files the cleanup of
 	// its temporary folder wants to remove (hard link tests set their own).
 	linkCountOf = func(string) (uint32, error) { return 1, nil }

@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -119,6 +120,10 @@ func recycleUnreadable(t *testing.T, down error) {
 			if !errors.Is(fl.Err, down) || !fl.CanRetry {
 				t.Fatalf("failure %+v", fl)
 			}
+			why := Error{Path: p, Err: down}.Message() + " (recycle bin: shell)"
+			if fl.Message() != why || !strings.Contains(fl.Error.Error(), why) || strings.Count(fl.Error.Error(), p) != 1 {
+				t.Errorf("message %q, error %q", fl.Message(), fl.Error.Error())
+			}
 			f.broken.Store(a != Retry)
 			q.Answer(id, a)
 		}
@@ -141,6 +146,87 @@ func TestNoBinUnreadable(t *testing.T) {
 func TestRecycleUnreadable(t *testing.T) {
 	t.Run("denied", func(t *testing.T) { recycleUnreadable(t, fs.ErrPermission) })
 	t.Run("odd", func(t *testing.T) { recycleUnreadable(t, errOdd) })
+}
+
+// TestUnreadErrorOnce: what the shell says is left out if it is the same, and
+// does not repeat the path.
+func TestUnreadErrorOnce(t *testing.T) {
+	shell := &fs.PathError{Op: "recycle", Path: "x", Err: fs.ErrPermission}
+	if m := (Error{Path: "x", Err: unreadError("x", fs.ErrPermission, shell)}).Error(); m != "Access denied: x" {
+		t.Errorf("both denied: %q", m)
+	}
+	shell.Err = errors.New("in use")
+	if m := (Error{Path: "x", Err: unreadError("x", errOdd, shell)}).Error(); m != "x: disk on fire (recycle bin: in use)" {
+		t.Errorf("path in the shell's error: %q", m)
+	}
+}
+
+// TestRestoreUnreadable: an entry in the recycle bin that cannot be read is
+// asked about, not called gone, for Restore and for an Undo.
+func TestRestoreUnreadable(t *testing.T) {
+	for _, down := range []error{fs.ErrPermission, errOdd} {
+		for _, kind := range []Kind{Restore, Undo} {
+			for _, c := range []struct {
+				ask bool
+				a   ErrorAction
+			}{{true, Retry}, {true, SkipError}, {false, SkipError}} {
+				_, bin, items := binSetup(t, "f.txt")
+				f := &unreadFS{path: items[0].Src, err: down}
+				f.broken.Store(true)
+				q := newQueue(t, Config{FS: f})
+				s := RestoreSpec(items)
+				if kind == Undo {
+					s, _ = UndoSpec([]UndoStep{{Op: UndoRestore, From: items[0].Dst, To: items[0].Src}})
+				}
+				s.AskErrors = c.ask
+				id := q.Add(s)
+				if c.ask {
+					fl := failure(t, q, id)
+					why := Error{Err: down}.Message() + " (in the recycle bin)"
+					if !errors.Is(fl.Err, down) || !fl.CanRetry || fl.Path != items[0].Dst || fl.Message() != why {
+						t.Fatalf("%v: failure %+v", kind, fl)
+					}
+					f.broken.Store(c.a != Retry)
+					q.Answer(id, c.a)
+				}
+				i := wait(t, q, id)
+				back := c.a == Retry
+				if exists(items[0].Dst) != back || (len(i.Errors) == 0) != back || i.Files != 1 || i.FilesDone != 1 {
+					t.Errorf("%v %+v: errors %v, %d of %d", kind, c, i.Errors, i.FilesDone, i.Files)
+				}
+				if back {
+					continue
+				}
+				// Readable again, the failed step can be repeated.
+				f.broken.Store(false)
+				again, ok := q.RetryFailed(id)
+				if !ok {
+					t.Fatalf("%v: cannot be repeated: %+v", kind, i.Errors)
+				}
+				noErrors(t, wait(t, q, again))
+				if !exists(items[0].Dst) || len(tree(t, bin)) != 0 {
+					t.Errorf("%v: not restored, bin %v", kind, tree(t, bin))
+				}
+			}
+		}
+	}
+}
+
+// TestRestoreUnreadableElevated: with rights the entry can be restored.
+func TestRestoreUnreadableElevated(t *testing.T) {
+	_, _, items := binSetup(t, "f.txt")
+	f := &unreadFS{path: items[0].Src, err: fs.ErrPermission}
+	f.broken.Store(true)
+	q := newQueue(t, Config{FS: f, Elevate: pipeElevateFS(t, local.FS{})})
+	id := q.Add(RestoreSpec(items))
+	if fl := failure(t, q, id); !fl.CanElevate {
+		t.Fatalf("failure %+v", fl)
+	}
+	q.Answer(id, RetryElevated)
+	noErrors(t, wait(t, q, id))
+	if !exists(items[0].Dst) {
+		t.Error("not restored")
+	}
 }
 
 // TestRecycleUnreadableElevated: what may not be read can be recycled

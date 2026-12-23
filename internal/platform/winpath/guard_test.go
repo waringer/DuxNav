@@ -25,6 +25,10 @@ var guarded = map[string][]string{
 	"syscall": {"StringToUTF16", "StringToUTF16Ptr", "UTF16FromString", "UTF16PtrFromString", "CreateFile", "Open"},
 }
 
+// pathArgs are the arguments that are paths of guarded functions where it is
+// not the first alone. The first one of Symlink is a text (winpath.LinkTarget).
+var pathArgs = map[string][]int{"os.Link": {0, 1}, "os.Rename": {0, 1}, "os.Symlink": {1}}
+
 // allowed are the files (or folders, with a slash at the end) that may call
 // guarded functions, by package name, and why. A new entry needs a reason
 // of this kind: never "an ordinary path will do".
@@ -121,7 +125,8 @@ type guardedCall struct {
 }
 
 // guardedCalls returns the uses of guarded functions in a source file,
-// also as values (f = os.Stat). A path passed as winpath.Long(…) is right.
+// also as values (f = os.Stat). A call is right if all its paths are passed
+// as winpath.Long(…).
 func guardedCalls(name string, src []byte) ([]guardedCall, error) {
 	fset := token.NewFileSet()
 	f, err := parser.ParseFile(fset, name, src, parser.SkipObjectResolution)
@@ -146,9 +151,15 @@ func guardedCalls(name string, src []byte) ([]guardedCall, error) {
 	ast.Inspect(f, func(n ast.Node) bool {
 		switch n := n.(type) {
 		case *ast.CallExpr:
-			if len(n.Args) > 0 && isLong(n.Args[0]) {
-				exact[n.Fun] = true
+			args := []int{0}
+			if s, ok := n.Fun.(*ast.SelectorExpr); ok {
+				if x, ok := s.X.(*ast.Ident); ok {
+					if a := pathArgs[pkgs[x.Name]+"."+s.Sel.Name]; a != nil {
+						args = a
+					}
+				}
 			}
+			exact[n.Fun] = !slices.ContainsFunc(args, func(i int) bool { return i >= len(n.Args) || !isLong(n.Args[i]) })
 		case *ast.SelectorExpr:
 			x, ok := n.X.(*ast.Ident)
 			if ok && !exact[n] && slices.Contains(guarded[pkgs[x.Name]], n.Sel.Name) {
@@ -192,6 +203,11 @@ func f(p string) {
 	windows.GetNamedSecurityInfo(winpath.Long(p), 1, 4)
 	windows.GetNamedSecurityInfo(p, 1, 4)
 	winpath.Stat(p)
+	os.Rename(winpath.Long(p), winpath.Long(p))
+	os.Rename(winpath.Long(p), p)
+	os.Link(p, winpath.Long(p))
+	os.Symlink(p, winpath.Long(p))
+	os.Symlink(winpath.Long(p), p)
 }`
 	calls, err := guardedCalls("x.go", []byte(src))
 	if err != nil {
@@ -201,7 +217,8 @@ func f(p string) {
 	for _, c := range calls {
 		got = append(got, fmt.Sprintf("%s.%s:%d", c.pkg, c.fn, c.line))
 	}
-	want := []string{"os.Stat:8", "os.Open:10", "filepath.Glob:11", "windows.GetNamedSecurityInfo:15"}
+	want := []string{"os.Stat:8", "os.Open:10", "filepath.Glob:11", "windows.GetNamedSecurityInfo:15",
+		"os.Rename:18", "os.Link:19", "os.Symlink:21"}
 	if !slices.Equal(got, want) {
 		t.Errorf("found %q, want %q", got, want)
 	}

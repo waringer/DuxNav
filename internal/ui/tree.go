@@ -156,6 +156,7 @@ func (u *Window) treeRows() widget.TreeRows {
 		N:       m.Len(),
 		Cursor:  m.Cursor,
 		Focused: u.tree.focused,
+		NoTips:  u.navTipsBlocked(),
 		Row: func(i int) widget.TreeRow {
 			n := m.Node(i)
 			dim := n.Err != "" || n.Kind != app.NodeGroup && u.jobMarks.dimmed(n.Path) // copied or moved right now
@@ -166,6 +167,7 @@ func (u *Window) treeRows() widget.TreeRows {
 			case n.Expandable():
 				r.Expander = widget.Collapsed
 			}
+			r.MarkBlanks = n.Kind != app.NodeGroup && n.Kind != app.NodeDrive && u.settings.Lister.MarksBlanks()
 			r.Current = n.Navigable() && app.SamePath(n.Path, m.Current)
 			r.Icon = u.nodeIcon(n)
 			return r

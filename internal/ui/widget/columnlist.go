@@ -112,6 +112,13 @@ type Cell struct {
 	Color  color.NRGBA
 	Frame  bool // an accent frame: the cell is being edited by the owner
 	Italic bool // placeholders of entries still to create
+	// MarkBlanks draws the blanks at the start and the end of Text as
+	// brackets (as ␣); see also Rows.MarkBlanks.
+	MarkBlanks bool
+	// MarkExt draws the blanks right before the extension of Text, the
+	// name of a file, the same way; see also Rows.MarkExt.
+	MarkExt bool
+	bold    bool // in tips of other widgets; a list draws no bold cells
 }
 
 // ColumnList is a virtualized list with a header row. Columns can be
@@ -183,8 +190,15 @@ type ColumnList struct {
 	// within DoubleClickTime.
 	SlowWindow time.Duration
 
+	// TextTips shows a text that is cut off in full over its cell while the
+	// pointer rests on it (ModeDetails in every column, ModeList). TipRoom
+	// is the space the tips stay inside, relative to the list; empty: the
+	// list itself.
+	TextTips bool
+	TipRoom  image.Rectangle
+
 	// Wake asks for a frame after d (any goroutine): the end of the wait
-	// for a slow click (see RowSlowClick).
+	// for a slow click (see RowSlowClick) or for a tip (TextTips).
 	Wake func(d time.Duration)
 
 	list    widget.List
@@ -206,6 +220,7 @@ type ColumnList struct {
 	ptr   f32.Point // relative to the rows area, valid while ptrIn
 	ptrIn bool
 	hov   int // item under the pointer plus one, 0 for none
+	tip   TextTip
 
 	// NameOnly: the rows and theme of the last layout, to find the icon
 	// and name of rows (also those not drawn), and the text widths of the
@@ -307,6 +322,10 @@ type Rows struct {
 	// Content changes whenever the items change; ModeList measures the
 	// names again then.
 	Content uint64
+	// MarkBlanks and MarkExt are whether names come with Cell.MarkBlanks
+	// and Cell.MarkExt; their widths are measured again when one changes.
+	MarkBlanks bool
+	MarkExt    bool
 	// Icon returns the icon of row i at px×px pixels. With Icon set the
 	// first column reserves a slot for it.
 	Icon func(i, px int) Icon
@@ -327,11 +346,14 @@ type Rows struct {
 	// every row keeps a slot for it in the first column at its indent; icon
 	// and text follow the slot. A primary press on it reports RowToggled.
 	Expander func(i int) Expander
+	// NoTips hides the tips of TextTips: something covers the list.
+	NoTips bool
 }
 
 // Layout draws header and rows.
 func (c *ColumnList) Layout(gtx layout.Context, th *theme.Theme, rows Rows) layout.Dimensions {
 	dims := c.layout(gtx, th, rows)
+	c.layoutTextTip(gtx, th, rows)
 	// The vertical wheel goes to the list itself, before the scrolling list
 	// sees it: it scrolls the lines (also those of ModeList, which scroll
 	// sideways) and reports Ctrl+wheel.

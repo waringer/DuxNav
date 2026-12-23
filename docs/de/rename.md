@@ -49,6 +49,7 @@ Kein Konflikt sind Ketten und Tausch innerhalb der Auswahl (`a→b`, `b→a`) un
   - „Presets ▾“ lädt ein [Rename-Preset](#rename-presetsjson), speichert die Schritte als eines („Save as preset…“), benennt Presets um oder löscht sie.
 - **Einstellungen des gewählten Schritts** unter der Liste; siehe Tabelle.
 - **Vorschau-Tabelle** mit Old name, New name und Status, die beim Tippen mitrechnet. Konflikte sind rot mit ihrem Grund, unveränderte Zeilen grau. Eine Zeile unter den Feldern sagt „N of M will be renamed“ oder warum das Umbenennen gesperrt ist.
+- **Leerzeichen** am Anfang oder Ende eines Namens und vor der Endung erscheinen in der Tabelle als [kleine Klammern](interface.md#leerzeichen-in-namen). Die Textfelder der Schritte markieren nur die am Anfang und Ende des Felds.
 - **„Include subfolders“** benennt die Dateien in ausgewählten Ordnern um, wie oben beschrieben. Solange die Unterordner gelesen werden, ist „Rename“ gesperrt.
 - **„Rename“** (oder Enter in einem Feld) startet das Umbenennen und schließt das Panel. Wird es zurückgerollt, kommt das Panel mit seinen Schritten und dem Grund wieder.
 - **Tasten:** Tab / Shift+Tab gehen durch Schrittliste, Buttons, Felder, Tabelle und „Rename“; Leertaste schaltet einen Schalter; Esc schließt erst ein Menü, dann das Panel.

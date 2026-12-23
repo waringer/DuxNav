@@ -47,7 +47,9 @@ A folder cannot be copied or moved into itself, also not by way of a junction. I
 
 ## Errors
 
-If an entry fails, DuxNav asks at once: **Retry**, **Skip**, **Skip all** or **Cancel job**. The rest of the job keeps running meanwhile.
+If an entry fails, DuxNav asks at once: **Retry**, **Skip**, **Skip all** or **Cancel job**. The rest of the job keeps running meanwhile, also files that replace existing ones if the [conflict question](#conflicts) is already answered for all. On a hard disk, where files are copied one after another, the job waits for the answer.
+
+Files that fail while a question is open wait for theirs. If you choose **Retry**, they try again first, and DuxNav asks only about what still fails. If a running program blocks several files, for example, it is enough to close it and choose “Retry” once.
 
 If a copy fails, DuxNav removes the incomplete file at once. **Retry** looks at the target again: if there is a file by now, for example from another program, the [conflict question](#conflicts) follows. If the incomplete file could not be removed, for example because the network was away, the question comes for that file too.
 
@@ -81,7 +83,7 @@ Entries deleted permanently and files that were overwritten cannot be restored.
 - **F2** renames in the list. F2 again selects name, extension or all. Tab and ↓ / ↑ accept and move to the next or previous entry (with several selected, only among the selected). Enter or a click outside accepts, Esc cancels.
 - A **slow double click** on the name of a selected entry also renames, as in Explorer. The time window can be set or switched off in the panel “Settings”.
 - **Ctrl+N** creates a new folder. `a\b` creates nested folders. “Multiple folders, one per line” (Alt+M) creates several at once; Shift+Enter then creates them. Ctrl+Enter creates the folder and opens it.
-- Names apply as typed, including spaces at the start and end and a [dot or space at the end](#names-that-end-with-a-dot-or-a-space). With “Multiple folders”, lines that are empty or hold only spaces are skipped.
+- Names apply as typed, including spaces at the start and end and a [dot or space at the end](#names-that-end-with-a-dot-or-a-space). Small brackets [mark such spaces](interface.md#spaces-in-names) while you type. With “Multiple folders”, lines that are empty or hold only spaces are skipped.
 - Invalid names (forbidden characters, device names such as `CON`) and names that are empty or consist only of spaces are rejected before anything happens; the reason appears at the input, which stays open. A folder that already exists counts as created. If creating a folder fails in the job, the dialog comes back with the folder and the reason.
 - For renaming many files by pattern see the panel “Rename” (Shift+F2).
 
@@ -110,7 +112,7 @@ Some things go through the Windows shell, which cannot address such names, so th
 
 ### Opening them anyway
 
-If the setting “Opening names that end with a dot or a space” (page “Lister” in [Settings](settings.md#lister)) is “Start directly”, DuxNav starts the program itself, without the shell and with the exact path. This applies to double click, `Open`, `Run` and files dropped on a program, also if such a file is only a parameter. All other files still open through Windows.
+If the setting “Opening names that end with a dot or a space” (page “Lister” in [Settings](settings.md#lister)) is “Start directly”, DuxNav starts the program itself, without the shell and with the exact path. This applies to double click, `Open`, `Run` and files dropped on a program, also if such a file is only a parameter or the target of a shortcut. All other files still open through Windows.
 
 - **Not every program plays along:** some, for example Visual Studio Code, open `foo` even then, without a notice. DuxNav cannot detect that. Renaming the file is the safe way.
 - **Not possible even then:** starting as administrator, batch files (`.bat`, `.cmd`), files without an extension, and types whose program only Windows can start, such as some store apps. The message names the reason.
@@ -121,7 +123,7 @@ If the setting “Opening names that end with a dot or a space” (page “Liste
 
 The Recycle Bin is a place in DuxNav like a folder. It shows Name, Original location, Date deleted, Size and Type, the most recently deleted entries first. It updates by itself when other programs change it.
 
-- **Restore** (context menu, first entry) puts the selection back where it came from. Missing folders are created; if an entry of the same name is there, the conflict question appears. **Restore to other lister** puts it into the folder of the other lister instead.
+- **Restore** (context menu, first entry) puts the selection back where it came from. Missing folders are created; if an entry of the same name is there, the conflict question appears. **Restore to other lister** puts it into the folder of the other lister instead. If an entry in the bin cannot be read, DuxNav [asks](#errors) like for any other error.
 - **Dragging** entries out of the Recycle Bin with the left mouse button onto a folder in DuxNav restores them there. Dropped onto another program, nothing happens.
 - **Del** and **Shift+Del** delete permanently, after a question that names the original name.
 - **Empty recycle bin** is in the context menu of the free area in the Recycle Bin and of the tree node “Recycle Bin”.

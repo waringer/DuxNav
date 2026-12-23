@@ -49,6 +49,7 @@ Chains and swaps within the selection (`a→b`, `b→a`) and changing only the c
   - “Presets ▾” loads a [rename preset](#rename-presetsjson), saves the steps as one (“Save as preset…”), renames or deletes presets.
 - **Settings of the chosen step** below the list; see the table.
 - **Preview table** with Old name, New name and Status, updated as you type. Conflicts are red with their reason, unchanged rows grey. A line below the fields says “N of M will be renamed” or why renaming is blocked.
+- **Spaces** at the start or end of a name, and before the extension, show as [small brackets](interface.md#spaces-in-names) in the table. The text fields of the steps mark only those at the start and end of the field.
 - **“Include subfolders”** renames the files inside selected folders, as described above. While the subfolders are read, “Rename” is blocked.
 - **“Rename”** (or Enter in a field) starts the rename and closes the panel. If it is rolled back, the panel comes back with its steps and the reason.
 - **Keys:** Tab / Shift+Tab move through the step list, buttons, fields, table and “Rename”; Space toggles a switch; Esc closes a menu, then the panel.

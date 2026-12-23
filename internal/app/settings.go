@@ -544,6 +544,14 @@ type ListerSettings struct {
 	// "2 days ago" with the time instead of the date of the last three
 	// days. Missing (also false): always the date.
 	RelativeDates bool `json:"relativeDates,omitempty"`
+	// MarkBlanks marks blanks at the start and the end of names in the
+	// lists, the folder tree, the preview of the rename panel and the text
+	// fields for names. Missing (also null): true.
+	MarkBlanks *bool `json:"markBlanks,omitempty"`
+	// MarkExtBlanks marks blanks right before the extension of the names of
+	// files in the lists, their rename editor and the preview of the
+	// rename panel. Missing (also null): true.
+	MarkExtBlanks *bool `json:"markExtBlanks,omitempty"`
 	// FreeSpaceLocal and FreeSpaceNetwork are how often the free space in
 	// the status bar and in ThisPC is read again for local and for network
 	// drives: one of the FreeSpace values; "" and unknown values mean
@@ -616,6 +624,14 @@ func (s ListerSettings) StartsDirect() bool { return s.InexactNames == InexactDi
 // AskNoBin reports whether to ask before deleting for good what cannot go
 // to the recycle bin (see ConfirmNoBin).
 func (s ListerSettings) AskNoBin() bool { return s.ConfirmNoBin == nil || *s.ConfirmNoBin }
+
+// MarksBlanks reports whether blanks at the edges of names are marked (see
+// MarkBlanks).
+func (s ListerSettings) MarksBlanks() bool { return s.MarkBlanks == nil || *s.MarkBlanks }
+
+// MarksExtBlanks reports whether blanks before the extension are marked
+// (see MarkExtBlanks).
+func (s ListerSettings) MarksExtBlanks() bool { return s.MarkExtBlanks == nil || *s.MarkExtBlanks }
 
 // SlowClickWindow is SlowClick as a time: 0 for no limit, a negative
 // value if slow clicks are off (as widget.ColumnList.SlowWindow).

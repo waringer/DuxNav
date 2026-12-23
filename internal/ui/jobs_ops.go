@@ -238,6 +238,8 @@ func (u *Window) newFoldersAsk(l *app.Lister, dest string, multi bool, text, err
 		Checked:   multi,
 		OnOption:  u.newFoldersMode,
 		Validate:  validateFolders,
+
+		MarkBlanks: u.settings.Lister.MarksBlanks(),
 	}, 0, func(r widget.DialogResult) {
 		if r.Button != 0 {
 			return
