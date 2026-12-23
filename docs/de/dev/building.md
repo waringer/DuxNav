@@ -134,7 +134,7 @@ $env:DUXNAV_TEST_CLIPBOARD = '1'; go test ./internal/platform/clip
 
 ### Der Wächter für Pfade
 
-`TestGuard` in `internal/platform/winpath/guard_test.go` durchsucht den Quelltext von `internal` und `cmd` und scheitert, wo Code Funktionen wie `os.Stat`, `filepath.Abs` oder `windows.UTF16PtrFromString` direkt aufruft. Stattdessen die Gegenstücke in `winpath` nehmen (siehe [Architektur](architecture.md#fallen-unter-windows)). Ausnahmen, etwa für DuxNavs eigene Dateien, stehen dort in der Liste `allowed`, jede mit ihrem Grund; der Test meldet auch Ausnahmen, die keiner mehr braucht. Tests und Dateien für andere Systeme (`*_other.go`) prüft er nicht.
+`TestGuard` in `internal/platform/winpath/guard_test.go` durchsucht den Quelltext von `internal` und `cmd` und scheitert, wo Code Funktionen wie `os.Stat`, `filepath.Abs` oder `windows.UTF16PtrFromString` direkt aufruft. Stattdessen die Gegenstücke in `winpath` nehmen (siehe [Architektur](architecture.md#fallen-unter-windows)). Ein direkter Aufruf ist nur richtig, wenn sein Pfad als `winpath.Long(…)` übergeben wird; bei `os.Rename` und `os.Link` gilt das für beide Pfade, bei `os.Symlink` für den zweiten, denn der erste ist der Text des Ziels. Ausnahmen, etwa für DuxNavs eigene Dateien, stehen dort in der Liste `allowed`, jede mit ihrem Grund; der Test meldet auch Ausnahmen, die keiner mehr braucht. Tests und Dateien für andere Systeme (`*_other.go`) prüft er nicht.
 
 ### Tests der Oberfläche
 

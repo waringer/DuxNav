@@ -186,6 +186,11 @@ func Download(ctx context.Context, r Release, dir, exe, from string, unverified 
 	if err := os.Remove(zipPath); err != nil {
 		return Stage{}, err
 	}
+	// Cancelled late, the ZIP may still have loaded without an error: the
+	// HTTP client prefers an answer that is there already.
+	if err := ctx.Err(); err != nil {
+		return Stage{}, err
+	}
 	st = Stage{Tag: r.Tag, From: from, Exe: exe, Sum: sum, Files: names, dir: dir}
 	return st, st.save()
 }

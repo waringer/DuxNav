@@ -47,7 +47,9 @@ Ein Ordner lässt sich nicht in sich selbst kopieren oder verschieben, auch nich
 
 ## Fehler
 
-Scheitert ein Eintrag, fragt DuxNav sofort: **Retry**, **Skip**, **Skip all** oder **Cancel job**. Der Rest des Jobs läuft währenddessen weiter.
+Scheitert ein Eintrag, fragt DuxNav sofort: **Retry**, **Skip**, **Skip all** oder **Cancel job**. Der Rest des Jobs läuft währenddessen weiter, auch Dateien, die vorhandene ersetzen, wenn die [Konfliktfrage](#konflikte) schon für alle beantwortet ist. Auf einer Festplatte (HDD), wo Dateien nacheinander kopiert werden, wartet der Job auf die Antwort.
+
+Dateien, die scheitern, während eine Frage offen ist, warten auf ihre. Bei **Retry** versuchen sie es zuerst noch einmal, und DuxNav fragt nur nach dem, was dann noch scheitert. Blockiert etwa ein laufendes Programm mehrere Dateien, genügt es, es zu beenden und einmal „Retry“ zu wählen.
 
 Scheitert eine Kopie, entfernt DuxNav die unvollständige Datei sofort. **Retry** sieht wieder nach dem Ziel: Liegt dort inzwischen eine Datei, etwa von einem anderen Programm, folgt die [Konfliktfrage](#konflikte). Ließ sich die unvollständige Datei nicht entfernen, etwa weil das Netz weg war, kommt die Frage auch für sie.
 
@@ -81,7 +83,7 @@ Endgültig Gelöschtes und überschriebene Dateien kommen nicht zurück.
 - **F2** benennt in der Liste um. Ein weiteres F2 markiert Name, Endung oder alles. Tab und ↓ / ↑ übernehmen und springen zum nächsten bzw. vorigen Eintrag (bei Mehrfachauswahl nur unter den ausgewählten). Enter oder ein Klick außerhalb übernimmt, Esc bricht ab.
 - Ein **langsamer Doppelklick** auf den Namen eines ausgewählten Eintrags benennt ebenfalls um, wie im Explorer. Das Zeitfenster lässt sich im Panel „Settings“ einstellen oder abschalten.
 - **Strg+N** legt einen neuen Ordner an. `a\b` legt verschachtelte Ordner an. „Multiple folders, one per line“ (Alt+M) legt mehrere auf einmal an; Shift+Enter legt sie dann an. Strg+Enter legt den Ordner an und öffnet ihn.
-- Namen gelten wie eingegeben, auch mit Leerzeichen am Anfang und Ende und mit [Punkt oder Leerzeichen am Ende](#namen-mit-punkt-oder-leerzeichen-am-ende). Bei „Multiple folders“ werden leere Zeilen und solche nur aus Leerzeichen übersprungen.
+- Namen gelten wie eingegeben, auch mit Leerzeichen am Anfang und Ende und mit [Punkt oder Leerzeichen am Ende](#namen-mit-punkt-oder-leerzeichen-am-ende). Kleine Klammern [markieren solche Leerzeichen](interface.md#leerzeichen-in-namen) schon beim Tippen. Bei „Multiple folders“ werden leere Zeilen und solche nur aus Leerzeichen übersprungen.
 - Ungültige Namen (verbotene Zeichen, Gerätenamen wie `CON`), leere und solche nur aus Leerzeichen werden abgewiesen, bevor etwas passiert; der Grund steht an der Eingabe, die offen bleibt. Ein Ordner, den es schon gibt, gilt als angelegt. Scheitert das Anlegen im Job, kommt der Dialog mit dem Ordner und dem Grund zurück.
 - Viele Dateien nach Muster umbenennen: Panel „Rename“ (Shift+F2).
 
@@ -110,7 +112,7 @@ Einiges läuft über die Shell von Windows, die solche Namen nicht ansprechen ka
 
 ### Trotzdem öffnen
 
-Steht die Einstellung „Opening names that end with a dot or a space“ (Seite „Lister“ in den [Einstellungen](settings.md#lister)) auf „Start directly“, startet DuxNav das Programm selbst, ohne die Shell und mit dem genauen Pfad. Das gilt für Doppelklick, `Open`, `Run` und Dateien, die man auf ein Programm zieht, auch wenn so eine Datei nur ein Parameter ist. Alle anderen Dateien öffnen sich weiter über Windows.
+Steht die Einstellung „Opening names that end with a dot or a space“ (Seite „Lister“ in den [Einstellungen](settings.md#lister)) auf „Start directly“, startet DuxNav das Programm selbst, ohne die Shell und mit dem genauen Pfad. Das gilt für Doppelklick, `Open`, `Run` und Dateien, die man auf ein Programm zieht, auch wenn so eine Datei nur ein Parameter oder das Ziel einer Verknüpfung ist. Alle anderen Dateien öffnen sich weiter über Windows.
 
 - **Nicht jedes Programm macht mit:** Manche, etwa Visual Studio Code, öffnen auch dann ohne Hinweis `foo`. DuxNav kann das nicht erkennen. Sicher ist nur, die Datei umzubenennen.
 - **Auch dann nicht möglich:** der Start als Administrator, Batch-Dateien (`.bat`, `.cmd`), Dateien ohne Endung und Typen, deren Programm nur Windows starten kann, etwa manche Store-Apps. Die Meldung nennt den Grund.
@@ -121,7 +123,7 @@ Steht die Einstellung „Opening names that end with a dot or a space“ (Seite 
 
 Der Papierkorb ist in DuxNav ein Ort wie ein Ordner. Er zeigt Name, Original location, Date deleted, Size und Type, die zuletzt gelöschten Einträge oben. Ändern andere Programme ihn, aktualisiert er sich von selbst.
 
-- **Restore** (Kontextmenü, erster Eintrag) legt die Auswahl an ihren Ursprungsort zurück. Fehlende Ordner werden angelegt; liegt dort ein gleichnamiger Eintrag, kommt die Konfliktfrage. **Restore to other lister** legt sie stattdessen in den Ordner des anderen Listers.
+- **Restore** (Kontextmenü, erster Eintrag) legt die Auswahl an ihren Ursprungsort zurück. Fehlende Ordner werden angelegt; liegt dort ein gleichnamiger Eintrag, kommt die Konfliktfrage. **Restore to other lister** legt sie stattdessen in den Ordner des anderen Listers. Lässt sich ein Eintrag im Papierkorb nicht lesen, [fragt](#fehler) DuxNav wie bei jedem anderen Fehler.
 - **Ziehen** mit der linken Maustaste aus dem Papierkorb auf einen Ordner in DuxNav stellt die Einträge dort wieder her. Über einem anderen Programm losgelassen, passiert nichts.
 - **Entf** und **Shift+Entf** löschen endgültig, nach einer Frage, die den Originalnamen nennt.
 - **Empty recycle bin** steht im Kontextmenü der freien Fläche im Papierkorb und am Baum-Knoten „Recycle Bin“.

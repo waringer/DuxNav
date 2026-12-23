@@ -231,6 +231,29 @@ func TestDownloadErrors(t *testing.T) {
 	})
 }
 
+// Cancelled once the last byte is there, Download still fails and leaves
+// nothing: a stage left would be installed at the next start.
+func TestDownloadCancelledLate(t *testing.T) {
+	r := serveRelease(t, zipOf(t, [2]string{ExeName, "new exe"}), "")
+	dir := filepath.Join(t.TempDir(), "update")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	_, err := Download(ctx, r.Release, dir, "x.exe", "Alpha-2026-12-09.01", false, func(done, total int64) {
+		if done == total {
+			cancel()
+		}
+	})
+	if ctx.Err() == nil {
+		t.Fatal("never cancelled")
+	}
+	if !errors.Is(err, context.Canceled) {
+		t.Errorf("err %v, want %v", err, context.Canceled)
+	}
+	if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("the stage is left: %v", err)
+	}
+}
+
 // stageFor downloads a stage for exe in a temporary folder.
 func stageFor(t *testing.T, exe string, files ...[2]string) (Stage, string) {
 	t.Helper()

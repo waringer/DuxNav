@@ -56,6 +56,18 @@ The tiles fill the width of the list: as many as fit go into a row, and the spac
 
 Entries appear while a folder is still being read, and lists with hundreds of thousands of entries scroll smoothly. Icons are loaded in the background, visible rows first. The list updates by itself when files change, also on network drives.
 
+### Names that are cut off
+
+If the mouse rests on a text that is cut off, the full text appears over it after half a second: in every view of the lister, in Details in every column, and in the [folder tree](#folder-tree). On a [tab](#tabs) the full name appears above the tab, so that its × stays free. Clicks, dragging and the mouse wheel act on the entry below; after a click the text stays away until the mouse moves to another one.
+
+### Spaces in names
+
+Spaces at the edge of a name are easily overlooked, and many programs cannot open names that end with one. DuxNav marks each of them with a small bracket (like `␣`) in the accent color:
+- **At the start or end of a name:** in the listers, the folder tree, the preview of the panel [“Rename”](rename.md#the-rename-panel), and while you type a name: with F2, in that panel and in the dialog “New folders”. Other blanks count too, such as the no-break space.
+- **Before the extension** of a file (`name .txt`): in the listers, while you rename there with F2, and in the preview of the panel “Rename”. Only the last dot counts, so `a .tar.gz` has no bracket.
+
+Two [settings](settings.md#lister) switch the brackets off, one for each kind. The name itself never contains them. Tabs, the path bar and the job window show none.
+
 ### Thumbnails
 
 In the tile views, images (JPEG, PNG, GIF, BMP, TIFF, WebP) show a thumbnail instead of the icon of their type, in folders and in search results.
@@ -121,6 +133,7 @@ The tree on the left has the groups Favorites, User Folders, This PC and Network
 
 - Each segment of the path can be clicked. The ❯ after a segment opens a menu of its subfolders.
 - **Ctrl+L**, **F4** or a click on the free part of the path bar edits the path. Suggestions appear while you type; ↓ ↑ choose, Tab or → accept, Enter goes there, Esc closes. `%VAR%` and `~` are resolved. A file path opens the file's folder with the cursor on the file; nothing is run.
+- A relative path such as `sub` or `..\other` starts at the lister's folder, `\x` at the root of its drive (see [Relative paths](commands.md#relative-paths)).
 - ← → ↑ ⟳ go back, forward, up and reload. A right click on ← or → shows the history. The mouse buttons 4 and 5 also go back and forward.
 - Back and forward put the cursor on the entry it was on and the list where it stood, also in the icon views. Up does the same when you came down from the parent folder through this folder; otherwise the cursor goes to the folder you came from.
 - ★ opens the favorites menu; a right click on ★ or **Ctrl+D** adds the current folder to the favorites or removes it (see [Favorites](favorites.md)).

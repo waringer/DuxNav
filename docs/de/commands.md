@@ -76,6 +76,21 @@ Set VIEW=list HIDDEN=on
 - Scheitert der Befehl nach der Antwort, steht der Grund unter der Eingabe, die offen bleibt.
 - Ein Menüeintrag mit Abfrage ist nie ausgegraut, denn erst die Antwort entscheidet, ob es etwas zu tun gibt.
 
+## Relative Pfade
+
+`Go`, `Open`, `Run`, `Search FROM=`, `TO=` und die [Pfadleiste](interface.md#pfadleiste) verstehen einen unvollständigen Pfad gleich:
+
+| Pfad | Bedeutung |
+|---|---|
+| `sub`, `..\anderer` | Ab dem Ordner des Listers; in einem Tab mit Suchergebnissen ab dem Ordner, in dem die Suche begann |
+| `\x` | Ab der Wurzel des Laufwerks oder der Freigabe, die der Lister zeigt |
+| `C:` | Die Wurzel des Laufwerks |
+| `C:x` | Ein Fehler („… is not a full path“), weil Windows ihn ab einem Ordner nähme, den man nicht sieht |
+
+- In This PC und im Papierkorb gibt es keinen Ordner, ab dem ein relativer Pfad gelten könnte; er ist dort ebenfalls ein Fehler.
+- `Go … OTHER` nimmt einen relativen Pfad ab dem Lister, in dem der Befehl läuft, nicht ab dem anderen.
+- Zu einem bloßen Programmnamen bei `Run` siehe [Programme](#programme).
+
 ## Wenn ein Befehl nichts zu tun hat
 
 - Hat ein Befehl nichts zu tun, meldet er `not available here`, z. B. Einfügen bei leerer Zwischenablage, `Undo` ohne Verlauf oder `Tab CLOSE` beim letzten Tab. Die Befehlszeile zeigt das an; eine Taste bleibt still.
@@ -110,13 +125,13 @@ Set VIEW=list HIDDEN=on
 | `Go UP`, `Go BACK`, `Go FORWARD`, `Go REFRESH` | Übergeordneter Ordner, zurück, vor, neu laden |
 | `Go BACK COUNT=<n>`, `Go FORWARD COUNT=<n>` | n Schritte zurück bzw. vor |
 | `Go BACK MENU`, `Go FORWARD MENU` | Verlaufsmenü; mit `OTHER` der Verlauf des anderen Listers |
-| `Go PATH=<Pfad>` oder `Go <Pfad>` | Ordner öffnen; `%VAR%` und `~` werden aufgelöst. Ein Dateipfad öffnet ihren Ordner mit dem Cursor auf der Datei |
+| `Go PATH=<Pfad>` oder `Go <Pfad>` | Ordner öffnen; `%VAR%` und `~` werden aufgelöst, [relative Pfade](#relative-pfade) gelten ab dem Ordner des Listers. Ein Dateipfad öffnet ihren Ordner mit dem Cursor auf der Datei |
 | `Go THISPC`, `Go RECYCLEBIN` | „This PC“ bzw. den Papierkorb öffnen |
 | … `NEWTAB` | In einem neuen Tab (mit Pfad, `THISPC` oder `RECYCLEBIN`) |
 | … `NEWTAB BACKGROUND` | In einem neuen Hintergrund-Tab |
 | … `OTHER` | Im anderen Lister (auch mit `UP`, `BACK`, `FORWARD`, `REFRESH`) |
 | `Open` | Eintrag am Cursor öffnen: Ordner betreten, Datei mit ihrem Standardprogramm öffnen |
-| `Open PATH=<Pfad>` oder `Open <Pfad>` | Datei mit ihrem Standardprogramm öffnen bzw. Ordner (oder eine Verknüpfung auf einen Ordner) im Lister zeigen. Relative Pfade gelten ab dem Ordner des Listers. Dateien, deren Name [auf Punkt oder Leerzeichen endet](file-operations.md#trotzdem-öffnen), öffnen sich nur, wenn die Einstellungen es erlauben |
+| `Open PATH=<Pfad>` oder `Open <Pfad>` | Datei mit ihrem Standardprogramm öffnen bzw. Ordner (oder eine Verknüpfung auf einen Ordner) im Lister zeigen. [Relative Pfade](#relative-pfade) gelten ab dem Ordner des Listers. Dateien, deren Name [auf Punkt oder Leerzeichen endet](file-operations.md#trotzdem-öffnen), öffnen sich nur, wenn die Einstellungen es erlauben |
 | `Open NEWTAB [BACKGROUND]`, `Open OTHER`, `Open NEWTAB [BACKGROUND] OTHER` | Den Ordner am Cursor in einem neuen Tab, im anderen Lister bzw. in einem neuen Tab dort. Der neue Tab kommt nach vorn; mit `BACKGROUND` bleibt der aktuelle Tab vorn (wie bei `Go` und `Tree OPEN`) |
 | `Open CONTAINING [PATH=<Pfad>] [NEWTAB [BACKGROUND]] [OTHER]` | Den Ordner von `<Pfad>` (relativ zum Ordner des Tabs) zeigen, mit dem Cursor darauf; ohne `PATH` in Suchergebnissen den Ordner des Treffers am Cursor. So springen die Einträge von [„Other hard links“](links.md#springen) |
 | `Open LINKTARGET [NEWTAB [BACKGROUND]] [OTHER]` | Zum Ziel des symbolischen Links bzw. der Junction am Cursor: Ein Ordner wird geöffnet, eine Datei in ihrem Ordner mit dem Cursor darauf gezeigt („Go to link target“, siehe [Links](links.md#springen)). Fehlt das Ziel, ist das ein Fehler |
@@ -199,7 +214,7 @@ Set VIEW=list HIDDEN=on
 - `TO` bei `Copy` und `Move`:
   - Ein vorhandener Ordner nimmt die Einträge auf.
   - Bei genau einem Eintrag ist jeder andere Pfad sein neuer Pfad: ein neuer Name in einem vorhandenen Ordner oder eine vorhandene Datei, die ersetzt wird (der Job fragt vorher). `Move TO=neu.txt` benennt so den Eintrag am Cursor um.
-  - Ein relativer Pfad gilt ab dem Ordner des Listers.
+  - Ein [relativer Pfad](#relative-pfade) gilt ab dem Ordner des Listers.
   - Ordner werden nicht angelegt. Ein fehlender Zielordner ist ein Fehler.
   - Der Pfad gilt genau wie geschrieben, auch mit [Punkt oder Leerzeichen am Ende](file-operations.md#namen-mit-punkt-oder-leerzeichen-am-ende): `TO=C:\one.` meint nicht den Ordner `C:\one`.
   - Meldet Windows, dass der Server oder das Laufwerk nicht erreichbar ist, scheitert der Befehl sofort mit „Server not reachable“ bzw. „Drive not connected“ und dem Grund.
@@ -211,14 +226,14 @@ Set VIEW=list HIDDEN=on
 |---|---|
 | `Run PATH=<Programm> [Parameter …] [DIR=<Ordner>] [ADMIN] [DIRECT] [EACH]` | Programm starten, ohne auf es zu warten |
 
-- `PATH` ist Pflicht. `%VAR%` und `~` werden aufgelöst; ein relativer Pfad mit Ordneranteil gilt ab dem Ordner des Listers.
+- `PATH` ist Pflicht. `%VAR%` und `~` werden aufgelöst; ein [relativer Pfad](#relative-pfade) mit Ordneranteil gilt ab dem Ordner des Listers. Eine Webadresse wie `https://…` öffnet sich im Browser.
 - Einen bloßen Namen wie `notepad.exe` sucht Windows, und zwar **zuerst im Arbeitsordner**: Liegt dort eine Datei dieses Namens, startet sie. Sicher ist ein voller Pfad wie `%SystemRoot%\System32\cmd.exe`. Ein Dokument öffnet sich mit seinem Programm.
 - Die Werte ohne Namen sind die Parameter, jeder einzeln gequotet; `{selpaths}` gibt einen je Datei.
-- `DIR` ist der Arbeitsordner, standardmäßig der Ordner des Listers.
+- `DIR` ist der Arbeitsordner, standardmäßig der Ordner des Listers; in Suchergebnissen gibt es keinen Standard.
 - `ADMIN` startet das Programm mit Administratorrechten (nach der UAC-Abfrage von Windows). PowerShell und Eingabeaufforderung beginnen dann in System32.
 - `DIRECT` startet das Programm als gewöhnlichen Prozess, nicht über die Windows-Shell. App-Aliase wie `wt.exe` (Windows Terminal) brauchen das. Dokumente öffnen sich damit nicht, und mit `ADMIN` geht es nicht. `wt` beachtet den Arbeitsordner nur mit dem Parameter `-d .`.
 - `EACH` startet das Programm einmal je Eintrag, nacheinander. Ab einer bestimmten Zahl von Einträgen fragt DuxNav vorher (Einstellung „Ask before starting a program for many files“, Standard 10). Der erste Fehler stoppt die übrigen Starts.
-- Endet der Name des Programms oder einer Datei unter den Parametern [auf Punkt oder Leerzeichen](file-operations.md#trotzdem-öffnen), startet `Run` nur, wenn die Einstellungen es erlauben. Ein Ordner mit so einem Namen kann nicht Arbeitsordner sein; dann mit `DIR` einen anderen nennen.
+- Endet der Name des Programms, des Ziels einer Verknüpfung oder einer Datei unter den Parametern [auf Punkt oder Leerzeichen](file-operations.md#trotzdem-öffnen), startet `Run` nur, wenn die Einstellungen es erlauben. Ein Ordner mit so einem Namen kann nicht Arbeitsordner sein; dann mit `DIR` einen anderen nennen.
 
 Beispiele:
 

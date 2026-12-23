@@ -107,14 +107,19 @@ func applyUpdateInstall(u *Window) {
 	}
 	if c.inst.staged != "" {
 		c.inst.staged = ""
-		go func() {
-			if dir, err := updateStageDir(); err == nil {
-				if err := update.Discard(dir); err != nil {
-					dlog.Printf("update: %v", err)
-				}
-			}
-		}()
+		discardStage()
 	}
+}
+
+// discardStage removes the stage in the background.
+func discardStage() {
+	go func() {
+		if dir, err := updateStageDir(); err == nil {
+			if err := update.Discard(dir); err != nil {
+				dlog.Printf("update: %v", err)
+			}
+		}
+	}()
 }
 
 // downloadFound starts the download of the release found, unasked, if
@@ -169,8 +174,13 @@ func (u *Window) startDownload(manual, unverified bool) {
 		}()
 		u.post(func() {
 			cancel()
-			if c.inst.dl != d {
-				return // cancelled meanwhile
+			if c.inst.dl != d { // cancelled meanwhile
+				// Done all the same: the stage would be installed at the
+				// next start. A new download replaces it itself.
+				if err == nil && c.inst.dl == nil {
+					discardStage()
+				}
+				return
 			}
 			c.inst.dl = nil
 			u.downloaded(d, st, err)

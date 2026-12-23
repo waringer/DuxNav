@@ -176,9 +176,33 @@ func TestUpdateInstallAsk(t *testing.T) {
 			t.Fatalf("after Cancel: download %v, line %q", d.u.upd.inst.dl, n.text)
 		}
 		s.open()
+		d.waitFor("the stage dropped", func() bool { _, err := os.Stat(dir); return errors.Is(err, os.ErrNotExist) })
 		d.idle(100 * time.Millisecond)
 		if _, err := os.Stat(dir); !errors.Is(err, os.ErrNotExist) || closes.Load() != 0 || d.u.dlg.IsOpen() {
 			t.Fatalf("stage %v, %d closes, dialog %q", err, closes.Load(), d.u.dlg.Text)
+		}
+	})
+	// Cancel when the stage is complete but the window has not heard of it.
+	t.Run("cancel when done", func(t *testing.T) {
+		s, dir := installServer(t)
+		d, closes := installDriver(t, `{"version": 1, "update": {"check": true}}`)
+		n := &d.u.upd.news
+		d.waitFor("the line", func() bool { return n.text != "" })
+		s.gated()
+		d.clickRect("Update", n.actRect)
+		d.waitFor("the download", func() bool { return s.zips.Load() == 1 })
+		s.open()
+		// No frame here: it would take the result of the download.
+		for end := time.Now().Add(20 * time.Second); staged(dir) == ""; time.Sleep(time.Millisecond) {
+			if time.Now().After(end) {
+				t.Fatal("timeout waiting for the stage")
+			}
+		}
+		d.u.cancelDownload()
+		d.waitFor("the stage dropped", func() bool { _, err := os.Stat(dir); return errors.Is(err, os.ErrNotExist) })
+		d.idle(100 * time.Millisecond)
+		if closes.Load() != 0 || d.u.dlg.IsOpen() || d.u.upd.inst.staged != "" {
+			t.Fatalf("%d closes, dialog %q, staged %q", closes.Load(), d.u.dlg.Text, d.u.upd.inst.staged)
 		}
 	})
 	t.Run("error", func(t *testing.T) {
