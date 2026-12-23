@@ -190,11 +190,7 @@ func TestQuestionHoldsNoOthers(t *testing.T) {
 	// waitDone waits until n files are done, with the question still open.
 	waitDone := func(t *testing.T, q *Queue, id int, n int64) {
 		t.Helper()
-		for deadline := time.Now().Add(5 * time.Second); snapshot(q, id).FilesDone < n; time.Sleep(5 * time.Millisecond) {
-			if time.Now().After(deadline) {
-				t.Fatalf("%d files done while asking, want %d", snapshot(q, id).FilesDone, n)
-			}
-		}
+		waitFiles(t, q, id, n)
 		if snapshot(q, id).Failure == nil {
 			t.Fatal("the question is gone")
 		}

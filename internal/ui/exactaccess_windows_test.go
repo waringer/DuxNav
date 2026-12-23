@@ -178,7 +178,7 @@ func TestSearchFromExact(t *testing.T) {
 		}
 	}
 	for _, n := range []string{"one.", "one "} {
-		if got := resolveFrom(first, filepath.Join(root, n)); got != filepath.Join(root, n) {
+		if got, _ := resolveFrom(first, filepath.Join(root, n)); got != filepath.Join(root, n) {
 			t.Errorf("FROM %q: %q", n, got)
 		}
 	}

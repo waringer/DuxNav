@@ -214,3 +214,29 @@ func TestMarkBlanksRenamePreview(t *testing.T) {
 		t.Error("marked with the setting off")
 	}
 }
+
+// The columns Folder and Original location, the quick filter and the pattern
+// bar mark blanks as lister.markBlanks says.
+func TestMarkBlanksFolderAndFilter(t *testing.T) {
+	d := searchDriver(t, searchRoot(t))
+	u := d.u
+	d.runOK("Search *.txt")
+	d.settle()
+	l, tv := u.lister(), d.tv()
+	cs := append(tv.list.Columns[:len(tv.list.Columns):len(tv.list.Columns)], dwidget.Column{ID: idOrigin})
+	tv.filter.Show("x ")
+	tv.pattern.Show("* ")
+	d.frame()
+	for _, on := range []bool{true, false} {
+		u.settings.Lister.MarkBlanks = &on
+		d.frame()
+		for _, id := range []string{idFolder, idOrigin} {
+			if got := u.cell(l, cs, 0, columnIndex(cs, id)).MarkBlanks; got != on {
+				t.Errorf("column %s: %v, want %v", id, got, on)
+			}
+		}
+		if tv.filter.MarkBlanks != on || tv.pattern.MarkBlanks != on {
+			t.Errorf("filter %v, pattern %v, want %v", tv.filter.MarkBlanks, tv.pattern.MarkBlanks, on)
+		}
+	}
+}

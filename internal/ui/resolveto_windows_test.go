@@ -73,8 +73,11 @@ func TestResolveToPathInMessage(t *testing.T) {
 		t.Fatal(err)
 	}
 	stubStat(t, func(p string) (os.FileInfo, error) {
-		if p == file {
+		switch p {
+		case file:
 			return os.Stat(p)
+		case `C:\base`, `C:\`:
+			return os.Stat(dir)
 		}
 		return nil, statError(p, windows.ERROR_PATH_NOT_FOUND)
 	})
@@ -90,6 +93,9 @@ func TestResolveToPathInMessage(t *testing.T) {
 		{file, false, `TO: "` + file + `" is not a folder`},
 		{`\a\b`, true, `TO: folder "C:\a" not found`},
 		{`a\b`, true, `TO: folder "C:\base\a" not found`},
+		{`neu\`, true, `TO: folder "C:\base\neu" not found`},
+		{`\neu/`, true, `TO: folder "C:\neu" not found`},
+		{file[2:] + `\`, true, `TO: "` + file + `" is not a folder`},
 		{`C:a`, true, `TO: "C:a" is not a full path`},
 	} {
 		if _, _, err := resolveTo(`C:\base`, c.to, c.one); err == nil || err.Error() != c.want {

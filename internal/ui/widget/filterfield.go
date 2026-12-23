@@ -40,6 +40,9 @@ type FilterField struct {
 	// Clear draws a button × at the right end; a click reports
 	// FilterEscape, as Esc does.
 	Clear bool
+	// MarkBlanks marks the blanks at the start and the end of the text as
+	// InputBar.MarkBlanks does.
+	MarkBlanks bool
 	// ClearRect is where the button × was drawn last, relative to the
 	// field (tests); empty without it.
 	ClearRect image.Rectangle
@@ -263,7 +266,9 @@ func (f *FilterField) Layout(gtx layout.Context, th *theme.Theme, info string) l
 			ed.TextSize = th.TextSize
 			ed.Color = fg
 			ed.SelectionColor = th.Sel
-			return layout.Inset{Left: th.Pad, Right: th.Pad}.Layout(gtx, ed.Layout)
+			return layout.Inset{Left: th.Pad, Right: th.Pad}.Layout(gtx, func(gtx layout.Context) layout.Dimensions {
+				return layoutEditor(gtx, th, ed, f.MarkBlanks, textBlanks)
+			})
 		})
 	}
 	if f.Framed {

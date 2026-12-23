@@ -121,6 +121,9 @@ type Spec struct {
 	// DeleteNoBin (Recycle, Undo): what cannot go to the recycle bin is
 	// deleted permanently without asking (Failure.CanDelete).
 	DeleteNoBin bool
+	// left has what is known of the Items without Dst (Queue.RetryFailed),
+	// by pathKey.
+	left map[string]leftSource
 }
 
 // State is the state of a job.

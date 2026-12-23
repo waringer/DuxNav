@@ -93,6 +93,18 @@ func TestGoPath(t *testing.T) {
 		{`D:\a`, ` "C:\foo "`, `C:\foo `},
 		{`D:\a`, `C:\foo `, `C:\foo `},
 		{`D:\a`, `foo `, `D:\a\foo `},
+		{`D:\a`, ` foo`, `D:\a\ foo`},
+		{`D:\a`, ` `, `D:\a\ `},
+		{`D:\a`, `" foo"`, `D:\a\ foo`},
+		{`D:\a`, `""`, app.ThisPC},
+		{`D:\a`, "\r\n", app.ThisPC},
+		{`D:\a`, " C:\\foo\r\n", `C:\foo`},
+		{`D:\a`, ` c:`, `c:\`},
+		{`D:\a`, ` C:x`, `-`},
+		{`D:\a`, ` \\srv\share\x`, `\\srv\share\x`},
+		{`D:\a`, ` This PC `, app.ThisPC},
+		{`D:\a`, ` recycle bin`, app.RecycleBin},
+		{app.ThisPC, ` `, `-`},
 	} {
 		got, err := goPath(c.at, c.p)
 		if err != nil {
@@ -117,6 +129,23 @@ func TestPathBarSpaceAtEnd(t *testing.T) {
 	}
 }
 
+// A space at the beginning of a name typed in the path bar or given to Go
+// belongs to it; before a full path it does not count.
+func TestPathBarSpaceAtBeginning(t *testing.T) {
+	root := exactRoot(t)
+	lead := mkdir(t, filepath.Join(root, " lead"))
+	d := searchDriver(t, root)
+	d.typePath(" lead")
+	d.arrive("path bar", lead)
+	d.goTo(root)
+	if err := d.runOn("Go \" lead\""); err != nil {
+		t.Fatal(err)
+	}
+	d.arrive("Go", lead)
+	d.typePath(" " + root)
+	d.arrive("full path", root)
+}
+
 // Run takes \x on the drive of the lister, an address as it is.
 func TestRunPath(t *testing.T) {
 	for _, c := range []struct {
@@ -132,6 +161,10 @@ func TestRunPath(t *testing.T) {
 		{`D:foo.\x.exe`, `D:\a`, true, `-`},
 		{`t\x.exe`, ``, true, `-`},
 		{`https://example.com/x`, `D:\a`, true, `https://example.com/x`},
+		{`ms-settings://x`, ``, true, `ms-settings://x`},
+		{`sub\https://example.com/x`, `D:\a`, true, `D:\a\sub\https:\example.com\x`},
+		{`\s\a://b`, `D:\a`, true, `D:\s\a:\b`},
+		{`://x`, `D:\a`, true, `D:\a\:\x`},
 		{`sub`, `D:\a`, false, `D:\a\sub`},
 		{`\sub`, `D:\a`, false, `D:\sub`},
 		{`D:`, `C:\a`, false, `D:\`},

@@ -66,3 +66,13 @@ func TestOpenLinkTarget(t *testing.T) {
 		t.Fatalf("after j: %v, in %s", got, l.Path)
 	}
 }
+
+// A target like C:foo counts from a folder of the process: an error.
+func TestLinkDest(t *testing.T) {
+	for target, want := range map[string]string{`..\x`: `D:\x`, `\x`: `D:\x`, `E:\x`: `E:\x`, `C:foo`: ""} {
+		got, err := linkDest(`D:\a\link`, target)
+		if got != want || (err != nil) != (want == "") {
+			t.Errorf("%s: %q, %v, want %q", target, got, err, want)
+		}
+	}
+}

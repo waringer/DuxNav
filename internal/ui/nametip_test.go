@@ -10,6 +10,8 @@ import (
 	"gioui.org/f32"
 	"gioui.org/io/key"
 	"gioui.org/io/pointer"
+
+	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
 
 // restOnName lets the mouse rest on the name of row i beyond the delay and
@@ -88,8 +90,10 @@ func TestNameTip(t *testing.T) {
 				d.u.focusList = true // as after an answer; the menu key needs it
 			}
 		},
-		"drag":    func(on bool) { d.u.hover.active, d.u.hover.at = on, f32.Pt(5, 5).Round() },
-		"missing": func(on bool) { d.u.lister().Missing = on },
+		"drag":        func(on bool) { d.u.hover.active, d.u.hover.at = on, f32.Pt(5, 5).Round() },
+		"missing":     func(on bool) { d.u.lister().Missing = on },
+		"suggestions": d.suggestOver,
+		"question":    d.askOver,
 	} {
 		block(true)
 		d.frame()
@@ -103,6 +107,68 @@ func TestNameTip(t *testing.T) {
 			t.Errorf("%s: no tip after it (%q)", name, s)
 		}
 	}
+}
+
+// suggestOver opens the suggestions of the path bar of the active lister, or
+// ends the editing.
+func (d *uiDriver) suggestOver(on bool) {
+	d.t.Helper()
+	if !on {
+		d.tv().crumb.StopEdit()
+		d.u.focusList = true
+		return
+	}
+	d.u.focusList = true
+	d.frame()
+	d.frame()
+	d.key("L", key.ModShortcut)
+	d.frame()
+	d.typeText(filepath.VolumeName(d.u.lister().Path) + `\`)
+	d.waitFor("suggestions", func() bool { d.frame(); s, _ := d.tv().crumb.Suggestions(); return len(s) > 0 })
+}
+
+// askOver opens a question of the active tab, or takes it back.
+func (d *uiDriver) askOver(on bool) {
+	if on {
+		d.u.askTabKey(d.u.lister(), "test", dwidget.Dialog{Title: "Q", Text: "q", Buttons: []string{"OK"}}, 0, nil)
+	} else {
+		d.u.withdrawTab(d.u.lister(), "test")
+	}
+}
+
+// The tips of one lister reach over the other: none while that one shows a
+// question or suggestions, but what a hidden tab shows does not count.
+func TestNameTipOtherLister(t *testing.T) {
+	d := newFileDriver(t, "a")
+	u := d.u
+	d.runOK("Set DUAL=on")
+	d.settle()
+	if u.ws.Active != 0 || !u.ws.Visible(1) {
+		t.Fatal("not two listers")
+	}
+	other := u.pane(1)
+	blocked := func(want bool, what string) {
+		t.Helper()
+		if l, nav := u.tipsBlocked(u.pane(0)), u.navTipsBlocked(); l != want || nav != want {
+			t.Errorf("%s: list %v, tree and tabs %v, want %v", what, l, nav, want)
+		}
+	}
+	blocked(false, "nothing open")
+	u.askTabKey(other.l, "test", dwidget.Dialog{Title: "Q", Buttons: []string{"OK"}}, 0, nil)
+	blocked(true, "question of the other lister")
+	u.setPanel.show = true
+	blocked(false, "a panel in place of the listers")
+	u.setPanel.show = false
+	d.runOK("Set DUAL=off")
+	blocked(false, "other lister hidden")
+	d.runOK("Set DUAL=on")
+	u.withdrawTab(other.l, "test")
+	blocked(false, "question gone")
+	f := other.tv.crumb.Field()
+	f.SetSuggestions([]dwidget.Suggestion{{Path: "x"}})
+	blocked(true, "suggestions of the other lister")
+	f.CloseSuggestions()
+	blocked(false, "suggestions gone")
 }
 
 // Tree and tabs show a cut name in full, up to the window's edges; not under
@@ -155,7 +221,9 @@ func TestNavNameTip(t *testing.T) {
 					d.u.dlg.Close()
 				}
 			},
-			"drag": func(on bool) { d.u.hover.active, d.u.hover.at = on, image.Pt(5, 5) },
+			"drag":        func(on bool) { d.u.hover.active, d.u.hover.at = on, image.Pt(5, 5) },
+			"suggestions": d.suggestOver,
+			"question":    d.askOver,
 		} {
 			block(true)
 			d.frame()

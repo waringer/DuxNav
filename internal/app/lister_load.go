@@ -228,16 +228,18 @@ func (l *Lister) retargetSelect(gen uint64, path, name string) {
 const maxLinkFollows = 8
 
 // linkTarget returns the folder the symbolic link or junction path leads
-// to, or "" if path is no link. It reads the disk: not on the UI goroutine.
+// to, or "" if path is no link or its target cannot be told (see
+// winpath.Resolve). It reads the disk: not on the UI goroutine.
 func linkTarget(path string) string {
 	t, err := readLink(path)
 	if err != nil || t == "" {
 		return ""
 	}
-	if full, ok := winpath.Resolve(filepath.Dir(path), t); ok { // relative symlink
-		t = full
+	full, ok := winpath.Resolve(filepath.Dir(path), t) // relative symlink
+	if !ok {
+		return ""
 	}
-	return normalize(t)
+	return normalize(full)
 }
 
 // push hands a batch to the UI goroutine with the sort keys of its names,

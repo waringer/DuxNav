@@ -258,3 +258,26 @@ func TestStartShortcutOrdinary(t *testing.T) {
 		t.Errorf("done %v, %v", done, err)
 	}
 }
+
+// A bare name like "l.lnk." is the entry of that name in the working folder,
+// never one for the shell, which would start l.lnk.
+func TestStartShortcutInexactName(t *testing.T) {
+	t.Cleanup(func() { SetStartDirect(false) })
+	old := readShortcut
+	t.Cleanup(func() { readShortcut = old })
+	readShortcut = func(p string) (Link, error) { return Link{Target: `C:\w\ok.txt`}, nil }
+	dir, _ := inexactDir(t, `ok.txt`)
+	for _, name := range []string{"l.lnk.", "l.lnk "} {
+		SetStartDirect(false)
+		if done, err := startShortcut(name, "", dir, false); !done || err == nil || !strings.Contains(err.Error(), whyOff) {
+			t.Errorf("%q: done %v, %v", name, done, err)
+		}
+		SetStartDirect(true)
+		if done, err := startShortcut(name, "", dir, true); !done || err == nil || !strings.Contains(err.Error(), whyAdmin) {
+			t.Errorf("%q as admin: done %v, %v", name, done, err)
+		}
+		if done, err := startShortcut(name, "", dir, false); !done || !errors.Is(err, os.ErrNotExist) {
+			t.Errorf("%q, directly: done %v, %v", name, done, err)
+		}
+	}
+}

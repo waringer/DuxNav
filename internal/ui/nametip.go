@@ -10,14 +10,29 @@ import (
 // the tips lie on top of everything, so not while something covers the list
 // or files are dragged over the window.
 func (u *Window) tipsBlocked(p paneParts) bool {
-	return u.navTipsBlocked() || p.tv.ask.dlg.IsOpen() ||
-		p.l.Missing || !p.tv.loading.box.Empty()
+	return u.navTipsBlocked() || p.l.Missing || !p.tv.loading.box.Empty()
 }
 
-// navTipsBlocked is tipsBlocked for the tree and the tabs, which only
-// menus and dialogs of the window cover.
+// navTipsBlocked is tipsBlocked for the tree and the tabs. Any tip may reach
+// over the listers, so none shows while one of them asks something or
+// suggests paths.
 func (u *Window) navTipsBlocked() bool {
-	return u.menu.IsOpen() || u.dlg.IsOpen() || u.hover.active
+	if u.menu.IsOpen() || u.dlg.IsOpen() || u.hover.active {
+		return true
+	}
+	if u.panelShown() {
+		return false // in place of the listers
+	}
+	for i := range u.ws.Panes {
+		if !u.ws.Visible(i) {
+			continue
+		}
+		tv := u.pane(i).tv
+		if s, _ := tv.crumb.Field().Suggestions(); len(s) > 0 || tv.ask.dlg.IsOpen() {
+			return true
+		}
+	}
+	return false
 }
 
 // setTipRooms lets the tips of the visible lists, their tabs and the tree

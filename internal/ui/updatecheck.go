@@ -130,18 +130,10 @@ func applyUpdateChannel(u *Window) {
 			c.found = update.Release{}
 		}
 		if d := c.inst.dl; d != nil && !d.manual && d.tag == drop {
-			d.cancel()
-			c.inst.dl = nil
+			c.inst.dropDownload()
 		}
 		if s := c.inst.staged; s != "" && (s == drop || update.IsPreRelease(s)) {
-			c.inst.staged = ""
-			go func() {
-				if dir, err := updateStageDir(); err == nil {
-					if err := update.Discard(dir); err != nil {
-						dlog.Printf("update: %v", err)
-					}
-				}
-			}()
+			c.inst.dropStaged()
 		}
 	}
 	if c.run != nil && !c.run.manual {
@@ -170,7 +162,8 @@ func (c *updateCheck) stop() {
 }
 
 // close stops everything, at the end; a download stops too (Download
-// removes what it loaded).
+// removes what it loaded). It waits a moment for what still has to go; a
+// stage that was completed and not cancelled stays for the next start.
 func (c *updateCheck) close() {
 	c.stop()
 	if c.run != nil {
@@ -181,6 +174,7 @@ func (c *updateCheck) close() {
 		c.inst.dl.cancel()
 		c.inst.dl = nil
 	}
+	c.inst.stage.wait(stageCloseWait)
 }
 
 // schedule runs a check after d, on the UI goroutine.

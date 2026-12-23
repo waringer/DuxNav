@@ -115,15 +115,40 @@ func parentOf(path string) (parent, name string) {
 	return parent, name
 }
 
-// unquoted returns the typed path p without quotes around it and without
-// blanks and line breaks that cannot belong to it. A space at its end can,
-// but not one behind the closing quote.
-func unquoted(p string) string {
-	p = strings.TrimRight(strings.TrimLeft(p, " \t\r\n"), "\t\r\n")
-	if strings.HasPrefix(p, `"`) {
-		p = strings.TrimRight(p, " \t\r\n")
+// TypedPath returns the path p as typed or pasted, without quotes around it
+// and without blanks and line breaks that cannot belong to it. Text in quotes
+// stays as it is. Without them a space at the end belongs to the name, and so
+// does one at the beginning, unless a full path, a drive or the name of a
+// location follows.
+func TypedPath(p string) string {
+	p = strings.Trim(p, "\t\r\n")
+	t := strings.TrimLeft(p, " \t\r\n")
+	if strings.HasPrefix(t, `"`) {
+		return strings.Trim(strings.TrimRight(t, " \t\r\n"), `"`)
 	}
-	return strings.TrimRight(strings.TrimLeft(strings.Trim(p, `"`), " \t\r\n"), "\t\r\n")
+	p = strings.TrimRight(p, `"`)
+	if _, ok := locationName(t); ok && t != "" || filepath.VolumeName(t) != "" || filepath.IsAbs(t) {
+		return strings.TrimRight(t, `"`)
+	}
+	return p
+}
+
+// locationName returns the location that p names: ThisPC for "This PC" (any
+// case) and the empty string, or a virtual location. ok is false for a path.
+func locationName(p string) (loc string, ok bool) {
+	if p == "" {
+		return ThisPC, true
+	}
+	p = strings.Trim(p, " \t\r\n")
+	switch {
+	case strings.EqualFold(p, "This PC"):
+		return ThisPC, true
+	case strings.EqualFold(p, RecycleBin), strings.EqualFold(p, RecycleBinLabel), strings.EqualFold(p, "shell:RecycleBinFolder"):
+		return RecycleBin, true
+	case IsVirtual(p):
+		return p, true // unknown shell location: kept as is (filepath.Clean would mangle it)
+	}
+	return "", false
 }
 
 // Location returns the location that p, typed by the user, means in the
@@ -131,9 +156,9 @@ func unquoted(p string) string {
 // itself, a path as winpath.Resolve takes it. ok is false if that cannot be
 // told. Navigate takes any path from the working folder of the process.
 func Location(base, p string) (loc string, ok bool) {
-	p = unquoted(p)
-	if n := normalize(p); IsPseudo(n) {
-		return n, true
+	p = TypedPath(p)
+	if loc, ok = locationName(p); ok {
+		return loc, true
 	}
 	full, ok := winpath.Resolve(base, p)
 	if !ok {
@@ -142,23 +167,17 @@ func Location(base, p string) (loc string, ok bool) {
 	return normalize(full), true
 }
 
-// normalize cleans a user supplied path. "This PC" (any case) and the empty
-// string mean ThisPC; a bare drive letter becomes its root. Only ASCII
-// blanks are trimmed: a folder may be named a no-break space (U+00A0). A
-// space at the end of a full path stays: a name may end with one.
+// normalize cleans a user supplied path. "This PC" (any case) and blank text
+// mean ThisPC; a bare drive letter becomes its root. Only ASCII blanks are
+// trimmed: a folder may be named a no-break space (U+00A0). A space at the
+// end of a full path stays: a name may end with one.
 func normalize(p string) string {
-	p = unquoted(p)
+	p = TypedPath(p)
 	if !filepath.IsAbs(p) {
 		p = strings.TrimRight(p, " \t\r\n")
 	}
-	if p == "" || strings.EqualFold(p, "This PC") {
-		return ThisPC
-	}
-	if strings.EqualFold(p, RecycleBin) || strings.EqualFold(p, RecycleBinLabel) || strings.EqualFold(p, "shell:RecycleBinFolder") {
-		return RecycleBin
-	}
-	if IsVirtual(p) {
-		return p // unknown shell location: kept as is (filepath.Clean would mangle it)
+	if loc, ok := locationName(p); ok {
+		return loc
 	}
 	if len(p) == 2 && p[1] == ':' {
 		p += string(filepath.Separator)
