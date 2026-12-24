@@ -7,6 +7,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"sync/atomic"
@@ -314,6 +315,9 @@ func (mkdirFailFS) Mkdir(string) error { return errors.New("disk on fire") }
 
 // TestRetryElevatedLink: a denied shortcut is created by the helper.
 func TestRetryElevatedLink(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("shortcut files (.lnk) are Windows only")
+	}
 	root := t.TempDir()
 	sample(t, root)
 	denied := func(context.Context, string, string) error { return os.ErrPermission }

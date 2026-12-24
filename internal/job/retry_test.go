@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -226,7 +227,8 @@ func TestRetryFailed(t *testing.T) {
 }
 
 func TestRedoItems(t *testing.T) {
-	e := func(src, dst string) Error { return Error{Redo: &Item{src, dst}} }
+	it := func(src, dst string) Item { return Item{testtemp.Path(src), testtemp.Path(dst)} }
+	e := func(src, dst string) Error { i := it(src, dst); return Error{Redo: &i} }
 	got := redoItems([]Error{
 		e(`C:\a\x`, `D:\x`),
 		e(`C:\a\x\y`, `D:\x\y`), // within the first
@@ -236,7 +238,7 @@ func TestRedoItems(t *testing.T) {
 		e(`C:\a\xy`, `D:\xy`),   // only a common prefix
 		{},                      // no Redo
 	})
-	want := []Item{{`C:\a\x`, `D:\x`}, {`C:\a\x\z`, ``}, {`C:\a\xy`, `D:\xy`}}
+	want := []Item{it(`C:\a\x`, `D:\x`), it(`C:\a\x\z`, ``), it(`C:\a\xy`, `D:\xy`)}
 	if !slices.Equal(got, want) {
 		t.Fatalf("%v", got)
 	}

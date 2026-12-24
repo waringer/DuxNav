@@ -38,7 +38,7 @@ func TestSelectWhenAppears(t *testing.T) {
 	if e, _ := h.l.CursorEntry(); e.Name != "new1.txt" {
 		t.Fatalf("cursor on %q", e.Name)
 	}
-	if h.l.IndexOf("NEW2.TXT") < 0 {
-		t.Fatal("IndexOf ignores case")
+	if (h.l.IndexOf("NEW2.TXT") >= 0) != foldsCase {
+		t.Fatalf("NEW2.TXT found: %v, names ignore case: %v", !foldsCase, foldsCase)
 	}
 }

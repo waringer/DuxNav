@@ -211,7 +211,7 @@ func TestBeginOpenTwice(t *testing.T) {
 	l := newHarness(t).l
 	end1, ok1 := l.BeginOpen("x.exe", false)
 	end2, ok2 := l.BeginOpen("x.exe", false)
-	if _, ok := l.BeginOpen("X.EXE", true); !ok1 || !ok2 || ok {
+	if _, ok := l.BeginOpen(spelled("x.exe", "X.EXE"), true); !ok1 || !ok2 || ok {
 		t.Fatalf("%v %v %v", ok1, ok2, ok)
 	}
 	end1()

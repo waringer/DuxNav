@@ -258,6 +258,7 @@ func (h *harness) quiet(t *testing.T) int32 {
 func newHarness(t *testing.T) *harness {
 	h := &harness{dirty: make(chan struct{}, 1)}
 	h.l = NewLister(local.FS{Batch: 100}, h.wake)
+	t.Cleanup(h.l.Close) // ends the watch: Linux has few of them per user
 	return h
 }
 

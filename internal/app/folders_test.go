@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"testing"
 
@@ -18,6 +19,9 @@ func TestJoinChild(t *testing.T) {
 		{`\\srv\Public`, "sub", `\\srv\Public\sub`},
 		{`C:\d`, "x", filepath.Join(`C:\d`, "x")},
 	} {
+		if runtime.GOOS != "windows" && c.dir == `\\srv\Public` {
+			continue // folders in a share: UNC paths are Windows only
+		}
 		if got := JoinChild(c.dir, c.name); got != c.want {
 			t.Errorf("JoinChild(%q, %q) = %q; want %q", c.dir, c.name, got, c.want)
 		}

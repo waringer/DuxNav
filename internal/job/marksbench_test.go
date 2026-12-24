@@ -3,13 +3,19 @@ package job
 import (
 	"context"
 	"fmt"
+	"path/filepath"
 	"testing"
 
+	"github.com/waringer/DuxNav/internal/platform/winpath"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
-// markJob returns a queue with one running copy of the folder C:\src with n
-// files to C:\dst, listed but nothing copied; with tops the files are the
+// The folders of markJob.
+var markSrc, markDst = testtemp.Path(`C:\src`), testtemp.Path(`C:\dst`)
+
+// markJob returns a queue with one running copy of the folder markSrc with n
+// files to markDst, listed but nothing copied; with tops the files are the
 // sources themselves.
 func markJob(n int, tops bool) (*Queue, *job, item, []vfs.Entry) {
 	es := make([]vfs.Entry, n)
@@ -19,10 +25,10 @@ func markJob(n int, tops bool) (*Queue, *job, item, []vfs.Entry) {
 	q := &Queue{dirty: make(chan struct{}, 1)}
 	j := &job{q: q, spec: Spec{Kind: Copy}, ctx: context.Background()}
 	q.jobs = []*job{j}
-	dir := item{src: `C:\src`, dst: `C:\dst`, root: `C:\src`, top: true, e: vfs.Entry{Name: "src", Attr: vfs.AttrDir}}
+	dir := item{src: markSrc, dst: markDst, root: markSrc, top: true, e: vfs.Entry{Name: "src", Attr: vfs.AttrDir}}
 	if tops {
 		for _, e := range es {
-			j.markPlan(item{src: `C:\src\` + e.Name, dst: `C:\dst\` + e.Name, top: true, e: e})
+			j.markPlan(item{src: filepath.Join(markSrc, e.Name), dst: filepath.Join(markDst, e.Name), top: true, e: e})
 		}
 	} else {
 		j.markPlan(dir)
@@ -38,7 +44,7 @@ func BenchmarkPending(b *testing.B) {
 			q, _, _, _ := markJob(n, tops)
 			b.Run(fmt.Sprintf("tops=%v/%d", tops, n), func(b *testing.B) {
 				for b.Loop() {
-					if len(q.Pending(`C:\dst`)) != n {
+					if len(q.Pending(markDst)) != n {
 						b.Fatal("entries missing")
 					}
 				}
@@ -63,11 +69,15 @@ func BenchmarkMarkListed(b *testing.B) {
 // pending in the folder and with the name it really gets.
 func TestPendingRenamedTop(t *testing.T) {
 	q, j, _, _ := markJob(2, true)
-	j.markDst(`C:\src\File000000.txt`, true, `C:\other\New.txt`)
-	if got := pending(q, `C:\dst`); got != "File000001.txt:1" {
+	j.markDst(filepath.Join(markSrc, "File000000.txt"), true, testtemp.Path(`C:\other\New.txt`))
+	if got := pending(q, markDst); got != "File000001.txt:1" {
 		t.Errorf("dst: %q", got)
 	}
-	if got := pending(q, `C:\OTHER`); got != "New.txt:1" {
+	other := testtemp.Path(`C:\other`)
+	if winpath.Same("a", "A") {
+		other = testtemp.Path(`C:\OTHER`)
+	}
+	if got := pending(q, other); got != "New.txt:1" {
 		t.Errorf("other: %q", got)
 	}
 }
@@ -84,7 +94,7 @@ func BenchmarkMarksOf(b *testing.B) {
 			}
 			b.Run(fmt.Sprintf("tops=%v/%d", tops, n), func(b *testing.B) {
 				for b.Loop() {
-					if q.MarksOf(`C:\dst`, names)[n-1] != Target {
+					if q.MarksOf(markDst, names)[n-1] != Target {
 						b.Fatal("not pending")
 					}
 				}

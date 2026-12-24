@@ -60,9 +60,14 @@ func plainRemoved(l *Lister, p string) {
 // names that start the same, roots and separators at the end.
 func randomPath(r *rand.Rand) string {
 	pick := func(s ...string) string { return s[r.IntN(len(s))] }
+	sep, other := `\`, `/`
+	if filepath.Separator == '/' {
+		sep, other = other, sep
+	}
 	p := pick(`C:`, `c:`, `\\srv\share`, `/data`, ``)
 	for range r.IntN(4) {
-		p += pick(`\`, `\`, `\`, `/`) + pick("a", "A", "ab", "b", "s", "ſ", "k", "\u212a", "ä", "Ä", "\u0250", "\u2c6f", "\xff", "\ufffd")
+		// Mostly the separator of the system, now and then the other one.
+		p += pick(sep, sep, sep, other) + pick("a", "A", "ab", "b", "s", "ſ", "k", "\u212a", "ä", "Ä", "\u0250", "\u2c6f", "\xff", "\ufffd")
 	}
 	return p + pick("", "", "", "", `\`, `/`, `\\`)
 }
@@ -153,7 +158,11 @@ func TestRemovedAsPlain(t *testing.T) {
 				t.Fatalf("%q lock %q: %q %v, want %q %v\n%q", got.Path, lock, got.LockPath, got.deferred, want.LockPath, want.deferred, paths)
 			}
 		}
-		if again < 100 {
+		least := 100
+		if !foldsCase { // fewer of the paths are the same
+			least = 50
+		}
+		if again < least {
 			t.Fatalf("the lock moved more than once only %d times", again)
 		}
 	})
@@ -260,8 +269,11 @@ func TestIndexesOfAsPlain(t *testing.T) {
 			}
 		}
 	}
-	if folded < 1000 {
+	if foldsCase && folded < 1000 {
 		t.Fatalf("only %d found by another spelling", folded)
+	}
+	if !foldsCase && folded > 0 {
+		t.Fatalf("%d found by another spelling", folded)
 	}
 }
 
@@ -270,7 +282,7 @@ func TestIndexesOfAsPlain(t *testing.T) {
 func TestSelectAwaited(t *testing.T) {
 	l := newMemLister(files("a", "b", "c", "d"))
 	l.Click(0, false, false)
-	l.SelectWhenAppears([]string{"C", "b", "e"})
+	l.SelectWhenAppears([]string{spelled("c", "C"), "b", "e"})
 	if !l.Awaiting() || !slices.Equal(l.SelectedNames(), []string{"a"}) {
 		t.Fatalf("e is missing: awaiting %v, selected %q", l.Awaiting(), l.SelectedNames())
 	}

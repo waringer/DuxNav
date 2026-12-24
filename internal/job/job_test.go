@@ -492,7 +492,7 @@ func snapshot(q *Queue, id int) Info {
 func TestMkdirRenameCreate(t *testing.T) {
 	root := t.TempDir()
 	q := newQueue(t, Config{})
-	i := run(t, q, Spec{Kind: Mkdir, Dest: root, Names: []string{"one", `two\three`, "one", "bad?"}})
+	i := run(t, q, Spec{Kind: Mkdir, Dest: root, Names: []string{"one", filepath.Join("two", "three"), "one", "bad\x01"}})
 	if len(i.Errors) != 1 { // "one" twice is no error, it is there
 		t.Fatalf("errors %v", i.Errors)
 	}
@@ -521,7 +521,7 @@ func TestMkdirExisting(t *testing.T) {
 	os.MkdirAll(filepath.Join(root, "a", "b"), 0o755)
 	write(t, filepath.Join(root, "f"), "")
 	q := newQueue(t, Config{})
-	i := run(t, q, Spec{Kind: Mkdir, Dest: root, Names: []string{"a", `a\b`, `a\c`, "a", "f", `f\x`}})
+	i := run(t, q, Spec{Kind: Mkdir, Dest: root, Names: []string{"a", filepath.Join("a", "b"), filepath.Join("a", "c"), "a", "f", filepath.Join("f", "x")}})
 	var failed []string
 	for _, e := range i.Errors {
 		if !errors.Is(e.Err, fs.ErrExist) {
@@ -724,6 +724,18 @@ func (f *gateFS) CopyFile(ctx context.Context, src, dst string, ow bool, pr func
 		return ctx.Err()
 	}
 	return f.FS.CopyFile(ctx, src, dst, ow, pr)
+}
+
+// List lists by name, as NTFS does: other file systems have their own order,
+// and the tests count on which file comes next.
+func (f *gateFS) List(ctx context.Context, dir string, out func([]vfs.Entry)) error {
+	var es []vfs.Entry
+	if err := f.FS.List(ctx, dir, func(b []vfs.Entry) { es = append(es, b...) }); err != nil {
+		return err
+	}
+	slices.SortFunc(es, func(a, b vfs.Entry) int { return strings.Compare(a.Name, b.Name) })
+	out(es)
+	return nil
 }
 
 func TestLaneRunningAndFileProgress(t *testing.T) {

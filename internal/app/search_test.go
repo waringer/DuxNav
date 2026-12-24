@@ -6,12 +6,14 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
+	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -24,11 +26,20 @@ func mustSearch(t *testing.T, from string, terms map[string]string, vis Visibili
 	return FormatSearchPath(SearchQuery{From: from, Filter: f, Vis: vis})
 }
 
+// searchText is the text s about a search with the folders in it (C:\x, C:\y,
+// C:\My Files) as winPath gives them.
+func searchText(s string) string {
+	for _, p := range []string{`C:\x`, `C:\y`, `C:\My Files`} {
+		s = strings.ReplaceAll(s, p, testtemp.Path(p))
+	}
+	return s
+}
+
 // The location carries the whole search: in a fixed order, quoted where
 // needed, and it reads back to the same search.
 func TestSearchPath(t *testing.T) {
-	p := mustSearch(t, `C:\My Files`, map[string]string{"SIZE": ">1MB", "NAME": `re:a "b"`, "EXT": "go"}, Visibility{Hidden: true})
-	want := `::search\FROM="C:\My Files" NAME="re:a ""b""" SIZE=>1MB EXT=go HIDDEN=yes SYSTEM=no`
+	p := mustSearch(t, winPath(`C:\My Files`), map[string]string{"SIZE": ">1MB", "NAME": `re:a "b"`, "EXT": "go"}, Visibility{Hidden: true})
+	want := searchText(`::search\FROM="C:\My Files" NAME="re:a ""b""" SIZE=>1MB EXT=go HIDDEN=yes SYSTEM=no`)
 	if p != want {
 		t.Fatalf("format:\n got %s\nwant %s", p, want)
 	}
@@ -36,30 +47,30 @@ func TestSearchPath(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if q.From != `C:\My Files` || q.Filter.Get("NAME") != `re:a "b"` || q.Filter.Get("SIZE") != ">1MB" || q.Vis != (Visibility{Hidden: true}) {
+	if q.From != winPath(`C:\My Files`) || q.Filter.Get("NAME") != `re:a "b"` || q.Filter.Get("SIZE") != ">1MB" || q.Vis != (Visibility{Hidden: true}) {
 		t.Fatalf("parse: %+v", q)
 	}
 	if got := FormatSearchPath(q); got != p {
 		t.Errorf("round trip: %s", got)
 	}
 	// Any order and case of keys, the same search.
-	if q2, err := ParseSearchPath(`::search\system=no ext=go HIDDEN=yes NAME="re:a ""b""" SIZE=>1MB FROM="C:\My Files"`); err != nil || FormatSearchPath(q2) != p {
+	if q2, err := ParseSearchPath(searchText(`::search\system=no ext=go HIDDEN=yes NAME="re:a ""b""" SIZE=>1MB FROM="C:\My Files"`)); err != nil || FormatSearchPath(q2) != p {
 		t.Errorf("other order: %v %v", FormatSearchPath(q2), err)
 	}
 	// normalize leaves it alone (no trailing quote to trim).
 	if got := normalize(p); got != p {
 		t.Errorf("normalize: %s", got)
 	}
-	if !IsSearch(p) || VirtualKind(p) != KindSearch || VirtualKind(RecycleBin) != KindBin || VirtualKind(`C:\x`) != KindNone {
+	if !IsSearch(p) || VirtualKind(p) != KindSearch || VirtualKind(RecycleBin) != KindBin || VirtualKind(winPath(`C:\x`)) != KindNone {
 		t.Errorf("kinds")
 	}
 	if got := VirtualName(p); got != `Search: re:a "b"` {
 		t.Errorf("name: %s", got)
 	}
-	if got := SearchTitle(mustSearch(t, `C:\x`, map[string]string{"NAME": "*.go"}, Visibility{})); got != `Search *.go in C:\x` {
+	if got := SearchTitle(mustSearch(t, winPath(`C:\x`), map[string]string{"NAME": "*.go"}, Visibility{})); got != searchText(`Search *.go in C:\x`) {
 		t.Errorf("title: %s", got)
 	}
-	if got := VirtualName(mustSearch(t, `C:\x`, map[string]string{"SIZE": ">1MB"}, Visibility{})); got != "Search: SIZE=>1MB" {
+	if got := VirtualName(mustSearch(t, winPath(`C:\x`), map[string]string{"SIZE": ">1MB"}, Visibility{})); got != "Search: SIZE=>1MB" {
 		t.Errorf("name without NAME: %s", got)
 	}
 	for _, bad := range []string{
@@ -75,7 +86,7 @@ func TestSearchPath(t *testing.T) {
 		`::search\FROM=::{645FF040-5081-101B-9F08-00AA002F954E}`, // no folder
 		`::search`, `::searchx\FROM=C:\x`,
 	} {
-		if _, err := ParseSearchPath(bad); err == nil {
+		if _, err := ParseSearchPath(searchText(bad)); err == nil {
 			t.Errorf("accepted %s", bad)
 		}
 	}
@@ -83,11 +94,11 @@ func TestSearchPath(t *testing.T) {
 
 // Go UP leads from a search to where it started; it has no children.
 func TestSearchParent(t *testing.T) {
-	p := mustSearch(t, `X:\r`, map[string]string{"NAME": "*.go"}, Visibility{})
-	if parent, name := parentOf(p); parent != `X:\r` || name != "" {
+	p := mustSearch(t, winPath(`X:\r`), map[string]string{"NAME": "*.go"}, Visibility{})
+	if parent, name := parentOf(p); parent != winPath(`X:\r`) || name != "" {
 		t.Errorf("parent %q %q", parent, name)
 	}
-	if childOf(p, `X:\r\a`) != "" || childOf(`X:\`, p) != "" {
+	if childOf(p, winPath(`X:\r\a`)) != "" || childOf(winPath(`X:\`), p) != "" {
 		t.Error("child")
 	}
 }
@@ -99,13 +110,13 @@ func searchTree() denyFS {
 	link := vfs.Entry{Name: "lnk", Attr: vfs.AttrDir | vfs.AttrLink}
 	return denyFS{
 		dirs: map[string][]vfs.Entry{
-			`X:\r`:          {fileE("a.go", 10), fileE("b.txt", 20), dirE("sub"), hidden, link, dirE("deny")},
-			`X:\r\sub`:      {fileE("c.go", 3000), dirE("d.go")},
-			`X:\r\sub\d.go`: {},
-			`X:\r\hid`:      {fileE("e.go", 1)},
-			`X:\r\lnk`:      {fileE("f.go", 1)},
+			winPath(`X:\r`):          {fileE("a.go", 10), fileE("b.txt", 20), dirE("sub"), hidden, link, dirE("deny")},
+			winPath(`X:\r\sub`):      {fileE("c.go", 3000), dirE("d.go")},
+			winPath(`X:\r\sub\d.go`): {},
+			winPath(`X:\r\hid`):      {fileE("e.go", 1)},
+			winPath(`X:\r\lnk`):      {fileE("f.go", 1)},
 		},
-		deny: map[string]bool{`X:\r\deny`: true},
+		deny: map[string]bool{winPath(`X:\r\deny`): true},
 	}
 }
 
@@ -120,7 +131,7 @@ func runSearch(t *testing.T, s SearchFS, p string) ([]string, *SearchReport, err
 		mu.Lock()
 		defer mu.Unlock()
 		for _, e := range b {
-			if e.Ext == nil || !strings.HasSuffix(e.Name, `\`+e.Ext.Display) {
+			if e.Ext == nil || !strings.HasSuffix(e.Name, string(filepath.Separator)+e.Ext.Display) {
 				t.Errorf("hit %+v: no full path with Ext", e)
 				continue
 			}
@@ -155,26 +166,26 @@ func TestSearchFS(t *testing.T) {
 		// No criteria: everything there is.
 		{"all", nil, Visibility{}, []string{"sub|c.go", "sub|d.go", "|a.go", "|b.txt", "|deny", "|lnk", "|sub"}},
 	} {
-		got, r, err := runSearch(t, s, mustSearch(t, `X:\r`, tc.terms, tc.vis))
+		got, r, err := runSearch(t, s, mustSearch(t, winPath(`X:\r`), tc.terms, tc.vis))
 		want := slices.Clone(tc.want)
 		slices.Sort(want)
 		if err != nil || !slices.Equal(got, want) {
 			t.Errorf("%s: %v %v, want %v", tc.name, got, err, want)
 		}
-		if n, list := r.Skipped(); n != 1 || len(list) != 1 || !strings.Contains(list[0], `X:\r\deny`) {
+		if n, list := r.Skipped(); n != 1 || len(list) != 1 || !strings.Contains(list[0], winPath(`X:\r\deny`)) {
 			t.Errorf("%s: skipped %d %v", tc.name, n, list)
 		}
 	}
 	// FROM itself unreadable or gone: the error of the listing.
-	if _, _, err := runSearch(t, s, mustSearch(t, `X:\r\deny`, nil, Visibility{})); !errors.Is(err, fs.ErrPermission) {
+	if _, _, err := runSearch(t, s, mustSearch(t, winPath(`X:\r\deny`), nil, Visibility{})); !errors.Is(err, fs.ErrPermission) {
 		t.Errorf("deny: %v", err)
 	}
-	if _, _, err := runSearch(t, s, mustSearch(t, `X:\gone`, nil, Visibility{})); !errors.Is(err, fs.ErrNotExist) {
+	if _, _, err := runSearch(t, s, mustSearch(t, winPath(`X:\gone`), nil, Visibility{})); !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("gone: %v", err)
 	}
 	// Stat builds the hit like List.
-	e, err := s.Stat(mustSearch(t, `X:\r`, nil, Visibility{}), `X:\r\sub\c.go`)
-	if err != nil || e.Name != `X:\r\sub\c.go` || e.DisplayName() != "c.go" || Origin(&e) != "sub" || e.Size != 3000 {
+	e, err := s.Stat(mustSearch(t, winPath(`X:\r`), nil, Visibility{}), winPath(`X:\r\sub\c.go`))
+	if err != nil || e.Name != winPath(`X:\r\sub\c.go`) || e.DisplayName() != "c.go" || Origin(&e) != "sub" || e.Size != 3000 {
 		t.Errorf("stat: %+v %v", e, err)
 	}
 }
@@ -200,9 +211,9 @@ func (f gateFS) List(ctx context.Context, dir string, out func([]vfs.Entry)) err
 
 // Hits arrive while the search still runs; a cancel ends it at once.
 func TestSearchFSStreams(t *testing.T) {
-	g := gateFS{denyFS: searchTree(), hold: `X:\r\sub`, gate: make(chan struct{})}
+	g := gateFS{denyFS: searchTree(), hold: winPath(`X:\r\sub`), gate: make(chan struct{})}
 	s := SearchFS{Base: g, Slots: 2}
-	p := mustSearch(t, `X:\r`, map[string]string{"NAME": "*.go"}, Visibility{})
+	p := mustSearch(t, winPath(`X:\r`), map[string]string{"NAME": "*.go"}, Visibility{})
 	first := make(chan string, 10)
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan error, 1)
@@ -239,16 +250,16 @@ func TestSearchFSStreams(t *testing.T) {
 
 // Full batches go on at once, not only when the flush timer fires.
 func TestSearchFSBatches(t *testing.T) {
-	f := denyFS{dirs: map[string][]vfs.Entry{`X:\r`: {dirE("a"), dirE("b"), dirE("c")}}}
+	f := denyFS{dirs: map[string][]vfs.Entry{winPath(`X:\r`): {dirE("a"), dirE("b"), dirE("c")}}}
 	for _, d := range []string{"a", "b", "c"} {
 		var es []vfs.Entry
 		for i := range searchBatch * 2 / 3 {
 			es = append(es, fileE(fmt.Sprintf("%s%d.go", d, i), 1))
 		}
-		f.dirs[`X:\r\`+d] = es
+		f.dirs[winPath(`X:\r\`+d)] = es
 	}
 	var sizes []int
-	err := SearchFS{Base: f, Slots: 1}.List(context.Background(), mustSearch(t, `X:\r`, map[string]string{"NAME": "*.go"}, Visibility{}), func(b []vfs.Entry) {
+	err := SearchFS{Base: f, Slots: 1}.List(context.Background(), mustSearch(t, winPath(`X:\r`), map[string]string{"NAME": "*.go"}, Visibility{}), func(b []vfs.Entry) {
 		sizes = append(sizes, len(b))
 	})
 	if err != nil || len(sizes) < 2 {
@@ -261,9 +272,9 @@ func TestSearchFSBatches(t *testing.T) {
 type lateFS struct{}
 
 func (lateFS) List(ctx context.Context, dir string, out func([]vfs.Entry)) error {
-	out([]vfs.Entry{fileE(`X:\r\a.go`, 1)})
+	out([]vfs.Entry{fileE(winPath(`X:\r\a.go`), 1)})
 	<-ctx.Done()
-	out([]vfs.Entry{fileE(`X:\r\late.go`, 1)})
+	out([]vfs.Entry{fileE(winPath(`X:\r\late.go`), 1)})
 	return ctx.Err()
 }
 
@@ -271,9 +282,9 @@ func (lateFS) Stat(string, string) (vfs.Entry, error) { return vfs.Entry{}, fs.E
 
 // After StopLoading, nothing the search still sends reaches the list.
 func TestListerStopLate(t *testing.T) {
-	h := newDenyHarness(t, searchTree(), `X:\r`)
+	h := newDenyHarness(t, searchTree(), winPath(`X:\r`))
 	h.l.fs = vfs.Mux{Default: searchTree(), Routes: map[string]vfs.Provider{SearchRoot: lateFS{}}}
-	p := mustSearch(t, `X:\r`, nil, Visibility{})
+	p := mustSearch(t, winPath(`X:\r`), nil, Visibility{})
 	h.l.Navigate(p)
 	deadline := time.After(5 * time.Second)
 	for h.l.Path != p || h.l.Len() == 0 {
@@ -300,7 +311,7 @@ func searchHarness(t *testing.T, g gateFS) *harness {
 		SearchRoot: SearchFS{Base: g, Slots: 2},
 		RecycleBin: binFS{es: []vfs.Entry{binE(`C:\$R1`, "a", false)}},
 	}}
-	h := newDenyHarness(t, g.denyFS, `X:\r`)
+	h := newDenyHarness(t, g.denyFS, winPath(`X:\r`))
 	h.l.fs = mux
 	return h
 }
@@ -309,7 +320,7 @@ func searchHarness(t *testing.T, g gateFS) *harness {
 // Back and Forward move between them.
 func TestListerSearch(t *testing.T) {
 	h := searchHarness(t, gateFS{denyFS: searchTree()})
-	p := mustSearch(t, `X:\r`, map[string]string{"NAME": "*.go"}, Visibility{})
+	p := mustSearch(t, winPath(`X:\r`), map[string]string{"NAME": "*.go"}, Visibility{})
 	h.l.Navigate(p)
 	h.settle(t)
 	if h.l.Path != p || h.l.Len() != 3 || h.l.Message != "" {
@@ -323,7 +334,7 @@ func TestListerSearch(t *testing.T) {
 	}
 	h.l.Up()
 	h.settle(t)
-	if h.l.Path != `X:\r` {
+	if h.l.Path != winPath(`X:\r`) {
 		t.Fatalf("up: %s", h.l.Path)
 	}
 	if n, _ := h.l.SearchSkipped(); n != 0 {
@@ -336,10 +347,10 @@ func TestListerSearch(t *testing.T) {
 	}
 	// A search whose folder is gone: shown empty with the reason, no
 	// fallback to a parent.
-	gone := mustSearch(t, `X:\r\gone`, nil, Visibility{})
+	gone := mustSearch(t, winPath(`X:\r\gone`), nil, Visibility{})
 	h.l.Navigate(gone)
 	h.settle(t)
-	if h.l.Path != gone || h.l.Len() != 0 || h.l.Missing || !strings.Contains(h.l.Message, `Not found: X:\r\gone`) {
+	if h.l.Path != gone || h.l.Len() != 0 || h.l.Missing || !strings.Contains(h.l.Message, "Not found: "+winPath(`X:\r\gone`)) {
 		t.Errorf("gone: %q %d %v %q", h.l.Path, h.l.Len(), h.l.Missing, h.l.Message)
 	}
 }
@@ -347,9 +358,9 @@ func TestListerSearch(t *testing.T) {
 // StopLoading keeps the hits found so far, Stopped says so; a refresh
 // searches again.
 func TestListerStopSearch(t *testing.T) {
-	g := gateFS{denyFS: searchTree(), hold: `X:\r\sub`, gate: make(chan struct{})}
+	g := gateFS{denyFS: searchTree(), hold: winPath(`X:\r\sub`), gate: make(chan struct{})}
 	h := searchHarness(t, g)
-	p := mustSearch(t, `X:\r`, map[string]string{"NAME": "*.go"}, Visibility{})
+	p := mustSearch(t, winPath(`X:\r`), map[string]string{"NAME": "*.go"}, Visibility{})
 	h.l.Navigate(p)
 	deadline := time.After(5 * time.Second)
 	for h.l.Path != p || h.l.Len() == 0 { // X:\r is shown until the first hit
@@ -387,7 +398,7 @@ func TestSearchSort(t *testing.T) {
 	if h.l.Sort != bin {
 		t.Fatalf("bin: %+v", h.l.Sort)
 	}
-	h.l.Navigate(mustSearch(t, `X:\r`, map[string]string{"NAME": "*.go", "SHOW": "files"}, Visibility{Hidden: true}))
+	h.l.Navigate(mustSearch(t, winPath(`X:\r`), map[string]string{"NAME": "*.go", "SHOW": "files"}, Visibility{Hidden: true}))
 	h.settle(t)
 	if h.l.Sort != search || h.l.TabSort().Key != BySize {
 		t.Fatalf("search: %+v own %+v", h.l.Sort, h.l.TabSort())
@@ -404,7 +415,7 @@ func TestSearchSort(t *testing.T) {
 	if search.Key != ByName || bin.Key != ByDeleted {
 		t.Errorf("shared: search %+v bin %+v", search, bin)
 	}
-	h.l.Navigate(`X:\r`)
+	h.l.Navigate(winPath(`X:\r`))
 	h.settle(t)
 	if h.l.Sort.Key != BySize {
 		t.Errorf("back home: %+v", h.l.Sort)
@@ -415,9 +426,9 @@ func TestSearchSort(t *testing.T) {
 // only when it is yes, and they read back.
 func TestSearchPathContains(t *testing.T) {
 	f, _ := ParseAdvFilter(map[string]string{"NAME": "*.go"})
-	q := SearchQuery{From: `C:\x`, Filter: f, Contains: `say "hi"`, Case: true}
+	q := SearchQuery{From: winPath(`C:\x`), Filter: f, Contains: `say "hi"`, Case: true}
 	p := FormatSearchPath(q)
-	want := `::search\FROM=C:\x NAME=*.go CONTAINS="say ""hi""" CASE=yes HIDDEN=no SYSTEM=no`
+	want := searchText(`::search\FROM=C:\x NAME=*.go CONTAINS="say ""hi""" CASE=yes HIDDEN=no SYSTEM=no`)
 	if p != want {
 		t.Fatalf("format:\n got %s\nwant %s", p, want)
 	}
@@ -429,16 +440,16 @@ func TestSearchPathContains(t *testing.T) {
 	if p := FormatSearchPath(q); strings.Contains(p, "CASE") {
 		t.Errorf("CASE=no written: %s", p)
 	}
-	if q3, err := ParseSearchPath(`::search\FROM=C:\x CONTAINS=a case=No`); err != nil || q3.Case || q3.Contains != "a" {
+	if q3, err := ParseSearchPath(searchText(`::search\FROM=C:\x CONTAINS=a case=No`)); err != nil || q3.Case || q3.Contains != "a" {
 		t.Errorf("CASE=no: %+v %v", q3, err)
 	}
 	if got := SearchLabel(p); got != `Search: *.go containing "say "hi""` {
 		t.Errorf("label %s", got)
 	}
-	if got := SearchLabel(FormatSearchPath(SearchQuery{From: `C:\x`, Contains: "foo"})); got != `Search: containing "foo"` {
+	if got := SearchLabel(FormatSearchPath(SearchQuery{From: winPath(`C:\x`), Contains: "foo"})); got != `Search: containing "foo"` {
 		t.Errorf("label without NAME: %s", got)
 	}
-	if got := SearchTitle(FormatSearchPath(SearchQuery{From: `C:\x`, Contains: "foo"})); got != `Search containing "foo" in C:\x` {
+	if got := SearchTitle(FormatSearchPath(SearchQuery{From: winPath(`C:\x`), Contains: "foo"})); got != searchText(`Search containing "foo" in C:\x`) {
 		t.Errorf("title: %s", got)
 	}
 	for _, bad := range []string{
@@ -447,7 +458,7 @@ func TestSearchPathContains(t *testing.T) {
 		`::search\FROM=C:\x CONTAINS=a CASE=maybe`, // yes or no
 		`::search\FROM=C:\x CONTAINS=a CONTAINS=b`, // twice
 	} {
-		if _, err := ParseSearchPath(bad); err == nil {
+		if _, err := ParseSearchPath(searchText(bad)); err == nil {
 			t.Errorf("accepted %s", bad)
 		}
 	}
@@ -476,18 +487,18 @@ func TestSearchFSContains(t *testing.T) {
 	link := vfs.Entry{Name: "l.txt", Size: 5, Attr: vfs.AttrLink}
 	f := contentFS{
 		denyFS: denyFS{dirs: map[string][]vfs.Entry{
-			`X:\r`:        {fileE("a.txt", 9), fileE("b.txt", 9), fileE("big.txt", 200), dirE("needle"), offline, link, fileE("locked.txt", 9)},
-			`X:\r\sub`:    {},
-			`X:\r\needle`: {fileE("c.go", 12), fileE("d.txt", 12)},
+			winPath(`X:\r`):        {fileE("a.txt", 9), fileE("b.txt", 9), fileE("big.txt", 200), dirE("needle"), offline, link, fileE("locked.txt", 9)},
+			winPath(`X:\r\sub`):    {},
+			winPath(`X:\r\needle`): {fileE("c.go", 12), fileE("d.txt", 12)},
 		}},
 		files: map[string]string{
-			`X:\r\a.txt`:        "a Needle",
-			`X:\r\b.txt`:        "nothing",
-			`X:\r\big.txt`:      "needle" + strings.Repeat(" ", 194),
-			`X:\r\o.txt`:        "needle",
-			`X:\r\l.txt`:        "needle",
-			`X:\r\needle\c.go`:  "// needle go",
-			`X:\r\needle\d.txt`: "NEEDLE again",
+			winPath(`X:\r\a.txt`):        "a Needle",
+			winPath(`X:\r\b.txt`):        "nothing",
+			winPath(`X:\r\big.txt`):      "needle" + strings.Repeat(" ", 194),
+			winPath(`X:\r\o.txt`):        "needle",
+			winPath(`X:\r\l.txt`):        "needle",
+			winPath(`X:\r\needle\c.go`):  "// needle go",
+			winPath(`X:\r\needle\d.txt`): "NEEDLE again",
 		},
 	}
 	s := SearchFS{Base: f, Slots: 2, MaxContent: func() int64 { return 100 }}
@@ -497,7 +508,7 @@ func TestSearchFSContains(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, r, err := runSearch(t, s, FormatSearchPath(SearchQuery{From: `X:\r`, Filter: ft, Contains: text, Case: cased}))
+		got, r, err := runSearch(t, s, FormatSearchPath(SearchQuery{From: winPath(`X:\r`), Filter: ft, Contains: text, Case: cased}))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -507,7 +518,7 @@ func TestSearchFSContains(t *testing.T) {
 	if want := []string{`needle|c.go`, `needle|d.txt`, "|a.txt"}; !slices.Equal(got, want) {
 		t.Errorf("hits %v, want %v", got, want)
 	}
-	if n, list := r.Skipped(); n != 1 || r.SkippedFiles() != 1 || len(list) != 1 || !strings.Contains(list[0], `X:\r\locked.txt`) {
+	if n, list := r.Skipped(); n != 1 || r.SkippedFiles() != 1 || len(list) != 1 || !strings.Contains(list[0], winPath(`X:\r\locked.txt`)) {
 		t.Errorf("skipped %d %v files %d", n, list, r.SkippedFiles())
 	}
 	if got, _ := run(nil, "Needle", true); !slices.Equal(got, []string{"|a.txt"}) {
@@ -529,15 +540,15 @@ func TestSearchFSContains(t *testing.T) {
 func TestContentSearchGrown(t *testing.T) {
 	f := contentFS{
 		denyFS: denyFS{dirs: map[string][]vfs.Entry{
-			`X:\r`: {fileE("grew.txt", 10), fileE("ok.txt", 10)},
+			winPath(`X:\r`): {fileE("grew.txt", 10), fileE("ok.txt", 10)},
 		}},
 		files: map[string]string{
-			`X:\r\grew.txt`: strings.Repeat(" ", 150) + "needle",
-			`X:\r\ok.txt`:   "needle",
+			winPath(`X:\r\grew.txt`): strings.Repeat(" ", 150) + "needle",
+			winPath(`X:\r\ok.txt`):   "needle",
 		},
 	}
 	s := SearchFS{Base: f, Slots: 1, MaxContent: func() int64 { return 100 }}
-	got, r, err := runSearch(t, s, FormatSearchPath(SearchQuery{From: `X:\r`, Contains: "needle"}))
+	got, r, err := runSearch(t, s, FormatSearchPath(SearchQuery{From: winPath(`X:\r`), Contains: "needle"}))
 	if err != nil {
 		t.Fatal(err)
 	}

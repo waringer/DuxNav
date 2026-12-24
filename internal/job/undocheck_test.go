@@ -5,8 +5,11 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 	"time"
+
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // undoAsked runs an Undo of steps that asks about errors. Each question
@@ -152,7 +155,12 @@ func TestUndoFolderStamp(t *testing.T) {
 		dir := filepath.Join(dest, "dir")
 		var answers []ErrorAction
 		if replace {
-			if err := os.RemoveAll(dir); err != nil {
+			gone := func() error { return os.RemoveAll(dir) }
+			if runtime.GOOS != "windows" {
+				// Linux gives the inode of a removed folder to the next one.
+				gone = func() error { return os.Rename(dir, filepath.Join(t.TempDir(), "dir")) }
+			}
+			if err := gone(); err != nil {
 				t.Fatal(err)
 			}
 			write(t, filepath.Join(dir, "g.txt"), "g")
@@ -235,9 +243,10 @@ func TestRetryFailedUndo(t *testing.T) {
 
 // TestRedoSteps: an entry within a step's folder becomes a step of its own.
 func TestRedoSteps(t *testing.T) {
-	steps := []UndoStep{{Op: UndoMove, From: `C:\a\d`, To: `D:\b\d`}, {Op: UndoRecycle, To: `D:\b\x`}}
-	got := redoSteps(steps, []Item{{Src: `D:\b\d\f`, Dst: `C:\a\d\f`}, {Src: `D:\b\x`}})
-	want := []UndoStep{{Op: UndoMove, From: `C:\a\d\f`, To: `D:\b\d\f`}, {Op: UndoRecycle, To: `D:\b\x`}}
+	p := testtemp.Path
+	steps := []UndoStep{{Op: UndoMove, From: p(`C:\a\d`), To: p(`D:\b\d`)}, {Op: UndoRecycle, To: p(`D:\b\x`)}}
+	got := redoSteps(steps, []Item{{Src: p(`D:\b\d\f`), Dst: p(`C:\a\d\f`)}, {Src: p(`D:\b\x`)}})
+	want := []UndoStep{{Op: UndoMove, From: p(`C:\a\d\f`), To: p(`D:\b\d\f`)}, {Op: UndoRecycle, To: p(`D:\b\x`)}}
 	if len(got) != len(want) || got[0] != want[0] || got[1] != want[1] {
 		t.Fatalf("got %+v", got)
 	}

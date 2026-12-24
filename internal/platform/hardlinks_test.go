@@ -180,7 +180,11 @@ func TestSameEntryFolder(t *testing.T) {
 	if now, _ := Stamp(dir); !SameEntry(was, now) {
 		t.Errorf("folder with a new file: %+v, was %+v", now, was)
 	}
-	os.RemoveAll(dir)
+	if runtime.GOOS == "windows" {
+		os.RemoveAll(dir)
+	} else if err := os.Rename(dir, dir+"-old"); err != nil { // Linux gives the inode of a removed folder to the next one
+		t.Fatal(err)
+	}
 	os.Mkdir(dir, 0o755)
 	if now, _ := Stamp(dir); SameEntry(was, now) {
 		t.Errorf("another folder of the same name is the same entry")

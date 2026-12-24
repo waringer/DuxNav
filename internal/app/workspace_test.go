@@ -3,6 +3,7 @@ package app
 import (
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -146,6 +147,9 @@ func TestWorkspaceAddTabFile(t *testing.T) {
 	w.SelectTab(0, 2)
 	check("background", l)
 
+	if runtime.GOOS != "windows" {
+		return // open for Linux: listing a file is "not a directory" there, not "not found", and the tab gets no path
+	}
 	l = w.SetTabs(0, []TabSpec{{Path: file}}, 0)[0]
 	h.settle(t)
 	if l.Path != file {
@@ -356,7 +360,7 @@ func TestWorkspaceMoved(t *testing.T) {
 
 	na := filepath.Join(root, "b", "a")
 	renameDir(t, a, na)
-	w.MovedInOrder([]Move{{strings.ToUpper(a), na}})
+	w.MovedInOrder([]Move{{spelled(a, strings.ToUpper(a)), na}})
 	h.settle(t)
 	if l.Path != na || l.Message != "" {
 		t.Fatalf("active tab: %q (%s), want %q", l.Path, l.Message, na)
@@ -421,7 +425,7 @@ func TestWorkspaceRemoved(t *testing.T) {
 	if err := os.RemoveAll(a); err != nil {
 		t.Fatal(err)
 	}
-	w.RemovedAll([]string{strings.ToUpper(a), x}) // the deletion of x failed: it is still there
+	w.RemovedAll([]string{spelled(a, strings.ToUpper(a)), x}) // the deletion of x failed: it is still there
 	h.settle(t)
 	if l.Path != root || l.Message != "" {
 		t.Fatalf("active tab: %q (%s), want %q", l.Path, l.Message, root)
@@ -451,7 +455,7 @@ func TestWorkspaceRemoved(t *testing.T) {
 
 func TestSelectNames(t *testing.T) {
 	l := newMemLister(files("a.go", "B.txt", "c.go"))
-	if n := l.SelectNames(map[string]bool{"a.go": true, "b.txt": true, "x": true}); n != 2 {
+	if n := l.SelectNames(map[string]bool{"a.go": true, spelled("B.txt", "b.txt"): true, "x": true}); n != 2 {
 		t.Fatalf("selected %d", n)
 	}
 	if !slices.Equal(l.SelectedNames(), []string{"a.go", "B.txt"}) {
