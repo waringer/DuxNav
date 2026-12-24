@@ -7,6 +7,7 @@ English | [Deutsch](../de/index.md)
 - [Getting started](getting-started.md): first start, sessions, one instance, portable mode
 - [The interface](interface.md): listers, tabs, views, thumbnails, selection, quick filter, folder tree, path bar
 - [File operations](file-operations.md): jobs, job window, conflicts, undo, Retry as admin, Recycle Bin, clipboard, drag & drop
+- [Administrator rights](admin.md): single steps as administrator, why not all of DuxNav, where `duxnav.exe` should be
 - [Links](links.md): hard links, symbolic links and junctions: recognizing, jumping, creating, keeping when copying
 - [Keys and mouse](keyboard.md): default keys and clicks, and the commands they run
 - [Commands](commands.md): command line, syntax, placeholders, all commands

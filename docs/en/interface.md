@@ -116,6 +116,35 @@ For filters by size, date or attributes see the panel [“Filter”](filter.md) 
 
 Shortcuts (`.lnk`) to folders open the folder; files open with their default program.
 
+### Folders without access
+
+If your rights are not enough for a folder, the list shows a lock, “Access denied” and the path. The tab stays on this path, also after a restart; Back leads to the previous folder. The buttons:
+
+- **Open as admin** (`Go ADMIN`) shows the folder with administrator rights after the Windows UAC prompt. Its access rights stay as they are.
+  - It also applies to the subfolders, to F5, back and forward, until the tab leaves the folder or is closed. The status bar shows “as admin”. Changes by other programs appear by themselves.
+  - DuxNav never does this on its own, not at start and not with F5. A new tab shows the notice again.
+  - The [viewer](viewer.md) works there. Folder tree, folder sizes, search and thumbnails keep using your normal rights.
+  - Copying, moving and deleting there ask with [Retry as admin](file-operations.md#retry-as-admin).
+- **Grant access…** (`Go GRANT`) permanently gives your account the right to read the folder and everything that inherits its access rights, after a question. All programs you run can read it then, so for folders of Windows “Open as admin” is the better choice.
+  - If the path leads through a junction or link, the question also names the place where the folder really lies. Only this folder is changed; if another one has taken its place, the job reports an error.
+  - UAC asks only if your account may not change the access rights itself. If another entry still denies access, DuxNav takes the new one back and says so.
+  - [Undo](file-operations.md#undo) takes the right back while DuxNav is running, later the page “Security” of the Windows properties does.
+  - Some folders, such as `WindowsApps`, do not let administrators change their rights either. DuxNav does not take ownership of a folder.
+- **Retry**, **Go up** and **Close tab**.
+
+How the administrator rights are limited is described in [Administrator rights](admin.md).
+
+### Opening files there
+
+In a folder opened as admin, your normal programs cannot read the files. A double click, Enter or `Open` therefore asks first:
+
+- **Open as administrator** starts the program of the file with administrator rights, on the original. UAC asks every time. The question names the program with its full path, and parameters its file type adds. If the program runs the file, for example a script, the question says so and warns of files from the internet. If this way is not possible, for example for store apps, the question says why.
+- **Open a copy** opens a read-only copy in the temp folder with your normal rights. It is there only with the setting “Offer copies of files opened as admin” (page “Lister” in [Settings](settings.md#lister)), because all programs of your account can read the copy until DuxNav exits.
+- **Programs** (`.exe`, `.com`, `.bat`, `.cmd`) start only as administrator. If the program lies somewhere else than the tab shows, the question names the real place. If another file has taken its place after the question, nothing starts. Batch files with a `%` in their path, and programs on drives such as FAT where Windows cannot identify a file reliably, cannot be started this way; a message says why.
+- **Shortcuts** are followed without a question: folders open in the tab, everything else starts with your normal rights. Those downloaded from the internet lead only to folders.
+
+A program that is already running with normal rights and allows only one instance may take over the file and then fail to open it. Close the program first.
+
 ## Status bar
 
 Below each list: the number of folders and files, the total size, and the free space of the drive. The free space is read again every 10 seconds, on network drives every 30 seconds; two [settings](settings.md#lister) change that. Running jobs show their progress and throughput there; a click opens the job window. An active advanced filter shows as “Filter: … ▾”, with a menu to edit, save or clear it.

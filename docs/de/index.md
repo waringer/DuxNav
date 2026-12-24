@@ -9,6 +9,7 @@ Die Oberfl채che von DuxNav ist englisch. Diese Doku nennt Men체s, Panels und Kn�
 - [Erste Schritte](getting-started.md): erster Start, Sitzung, eine Instanz, Portable-Modus
 - [Die Oberfl채che](interface.md): Lister, Tabs, Ansichten, Thumbnails, Auswahl, Schnellfilter, Ordnerbaum, Pfadleiste
 - [Dateioperationen](file-operations.md): Jobs, Job-Fenster, Konflikte, R체ckg채ngig, Retry as admin, Papierkorb, Zwischenablage, Drag & Drop
+- [Administratorrechte](admin.md): einzelne Schritte als Administrator, warum nicht ganz DuxNav, wo `duxnav.exe` liegen sollte
 - [Links](links.md): Hardlinks, symbolische Links und Junctions: erkennen, springen, anlegen, beim Kopieren erhalten
 - [Tastatur und Maus](keyboard.md): Standardbelegung von Tasten und Klicks und die Befehle dahinter
 - [Befehle](commands.md): Befehlszeile, Syntax, Platzhalter, alle Befehle

@@ -59,9 +59,16 @@ Conflict and error questions appear in the job window while the job has one. Oth
 
 ## Retry as admin
 
-When an operation fails with “Access denied”, the error question offers **Retry as admin**. This works for every file operation, including undo. After you confirm the Windows UAC prompt, the rest of the job runs through an elevated helper process, and the job window shows “(admin)”.
+When an operation fails with “Access denied”, the error question offers **Retry as admin**. This works for every file operation, including undo, and also if access to the source is missing, for example when you copy out of a [folder opened as admin](interface.md#folders-without-access). After you confirm the Windows UAC prompt, the rest of the job runs through an elevated helper process, and the job window shows “(admin)”.
 
-The helper stays for 30 seconds after the last elevated job, so another “Retry as admin” within that time does not ask UAC again. The setting “Keep elevated helper after a job” (page “Jobs” in [Settings](settings.md#jobs)) changes this time. For a job, the helper works only in the folders that belong to that job; when copying, moving and deleting, of the sources only on the entries themselves. It does not follow a junction or link that leads out of them, for example when creating a folder behind a junction: the job then reports “path is not part of the job”. The link itself can still be renamed, moved and deleted.
+The helper stays for 30 seconds after the last elevated job, and as long as a tab shows a folder opened as admin, so another “Retry as admin” within that time does not ask UAC again. The setting “Keep elevated helper after a job” (page “Jobs” in [Settings](settings.md#jobs)) changes this time. For a job, the helper works only in the folders that belong to that job; when copying, moving and deleting, of the sources only on the entries themselves. It does not follow a junction or link inside them, for example when creating a folder behind a junction: the job then reports an error. The link itself can still be renamed, moved and deleted.
+
+- **Moved folders:** the helper works only where the paths of the job led when it started. If a folder of the job is moved, or replaced by a link, while a question is open, the job reports an error, also after “Retry”. Start the job again then.
+- **Network:** copies within one share run through your computer instead of only on the server and can take longer.
+- **Copied links:** a junction or symbolic link copied this way does not count as created by an administrator for Windows. Specially protected programs do not follow it.
+- **Moved files** keep their access rights on the same drive, so they can still be locked for you at the new place. Copies get those of the target folder.
+
+More about this in [Administrator rights](admin.md).
 
 ## Undo
 
@@ -75,6 +82,7 @@ The helper stays for 30 seconds after the last elevated job, so another “Retry
 | Copy | Moves the new copies to the recycle bin; where there is none, asks as for [Del](#delete) |
 | Delete to the recycle bin | Restores at the old place, with the folder's permissions, as Explorer's “Restore” does |
 | Restore from the recycle bin | Moves back to the recycle bin |
+| [Grant access](interface.md#folders-without-access) | Takes the right back; asks first if the rights of your account on the folder changed since |
 
 If an entry changed since the job, for example a copy you have edited meanwhile, undo asks first (“changed since the job”): **Skip** (preselected) leaves it as it is, **Undo anyway** takes it back all the same. If a step of the undo fails, **Retry failed** in the job window repeats it.
 
@@ -152,6 +160,8 @@ While dragging, the list and the tree scroll at their edge. Resting over a colla
 ### Out of DuxNav
 
 Drag from the list (the selection, or the row under the pointer), the tree or the path bar into Explorer, other programs, or the other lister. Dragging with the right mouse button works too; as in Explorer, the context menu opens when you release the button.
+
+From a [folder opened as admin](interface.md#folders-without-access), other programs get only the path and need rights of their own. Dropped in DuxNav, the job asks with [Retry as admin](#retry-as-admin).
 
 ### Onto programs
 

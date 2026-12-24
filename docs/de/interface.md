@@ -116,6 +116,35 @@ Filter nach Größe, Datum oder Attributen bietet das [Panel „Filter“](filte
 
 Verknüpfungen (`.lnk`) auf Ordner öffnen den Ordner; Dateien öffnen sich mit ihrem Standardprogramm.
 
+### Ordner ohne Zugriff
+
+Reichen die Rechte für einen Ordner nicht, zeigt die Liste ein Schloss, „Access denied“ und den Pfad. Der Tab bleibt auf diesem Pfad, auch nach einem Neustart; Zurück führt zum vorigen Ordner. Die Buttons:
+
+- **Open as admin** (`Go ADMIN`) zeigt den Ordner nach der UAC-Abfrage von Windows mit Administratorrechten. Seine Zugriffsrechte bleiben, wie sie sind.
+  - Das gilt auch für die Unterordner, für F5, Zurück und Vor, bis der Tab den Ordner verlässt oder geschlossen wird. Die Statusleiste zeigt „as admin“. Änderungen durch andere Programme erscheinen von selbst.
+  - DuxNav tut das nie von sich aus, weder beim Start noch mit F5. Ein neuer Tab zeigt wieder den Hinweis.
+  - Der [Viewer](viewer.md) funktioniert dort. Ordnerbaum, Ordnergrößen, Suche und Thumbnails nutzen weiter die normalen Rechte.
+  - Kopieren, Verschieben und Löschen fragen dort mit [Retry as admin](file-operations.md#retry-as-admin).
+- **Grant access…** (`Go GRANT`) gibt dem eigenen Konto nach einer Rückfrage dauerhaft das Recht, den Ordner und alles zu lesen, was seine Rechte erbt. Alle Programme, die man startet, können ihn dann lesen; für Ordner von Windows ist „Open as admin“ deshalb die bessere Wahl.
+  - Führt der Pfad über eine Junction oder einen Link, nennt die Rückfrage auch den Ort, an dem der Ordner wirklich liegt. Geändert wird nur dieser Ordner; liegt inzwischen ein anderer an seiner Stelle, meldet der Job einen Fehler.
+  - UAC fragt nur, wenn das Konto die Rechte nicht selbst ändern darf. Verweigert ein anderer Eintrag den Zugriff weiterhin, nimmt DuxNav den neuen zurück und meldet das.
+  - [Rückgängig](file-operations.md#rückgängig) nimmt das Recht zurück, solange DuxNav läuft, später geht es über die Seite „Sicherheit“ der Windows-Eigenschaften.
+  - Bei manchen Ordnern, etwa `WindowsApps`, dürfen auch Administratoren die Rechte nicht ändern. DuxNav übernimmt den Besitz eines Ordners nicht.
+- **Retry**, **Go up** und **Close tab**.
+
+Wie die Administratorrechte begrenzt sind, steht unter [Administratorrechte](admin.md).
+
+### Dateien dort öffnen
+
+In einem als Administrator geöffneten Ordner können die normalen Programme die Dateien nicht lesen. Doppelklick, Enter und `Open` fragen deshalb vorher:
+
+- **Open as administrator** startet das Programm der Datei mit Administratorrechten, mit dem Original. UAC fragt jedes Mal. Die Rückfrage nennt das Programm mit vollem Pfad und die Parameter, die sein Dateityp ergänzt. Führt das Programm die Datei aus, etwa ein Skript, sagt sie das und warnt vor Dateien aus dem Internet. Geht dieser Weg nicht, etwa bei Store-Apps, nennt sie den Grund.
+- **Open a copy** öffnet eine schreibgeschützte Kopie im Temp-Ordner mit normalen Rechten. Das gibt es nur mit der Einstellung „Offer copies of files opened as admin“ (Seite „Lister“ in den [Einstellungen](settings.md#lister)), weil alle Programme des eigenen Kontos die Kopie lesen können, bis DuxNav endet.
+- **Programme** (`.exe`, `.com`, `.bat`, `.cmd`) starten nur als Administrator. Liegt das Programm woanders, als der Tab zeigt, nennt die Rückfrage den echten Ort. Liegt nach der Rückfrage eine andere Datei an seiner Stelle, startet nichts. Batch-Dateien mit einem `%` im Pfad und Programme auf Laufwerken wie FAT, wo Windows eine Datei nicht sicher bestimmen kann, lassen sich so nicht starten; eine Meldung nennt den Grund.
+- **Verknüpfungen** werden ohne Rückfrage verfolgt: Ordner öffnen sich im Tab, alles andere startet mit normalen Rechten. Aus dem Internet geladene führen nur zu Ordnern.
+
+Läuft ein Programm schon mit normalen Rechten und erlaubt nur eine Instanz, kann es die Datei übernehmen und dann nicht öffnen. In dem Fall das Programm vorher schließen.
+
 ## Statusleiste
 
 Unter jeder Liste: die Zahl der Ordner und Dateien, die Gesamtgröße und der freie Platz des Laufwerks. Der freie Platz wird alle 10 Sekunden neu gelesen, auf Netzlaufwerken alle 30 Sekunden; zwei [Einstellungen](settings.md#lister) ändern das. Laufende Jobs zeigen dort Fortschritt und Durchsatz; ein Klick öffnet das Job-Fenster. Ein aktiver erweiterter Filter erscheint als „Filter: … ▾“, mit einem Menü zum Bearbeiten, Speichern oder Aufheben.

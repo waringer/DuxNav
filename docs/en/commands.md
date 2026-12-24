@@ -127,11 +127,13 @@ Set VIEW=list HIDDEN=on
 | `Go BACK COUNT=<n>`, `Go FORWARD COUNT=<n>` | n steps back or forward |
 | `Go BACK MENU`, `Go FORWARD MENU` | History menu; add `OTHER` for the other lister's history |
 | `Go PATH=<path>` or `Go <path>` | Open a folder; `%VAR%` and `~` are expanded, [relative paths](#relative-paths) start at the lister's folder. A file path opens its folder with the cursor on the file |
+| `Go ADMIN` | Open a [folder without access](interface.md#folders-without-access) as administrator, like the button “Open as admin”. Asks through UAC unless the elevated helper is still running. Greyed out elsewhere, and if administrator rights were not enough |
+| `Go GRANT` | Permanently give your account the right to read a folder without access, like the button “Grant access…”; asks first. `Undo` takes it back. Greyed out elsewhere |
 | `Go THISPC`, `Go RECYCLEBIN` | Open “This PC” or the Recycle Bin |
 | … `NEWTAB` | In a new tab (with a path, `THISPC` or `RECYCLEBIN`) |
 | … `NEWTAB BACKGROUND` | In a new background tab |
 | … `OTHER` | In the other lister (also with `UP`, `BACK`, `FORWARD`, `REFRESH`) |
-| `Open` | Open the entry at the cursor: enter a folder, open a file with its default program |
+| `Open` | Open the entry at the cursor: enter a folder, open a file with its default program. In a folder opened with `Go ADMIN` it [asks](interface.md#opening-files-there) how to open a file |
 | `Open PATH=<path>` or `Open <path>` | Open a file with its default program, or show a folder (or a shortcut to a folder) in the lister. [Relative paths](#relative-paths) start at the lister's folder. Files whose name [ends with a dot or a space](file-operations.md#opening-them-anyway) open only if the settings allow it |
 | `Open NEWTAB [BACKGROUND]`, `Open OTHER`, `Open NEWTAB [BACKGROUND] OTHER` | The folder at the cursor in a new tab, in the other lister, or in a new tab there. The new tab comes to the front; with `BACKGROUND` the current tab stays in front (as with `Go` and `Tree OPEN`) |
 | `Open CONTAINING [PATH=<path>] [NEWTAB [BACKGROUND]] [OTHER]` | Show the folder of `<path>` (relative to the tab's folder) with the cursor on it; without `PATH`, in search results, the folder of the hit at the cursor. The entries of [“Other hard links”](links.md#jumping) use it |
@@ -200,7 +202,7 @@ Set VIEW=list HIDDEN=on
 | `Delete RECYCLEBIN` | Empty the Recycle Bin, from anywhere, after a question |
 | `Restore [OTHER] [TO=<path>]` | Put entries from the Recycle Bin back where they came from; `OTHER` into the other lister's folder, `TO` into this folder (one entry: under a new name if `TO` is not a folder) |
 | `Rename` | Rename the entry at the cursor in the list |
-| `Rename PATTERN="<pattern>"`, `Rename PRESET=<name>` | Rename the selection by a rename pattern or with the steps of a rename preset; `RECURSIVE` renames the files inside selected folders instead |
+| `Rename PATTERN="<pattern>"`, `Rename PRESET=<name>` | Rename the selection by a rename pattern or with the steps of a rename preset; `RECURSIVE` renames the files inside selected folders instead. If the lister shows another folder before the new names are ready, nothing is renamed, and a message says so |
 | `Rename PANEL [PATTERN=… \| PRESET=…] [RECURSIVE]` | Open the [“Rename” panel](rename.md#the-rename-panel) with a preview |
 | `Rename PANEL CLOSE` | Close the “Rename” panel |
 | `RenamePreset SAVE`, `RENAME=<name>`, `DELETE=<name>` | Save the steps of the “Rename” panel as a preset, rename or delete a preset |
@@ -231,7 +233,7 @@ Set VIEW=list HIDDEN=on
 - A bare name such as `notepad.exe` is looked up by Windows, **first in the working folder**: if a file of that name is there, it starts. A full path such as `%SystemRoot%\System32\cmd.exe` is safe. A document opens with its program.
 - The plain values are the parameters, each quoted on its own; `{selpaths}` gives one per file.
 - `DIR` is the working folder, by default the lister's folder; in search results there is no default.
-- `ADMIN` starts the program with administrator rights (after the Windows UAC prompt). PowerShell and the command prompt then start in System32.
+- `ADMIN` starts the program with administrator rights (after the Windows UAC prompt). PowerShell and the command prompt then start in System32. Use a full path: with a bare name, settings of your user account take part in deciding what starts.
 - `DIRECT` starts the program as a plain process, not through the Windows shell. App aliases such as `wt.exe` (Windows Terminal) need it. It cannot open documents and cannot be combined with `ADMIN`. `wt` only respects the working folder with the parameter `-d .`.
 - `EACH` starts the program once per entry, one after another. From a certain number of entries DuxNav asks first (setting “Ask before starting a program for many files”, default 10). The first error stops the remaining starts.
 - If the name of the program, of the target of a shortcut or of a file among the parameters [ends with a dot or a space](file-operations.md#opening-them-anyway), `Run` starts it only if the settings allow it. A folder with such a name cannot be the working folder; name another one with `DIR`.
