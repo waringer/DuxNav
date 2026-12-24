@@ -106,7 +106,7 @@ func (l *Lister) applySizes() {
 	if len(changed) == 0 || IsPseudo(l.Path) || !l.hasPath {
 		return
 	}
-	done := false
+	var ed edit
 	for _, p := range changed {
 		parent, name := parentOf(p)
 		if !samePath(parent, l.Path) {
@@ -124,10 +124,10 @@ func (l *Lister) applySizes() {
 		if e == old && sized == (l.st.flags[id]&FlagSized != 0) {
 			continue
 		}
-		l.replaceEntry(id, e, sized)
-		done = true
+		l.replaceEntry(id, e, sized, &ed)
 	}
-	if done {
+	if len(ed.gone) > 0 {
+		l.commit(ed)
 		l.fixCursor()
 	}
 }
@@ -145,11 +145,11 @@ func (l *Lister) idByName(name string) (int32, bool) {
 }
 
 // replaceEntry replaces entry old by e (same name), keeping selection,
-// cursor and anchor.
-func (l *Lister) replaceEntry(old int32, e vfs.Entry, sized bool) {
+// cursor and anchor; order and view change with the commit of ed.
+func (l *Lister) replaceEntry(old int32, e vfs.Entry, sized bool, ed *edit) {
 	wasSel, wasCursor, wasAnchor := l.st.selected(old), l.cursorID == old, l.anchorID == old
 	key := l.st.keys[old]
-	l.removeID(old)
+	l.removeID(old, ed)
 	id := l.st.add(e, key)
 	if sized {
 		l.st.flags[id] |= FlagSized
@@ -159,7 +159,7 @@ func (l *Lister) replaceEntry(old int32, e vfs.Entry, sized bool) {
 	if wasSel {
 		l.setSelected(id, true)
 	}
-	l.insertID(id, true)
+	ed.added = append(ed.added, id)
 	if wasCursor {
 		l.cursorID = id
 	}

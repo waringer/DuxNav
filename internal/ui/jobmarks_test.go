@@ -445,3 +445,27 @@ func TestJobMarkSet(t *testing.T) {
 	}
 	close(fsys.open)
 }
+
+// TestPlaceholdersHiddenTab: a tab not visible gets no placeholders; shown
+// again it has those still to create.
+func TestPlaceholdersHiddenTab(t *testing.T) {
+	d, other, fsys := markDriver(t, "a.txt")
+	u := d.u
+	defer close(fsys.open)
+	l := u.lister()
+	writeFile(t, filepath.Join(other, "x.txt"), "x")
+	u.ws.Panes[0].Tabs = append(u.ws.Panes[0].Tabs, app.NewLister(nil, u.invalidate))
+	u.ws.SelectTab(0, 1)
+	d.settle()
+	u.jobs.q.Add(job.Spec{Kind: job.Copy, Sources: []string{filepath.Join(other, "x.txt")}, Dest: l.Path})
+	d.waitFor("marks", u.jobs.q.HasMarks)
+	for range 10 {
+		time.Sleep(5 * time.Millisecond)
+		d.frame()
+	}
+	if l.IndexOf("x.txt") >= 0 {
+		t.Error("the hidden tab got a placeholder")
+	}
+	u.ws.SelectTab(0, 0)
+	d.waitFor("placeholder", func() bool { return ghostRow(u, "x.txt") != "missing" && ghostRow(u, "x.txt") != "real" })
+}

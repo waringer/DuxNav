@@ -64,7 +64,7 @@ func TestUndo(t *testing.T) {
 		write(t, filepath.Join(root, "x.txt"), "x")
 		q := newQueue(t, Config{})
 		i := run(t, q, Spec{Kind: Rename, Sources: []string{filepath.Join(root, "x.txt")}, Names: []string{"y.txt"}})
-		want := []UndoStep{{UndoMove, filepath.Join(root, "x.txt"), filepath.Join(root, "y.txt"), nil}}
+		want := []UndoStep{{Op: UndoMove, From: filepath.Join(root, "x.txt"), To: filepath.Join(root, "y.txt")}}
 		if !slices.Equal(unstamped(i.Undo), want) {
 			t.Fatalf("undo %+v", i.Undo)
 		}
@@ -175,7 +175,7 @@ func TestUndo(t *testing.T) {
 		root, src, dst := setup(t)
 		q := newQueue(t, Config{Volume: byTop(root)})
 		i := run(t, q, Spec{Kind: Move, Sources: two(src), Dest: dst})
-		want := []UndoStep{{UndoMove, filepath.Join(src, "dir"), filepath.Join(dst, "dir"), nil}, {UndoMove, filepath.Join(src, "f.txt"), filepath.Join(dst, "f.txt"), nil}}
+		want := []UndoStep{{Op: UndoMove, From: filepath.Join(src, "dir"), To: filepath.Join(dst, "dir")}, {Op: UndoMove, From: filepath.Join(src, "f.txt"), To: filepath.Join(dst, "f.txt")}}
 		if !slices.Equal(unstamped(i.Undo), want) {
 			t.Fatalf("undo %+v", i.Undo)
 		}
@@ -303,7 +303,7 @@ func TestCompactUndo(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 	// Renames all stay: a folder and an entry in it.
-	want = []UndoStep{{UndoRename, `D:\b`, `D:\n`, nil}, {UndoRename, `D:\b\c`, `D:\n\m`, nil}}
+	want = []UndoStep{{Op: UndoRename, From: `D:\b`, To: `D:\n`}, {Op: UndoRename, From: `D:\b\c`, To: `D:\n\m`}}
 	if got := compactUndo(want); !slices.Equal(got, want) {
 		t.Fatalf("renames: %+v", got)
 	}

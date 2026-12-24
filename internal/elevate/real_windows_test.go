@@ -28,10 +28,10 @@ func realLease(t *testing.T, roots ...string) *Lease {
 	t.Helper()
 	a, b := net.Pipe()
 	served := make(chan struct{})
-	go func() { defer close(served); Serve(b, local.FS{}); b.Close() }()
+	go func() { defer close(served); Serve(b, local.FS{}, testAccount); b.Close() }()
 	c := NewClient(a)
 	t.Cleanup(func() { c.Close(); <-served })
-	l, err := c.Lease(roots)
+	l, err := c.Lease(FixRoots(nil, roots))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,25 @@ func TestHelperResolvesLinks(t *testing.T) {
 	refused("CopyFile from", l.CopyFile(ctx, filepath.Join(j, "v.txt"), filepath.Join(job, "c.txt"), false, nil))
 	refused("RenameReplace", l.RenameReplace(src, filepath.Join(j, "v.txt")))
 	refused("Rename from", l.Rename(filepath.Join(j, "sub"), filepath.Join(job, "sub")))
-	refused("InheritACL", l.InheritACL(j))
+	refused("InheritACL", l.InheritACL(filepath.Join(j, "sub")))
+	// That of the link itself is one of the job: see TestExactLinkItself.
+	if e, th := (&request{Op: opInheritACL}).paths(); len(e) != 1 || len(th) != 0 {
+		t.Error("InheritACL follows a link")
+	}
+	for _, p := range []string{j, filepath.Join(j, "sub")} {
+		f := platform.Folder{Path: p}
+		_, _, grant := l.GrantRead(f, "S-1-5-32-546")
+		_, rights := l.UserRights(f, "S-1-5-32-546")
+		for name, err := range map[string]error{"GrantRead": grant, "UserRights": rights, "SetUserRights": l.SetUserRights(f, "S-1-5-32-546", "")} {
+			if p == j { // the link belongs to the job, but has no rights to change
+				if !errors.Is(err, platform.ErrNotThere) {
+					t.Errorf("%s = %v, want ErrNotThere", name, err)
+				}
+				continue
+			}
+			refused(name, err)
+		}
+	}
 	_, err = l.Stat(j, "v.txt")
 	refused("Stat", err)
 	_, err = l.CreateWithACL(filepath.Join(job, "t"), filepath.Join(j, "v.txt"))
@@ -176,14 +194,14 @@ func TestLeaseDoesNotBlock(t *testing.T) {
 	}
 	a, b := net.Pipe()
 	served := make(chan struct{})
-	go func() { defer close(served); serve(b, &recordFS{}, final); b.Close() }()
+	go func() { defer close(served); serve(b, &recordFS{}, "", final, nil); b.Close() }()
 	c := NewClient(a)
 	defer func() { c.Close(); <-served }()
 	slow := make(chan error, 1)
-	go func() { _, err := c.Lease([]string{`\\dead\sh\x`}); slow <- err }()
+	go func() { _, err := c.Lease(FixRoots(nil, []string{`\\dead\sh\x`})); slow <- err }()
 	done := make(chan error, 1)
 	go func() {
-		l, err := c.Lease([]string{`C:\job`})
+		l, err := c.Lease(FixRoots(nil, []string{`C:\job`}))
 		if err == nil {
 			err = l.Mkdir(`C:\job\a`)
 		}
@@ -232,6 +250,101 @@ func TestHelperSameFile(t *testing.T) {
 		t.Errorf("link that leads out: %v, %v", same, err)
 	}
 	if _, err := l.SameFile(filepath.Join(job, "dead"), x, true); !errors.Is(err, os.ErrNotExist) || strings.Contains(err.Error(), "secret") {
+		t.Errorf("dead link: %v, want not found without the path", err)
+	}
+}
+
+// TestHelperReadsFiles: real files in the folder and behind links that stay
+// in it are read, others are not.
+func TestHelperReadsFiles(t *testing.T) {
+	dir := t.TempDir()
+	job, out := filepath.Join(dir, "job"), filepath.Join(dir, "out")
+	for _, d := range []string{filepath.Join(job, "in"), out} {
+		if err := os.MkdirAll(d, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, p := range []string{filepath.Join(job, "in", "a.txt"), filepath.Join(out, "v.txt")} {
+		if err := os.WriteFile(p, []byte("content"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mklink(t, filepath.Join(job, "ji"), filepath.Join(job, "in"))
+	mklink(t, filepath.Join(job, "jo"), out)
+	l, err := realLease(t, job).c.LeaseRead([]string{job})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range []string{"in", "ji"} {
+		if r, err := l.ReadRange(filepath.Join(job, d, "a.txt"), 3, 100); err != nil || string(r.Data) != "tent" || r.Size != 7 {
+			t.Errorf("%s: %q of %d, %v", d, r.Data, r.Size, err)
+		}
+	}
+	for _, p := range []string{filepath.Join(job, "in", "a.txt"), filepath.Join(out, "v.txt")} {
+		if err := os.WriteFile(p+":Zone.Identifier", []byte("mark"), 0o644); err != nil {
+			t.Skip("no streams here:", err)
+		}
+	}
+	want, err := platform.FinalPath(filepath.Join(job, "in", "a.txt"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r, err := l.ReadZone(filepath.Join(job, "ji", "a.txt")); err != nil || string(r.Data) != "mark" || r.Place != want || r.ID == "" {
+		t.Errorf("mark %+v, %v; want it at %s", r, err, want)
+	}
+	for _, p := range []string{filepath.Join(job, "jo", "v.txt"), filepath.Join(out, "v.txt")} {
+		if r, err := l.ReadRange(p, 0, 100); !errors.Is(err, ErrOutsideJob) || len(r.Data) > 0 {
+			t.Errorf("%s: %q, %v, want ErrOutsideJob", p, r.Data, err)
+		}
+		if r, err := l.ReadZone(p); !errors.Is(err, ErrOutsideJob) || len(r.Data) > 0 || r.Place+r.ID != "" {
+			t.Errorf("mark of %s: %+v, %v, want ErrOutsideJob", p, r, err)
+		}
+	}
+	if _, err := l.ReadRange(filepath.Join(job, "in"), 0, 100); err == nil {
+		t.Error("read a folder")
+	}
+}
+
+// TestHelperInto: junctions are followed to tell whether a target lies in a
+// folder, also one that does not exist yet; both paths belong to the job,
+// and of a link that leads out only yes or no comes back.
+func TestHelperInto(t *testing.T) {
+	dir := t.TempDir()
+	job, out := filepath.Join(dir, "job"), filepath.Join(dir, "secret")
+	a := filepath.Join(job, "a")
+	for _, p := range []string{filepath.Join(a, "sub"), filepath.Join(job, "b"), filepath.Join(job, "ab"), out} {
+		if err := os.MkdirAll(p, 0o755); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mklink(t, filepath.Join(job, "ja"), a)
+	mklink(t, filepath.Join(job, "jo"), out)
+	mklink(t, filepath.Join(job, "dead"), filepath.Join(out, "missing"))
+	l := realLease(t, job)
+	for _, c := range []struct {
+		target, src string
+		want        bool
+	}{
+		{`b\a`, "a", false},
+		{`ab\a`, "a", false},
+		{"a", "a", false}, // beside itself, not in it
+		{`a\a`, "a", true},
+		{`a\sub\new\a`, "a", true},
+		{`ja\a`, "a", true},
+		{`ja\new\deep\a`, "a", true},
+		{`a\sub\x`, "ja", true},
+		{`b\jo`, "jo", false},
+	} {
+		if in, err := l.Into(filepath.Join(job, c.target), filepath.Join(job, c.src)); in != c.want || err != nil {
+			t.Errorf("Into(%s, %s) = %v, %v, want %v", c.target, c.src, in, err, c.want)
+		}
+	}
+	for _, p := range [][2]string{{filepath.Join(out, "a"), a}, {filepath.Join(job, "b", "a"), out}, {filepath.Join(job, "jo", "a"), a}} {
+		if _, err := l.Into(p[0], p[1]); !errors.Is(err, ErrOutsideJob) {
+			t.Errorf("Into(%s, %s) = %v, want ErrOutsideJob", p[0], p[1], err)
+		}
+	}
+	if _, err := l.Into(filepath.Join(job, "b", "x"), filepath.Join(job, "dead")); !errors.Is(err, os.ErrNotExist) || strings.Contains(err.Error(), "secret") {
 		t.Errorf("dead link: %v, want not found without the path", err)
 	}
 }

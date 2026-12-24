@@ -14,9 +14,11 @@ type viewResult struct {
 }
 
 // recompute rebuilds view (and order if resort) synchronously for small
-// listings, otherwise on a snapshot in the background.
+// listings, otherwise on a snapshot in the background. It drops the result
+// of a rebuild still running; if that was sorting, this one sorts, too.
 func (l *Lister) recompute(resort bool) {
 	l.viewGen++
+	resort = resort || l.sortDue
 	l.filter.now = filterNow() // relative times (7d) count from now
 	if l.st.needsCompaction() {
 		l.compact()
@@ -30,7 +32,7 @@ func (l *Lister) recompute(resort bool) {
 			sortIDs(l.order, l.st.entries, l.st.keys, l.Sort)
 		}
 		l.setView(filterIDs(l.order, l.st.entries, l.filter))
-		l.Sorting = false
+		l.Sorting, l.sortDue = false, false
 		return
 	}
 	n := len(l.st.entries)
@@ -38,7 +40,7 @@ func (l *Lister) recompute(resort bool) {
 	ids := slices.Clone(l.order)
 	spec, f := l.Sort, l.filter
 	gen, viewGen, removed := l.gen, l.viewGen, l.st.removed
-	l.Sorting = true
+	l.Sorting, l.sortDue = true, resort
 	go func() {
 		if resort {
 			sortIDs(ids, es, ks, spec)
@@ -73,13 +75,15 @@ func (l *Lister) applyView(r *viewResult) {
 	}
 	l.view = view
 	l.Content++
+	var added []int32
 	for id := int32(r.n); int(id) < len(l.st.entries); id++ { // appended since
 		if l.st.live(id) {
-			l.insertID(id, resorted)
+			added = append(added, id)
 		}
 	}
+	l.insertIDs(added, resorted)
 	l.setView(l.view)
-	l.Sorting = false
+	l.Sorting, l.sortDue = false, false
 }
 
 // setView installs a new view, drops the selection of entries that are no
@@ -120,30 +124,83 @@ func (l *Lister) fixCursor() {
 	}
 }
 
-// insertID adds a live entry at its sorted position to view (and order).
-func (l *Lister) insertID(id int32, intoOrder bool) {
-	e, k := &l.st.entries[id], l.st.keys[id]
-	cmp := func(x, _ int32) int { return Compare(&l.st.entries[x], e, l.st.keys[x], k, l.Sort) }
-	if intoOrder {
-		i, _ := slices.BinarySearchFunc(l.order, id, cmp)
-		l.order = slices.Insert(l.order, i, id)
+// edit collects entries removed and added together, so that order and view
+// change once for all of them (commit), not once for each.
+type edit struct {
+	gone, added []int32
+}
+
+// commit takes the entries of ed out of order and view and adds its new
+// ones that are still live.
+func (l *Lister) commit(ed edit) {
+	l.unlistIDs(ed.gone)
+	l.insertIDs(slices.DeleteFunc(ed.added, func(id int32) bool { return !l.st.live(id) }), true)
+}
+
+// insertIDs adds the live entries ids at their sorted positions to view
+// (and order); it sorts ids.
+func (l *Lister) insertIDs(ids []int32, intoOrder bool) {
+	if len(ids) == 0 {
+		return
 	}
-	if l.filter.keep(e) {
-		i, _ := slices.BinarySearchFunc(l.view, id, cmp)
-		l.view = slices.Insert(l.view, i, id)
+	sortIDs(ids, l.st.entries, l.st.keys, l.Sort)
+	if intoOrder {
+		l.order = mergeIDs(l.order, ids, &l.st, l.Sort)
+	}
+	if ids = filterIDs(ids, l.st.entries, l.filter); len(ids) > 0 {
+		l.view = mergeIDs(l.view, ids, &l.st, l.Sort)
 		l.Content++
 	}
 }
 
-// removeID removes a live entry from the store, order and view.
-func (l *Lister) removeID(id int32) {
+// mergeIDs inserts the sorted add into the sorted ids, moving each entry of
+// ids at most once. If ids is not sorted (a large listing not sorted yet),
+// all entries are still there, add at any positions.
+func mergeIDs(ids, add []int32, st *store, s SortSpec) []int32 {
+	n := len(ids)
+	ids = append(ids, add...)
+	for k := len(add) - 1; k >= 0; k-- { // from the end, into the room made
+		e, key := &st.entries[add[k]], st.keys[add[k]]
+		i, _ := slices.BinarySearchFunc(ids[:n], add[k], func(x, _ int32) int {
+			return Compare(&st.entries[x], e, st.keys[x], key, s)
+		})
+		copy(ids[i+k+1:], ids[i:n])
+		ids[i+k] = add[k]
+		n = i
+	}
+	return ids
+}
+
+// unlistSingly is up to how many entries unlistIDs looks up one by one;
+// for more it goes through the lists once.
+const unlistSingly = 32
+
+// unlistIDs takes the removed entries ids out of order and view.
+func (l *Lister) unlistIDs(ids []int32) {
+	switch {
+	case len(ids) == 0:
+		return
+	case len(ids) <= unlistSingly:
+		for _, id := range ids {
+			l.order = deleteID(l.order, id, &l.st, l.Sort)
+			l.view = deleteID(l.view, id, &l.st, l.Sort)
+		}
+	default:
+		removed := func(id int32) bool { return !l.st.live(id) }
+		l.order = slices.DeleteFunc(l.order, removed)
+		l.view = slices.DeleteFunc(l.view, removed)
+	}
+	l.Content++
+}
+
+// removeID removes a live entry from the store and adds it to ed: it stays
+// in order and view until commit.
+func (l *Lister) removeID(id int32, ed *edit) {
 	if !l.st.live(id) {
 		return
 	}
+	ed.gone = append(ed.gone, id)
 	l.setSelected(id, false)
-	l.order = deleteID(l.order, id, &l.st, l.Sort)
-	l.view = deleteID(l.view, id, &l.st, l.Sort)
-	l.Content++
 	if l.ghost(id) {
 		delete(l.ghosts, l.st.entries[id].Name)
 	} else {

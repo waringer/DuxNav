@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -45,8 +46,8 @@ func plainInOrder(p string, moves []Move) (string, bool) {
 func plainRemoved(l *Lister, p string) {
 	if _, ok := movedPath(l.LockPath, p, p); ok && l.LockPath != "" {
 		base := l.LockPath
-		if f := strings.TrimRight(p, `\/`); len(base) > len(f) {
-			base = base[:len(f)]
+		if rest, ok := winpath.CutPrefix(base, strings.TrimRight(p, `\/`)); ok {
+			base = base[:len(base)-len(rest)]
 		}
 		l.LockPath = Parent(base)
 	}
@@ -61,7 +62,7 @@ func randomPath(r *rand.Rand) string {
 	pick := func(s ...string) string { return s[r.IntN(len(s))] }
 	p := pick(`C:`, `c:`, `\\srv\share`, `/data`, ``)
 	for range r.IntN(4) {
-		p += pick(`\`, `\`, `\`, `/`) + pick("a", "A", "ab", "b", "s", "ſ", "k", "\u212a", "ä", "Ä", "\xff", "\ufffd")
+		p += pick(`\`, `\`, `\`, `/`) + pick("a", "A", "ab", "b", "s", "ſ", "k", "\u212a", "ä", "Ä", "\u0250", "\u2c6f", "\xff", "\ufffd")
 	}
 	return p + pick("", "", "", "", `\`, `/`, `\\`)
 }

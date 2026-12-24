@@ -373,7 +373,7 @@ func newCommands() *command.Registry[*cmdCtx] {
 	r := &command.Registry[*cmdCtx]{}
 	r.Register(command.Spec[*cmdCtx]{
 		Name: "Go",
-		Args: append(flags("UP", "BACK", "FORWARD", "REFRESH", "THISPC", "RECYCLEBIN", "NEWTAB", "BACKGROUND", "OTHER", "MENU"),
+		Args: append(flags("UP", "BACK", "FORWARD", "REFRESH", "ADMIN", "GRANT", "THISPC", "RECYCLEBIN", "NEWTAB", "BACKGROUND", "OTHER", "MENU"),
 			command.ArgSpec{Name: "PATH", Kind: command.Path},
 			command.ArgSpec{Name: "COUNT", Kind: command.Int}),
 		Positional: "PATH",
@@ -408,8 +408,8 @@ func newCommands() *command.Registry[*cmdCtx] {
 		Run:       runSet,
 		Checked:   setChecked,
 		Enabled: func(c *cmdCtx, a command.Args) error {
-			// Automatic folder sizes only where AutoAllowed (local drives).
-			if a.Has("FOLDERSIZES") && !c.p.l.Sizes.AutoAllowed(c.p.l.Path) {
+			// Automatic folder sizes not where AutoRefused (only local drives).
+			if a.Has("FOLDERSIZES") && c.p.l.Sizes.AutoRefused(c.p.l.Path) {
 				return notHere("Set FOLDERSIZES")
 			}
 			// Origin and date deleted only in the recycle bin, the folder
@@ -480,7 +480,7 @@ func newCommands() *command.Registry[*cmdCtx] {
 // goArgs checks which arguments of Go go together and returns what it
 // does (CheckArgs).
 func goArgs(a command.Args) (string, error) {
-	what, err := one("Go", a, "UP", "BACK", "FORWARD", "REFRESH", "PATH", "THISPC", "RECYCLEBIN")
+	what, err := one("Go", a, "UP", "BACK", "FORWARD", "REFRESH", "ADMIN", "GRANT", "PATH", "THISPC", "RECYCLEBIN")
 	if err != nil {
 		return "", err
 	}
@@ -526,8 +526,8 @@ func goTarget(c *cmdCtx, a command.Args) (what string, pane int, l *app.Lister, 
 	return
 }
 
-// goEnabled: BACK and FORWARD need that many steps of history; OTHER
-// needs the other lister.
+// goEnabled: BACK and FORWARD need that many steps of history, ADMIN and
+// GRANT a denied location; OTHER needs the other lister.
 func goEnabled(c *cmdCtx, a command.Args) error {
 	what, _, l, count, err := goTarget(c, a)
 	if err != nil {
@@ -538,6 +538,7 @@ func goEnabled(c *cmdCtx, a command.Args) error {
 	}
 	back, fwd := l.History()
 	if what == "BACK" && count > len(back) || what == "FORWARD" && count > len(fwd) || what == "UP" && !l.CanUp() ||
+		what == "ADMIN" && !l.CanRetryAsAdmin() || what == "GRANT" && !l.CanGrantAccess() ||
 		what == "RECYCLEBIN" && !hasRecycleBin {
 		return notHere("Go " + what)
 	}
@@ -570,6 +571,10 @@ func runGo(c *cmdCtx, a command.Args) error {
 		l.ForwardTo(count - 1)
 	case "REFRESH":
 		l.Reload()
+	case "ADMIN":
+		l.RetryAsAdmin()
+	case "GRANT":
+		return c.grantAccess(l)
 	case "PATH", "THISPC", "RECYCLEBIN":
 		path := app.ThisPC
 		switch what {

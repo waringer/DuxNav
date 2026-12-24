@@ -512,6 +512,41 @@ func TestListerBackgroundSort(t *testing.T) {
 	}
 }
 
+// TestFilterWhileSorting: a filter set while the listing is sorted in the
+// background drops that result, but not the sorting.
+func TestFilterWhileSorting(t *testing.T) {
+	// Above the limit of the sort only, and above that of the filter.
+	for _, n := range []int{syncSortLimit * 2, syncFilterLimit + 10} {
+		es := make([]vfs.Entry, n)
+		for i, k := range rand.New(rand.NewPCG(1, 2)).Perm(n) {
+			es[i] = vfs.Entry{Name: fmt.Sprintf("n%06d", k), Size: int64(n - k)}
+		}
+		sorted := func(l *Lister, what string, want int) {
+			t.Helper()
+			waitView(t, l)
+			if l.Len() != want {
+				t.Fatalf("%d entries, %s: %d shown, want %d", n, what, l.Len(), want)
+			}
+			for i := 1; i < l.Len(); i++ {
+				if l.Entry(i-1).Size > l.Entry(i).Size {
+					t.Fatalf("%d entries, %s: not sorted at row %d", n, what, i)
+				}
+			}
+		}
+		l := newMemLister(es)
+		waitView(t, l)
+		l.SetSort(BySize)
+		if !l.Sorting {
+			t.Fatal("expected background sort")
+		}
+		l.SetFilter("n0")
+		l.SetFilter("n00") // a second one while the first still runs
+		sorted(l, "filtered", min(n, 10_000))
+		l.SetFilter("")
+		sorted(l, "filter removed", n)
+	}
+}
+
 // newMemLister returns a lister showing es without touching the file system.
 func newMemLister(es []vfs.Entry) *Lister {
 	var invalidations atomic.Int32

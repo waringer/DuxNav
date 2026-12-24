@@ -5,9 +5,9 @@ import (
 	"errors"
 	"io/fs"
 	"path/filepath"
-	"slices"
 
 	"github.com/waringer/DuxNav/internal/elevate"
+	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -48,10 +48,11 @@ func (j *job) elevate() error {
 	return nil
 }
 
-// helperRoots are the roots of the spec and the missing folders above the
-// targets of its Items, which the job creates (mkdirs).
-func (j *job) helperRoots() []string {
-	roots := j.spec.roots()
+// helperRoots are the roots of the spec, as they lay at the start, and the
+// missing folders above the targets of its Items, which the job creates (mkdirs).
+func (j *job) helperRoots() elevate.Roots {
+	var more []string
+	seen := map[string]bool{}
 	for _, it := range j.spec.Items {
 		if it.Dst == "" {
 			continue
@@ -63,11 +64,12 @@ func (j *job) helperRoots() []string {
 			}
 			missing = dir // or not to be seen without rights
 		}
-		if missing != "" && !slices.ContainsFunc(roots, func(r string) bool { return samePath(r, missing) }) {
-			roots = append(roots, missing)
+		if missing != "" && !seen[pathKey(missing)] {
+			seen[pathKey(missing)] = true
+			more = append(more, missing)
 		}
 	}
-	return roots
+	return j.places.With(more...)
 }
 
 // endElevation ends the job's use of the helper.
@@ -116,6 +118,7 @@ func (f elevatedFS) Mkdir(path string) error             { return mark(f.FS.Mkdi
 func (f elevatedFS) Rename(from, to string) error        { return mark(f.FS.Rename(from, to)) }
 func (f elevatedFS) RenameReplace(from, to string) error { return mark(f.FS.RenameReplace(from, to)) }
 func (f elevatedFS) Remove(path string) error            { return mark(f.FS.Remove(path)) }
+func (f elevatedFS) RemoveExact(path string) error       { return mark(removeExact(f.FS, path)) }
 func (f elevatedFS) Flush(path string) error             { return mark(f.FS.Flush(path)) }
 func (f elevatedFS) CopyDirLink(src, dst string) error   { return mark(f.FS.CopyDirLink(src, dst)) }
 func (f elevatedFS) CopyMeta(src, dst string) error      { return mark(f.FS.CopyMeta(src, dst)) }
@@ -147,7 +150,7 @@ func (f elevatedFS) CopyFile(ctx context.Context, src, dst string, overwrite boo
 }
 
 // Linker is implemented by a file system that also creates shortcuts, as
-// the elevated helper's does.
+// that of the elevated helper does (elevate.Lease).
 type Linker interface {
 	Link(ctx context.Context, lnk, target string) error
 }
@@ -178,4 +181,42 @@ func (f elevatedFS) SameFile(src, dst string, link bool) (bool, error) {
 	}
 	same, err := sf.SameFile(src, dst, link)
 	return same, mark(err)
+}
+
+// Into asks the helper; its errors are marked, also that it cannot.
+func (f elevatedFS) Into(target, src string) (bool, error) {
+	ic, ok := f.FS.(elevate.IntoChecker)
+	if !ok {
+		return false, mark(errUnsupported)
+	}
+	in, err := ic.Into(target, src)
+	return in, mark(err)
+}
+
+// GrantRead, UserRights and SetUserRights change and read access rights in
+// the helper (elevate.RightsSetter).
+func (f elevatedFS) GrantRead(dir platform.Folder, sid string) (before, after string, err error) {
+	rs, ok := f.FS.(elevate.RightsSetter)
+	if !ok {
+		return "", "", mark(errUnsupported)
+	}
+	before, after, err = rs.GrantRead(dir, sid)
+	return before, after, mark(err)
+}
+
+func (f elevatedFS) UserRights(dir platform.Folder, sid string) (string, error) {
+	rs, ok := f.FS.(elevate.RightsSetter)
+	if !ok {
+		return "", mark(errUnsupported)
+	}
+	rights, err := rs.UserRights(dir, sid)
+	return rights, mark(err)
+}
+
+func (f elevatedFS) SetUserRights(dir platform.Folder, sid, rights string) error {
+	rs, ok := f.FS.(elevate.RightsSetter)
+	if !ok {
+		return mark(errUnsupported)
+	}
+	return mark(rs.SetUserRights(dir, sid, rights))
 }

@@ -5,6 +5,9 @@ package dnd
 // Register is not supported here.
 func Register(hwnd uintptr, t Target) error { return ErrUnsupported }
 
+// Dragging reports false: there are no drags here.
+func Dragging() bool { return false }
+
 // DragFiles is not supported here.
 func DragFiles(hwnd uintptr, paths []string, allowed Effect, right bool) (Effect, error) {
 	return None, ErrUnsupported

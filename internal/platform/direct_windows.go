@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"errors"
 	"fmt"
 	"io/fs"
 	"path/filepath"
@@ -55,7 +56,7 @@ var commandOf = func(ext string) (exe, command string) {
 
 // createProcess starts app with the command line in folder dir. A variable
 // for tests: the real one starts it.
-var createProcess = func(app, line, dir string) error {
+var createProcess = func(app, line, dir string, opts startOptions) error {
 	a, err := windows.UTF16PtrFromString(app)
 	if err != nil {
 		return err
@@ -70,9 +71,18 @@ var createProcess = func(app, line, dir string) error {
 	}
 	var si windows.StartupInfo
 	si.Cb = uint32(unsafe.Sizeof(si))
+	if opts.show != 0 {
+		si.Flags, si.ShowWindow = windows.STARTF_USESHOWWINDOW, opts.show
+	}
 	var pi windows.ProcessInformation
-	if err := windows.CreateProcess(a, l, nil, nil, false, windows.CREATE_DEFAULT_ERROR_MODE, nil, d, &si, &pi); err != nil {
+	if err := windows.CreateProcess(a, l, nil, nil, false, windows.CREATE_DEFAULT_ERROR_MODE|opts.flags, nil, d, &si, &pi); err != nil {
 		return err
+	}
+	if opts.hold != 0 {
+		// Not inherited: what the process starts must not hold the file too.
+		// This fails if the process has ended already.
+		var h windows.Handle
+		windows.DuplicateHandle(windows.CurrentProcess(), opts.hold, pi.Process, &h, 0, false, windows.DUPLICATE_SAME_ACCESS)
 	}
 	windows.CloseHandle(pi.Thread)
 	windows.CloseHandle(pi.Process)
@@ -116,7 +126,7 @@ func startExact(file, params, dir string) error {
 	if dir == "" {
 		dir = StartDir(file)
 	}
-	if err := createProcess(app, line, dir); err != nil {
+	if err := createProcess(app, line, dir, startOptions{}); err != nil {
 		return &fs.PathError{Op: "start", Path: prog, Err: err}
 	}
 	return nil
@@ -128,6 +138,28 @@ func noProgram(ext string) string {
 		return "a file without an extension has no program to start directly"
 	}
 	return fmt.Sprintf("no program is known that can be started directly for %s files", ext)
+}
+
+// AdminOpener returns the program that opens the document file and its
+// parameters (for RunParams), to start it as administrator: documents have
+// no such verb of their own. The error says why there is none. file itself
+// is not touched, the user may have no rights for it. It may block.
+func AdminOpener(file string) (exe, params string, err error) {
+	if winpath.Inexact(file) {
+		return "", "", &startError{whyAdmin}
+	}
+	ext := typeExt(file)
+	exe, command := commandOf(ext)
+	// A bare name would be searched for; "%1" is a program itself (.scr),
+	// a DLL is what rundll32 loads.
+	if !filepath.IsAbs(exe) || !strings.EqualFold(filepath.Ext(exe), ".exe") {
+		return "", "", errors.New(noProgram(ext))
+	}
+	tmpl, err := quoteFile(commandParams(command, exe), file)
+	if err != nil {
+		return "", "", err
+	}
+	return exe, expandCommand(tmpl, file, ""), nil
 }
 
 // readShortcut is ReadLink; a variable for tests, which cannot make a

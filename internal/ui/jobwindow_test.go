@@ -262,6 +262,10 @@ func TestJobTexts(t *testing.T) {
 	if from, to := jobFromTo(job.Spec{Sources: []string{`C:\a\x`, `C:\a\y`}}); from != `2 items in C:\a` || to != "" {
 		t.Errorf("from %q to %q", from, to)
 	}
+	ungrant, _ := job.UndoSpec([]job.UndoStep{{Op: job.UndoGrant, To: `C:\a`}})
+	if from, to := jobFromTo(ungrant); from != `C:\a` || to != "" {
+		t.Errorf("from %q to %q", from, to)
+	}
 	if s := jobTimes(job.Info{State: job.Running, Running: time.Unix(100, 0), Bytes: 1000, BytesDone: 400, Rate: 10}, time.Unix(131, 0)); s != "00:31 elapsed     01:00 remaining" {
 		t.Errorf("times %q", s)
 	}

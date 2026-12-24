@@ -19,14 +19,17 @@ import (
 // a choice of values (values, labels, get, set) or a switch (isOn,
 // switchTo; label is the label of the checkbox).
 type settingDef struct {
-	page   int
-	path   string // in settings.json, keys separated by dots
-	label  string
-	help   string
-	values []string // as saved
-	labels []string // as shown, one per value
-	get    func(s *app.Settings) string
-	set    func(s *app.Settings, v string)
+	page  int
+	path  string // in settings.json, keys separated by dots
+	label string
+	help  string
+	// warning, if set, stands out below the help of a checkbox, on as many
+	// lines as it needs: what switching it on puts at risk.
+	warning string
+	values  []string // as saved
+	labels  []string // as shown, one per value
+	get     func(s *app.Settings) string
+	set     func(s *app.Settings, v string)
 	// options, if set, gives the values and labels in place of values
 	// and labels, for options that depend on the settings (a value of
 	// the file that is not one of the options).
@@ -311,6 +314,14 @@ var settingDefs = []settingDef{
 		set:    func(s *app.Settings, v string) { s.Lister.FreeSpaceNetwork = v },
 	},
 	{
+		page: setPageLister, path: "lister.adminCopies", label: adminCopiesLabel,
+		help:     "Opening a file of a folder opened as admin then also offers a read-only copy.",
+		warning:  "The copy lies unprotected in the temp folder: until DuxNav exits, every program running under your account can read it, even if only administrators may read the original. Turning this off removes the copies.",
+		isOn:     func(s *app.Settings) bool { return s.Lister.AdminCopies },
+		switchTo: func(s *app.Settings, on bool) { s.Lister.AdminCopies = on },
+		apply:    applyAdminCopies,
+	},
+	{
 		page: setPageAppearance, path: "appearance.theme", label: "Theme",
 		help:    "The colors of the main and the job windows. System follows the light or dark mode of the system for apps, also when it changes. Own themes are the folders in themes of the configuration directory, each with a theme.json.",
 		options: themeOptions,
@@ -544,7 +555,7 @@ var settingDefs = []settingDef{
 	},
 	{
 		page: setPageJobs, path: "jobs.elevatedIdle", label: "Keep elevated helper after a job",
-		help:   "A job that runs elevated starts a helper with administrator rights (UAC prompt). This long after the last such job it keeps running, and further elevated jobs need no prompt; meanwhile programs of your account could use it too.",
+		help:   "A job that runs elevated starts a helper with administrator rights (UAC prompt). So does a folder opened as admin, as long as a tab shows it. This long after the last such job or folder it keeps running, and further ones need no prompt; meanwhile programs of your account could use it too.",
 		values: app.ElevatedIdleValues,
 		labels: []string{"End at once", "30 seconds", "2 minutes", "10 minutes"},
 		get:    func(s *app.Settings) string { return s.Jobs.ElevatedIdleMode() },

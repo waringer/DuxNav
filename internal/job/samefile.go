@@ -153,7 +153,7 @@ func (j *job) unchangedSince(path string, m sourceMark) error {
 	case m.unchecked:
 		return nil
 	case m.stamp != nil:
-		if now, err := j.q.cfg.Stamp(path); err != nil || !platform.SameEntry(*m.stamp, now) {
+		if now, err := j.q.cfg.Stamp(j.here(path)); err != nil || !platform.SameEntry(*m.stamp, now) {
 			return errSourceChanged
 		}
 		return nil

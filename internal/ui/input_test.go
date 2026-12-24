@@ -58,7 +58,10 @@ func newDriver(t *testing.T) *uiDriver {
 				l.Close()
 			}
 		}
-		d.u.thumbView.close() // its workers and the cache in the test folder
+		d.u.thumbView.close() // its workers
+		if c := d.u.thumbView.cache; c != nil {
+			c.Close() // waits: the cache is in the test folder
+		}
 	})
 	// Files saved in the background (settings.json after ×, …) are written
 	// before the configuration folder of the test goes: a slow runner

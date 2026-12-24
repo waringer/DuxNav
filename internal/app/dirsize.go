@@ -3,14 +3,15 @@ package app
 import (
 	"context"
 	"iter"
+	"maps"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -49,14 +50,17 @@ type DirSizes struct {
 	autoJobs int
 	kept     map[string]keptAt // by owner key
 	// DriveType classifies the drive of a path (platform.DriveTypeOf;
-	// tests replace it).
+	// tests replace it). It is called in the background: it can wait for a
+	// drive.
 	DriveType func(path string) platform.DriveType
-	types     map[string]platform.DriveType // by volume
+	types     map[string]platform.DriveType // by volume (volumeKey)
+	asked     map[string]bool               // volumes whose type was asked for
 
-	mu      sync.Mutex
-	queue   []*sizeJob
-	running int // workers
-	inbox   []sizeResult
+	mu       sync.Mutex
+	queue    []*sizeJob
+	running  int // workers
+	inbox    []sizeResult
+	newTypes map[string]platform.DriveType // answers for types
 }
 
 type sizeEntry struct {
@@ -99,25 +103,73 @@ type sizeResult struct {
 // invalidate asks for a frame when results arrive.
 func NewDirSizes(p vfs.Provider, invalidate func()) *DirSizes {
 	return &DirSizes{fs: p, invalidate: invalidate, m: map[string]*sizeEntry{},
-		kept: map[string]keptAt{}, DriveType: platform.DriveTypeOf, types: map[string]platform.DriveType{}}
+		kept: map[string]keptAt{}, DriveType: platform.DriveTypeOf,
+		types: map[string]platform.DriveType{}, asked: map[string]bool{}}
+}
+
+// volumeKey is the volume of path as a map key; paths of one volume lie on
+// the same drive.
+func volumeKey(path string) string {
+	if vol := strings.ToLower(filepath.VolumeName(path)); vol != "" {
+		return vol
+	}
+	return string(filepath.Separator)
+}
+
+// AskDrive asks for the type of the drive of dir in the background, once
+// per volume; Update takes the answer.
+func (s *DirSizes) AskDrive(dir string) {
+	if s == nil || dir == "" || IsPseudo(dir) {
+		return
+	}
+	vol := volumeKey(dir)
+	if s.asked[vol] {
+		return
+	}
+	s.asked[vol] = true
+	typeOf := s.DriveType
+	go func() { // a drive that does not answer can hang here
+		t := typeOf(dir)
+		s.mu.Lock()
+		if s.newTypes == nil {
+			s.newTypes = map[string]platform.DriveType{}
+		}
+		s.newTypes[vol] = t
+		s.mu.Unlock()
+		s.invalidate()
+	}()
+}
+
+// autoDrive reports whether the drive of dir is a local fixed drive or a
+// RAM disk, and whether that is known yet; if not, it asks.
+func (s *DirSizes) autoDrive(dir string) (ok, known bool) {
+	t, known := s.types[volumeKey(dir)]
+	if !known {
+		s.AskDrive(dir)
+	}
+	return t == platform.DriveFixed || t == platform.DriveRAM, known
 }
 
 // AutoAllowed reports whether folder sizes in dir may be computed
-// automatically: only on local fixed drives and RAM disks.
+// automatically: only on local fixed drives and RAM disks, and not before
+// the type of the drive is known.
 func (s *DirSizes) AutoAllowed(dir string) bool {
 	if s == nil || IsPseudo(dir) {
 		return false
 	}
-	vol := strings.ToLower(filepath.VolumeName(dir))
-	if vol == "" {
-		vol = string(filepath.Separator)
+	ok, known := s.autoDrive(dir)
+	return known && ok
+}
+
+// AutoRefused reports whether folder sizes in dir are never computed
+// automatically. While the type of the drive is not known, neither this
+// nor AutoAllowed is true: they can be switched on, but nothing runs yet.
+func (s *DirSizes) AutoRefused(dir string) bool {
+	if s == nil || IsPseudo(dir) {
+		return true
 	}
-	t, ok := s.types[vol]
-	if !ok {
-		t = s.DriveType(dir)
-		s.types[vol] = t
-	}
-	return t == platform.DriveFixed || t == platform.DriveRAM
+	ok, known := s.autoDrive(dir)
+	return known && !ok
 }
 
 // Keep tells that the automatic computations for the folders in dir are
@@ -188,13 +240,7 @@ func (s *DirSizes) DropAuto(owner string) {
 }
 
 // pathKey normalizes path for the cache (case-insensitive on Windows).
-func pathKey(path string) string {
-	path = filepath.Clean(path)
-	if runtime.GOOS == "windows" {
-		path = strings.ToLower(path)
-	}
-	return path
-}
+func pathKey(path string) string { return winpath.Key(filepath.Clean(path)) }
 
 // within reports whether key lies in or below the folder dir (both keys).
 func within(key, dir string) bool {
@@ -385,9 +431,10 @@ func (s *DirSizes) Update() {
 	s.frame++
 	s.dropStale()
 	s.mu.Lock()
-	in := s.inbox
-	s.inbox = nil
+	in, types := s.inbox, s.newTypes
+	s.inbox, s.newTypes = nil, nil
 	s.mu.Unlock()
+	maps.Copy(s.types, types)
 	for _, r := range in {
 		e, ok := s.m[pathKey(r.job.path)]
 		if !ok || e.job != r.job {

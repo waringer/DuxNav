@@ -6,8 +6,6 @@ import (
 	"context"
 	"errors"
 	"os"
-	"path/filepath"
-	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -61,7 +59,22 @@ var ErrNoBin = errors.New("cannot go to the recycle bin")
 // limit without a cancel: a call that ended for one could run twice.
 func (l *Lane) Recycle(ctx context.Context, paths []string, owner uintptr, done func(orig, bin string)) error {
 	return l.recycle(ctx, done, func(ctx context.Context, done func(orig, bin string)) error {
-		return recycle(ctx, paths, owner, done)
+		return recycle(ctx, paths, indexPaths(paths), owner, nil, done)
+	})
+}
+
+// RecycleExact is Recycle for the elevated helper: paths are where the entries
+// really lie. The shell only knows paths, so the folder of each entry is
+// checked and held right before its turn; if a link leads elsewhere by now,
+// the entry is left alone (platform.ErrNotThere). If another entry went to the
+// recycle bin all the same, the error is platform.ErrOtherEntry. Either ends
+// the call.
+func (l *Lane) RecycleExact(ctx context.Context, paths []string, owner uintptr, done func(orig, bin string)) error {
+	return l.recycle(ctx, done, func(ctx context.Context, done func(orig, bin string)) error {
+		index := indexPaths(paths)
+		x := &exactDelete{paths: index}
+		defer x.release()
+		return recycle(ctx, paths, index, owner, x, done)
 	})
 }
 
@@ -92,7 +105,8 @@ func (l *Lane) recycle(ctx context.Context, done func(orig, bin string), f func(
 	return <-ch
 }
 
-func recycle(ctx context.Context, paths []string, owner uintptr, done func(orig, bin string)) (err error) {
+// recycle is Recycle on the worker thread; index is that of paths.
+func recycle(ctx context.Context, paths []string, index pathIndex, owner uintptr, exact *exactDelete, done func(orig, bin string)) (err error) {
 	if err := ctx.Err(); err != nil {
 		return err // cancelled while waiting for the worker
 	}
@@ -122,13 +136,11 @@ func recycle(ctx context.Context, paths []string, owner uintptr, done func(orig,
 		if done == nil {
 			return
 		}
-		for _, p := range paths {
-			if strings.EqualFold(filepath.Clean(p), filepath.Clean(orig)) {
-				done(p, bin)
-				return
-			}
+		if p, ok := index.find(orig); ok {
+			done(p, bin)
 		}
 	})
+	sink.exact = exact
 	defer sink.close()
 	var cookie uint32
 	if err := com.Check("Advise", com.Call(op, 3, sink.ptr(), uintptr(unsafe.Pointer(&cookie)))); err != nil {
@@ -147,6 +159,9 @@ func recycle(ctx context.Context, paths []string, owner uintptr, done func(orig,
 		}
 	}
 	err = com.Check("PerformOperations", com.Call(op, 21))
+	if exact != nil && exact.err != nil {
+		return exact.err
+	}
 	if sink.noBin {
 		return ErrNoBin
 	}

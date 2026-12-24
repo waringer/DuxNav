@@ -26,7 +26,7 @@ func holdDirect(t *testing.T, fail error) *[]started {
 		createProcess, commandOf = oldCreate, oldCommand
 		SetStartDirect(false)
 	})
-	createProcess = func(app, line, dir string) error {
+	createProcess = func(app, line, dir string, _ startOptions) error {
 		got = append(got, started{app, line, dir})
 		return fail
 	}

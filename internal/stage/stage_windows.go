@@ -1,6 +1,39 @@
 package stage
 
-import "golang.org/x/sys/windows"
+import (
+	"os"
+	"unsafe"
+
+	"golang.org/x/sys/windows"
+
+	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
+)
+
+// mkdirPrivate creates the folder path, an error if it exists. The user, the
+// system and administrators have full access to it and to what is created in
+// it, nobody else: it inherits nothing. The rights are there from the start.
+func mkdirPrivate(path string) error {
+	fail := func(err error) error { return &os.PathError{Op: "mkdir", Path: path, Err: err} }
+	sid, err := platform.CurrentUserSID()
+	if err != nil {
+		return fail(err)
+	}
+	sd, err := windows.SecurityDescriptorFromString("D:P(A;OICI;FA;;;" + sid + ")(A;OICI;FA;;;SY)(A;OICI;FA;;;BA)")
+	if err != nil {
+		return fail(err)
+	}
+	p, err := winpath.UTF16(path)
+	if err != nil {
+		return fail(err)
+	}
+	sa := windows.SecurityAttributes{SecurityDescriptor: sd}
+	sa.Length = uint32(unsafe.Sizeof(sa))
+	if err := windows.CreateDirectory(p, &sa); err != nil {
+		return fail(err)
+	}
+	return nil
+}
 
 // longPath expands 8.3 short names in p (the temp folder may be given as
 // C:\Users\ABCDEF~1\...); p if that fails.

@@ -16,6 +16,7 @@ import (
 	"unsafe"
 
 	"github.com/waringer/DuxNav/internal/platform/com"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // makeLink writes a shortcut lnk pointing to target.
@@ -208,5 +209,85 @@ func TestCreateLinkHangs(t *testing.T) {
 	_, err = try("panics", func(context.Context) error { panic("boom") })
 	if err == nil || !strings.Contains(err.Error(), "internal error: boom") {
 		t.Errorf("panics: %v", err)
+	}
+}
+
+// The contents of a shortcut read like the file; broken ones are an error.
+func TestReadLinkData(t *testing.T) {
+	dir := t.TempDir()
+	prog := filepath.Join(dir, "app.exe")
+	if err := os.WriteFile(prog, nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	lnk := filepath.Join(dir, "app.lnk")
+	makeFullLink(t, lnk, prog, `--x "a b"`, dir, true)
+	want, err := ReadLink(lnk)
+	if err != nil || want.Target == "" || !want.Admin {
+		t.Fatalf("%+v, %v", want, err)
+	}
+	b, err := os.ReadFile(lnk)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := ReadLinkData(b); err != nil || got != want {
+		t.Errorf("%+v, %v; want %+v", got, err, want)
+	}
+	for _, bad := range [][]byte{nil, []byte("no shortcut"), b[:40]} {
+		if got, err := ReadLinkData(bad); err == nil {
+			t.Errorf("%d bytes: %+v", len(bad), got)
+		}
+	}
+}
+
+// TestLinkData: the contents say the same as the file the shell writes, also
+// for a target that is missing.
+func TestLinkData(t *testing.T) {
+	dir := t.TempDir()
+	f, d := filepath.Join(dir, "f.txt"), filepath.Join(dir, "d")
+	os.WriteFile(f, []byte("x"), 0o644)
+	os.Mkdir(d, 0o755)
+	lnk := filepath.Join(d, "x.lnk")
+	for _, target := range []string{f, d, filepath.Join(dir, "missing")} {
+		os.Remove(lnk)
+		if err := CreateLink(t.Context(), lnk, target); err != nil {
+			t.Fatal(err)
+		}
+		file, err := os.ReadFile(lnk)
+		if err != nil {
+			t.Fatal(err)
+		}
+		os.Remove(lnk)
+		data, err := LinkData(t.Context(), lnk, target)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if _, err := os.Lstat(lnk); !errors.Is(err, fs.ErrNotExist) {
+			t.Errorf("%s: a file was written: %v", target, err)
+		}
+		// The header up to the times: flags (relative path) and attributes.
+		if len(data) != len(file) || string(data[:28]) != string(file[:28]) {
+			t.Errorf("%s: %d bytes, header %x; the file has %d, %x", target, len(data), data[:28], len(file), file[:28])
+		}
+		want, _ := ReadLinkData(file)
+		if got, err := ReadLinkData(data); err != nil || got != want || !strings.EqualFold(got.Target, target) {
+			t.Errorf("%s: %+v, %v, want %+v", target, got, err, want)
+		}
+	}
+	if _, err := LinkData(t.Context(), lnk, d+`\foo.`); !errors.Is(err, winpath.ErrInexact) {
+		t.Errorf("inexact target: %v", err)
+	}
+	ctx, cancel := context.WithCancel(t.Context())
+	cancel()
+	if data, err := encodeLink(ctx, lnk, d); !errors.Is(err, context.Canceled) || data != nil {
+		t.Errorf("cancelled: %d bytes, %v", len(data), err)
+	}
+	// A shell that hangs is left behind.
+	t.Cleanup(func() { linkBytes = encodeLink })
+	gate := make(chan struct{})
+	defer close(gate)
+	linkBytes = func(context.Context, string, string) ([]byte, error) { <-gate; return nil, nil }
+	t0 := time.Now()
+	if _, err := LinkData(ctx, lnk, d); !errors.Is(err, context.Canceled) || time.Since(t0) > 4*time.Second {
+		t.Errorf("hangs: %v after %v", err, time.Since(t0))
 	}
 }

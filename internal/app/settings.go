@@ -4,12 +4,12 @@ import (
 	"encoding/json"
 	"errors"
 	"io/fs"
-	"runtime"
 	"slices"
 	"strings"
 	"time"
 
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // SettingsFile is the name of the user settings in the configuration
@@ -558,6 +558,10 @@ type ListerSettings struct {
 	// FreeSpace10s and FreeSpace30s.
 	FreeSpaceLocal   string `json:"freeSpaceLocal,omitempty"`
 	FreeSpaceNetwork string `json:"freeSpaceNetwork,omitempty"`
+	// AdminCopies offers to open files of folders opened as admin as a copy
+	// in the temp folder, which all programs of the user can read. Missing
+	// (also false): no copies.
+	AdminCopies bool `json:"adminCopies,omitempty"`
 }
 
 // Values of ListerSettings.FreeSpaceLocal and FreeSpaceNetwork.
@@ -858,21 +862,11 @@ func normalizeIDs(gs []GroupSetting, ids []string) []GroupSetting {
 
 // samePath compares two locations like the file system does: Windows paths
 // are case-insensitive.
-func samePath(a, b string) bool {
-	if runtime.GOOS == "windows" {
-		return strings.EqualFold(a, b)
-	}
-	return a == b
-}
+func samePath(a, b string) bool { return winpath.Same(a, b) }
 
 // samePathKey is a map key under which paths that samePath calls equal
 // meet.
-func samePathKey(p string) string {
-	if runtime.GOOS == "windows" {
-		return strings.ToLower(p)
-	}
-	return p
-}
+func samePathKey(p string) string { return winpath.Key(p) }
 
 // SamePath is samePath for the UI.
 func SamePath(a, b string) bool { return samePath(a, b) }

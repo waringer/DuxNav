@@ -32,9 +32,9 @@ func (h *testHook[F]) use(t *testing.T, f F) {
 var (
 	statPathHook       testHook[func(string) (os.FileInfo, error)]
 	favStatHook        testHook[func(string) (os.FileInfo, error)]
-	viewerDecodeHook   testHook[func(string, int, int) (*image.RGBA, image.Point, error)]
-	viewerReadTextHook testHook[func(string, int, bool) (app.TextPreview, error)]
-	viewerReadAtHook   testHook[func(string, int64, int) ([]byte, error)]
+	viewerDecodeHook   testHook[func(viewerFile, int, int) (*image.RGBA, image.Point, error)]
+	viewerReadTextHook testHook[func(viewerFile, int, bool) (app.TextPreview, error)]
+	viewerReadAtHook   testHook[func(viewerFile, int64, int) ([]byte, error)]
 	updateExeHook      testHook[func() (string, error)]
 	updateStageDirHook testHook[func() (string, error)]
 )
@@ -60,13 +60,13 @@ func installHooks() {
 	updateAPIHook.f.Store(&api)
 	statPath = func(p string) (os.FileInfo, error) { return statPathHook.get()(p) }
 	favStat = func(p string) (os.FileInfo, error) { return favStatHook.get()(p) }
-	viewerDecode = func(p string, w, h int) (*image.RGBA, image.Point, error) {
+	viewerDecode = func(p viewerFile, w, h int) (*image.RGBA, image.Point, error) {
 		return viewerDecodeHook.get()(p, w, h)
 	}
-	viewerReadText = func(p string, limit int, force bool) (app.TextPreview, error) {
+	viewerReadText = func(p viewerFile, limit int, force bool) (app.TextPreview, error) {
 		return viewerReadTextHook.get()(p, limit, force)
 	}
-	viewerReadAt = func(p string, off int64, n int) ([]byte, error) {
+	viewerReadAt = func(p viewerFile, off int64, n int) ([]byte, error) {
 		return viewerReadAtHook.get()(p, off, n)
 	}
 	updateExe = func() (string, error) { return updateExeHook.get()() }

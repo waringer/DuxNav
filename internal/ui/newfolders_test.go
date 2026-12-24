@@ -11,6 +11,7 @@ import (
 	"gioui.org/io/key"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/elevate"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/ui/widget"
@@ -309,7 +310,7 @@ func TestNewFoldersSkippedNoWindow(t *testing.T) {
 	u.jobs.q = job.New(job.Config{ // asks about missing rights: it can elevate
 		FS:       mkdirDeniedFS{},
 		Volume:   func(string) (platform.Volume, error) { return platform.Volume{ID: "v", Kind: platform.VolumeSSD}, nil },
-		Elevate:  func(context.Context, []string) (job.FS, func(), error) { return local.FS{}, func() {}, nil },
+		Elevate:  func(context.Context, elevate.Roots) (job.FS, func(), error) { return local.FS{}, func() {}, nil },
 		OnChange: func() { u.post(u.jobsChanged) },
 		OnDone:   func(i job.Info) { u.post(func() { u.jobDone(i) }) },
 	})

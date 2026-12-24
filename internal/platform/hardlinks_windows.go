@@ -123,7 +123,7 @@ func HardLinkNames(path string, limit int) ([]string, error) {
 	var out []string
 	for {
 		name := root + windows.UTF16ToString(buf[:n])
-		if !strings.EqualFold(filepath.Clean(name), self) {
+		if !winpath.Same(filepath.Clean(name), self) {
 			if len(out) == limit {
 				break
 			}

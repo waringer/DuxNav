@@ -286,6 +286,35 @@ func (u *Window) scrollFormToFocus(viewH int) {
 	pos.First, pos.Offset = 0, max(off, 0)
 }
 
+// warningTitle heads the warning of a setting.
+const warningTitle = "Security risk"
+
+// layoutWarning draws the warning s of a setting as wide as gtx allows: in a
+// frame in the color of errors, with an icon and a title, s wrapped below. It
+// returns the height.
+func layoutWarning(gtx layout.Context, th *theme.Theme, s string) int {
+	pad, icon, row := gtx.Dp(th.Pad), gtx.Dp(th.UIIcon), gtx.Dp(th.RowHeight)
+	w, x := gtx.Constraints.Max.X, 2*pad+icon
+	lbl := material.Label(th.Theme, th.TextSize, s)
+	lbl.Color = th.Fg
+	g := gtx
+	g.Constraints = layout.Constraints{Max: image.Pt(max(w-x-2*pad, 1), 1<<20)}
+	st := op.Offset(image.Pt(x+pad, pad/2+row)).Push(gtx.Ops)
+	h := pad/2 + row + lbl.Layout(g).Size.Y + pad
+	st.Pop()
+
+	st = op.Offset(image.Pt(pad, pad/2)).Push(gtx.Ops)
+	g.Constraints = layout.Exact(image.Pt(icon, row))
+	dwidget.UIIcon(g, th, uiicons.SettingsWarning, th.Error, icon)
+	st.Pop()
+	st = op.Offset(image.Pt(x, pad/2)).Push(gtx.Ops)
+	g.Constraints = layout.Exact(image.Pt(max(w-x, 0), row))
+	th.TextWeight(g, warningTitle, text.Start, th.Error, font.Bold)
+	st.Pop()
+	theme.Frame(gtx, th.Error, image.Pt(w, h), max(gtx.Dp(1), 1))
+	return h
+}
+
 // layoutSettingsForm draws the settings of the page shown, as wide as the
 // constraints, and returns their height.
 func (u *Window) layoutSettingsForm(gtx layout.Context, off string) layout.Dimensions {
@@ -407,6 +436,11 @@ func (u *Window) layoutSettingsForm(gtx layout.Context, off string) layout.Dimen
 				}
 				at(pad+lineH, fy, fw-lineH, lineH, func(gtx layout.Context) { th.Text(gtx, d.help, text.Start, th.FgDim) })
 				fy += lineH
+				if d.warning != "" {
+					fy += gap / 2
+					at(pad+lineH, fy, fw-lineH, 0, func(gtx layout.Context) { fy += layoutWarning(gtx, th, d.warning) })
+					fy += gap / 2
+				}
 				if d.note != nil {
 					note, bad := d.note(u)
 					fg := th.Fg

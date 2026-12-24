@@ -207,6 +207,7 @@ func TestSortAndFolderSizesCommands(t *testing.T) {
 	d.useSizes(local.FS{})
 	drive = platform.DriveNetwork
 	d.u.sizes.DriveType = func(string) platform.DriveType { return drive }
+	d.learnDrive()
 	d.runBar("Set FOLDERSIZES=on")
 	if l.FolderSizes || !strings.Contains(tv.cmdBar.Hint, "not available here") {
 		t.Fatalf("network drive: on %v, hint %q", l.FolderSizes, tv.cmdBar.Hint)

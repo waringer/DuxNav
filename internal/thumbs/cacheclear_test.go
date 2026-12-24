@@ -15,7 +15,7 @@ func TestCacheClearWhileCounting(t *testing.T) {
 	dir := t.TempDir()
 	c := Open(dir, 1<<30)
 	fill(t, c, 3)
-	c.Close()
+	finish(c)
 
 	started, release := make(chan struct{}), make(chan struct{})
 	var once sync.Once
@@ -49,7 +49,7 @@ func TestCacheClearWhileCounting(t *testing.T) {
 			t.Error(err)
 		}
 	}
-	c2.Close()
+	finish(c2)
 	if files := cacheFiles(t, c2); len(files) != 0 || c2.Usage() != 0 {
 		t.Errorf("usage %d, files %v", c2.Usage(), files)
 	}

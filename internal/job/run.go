@@ -1,6 +1,7 @@
 package job
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -53,6 +54,7 @@ func isTree(e *vfs.Entry) bool { return e.IsDir() && !e.Has(vfs.AttrLink) }
 
 func (j *job) run() {
 	defer j.q.wg.Done()
+	j.guarded(j.where(), j.fixPlaces)
 	j.guarded(j.where(), j.work)
 	j.guarded(j.where(), j.removeOrigins)
 	j.endElevation()
@@ -85,10 +87,74 @@ func (j *job) removeOrigins() {
 		if !j.wasRemoved(src) {
 			continue
 		}
-		if err := winpath.RemoveAll(s.Origins[i]); err != nil {
-			j.addError(Error{Path: s.Origins[i], Err: err})
+		j.removeOrigin(s.Origins[i])
+	}
+}
+
+// removeOrigin removes one original. A missing right is asked about, since
+// the helper may be allowed to; other errors are only reported. A cancelled
+// job does not ask, but still tells what stays: its source has moved.
+func (j *job) removeOrigin(path string) {
+	j.setCurrent(path)
+	for {
+		err := j.removeTree(path)
+		if err == nil {
+			return
+		}
+		if errors.Is(err, fs.ErrPermission) && j.ctx.Err() == nil {
+			if j.retry(path, err, Item{}) {
+				continue
+			}
+			if j.ctx.Err() == nil {
+				return // reported by retry
+			}
+			// Cancelled in the question: retry reported nothing.
+		}
+		j.addError(Error{Path: path, Err: err})
+		return
+	}
+}
+
+// removeTree removes path and what is in it through the job's file system,
+// also once the job is cancelled. Links are removed, not followed, also one that
+// takes the place of a folder meanwhile: listing it only gives names that are
+// not there (removeExact). What is gone already is no error. It goes on after an error and returns the first
+// one, a missing right before others: that one can be helped.
+func (j *job) removeTree(path string) error {
+	e, err := j.stat(path)
+	if err != nil {
+		return unlessMissing(err)
+	}
+	if isTree(&e) {
+		var names []string
+		err := j.fsys().List(context.WithoutCancel(j.ctx), path, func(es []vfs.Entry) {
+			for i := range es {
+				names = append(names, es[i].Name)
+			}
+		})
+		if err != nil {
+			return unlessMissing(err)
+		}
+		var first error
+		for _, n := range names {
+			err := j.removeTree(filepath.Join(path, n))
+			if err != nil && (first == nil || errors.Is(err, fs.ErrPermission) && !errors.Is(first, fs.ErrPermission)) {
+				first = err
+			}
+		}
+		if first != nil {
+			return first
 		}
 	}
+	return unlessMissing(removeExact(j.fsys(), path))
+}
+
+// unlessMissing is err, or nil if it only tells that the entry is gone.
+func unlessMissing(err error) error {
+	if missing(err) {
+		return nil
+	}
+	return err
 }
 
 // sourceRemoved records that the job removed p (renamed or deleted it
@@ -169,6 +235,8 @@ func (j *job) work() {
 		j.bulkRename(j.bulkPairs())
 	case Restore:
 		j.restoreBin()
+	case Grant:
+		j.grant()
 	}
 }
 
@@ -190,6 +258,24 @@ func (j *job) stat(path string) (vfs.Entry, error) {
 		return vfs.Entry{}, errDriveRoot
 	}
 	return j.fsys().Stat(filepath.Dir(path), filepath.Base(path))
+}
+
+// statSource returns the entry of the source src; if it cannot be read, the
+// error is reported and ok is false. A missing right is asked about: in a
+// folder this process may not read, the elevated helper still finds it.
+func (j *job) statSource(src string, redo Item) (e vfs.Entry, ok bool) {
+	for {
+		e, err := j.stat(src)
+		switch {
+		case err == nil:
+			return e, true
+		case !errors.Is(err, fs.ErrPermission):
+			j.fail(src, err, redo)
+			return e, false
+		case !j.retry(src, err, redo):
+			return e, false
+		}
+	}
 }
 
 // freeName returns the first path in dir from name(1), name(2), ... that
@@ -225,9 +311,8 @@ func (j *job) delete() {
 func (j *job) deleteList(srcs []string) {
 	var tops []item
 	for _, src := range srcs {
-		se, err := j.stat(src)
-		if err != nil {
-			j.fail(src, err, Item{Src: src})
+		se, ok := j.statSource(src, Item{Src: src})
+		if !ok {
 			continue
 		}
 		j.touch(filepath.Dir(src))
@@ -484,9 +569,8 @@ func (j *job) fsLinks() {
 		if j.ctx.Err() != nil {
 			return
 		}
-		e, err := j.stat(src)
-		if err != nil {
-			j.fail(src, err, Item{Src: src})
+		e, ok := j.statSource(src, Item{Src: src})
+		if !ok {
 			continue
 		}
 		if err := j.linkCheck(src, e.IsDir(), dest); err != nil {
@@ -499,7 +583,7 @@ func (j *job) fsLinks() {
 			defer j.sysSince.Store(0)
 			return j.makeLink(src, dst, e.IsDir()) // elevated after "Retry as admin"
 		}
-		err = call()
+		err := call()
 		for err != nil && j.retry(src, err, Item{Src: src}) {
 			err = call()
 		}

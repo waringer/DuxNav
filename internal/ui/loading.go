@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"fmt"
 	"image"
 	"path/filepath"
 	"time"
@@ -21,7 +22,8 @@ import (
 // header, while the old location is still shown a scrim with "Opening …",
 // and a mark on the tab. While the system does not answer opening a file or
 // starting a program (F1h8a): the bar and the mark, later a text without
-// scrim – it may also be waiting for an answer of the user (UAC). The same
+// scrim – it may also be waiting for an answer of the user (UAC). While DuxNav
+// copies a file to open it (A1d2) the text comes with the bar. The same
 // for a command that checks something in the background (F11k), sooner.
 const (
 	loadBarHeight unit.Dp = 3
@@ -43,6 +45,7 @@ type loadingState struct {
 	bar       bool
 	opening   string
 	unopened  string          // the text about opening a file
+	copying   string          // the text about copying it first (OpenCopy)
 	waiting   string          // the text about a command
 	box       image.Rectangle // behind the text, in the list area
 }
@@ -94,7 +97,7 @@ func (u *Window) tabItem(gtx layout.Context, l *app.Lister) widget.TabItem {
 // open command or prompt bar shows there.
 func (u *Window) layoutLoading(gtx layout.Context, p paneParts) {
 	s := &p.tv.loading
-	s.bar, s.opening, s.unopened, s.waiting, s.box = false, "", "", "", image.Rectangle{}
+	s.bar, s.opening, s.unopened, s.copying, s.waiting, s.box = false, "", "", "", "", image.Rectangle{}
 	th := u.th
 	size := gtx.Constraints.Max
 	header := p.tv.list.HeaderHeight()
@@ -114,7 +117,10 @@ func (u *Window) layoutLoading(gtx layout.Context, p paneParts) {
 		}
 	case opening:
 		start = since
-		if gtx.Now.Sub(since) >= openTextAfter {
+		if done, total, ok := p.l.Copying(); ok {
+			s.copying = fmt.Sprintf("Copying %s: %s of %s…", filepath.Base(path), app.FormatSize(done), app.FormatSize(total))
+			s.box = u.loadingBox(gtx, header, s.copying)
+		} else if gtx.Now.Sub(since) >= openTextAfter {
 			s.unopened = "Windows has not opened " + filepath.Base(path) + " yet…"
 			s.box = u.loadingBox(gtx, header, s.unopened)
 		}

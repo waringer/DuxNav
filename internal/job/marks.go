@@ -1,9 +1,12 @@
 package job
 
 import (
+	"os"
 	"path/filepath"
+	"slices"
 	"sync/atomic"
 
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -22,6 +25,7 @@ const (
 // conflict is decided it is the planned one.
 type topMark struct {
 	src, dst string
+	in       string    // pathKey of the folder of dst
 	e        vfs.Entry // the source as planned (Pending)
 	tree     bool
 	made     bool      // its target folder exists (or could not be made)
@@ -77,7 +81,7 @@ func (j *job) markPlan(it item) {
 	if old := m.tops[pathKey(it.src)]; old != nil {
 		m.removeTop(old)
 	}
-	t := &topMark{src: it.src, dst: it.dst, e: it.e, tree: it.isTree()}
+	t := &topMark{src: it.src, dst: it.dst, in: pathKey(filepath.Dir(it.dst)), e: it.e, tree: it.isTree()}
 	m.tops[pathKey(t.src)] = t
 	m.dstTops[pathKey(t.dst)] = t
 	j.marksChanged()
@@ -110,7 +114,7 @@ func (j *job) markDst(src string, top bool, dst string) {
 		if m.dstTops[pathKey(t.dst)] == t {
 			delete(m.dstTops, pathKey(t.dst))
 		}
-		t.dst = dst
+		t.dst, t.in = dst, pathKey(filepath.Dir(dst))
 		m.dstTops[pathKey(dst)] = t
 		j.marksChanged()
 		return
@@ -133,10 +137,17 @@ func (j *job) markDst(src string, top bool, dst string) {
 // markListed records the entries the scan found in folder parent (none if
 // it could not be read).
 func (j *job) markListed(parent item, children []vfs.Entry) {
+	if j.spec.Kind != Copy && j.spec.Kind != Move {
+		return
+	}
+	// Before the lock: the UI waits for it, and a folder may be large.
+	d := &dirMarks{src: parent.src, pending: make(map[string]*pendMark, len(children))}
+	for _, c := range children {
+		d.pending[pathKey(c.Name)] = &pendMark{e: c}
+	}
 	j.mu.Lock()
 	defer j.mu.Unlock()
 	m := &j.marks
-	d := &dirMarks{src: parent.src, pending: make(map[string]*pendMark, len(children))}
 	if parent.top {
 		t := m.tops[pathKey(parent.src)]
 		if t == nil {
@@ -149,9 +160,6 @@ func (j *job) markListed(parent item, children []vfs.Entry) {
 			return
 		}
 		e.sub, d.parent, d.name = d, pd, pathKey(filepath.Base(parent.src))
-	}
-	for _, c := range children {
-		d.pending[pathKey(c.Name)] = &pendMark{e: c}
 	}
 	m.dirs[pathKey(parent.src)] = d
 	m.check(d)
@@ -303,6 +311,86 @@ func (q *Queue) MarkOf(path string) Role {
 	return r
 }
 
+// MarksOf returns MarkOf for each of the entries names of folder dir; nil
+// if none of them has a Role. For many names it is much faster: it finds
+// the folder once per job.
+func (q *Queue) MarksOf(dir string, names []string) []Role {
+	// The keys of the paths, one after the other in buf: with a single
+	// allocation, and before the locks, which the jobs wait for.
+	dir = filepath.Clean(dir)
+	prefix := pathKey(dir)
+	if !os.IsPathSeparator(prefix[len(prefix)-1]) { // C:\
+		prefix += string(filepath.Separator)
+	}
+	size := 0
+	for _, n := range names {
+		size += len(prefix) + len(n)
+	}
+	buf, ends := make([]byte, 0, size), make([]int, len(names))
+	for i, n := range names {
+		buf = winpath.AppendKey(append(buf, prefix...), n)
+		ends[i] = len(buf)
+	}
+	var out []Role
+	mark := func(m *marks, tops map[string]*topMark, source bool, r Role) {
+		d, all := m.folder(dir, tops, source)
+		start := 0
+		for i, end := range ends {
+			path := buf[start:end]
+			start = end
+			if tops[string(path)] == nil && !all && (d == nil || d.childKey(path[len(prefix):], !source) == nil) {
+				continue
+			}
+			if out == nil {
+				out = make([]Role, len(names))
+			}
+			out[i] |= r
+		}
+	}
+	q.live(func(j *job) {
+		m := &j.marks
+		if j.spec.Staged == "" {
+			r := MoveSource
+			if j.spec.Kind == Copy {
+				r = CopySource
+			}
+			mark(m, m.tops, true, r)
+		}
+		mark(m, m.dstTops, false, Target)
+	})
+	return out
+}
+
+// folder finds folder dir at or below one of tops (by source or by target)
+// for the entries in it that are no tops themselves: d are its pending
+// entries, nil if it has none; all reports that every entry is pending (a
+// source folder not listed yet, see holds).
+func (m *marks) folder(dir string, tops map[string]*topMark, source bool) (d *dirMarks, all bool) {
+	var names []string // from dir up to the top, deepest first
+	for p := dir; ; {
+		if t := tops[pathKey(p)]; t != nil {
+			if !t.tree {
+				return nil, false
+			}
+			d = t.dir
+			for i := len(names) - 1; i >= 0 && d != nil; i-- {
+				e := d.child(names[i], !source)
+				if e == nil {
+					return nil, false // done
+				}
+				d = e.sub
+			}
+			return d, d == nil && source
+		}
+		up := filepath.Dir(p)
+		if up == p {
+			return nil, false
+		}
+		names = append(names, filepath.Base(p))
+		p = up
+	}
+}
+
 // find reports whether path is a pending entry below one of tops (by
 // source or by target): it goes up to the top and then down its folders.
 func (m *marks) find(path string, tops map[string]*topMark, source bool) bool {
@@ -349,13 +437,17 @@ func (t *topMark) holds(names []string, source bool) bool {
 // source name, or with target by the name it gets in the target (Keep
 // both).
 func (d *dirMarks) child(name string, target bool) *pendMark {
-	k := pathKey(name)
+	return d.childKey([]byte(pathKey(name)), target)
+}
+
+// childKey is child for the pathKey k of a name.
+func (d *dirMarks) childKey(k []byte, target bool) *pendMark {
 	if target {
-		if src, ok := d.alias[k]; ok {
+		if src, ok := d.alias[string(k)]; ok {
 			return d.pending[src]
 		}
 	}
-	e := d.pending[k]
+	e := d.pending[string(k)]
 	if target && e != nil && e.dst != "" {
 		return nil // its target has another name
 	}
@@ -366,14 +458,17 @@ func (d *dirMarks) child(name string, target bool) *pendMark {
 // still to create or write directly in folder dir, with the names they get
 // there and the attributes and sizes of their sources. Entries of target
 // folders the scan did not list yet are not known. It touches no file
-// system.
+// system, but with many entries it takes a while: not on the UI goroutine.
 func (q *Queue) Pending(dir string) []vfs.Entry {
 	var out []vfs.Entry
 	key := pathKey(dir)
 	q.live(func(j *job) {
 		m := &j.marks
 		for _, t := range m.dstTops {
-			if pathKey(filepath.Dir(t.dst)) == key {
+			if t.in == key {
+				if len(out) == cap(out) { // most likely all of them
+					out = slices.Grow(out, len(m.dstTops))
+				}
 				e := t.e
 				e.Name = filepath.Base(t.dst)
 				out = append(out, e)
@@ -383,6 +478,7 @@ func (q *Queue) Pending(dir string) []vfs.Entry {
 		if d == nil {
 			return
 		}
+		out = slices.Grow(out, len(d.pending))
 		for _, p := range d.pending {
 			e := p.e
 			if p.dst != "" {

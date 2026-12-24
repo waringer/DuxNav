@@ -814,7 +814,7 @@ func (t *Tree) load(n *Node) {
 				child = NodeShare
 			}
 			sub := SubUnknown
-			if platform.IsNetworkPath(path) {
+			if isNetworkPath(path) {
 				sub = SubYes // probing over the network is too slow
 			}
 			var fs []Folder
@@ -841,38 +841,65 @@ func (t *Tree) probe(ns []*Node) { t.probeNodes(ns, false) }
 // answer they keep what was known (no flickering expander).
 func (t *Tree) reprobe(ns []*Node) { t.probeNodes(ns, true) }
 
+// isNetworkPath is platform.IsNetworkPath (a variable for tests). It can
+// wait for a drive: never call it on the UI goroutine.
+var isNetworkPath = platform.IsNetworkPath
+
+// nodeProbe is a node to probe, as it was when asked for.
+type nodeProbe struct {
+	node *Node
+	gen  uint64
+	path string
+}
+
 func (t *Tree) probeNodes(ns []*Node, again bool) {
 	pr, ok := t.fs.(vfs.SubdirProber)
 	if !ok {
 		return
 	}
-	ctx := t.ctx
+	byVolume := map[string][]nodeProbe{}
 	for _, n := range ns {
-		if n.Loaded || (!again && n.Sub != SubUnknown) || platform.IsNetworkPath(n.Path) || IsVirtual(n.Path) {
+		if n.Loaded || (!again && n.Sub != SubUnknown) || IsVirtual(n.Path) {
 			continue
 		}
 		if again {
 			n.gen++ // drops an answer still on its way
 		}
-		gen, path := n.gen, n.Path
+		v := volumeKey(n.Path)
+		byVolume[v] = append(byVolume[v], nodeProbe{n, n.gen, n.Path})
+	}
+	// The type of a drive is asked once for all its nodes, and before they
+	// take a place in t.probes: a drive that hangs holds up only its own.
+	ctx := t.ctx
+	for _, ps := range byVolume {
 		go func() {
-			select {
-			case t.probes <- struct{}{}:
-			case <-ctx.Done():
-				return
+			if isNetworkPath(ps[0].path) {
+				return // probing over the network is too slow
 			}
-			has, err := pr.HasSubdirs(ctx, path)
-			<-t.probes
-			if ctx.Err() != nil {
-				return
+			for _, p := range ps {
+				go t.probeNode(ctx, pr, p)
 			}
-			r := treeResult{node: n, gen: gen, sub: SubNo, err: err}
-			if has {
-				r.sub = SubYes
-			}
-			t.post(r)
 		}()
 	}
+}
+
+// probeNode finds out whether the folder of p has subfolders.
+func (t *Tree) probeNode(ctx context.Context, pr vfs.SubdirProber, p nodeProbe) {
+	select {
+	case t.probes <- struct{}{}:
+	case <-ctx.Done():
+		return
+	}
+	has, err := pr.HasSubdirs(ctx, p.path)
+	<-t.probes
+	if ctx.Err() != nil {
+		return
+	}
+	r := treeResult{node: p.node, gen: p.gen, sub: SubNo, err: err}
+	if has {
+		r.sub = SubYes
+	}
+	t.post(r)
 }
 
 func (t *Tree) post(r treeResult) {

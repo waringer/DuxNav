@@ -43,13 +43,18 @@ func (FS) CreateWithACL(path, model string) (bool, error) {
 		return false, &os.PathError{Op: "create", Path: path, Err: err}
 	}
 	defer windows.CloseHandle(h)
+	keepAutoInherit(h, sd)
+	return true, nil
+}
+
+// keepAutoInherit gives the new file open as h the rights sd once more.
+func keepAutoInherit(h windows.Handle, sd *windows.SECURITY_DESCRIPTOR) {
 	// Creating drops the mark that the DACL follows the folder by itself
 	// (SE_DACL_AUTO_INHERITED); setting it again with the request keeps it.
 	// The rights are the same either way, so errors do not matter.
 	if sd.SetControl(windows.SE_DACL_AUTO_INHERIT_REQ, windows.SE_DACL_AUTO_INHERIT_REQ) == nil {
 		windows.SetKernelObjectSecurity(h, windows.DACL_SECURITY_INFORMATION, sd)
 	}
-	return true, nil
 }
 
 // noACLs reports whether err means that the file system has no rights.

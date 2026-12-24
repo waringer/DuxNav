@@ -1,8 +1,10 @@
 package app
 
 import (
+	"context"
 	"errors"
 	"fmt"
+	"io"
 	"io/fs"
 	"path/filepath"
 	"slices"
@@ -28,6 +30,9 @@ var ErrNotResponding = errors.New("Windows is not responding")
 type openCall struct {
 	path  string
 	start time.Time
+
+	copying     bool // DuxNav copies it first: done bytes of total
+	done, total int64
 }
 
 // BeginOpen notes that the system is asked to open path (Unopened) until
@@ -35,9 +40,12 @@ type openCall struct {
 // being opened already: the system opens everything it was asked to once it
 // responds again. It may be called from any goroutine, end too.
 func (l *Lister) BeginOpen(path string, once bool) (end func(), ok bool) {
-	c := &openCall{path: path, start: time.Now()}
+	return l.beginCall(&openCall{path: path, start: time.Now()}, once)
+}
+
+func (l *Lister) beginCall(c *openCall, once bool) (end func(), ok bool) {
 	l.mu.Lock()
-	if once && slices.ContainsFunc(l.calls, func(c *openCall) bool { return SamePath(c.path, path) }) {
+	if once && slices.ContainsFunc(l.calls, func(o *openCall) bool { return SamePath(o.path, c.path) }) {
 		l.mu.Unlock()
 		return nil, false
 	}
@@ -63,6 +71,24 @@ func (l *Lister) Unopened() (path string, start time.Time, ok bool) {
 		return "", time.Time{}, false
 	}
 	return l.calls[0].path, l.calls[0].start, true
+}
+
+// Copying is how far the copy of what Unopened returns is, false if the
+// system was asked to open it already.
+func (l *Lister) Copying() (done, total int64, ok bool) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if len(l.calls) == 0 || !l.calls[0].copying {
+		return 0, 0, false
+	}
+	return l.calls[0].done, l.calls[0].total, true
+}
+
+// opening reports whether path is being opened.
+func (l *Lister) opening(path string) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return slices.ContainsFunc(l.calls, func(c *openCall) bool { return SamePath(c.path, path) })
 }
 
 // patiently returns the results of f, or ErrNotResponding if it takes longer
@@ -103,6 +129,12 @@ func (l *Lister) Activate(pos int) {
 		l.Navigate(full)
 		return
 	}
+	if l.AsAdmin() && l.OpenAdminFile != nil {
+		if !l.opening(full) {
+			l.OpenAdminFile(AdminFile{Path: full, Entry: e, FS: l.grant.fs, ctx: l.grant.ctx})
+		}
+		return
+	}
 	end, ok := l.BeginOpen(full, true)
 	if !ok {
 		return
@@ -110,18 +142,173 @@ func (l *Lister) Activate(pos int) {
 	gen := l.gen
 	go func() {
 		defer end()
-		dir, err := beforeOpen(full, e.Attr&vfs.AttrLink != 0)
+		l.open(e.Name, full, e.Attr&vfs.AttrLink != 0, gen)
+	}()
+}
+
+// open opens the file full, called name, or enters the folder it leads to
+// if the lister still shows load gen. It may block.
+func (l *Lister) open(name, full string, link bool, gen uint64) {
+	dir, err := beforeOpen(full, link)
+	if err == nil && dir == "" {
+		err = openFile(full)
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	switch {
+	case err != nil:
+		l.inbox.message = cannotOpen(name, err)
+	case dir != "" && l.inbox.gen == gen:
+		l.inbox.follow = dir
+	}
+}
+
+func cannotOpen(name string, err error) string { return fmt.Sprintf("Cannot open %s: %v", name, err) }
+
+// AdminFile is a file of a folder shown as admin.
+type AdminFile struct {
+	Path  string
+	Entry vfs.Entry
+	FS    vfs.Provider    // reads it with administrator rights
+	ctx   context.Context // of the grant of the folder
+}
+
+// Left reports whether the tab has left the folder opened as admin; not if
+// only the rights have ended (ErrAdminEnded).
+func (f AdminFile) Left() bool { return errors.Is(context.Cause(f.ctx), context.Canceled) }
+
+// maxShortcut is the largest shortcut OpenShortcut reads.
+const maxShortcut = 1 << 20
+
+// Reading and starting what a shortcut points to (variables for tests).
+var (
+	readLinkData = platform.ReadLinkData
+	startLinked  = platform.RunParams
+)
+
+// SetLinkStarter replaces how OpenShortcut starts programs and opens files,
+// as SetFileOpener does for the other ways.
+func SetLinkStarter(start func(file, params, dir string, admin bool, owner uintptr) error) {
+	startLinked = start
+}
+
+// OpenShortcut follows the shortcut f like Activate, without a copy on the
+// disk: a folder is shown in the tab, anything else starts with the rights
+// of the user, or elevated if the shortcut says so (owner is the window the
+// UAC prompt belongs to). When the tab leaves the folder opened as admin
+// before, nothing is started or reported.
+func (l *Lister) OpenShortcut(f AdminFile, owner uintptr) {
+	end, ok := l.BeginOpen(f.Path, true)
+	if !ok {
+		return
+	}
+	gen := l.gen
+	go func() {
+		defer end()
+		dir, link, err := resolveShortcut(f)
+		if f.ctx.Err() != nil {
+			dir, err = "", context.Cause(f.ctx)
+		}
 		if err == nil && dir == "" {
-			err = openFile(full)
+			wd := link.Dir
+			if wd == "" {
+				wd = platform.StartDir(link.Target)
+			}
+			err = startLinked(link.Target, link.Args, wd, link.Admin, owner)
+		}
+		if errors.Is(err, context.Canceled) || errors.Is(err, platform.ErrDeclined) {
+			return
 		}
 		l.mu.Lock()
+		defer l.mu.Unlock()
 		switch {
 		case err != nil:
-			l.inbox.message = fmt.Sprintf("Cannot open %s: %v", e.Name, err)
+			l.inbox.message = cannotOpen(f.Entry.Name, err)
 		case dir != "" && l.inbox.gen == gen:
 			l.inbox.follow = dir
 		}
+	}()
+}
+
+// resolveShortcut reads the shortcut f and returns the folder it points to,
+// or "" and what to start.
+func resolveShortcut(f AdminFile) (dir string, link platform.Link, err error) {
+	src, ok := f.FS.(vfs.RangeReader)
+	zones, ok2 := f.FS.(vfs.ZoneReader)
+	if !ok || !ok2 {
+		return "", link, vfs.ErrUnsupported
+	}
+	var found platform.Link // not read after ErrNotResponding
+	dir, err = patiently(func() (string, error) {
+		r, err := vfs.OpenRange(src, f.Path)
+		if err != nil {
+			return "", err
+		}
+		if r.Size() > maxShortcut {
+			return "", errors.New("the file is too large for a shortcut")
+		}
+		b := make([]byte, r.Size())
+		if _, err := r.ReadAt(b, 0); err != nil && err != io.EOF {
+			return "", err
+		}
+		if found, err = readLinkData(b); err != nil {
+			return "", err
+		}
+		if found.Target == "" {
+			return "", errors.New("the shortcut does not point to a file or folder")
+		}
+		dir, err := linkedFolder(found.Target)
+		if err != nil || dir != "" {
+			return dir, err
+		}
+		// Windows warns of a downloaded shortcut, but sees only its target
+		// here.
+		zone, err := zones.ReadZone(f.Path)
+		if err == nil && len(zone.Data) > 0 {
+			err = errors.New("the shortcut was downloaded from the internet; it is not followed from a folder opened as admin")
+		}
+		return "", err
+	})
+	if err != nil {
+		return "", platform.Link{}, err
+	}
+	return dir, found, nil
+}
+
+// OpenCopy opens a copy of f like Activate opens a file.
+// makeCopy copies it, in the background, and tells how far it is. Its ctx
+// ends when the tab leaves the folder opened as admin; then nothing is opened
+// or reported, as when makeCopy returns context.Canceled. Nothing happens
+// while f is being opened already.
+func (l *Lister) OpenCopy(f AdminFile, makeCopy func(ctx context.Context, progress func(done int64)) (path string, err error)) {
+	c := &openCall{path: f.Path, start: time.Now(), copying: true, total: f.Entry.Size}
+	end, ok := l.beginCall(c, true)
+	if !ok {
+		return
+	}
+	gen := l.gen
+	go func() {
+		defer end()
+		path, err := makeCopy(f.ctx, func(done int64) {
+			l.mu.Lock()
+			c.done = done
+			l.mu.Unlock()
+		})
+		if f.ctx.Err() != nil {
+			err = context.Cause(f.ctx)
+		}
+		if errors.Is(err, context.Canceled) {
+			return
+		}
+		l.mu.Lock()
+		if err != nil {
+			l.inbox.message = cannotOpen(f.Entry.Name, err)
+			l.mu.Unlock()
+			return
+		}
+		c.copying, c.start = false, time.Now() // now it is up to the system
 		l.mu.Unlock()
+		l.open(f.Entry.Name, path, false, gen)
 	}()
 }
 
@@ -194,6 +381,11 @@ var linkedDir = func(lnk string) (string, error) {
 	if err != nil || t == "" {
 		return "", nil
 	}
+	return linkedFolder(t)
+}
+
+// linkedFolder is linkedDir for a shortcut with the target t.
+func linkedFolder(t string) (string, error) {
 	fi, err := winpath.Stat(t)
 	if err == nil && fi.IsDir() {
 		return t, nil
@@ -209,13 +401,7 @@ var linkedDir = func(lnk string) (string, error) {
 
 // IsProgram reports whether path is a program by its extension (.exe,
 // .com, .bat, .cmd).
-func IsProgram(path string) bool {
-	switch strings.ToLower(filepath.Ext(path)) {
-	case ".exe", ".com", ".bat", ".cmd":
-		return true
-	}
-	return false
-}
+func IsProgram(path string) bool { return platform.IsProgram(path) }
 
 // LinkedTo is what a shortcut points to: a folder (Dir), a program
 // (Program) or neither.

@@ -9,6 +9,7 @@ import (
 	"slices"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -290,6 +291,29 @@ func idleSizes(t platform.DriveType) *DirSizes {
 	return s
 }
 
+// learnDrive waits for the type of the drive of dir, as Update would take
+// it, without a new frame.
+func learnDrive(t *testing.T, s *DirSizes, dir string) {
+	t.Helper()
+	s.AskDrive(dir)
+	vol := volumeKey(dir)
+	for end := time.Now().Add(10 * time.Second); ; time.Sleep(time.Millisecond) {
+		s.mu.Lock()
+		typ, ok := s.newTypes[vol]
+		delete(s.newTypes, vol)
+		s.mu.Unlock()
+		if ok {
+			s.types[vol] = typ
+		}
+		if _, known := s.types[vol]; known {
+			return
+		}
+		if time.Now().After(end) {
+			t.Fatalf("no drive type for %s", dir)
+		}
+	}
+}
+
 func TestDirSizesAuto(t *testing.T) {
 	r := filepath.Join(string(filepath.Separator), "r")
 	j := func(n string) string { return filepath.Join(r, n) }
@@ -356,20 +380,25 @@ func TestDirSizesAuto(t *testing.T) {
 	}
 
 	// Only local drives, the type is asked once per volume.
-	calls := 0
+	var calls atomic.Int32
 	s.DriveType = func(p string) platform.DriveType {
-		calls++
+		calls.Add(1)
 		if filepath.VolumeName(p) == "N:" {
 			return platform.DriveNetwork
 		}
 		return platform.DriveFixed
 	}
+	learnDrive(t, s, `C:\a`)
 	if !s.AutoAllowed(`C:\a`) || !s.AutoAllowed(`c:\b`) || s.AutoAllowed(ThisPC) {
 		t.Fatal("local drive")
 	}
+	if s.AutoRefused(`C:\a`) || !s.AutoRefused(ThisPC) {
+		t.Fatal("local drive refused or This PC not")
+	}
 	if runtime.GOOS == "windows" {
-		if s.AutoAllowed(`N:\a`) || s.AutoAllowed(`N:\b`) || calls != 2 {
-			t.Fatalf("network drive, %d calls", calls)
+		learnDrive(t, s, `N:\a`)
+		if s.AutoAllowed(`N:\a`) || s.AutoAllowed(`N:\b`) || !s.AutoRefused(`N:\b`) || calls.Load() != 2 {
+			t.Fatalf("network drive, %d calls", calls.Load())
 		}
 	}
 }
@@ -383,6 +412,7 @@ func TestListerAutoSizes(t *testing.T) {
 	h := newHarness(t)
 	l := h.l
 	l.Sizes = idleSizes(platform.DriveFixed)
+	learnDrive(t, l.Sizes, root)
 	l.Navigate(root)
 	h.settle(t)
 	frame := func(first, n int) {
@@ -410,6 +440,7 @@ func TestListerAutoSizes(t *testing.T) {
 	defer func(d time.Duration) { autoKeepFor = d }(autoKeepFor)
 	autoKeepFor = 0
 	l.Sizes = idleSizes(platform.DriveFixed)
+	learnDrive(t, l.Sizes, root)
 	frame(0, 7)
 	if _, ok := l.Sizes.Get(filepath.Join(root, "d0")); !ok {
 		t.Fatal("not requested")
@@ -428,6 +459,7 @@ func TestListerAutoSizes(t *testing.T) {
 
 	// Esc stops them until the next load.
 	l.Sizes = idleSizes(platform.DriveFixed)
+	learnDrive(t, l.Sizes, root)
 	frame(0, 7)
 	l.CancelSizes()
 	frame(0, 7)

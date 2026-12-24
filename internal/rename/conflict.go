@@ -3,10 +3,10 @@ package rename
 import (
 	"fmt"
 	"runtime"
-	"strings"
 	"unicode/utf16"
 
 	"github.com/waringer/DuxNav/internal/job"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // Issue says why a row must not be renamed, or that it stays as it is.
@@ -54,16 +54,9 @@ type Row struct {
 // on Windows (NTFS), 255 bytes elsewhere.
 const maxName = 255
 
-// caseless is true where names differ only in case are the same file.
-var caseless = runtime.GOOS == "windows"
-
-// key is what names are compared by.
-func key(name string) string {
-	if caseless {
-		return strings.ToUpper(name)
-	}
-	return name
-}
+// key is what names are compared by: on Windows names that differ only in case
+// are the same file. A variable for tests.
+var key = winpath.Key
 
 func nameLen(name string) int {
 	if runtime.GOOS != "windows" {

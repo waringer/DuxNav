@@ -128,6 +128,43 @@ func Free(p unsafe.Pointer) {
 	}
 }
 
+var procSHCreateMemStream = syscall.NewLazyDLL("shlwapi.dll").NewProc("SHCreateMemStream")
+
+// MemStream returns an IStream with a copy of data.
+func MemStream(data []byte) (unsafe.Pointer, error) {
+	r, _, _ := procSHCreateMemStream.Call(uintptr(unsafe.Pointer(unsafe.SliceData(data))), uintptr(len(data)))
+	if r == 0 {
+		return nil, &Error{"SHCreateMemStream", 0x8007000E} // out of memory
+	}
+	return *(*unsafe.Pointer)(unsafe.Pointer(&r)), nil
+}
+
+// StreamData returns everything in the IStream stream.
+func StreamData(stream unsafe.Pointer) ([]byte, error) {
+	// IStream::Seek(dlibMove, dwOrigin, plibNewPosition): to the end (2) for
+	// the size, then back to the start (0).
+	var size uint64
+	if err := Check("IStream.Seek", Call(stream, 5, 0, 2, uintptr(unsafe.Pointer(&size)))); err != nil {
+		return nil, err
+	}
+	if err := Check("IStream.Seek", Call(stream, 5, 0, 0, 0)); err != nil {
+		return nil, err
+	}
+	data := make([]byte, size)
+	for got := 0; got < len(data); {
+		// ISequentialStream::Read(pv, cb, pcbRead)
+		var n uint32
+		if err := Check("IStream.Read", Call(stream, 3, uintptr(unsafe.Pointer(&data[got])), uintptr(len(data)-got), uintptr(unsafe.Pointer(&n)))); err != nil {
+			return nil, err
+		}
+		if n == 0 {
+			return nil, &Error{"IStream.Read", 0x8003001E} // STG_E_READFAULT
+		}
+		got += int(n)
+	}
+	return data, nil
+}
+
 var procOleFlushClipboard = ole32.NewProc("OleFlushClipboard")
 
 // FlushClipboard renders data put on the clipboard by this thread (shell

@@ -4,8 +4,8 @@ package com
 
 import (
 	"errors"
+	"io/fs"
 	"path/filepath"
-	"strings"
 	"syscall"
 	"unsafe"
 
@@ -13,10 +13,11 @@ import (
 )
 
 var (
-	shell32                = syscall.NewLazyDLL("shell32.dll")
-	procSHParseDisplayName = shell32.NewProc("SHParseDisplayName")
-	procSHBindToParent     = shell32.NewProc("SHBindToParent")
-	procSHGetDesktopFolder = shell32.NewProc("SHGetDesktopFolder")
+	shell32                    = syscall.NewLazyDLL("shell32.dll")
+	procSHParseDisplayName     = shell32.NewProc("SHParseDisplayName")
+	procSHSimpleIDListFromPath = shell32.NewProc("SHSimpleIDListFromPath")
+	procSHBindToParent         = shell32.NewProc("SHBindToParent")
+	procSHGetDesktopFolder     = shell32.NewProc("SHGetDesktopFolder")
 )
 
 // ParseName returns the absolute ID list of path; Free it. A path the
@@ -35,12 +36,44 @@ func ParseName(path string) (unsafe.Pointer, error) {
 	return pidl, nil
 }
 
+// parseUnread is ParseName, but a path the user may not read gets an ID list
+// made from its name alone: the shell knows no more of the item than that.
+func parseUnread(path string) (unsafe.Pointer, error) {
+	pidl, err := ParseName(path)
+	if !errors.Is(err, fs.ErrPermission) || procSHSimpleIDListFromPath.Find() != nil {
+		return pidl, err
+	}
+	name, nerr := winpath.ShellUTF16("shell item", path)
+	if nerr != nil {
+		return nil, nerr
+	}
+	var simple unsafe.Pointer
+	r, _, _ := procSHSimpleIDListFromPath.Call(uintptr(unsafe.Pointer(name)))
+	*(*uintptr)(unsafe.Pointer(&simple)) = r // the shell's memory, not Go's
+	if simple == nil {
+		return nil, err
+	}
+	return simple, nil
+}
+
 // UIObjectOf asks the shell for the interface iid of the items at paths
 // (IShellFolder::GetUIObjectOf), e.g. their context menu or data object.
 // Items of one folder are asked at that folder, as Explorer does; items of
 // several folders at the desktop with their absolute ID lists, as the
 // Explorer search does. Release the result.
 func UIObjectOf(hwnd uintptr, paths []string, iid *GUID) (unsafe.Pointer, error) {
+	return uiObject(hwnd, paths, iid, ParseName)
+}
+
+// DragObjectOf is UIObjectOf for the data object of a drag: it also takes
+// items the user may not read (a folder opened as administrator). Their
+// paths are all a drop target gets; what it does with them is up to its own
+// rights.
+func DragObjectOf(hwnd uintptr, paths []string, iid *GUID) (unsafe.Pointer, error) {
+	return uiObject(hwnd, paths, iid, parseUnread)
+}
+
+func uiObject(hwnd uintptr, paths []string, iid *GUID, parse func(string) (unsafe.Pointer, error)) (unsafe.Pointer, error) {
 	if len(paths) == 0 {
 		return nil, errors.New("GetUIObjectOf: no items")
 	}
@@ -51,7 +84,7 @@ func UIObjectOf(hwnd uintptr, paths []string, iid *GUID) (unsafe.Pointer, error)
 		}
 	}()
 	for _, p := range paths {
-		pidl, err := ParseName(p)
+		pidl, err := parse(p)
 		if err != nil {
 			return nil, err
 		}
@@ -97,7 +130,7 @@ func UIObjectOf(hwnd uintptr, paths []string, iid *GUID) (unsafe.Pointer, error)
 // OneFolder reports whether paths all lie in the same folder.
 func OneFolder(paths []string) bool {
 	for _, p := range paths[1:] {
-		if !strings.EqualFold(filepath.Dir(p), filepath.Dir(paths[0])) {
+		if !winpath.Same(filepath.Dir(p), filepath.Dir(paths[0])) {
 			return false
 		}
 	}

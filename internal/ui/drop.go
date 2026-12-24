@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"image"
 	"path/filepath"
 	"slices"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/elevate"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/dnd"
@@ -410,6 +412,7 @@ type dropTarget struct {
 	final func(path string) (string, error)
 	isDir func(path string) (bool, error)
 	isNet func(path string) bool
+	own   func() bool // whether the drag is our own
 
 	vols   lookups // volume ID per path
 	finals lookups // resolved target folder per folder
@@ -423,7 +426,7 @@ type dropTarget struct {
 }
 
 func newDropTarget(u *Window) *dropTarget {
-	return &dropTarget{u: u, vol: platform.VolumeOf, final: platform.FinalPath, isDir: lstatDir, isNet: platform.IsNetworkPath}
+	return &dropTarget{u: u, vol: platform.VolumeOf, final: platform.FinalPath, isDir: lstatDir, isNet: platform.IsNetworkPath, own: dnd.Dragging}
 }
 
 // volume returns the volume ID of p; ok is false while it is not known.
@@ -588,9 +591,10 @@ func (t *dropTarget) Drop(paths []string, k dnd.Keys, pt image.Point, e, allowed
 	// Still within the drop: the source may delete its files right after.
 	// Not for a link (it points at the originals; the menu of a right drag
 	// may still make it a copy or move), not into the own folder (a copy
-	// there must see that it is one, a move there does nothing).
+	// there must see that it is one, a move there does nothing), not from
+	// our own drag: DuxNav deletes nothing after a drop.
 	d := dropped{paths: paths, orig: paths}
-	if (e != dnd.Link || k&dnd.Right != 0) && !inOwnFolder(paths, z.dir) {
+	if (e != dnd.Link || k&dnd.Right != 0) && !inOwnFolder(paths, z.dir) && !t.own() {
 		d = stageDrop(paths)
 	}
 	if d.err != nil {
@@ -614,12 +618,13 @@ func (t *dropTarget) Drop(paths []string, k dnd.Keys, pt image.Point, e, allowed
 
 // dropped are the paths of a drop. A copy or move from an archiver
 // (stage.Volatile) is staged: paths then lie in the staging folder staged,
-// orig are the source's own. err is why staging failed; such a drop does
+// orig are the source's own and places where those lay then. err is why staging failed; such a drop does
 // nothing but say so.
 type dropped struct {
-	paths, orig []string
-	staged      string
-	err         error
+	paths, orig, places []string
+
+	staged string
+	err    error
 	// links: which links the menu of a right drag offers besides shortcuts
 	// (filled on the drop thread).
 	links dropLinks
@@ -630,13 +635,20 @@ var stageFiles = stage.Stage
 
 // stageDrop stages paths if they are volatile. On an error it keeps no
 // fallback to the originals: an archiver removes them right after the drop,
-// and a job would only report them missing.
+// and a job would only report them missing. Only sources the user may not
+// read stay as they are: an archiver could hardly have unpacked them, and
+// the job offers to go on as administrator.
 func stageDrop(paths []string) dropped {
 	d := dropped{paths: paths, orig: paths}
 	if !stage.Volatile(paths) {
 		return d
 	}
+	d.places = elevate.Places(paths) // before: what is staged comes from there
 	staged, dir, err := stageFiles(paths)
+	if errors.Is(err, stage.ErrSourceDenied) {
+		dlog.Printf("drop: not staged, the job takes the originals: %v", err)
+		return d
+	}
 	if err != nil {
 		dlog.Errorf("drop: %v", err)
 		d.err = err
@@ -665,7 +677,7 @@ func (u *Window) dropFiles(z dropZone, d dropped, e dnd.Effect) {
 		// moved completely.
 		s := job.Spec{Kind: job.Move, Sources: d.paths, Dest: z.dir, Staged: d.staged}
 		if d.staged != "" {
-			s.Origins = d.orig
+			s.Origins = d.places
 		}
 		u.addJob(s, f)
 		return

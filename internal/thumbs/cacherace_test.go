@@ -50,7 +50,7 @@ func TestCachePruneWhileWriting(t *testing.T) {
 	dir := t.TempDir()
 	c := Open(dir, 1<<30)
 	fill(t, c, 10)
-	c.Close()
+	finish(c)
 	limit := sum(cacheFiles(t, c))
 
 	started, release := hold(t, true)
@@ -61,7 +61,7 @@ func TestCachePruneWhileWriting(t *testing.T) {
 	<-started
 	fill(t, c2, 5)
 	release()
-	c2.Close()
+	finish(c2)
 	if got := sum(cacheFiles(t, c2)); got > limit {
 		t.Fatalf("%d bytes left, limit %d", got, limit)
 	}
@@ -75,7 +75,7 @@ func TestCacheCountWhileWriting(t *testing.T) {
 	dir := t.TempDir()
 	c := Open(dir, 1<<30)
 	fill(t, c, 5)
-	c.Close()
+	finish(c)
 
 	started, release := hold(t, false)
 	c2 := Open(dir, 1<<30)
@@ -83,7 +83,7 @@ func TestCacheCountWhileWriting(t *testing.T) {
 	<-started
 	fill(t, c2, 5)
 	release()
-	c2.Close()
+	finish(c2)
 	if got := sum(cacheFiles(t, c2)); c2.Usage() < got {
 		t.Fatalf("usage %d, files %d", c2.Usage(), got)
 	}

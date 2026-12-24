@@ -593,6 +593,7 @@ func (u *Window) loadSettings() []string {
 	u.settings = s
 	applySearchMax(u)
 	applyElevatedIdle(u)
+	applyAdminCopies(u)
 	u.systemDark = readSystemDark() // at start: may read the registry
 	customThemes = readThemeList().themes
 	if issue := u.setTheme(); issue.text != "" {

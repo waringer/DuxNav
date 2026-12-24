@@ -9,13 +9,12 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"runtime"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // stageFile describes the stage in its folder.
@@ -79,11 +78,7 @@ func Discard(dir string) error { return os.RemoveAll(dir) }
 // SamePath reports whether a and b name the same file (on Windows without
 // regard to case).
 func SamePath(a, b string) bool {
-	a, b = filepath.Clean(a), filepath.Clean(b)
-	if runtime.GOOS == "windows" {
-		return strings.EqualFold(a, b)
-	}
-	return a == b
+	return winpath.Same(filepath.Clean(a), filepath.Clean(b))
 }
 
 // Pending returns the stage in dir that is ready to replace exe, which

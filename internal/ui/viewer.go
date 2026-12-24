@@ -35,8 +35,34 @@ var (
 	// viewerLoadingDelay is when "Loading…" shows over the last picture.
 	viewerLoadingDelay = 300 * time.Millisecond
 	// viewerDecode decodes a picture for the viewer (on a goroutine).
-	viewerDecode = thumbs.Fit
+	viewerDecode = func(f viewerFile, w, h int) (*image.RGBA, image.Point, error) {
+		if f.src == nil {
+			return thumbs.Fit(f.path, w, h)
+		}
+		r, err := vfs.OpenRange(f.src, f.path)
+		if err != nil {
+			return nil, image.Point{}, err
+		}
+		return thumbs.FitReader(f.path, r, r.Size(), w, h)
+	}
 )
+
+// viewerFile is a file for the viewer: read through src if set (a folder
+// opened as admin), else directly.
+type viewerFile struct {
+	path string
+	src  vfs.RangeReader
+}
+
+// viewerSource is what the viewer reads the files of l through; nil:
+// directly. It does not touch the disk.
+func viewerSource(l *app.Lister) vfs.RangeReader {
+	if !l.AsAdmin() {
+		return nil
+	}
+	r, _ := l.Provider().(vfs.RangeReader)
+	return r
+}
 
 // Sizes of the viewer panel in dp.
 const (
@@ -64,7 +90,8 @@ func (k viewerKey) sameFile(o viewerKey) bool {
 // viewerJob is a decode of the viewer.
 type viewerJob struct {
 	key  viewerKey
-	name string // of the file
+	src  vfs.RangeReader // see viewerFile
+	name string          // of the file
 	gen  uint64
 }
 
@@ -230,7 +257,7 @@ func (u *Window) updateViewer(box image.Point) {
 	}
 	v.asked, v.askedAt = k, now
 	v.gen++
-	j := viewerJob{key: k, name: e.Name, gen: v.gen}
+	j := viewerJob{key: k, src: viewerSource(u.lister()), name: e.Name, gen: v.gen}
 	if v.busy {
 		v.queued = &j
 		return
@@ -245,7 +272,7 @@ func (u *Window) runViewerJob(j viewerJob) {
 	v := &u.viewer
 	v.busy = true
 	v.jobs++
-	name := j.key.path
+	file := viewerFile{j.key.path, j.src}
 	go func() {
 		var img *image.RGBA
 		var full image.Point
@@ -256,11 +283,11 @@ func (u *Window) runViewerJob(j viewerJob) {
 			// nothing to read up front
 		case j.key.limit > 0:
 			var p app.TextPreview
-			if p, err = viewerReadText(name, j.key.limit, j.key.mode == viewerModeText); err == nil {
+			if p, err = viewerReadText(file, j.key.limit, j.key.mode == viewerModeText); err == nil {
 				txt = newViewerText(p)
 			}
 		default:
-			img, full, err = viewerDecode(name, j.key.box.X, j.key.box.Y)
+			img, full, err = viewerDecode(file, j.key.box.X, j.key.box.Y)
 		}
 		u.post(func() {
 			v.busy = false
@@ -275,7 +302,7 @@ func (u *Window) runViewerJob(j viewerJob) {
 				case err != nil:
 					v.note = viewerErrNote(err)
 				case j.key.hex, txt != nil && txt.Encoding == app.TextBinary:
-					v.hex, v.note = newHexDoc(name, j.key.size), "" // auto: binary files as hex
+					v.hex, v.note = newHexDoc(file, j.key.size), "" // auto: binary files as hex
 				case txt != nil:
 					v.text, v.note = txt, ""
 				default:

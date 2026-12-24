@@ -25,7 +25,7 @@ func TestCacheForeignJunction(t *testing.T) {
 	}
 
 	c := Open(dir, 1000)
-	c.Close()
+	finish(c)
 	if c.Usage() != 0 {
 		t.Errorf("counted %d bytes behind the junction", c.Usage())
 	}

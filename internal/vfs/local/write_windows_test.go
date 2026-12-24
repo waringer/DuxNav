@@ -14,8 +14,9 @@ import (
 	"golang.org/x/sys/windows"
 )
 
-func TestCopyDirLinkJunction(t *testing.T) {
-	var f FS
+func TestCopyDirLinkJunction(t *testing.T) { bothFS(t, testCopyDirLinkJunction) }
+
+func testCopyDirLinkJunction(t *testing.T, f fullFS) {
 	dir := t.TempDir()
 	target := filepath.Join(dir, "target")
 	os.Mkdir(target, 0o755)
@@ -44,8 +45,9 @@ func TestCopyDirLinkJunction(t *testing.T) {
 	}
 }
 
-func TestCopyMetaHidden(t *testing.T) {
-	var f FS
+func TestCopyMetaHidden(t *testing.T) { bothFS(t, testCopyMetaHidden) }
+
+func testCopyMetaHidden(t *testing.T, f fullFS) {
 	dir := t.TempDir()
 	src := filepath.Join(dir, "src")
 	dst := filepath.Join(dir, "dst")
@@ -70,8 +72,9 @@ func TestCopyMetaHidden(t *testing.T) {
 
 // TestJunction: a junction shows the contents of its target and reads back
 // as link to it; an existing name fails.
-func TestJunction(t *testing.T) {
-	var f FS
+func TestJunction(t *testing.T) { bothFS(t, testJunction) }
+
+func testJunction(t *testing.T, f fullFS) {
 	dir := t.TempDir()
 	target, j := filepath.Join(dir, "target"), filepath.Join(dir, "j")
 	os.Mkdir(target, 0o755)
@@ -99,8 +102,9 @@ func TestJunction(t *testing.T) {
 
 // TestSymlink: file and folder links, absolute and relative; skipped
 // without the right to create them (no developer mode, not elevated).
-func TestSymlink(t *testing.T) {
-	var f FS
+func TestSymlink(t *testing.T) { bothFS(t, testSymlink) }
+
+func testSymlink(t *testing.T, f fullFS) {
 	dir := t.TempDir()
 	os.WriteFile(filepath.Join(dir, "a.txt"), []byte("a"), 0o644)
 	os.Mkdir(filepath.Join(dir, "d"), 0o755)

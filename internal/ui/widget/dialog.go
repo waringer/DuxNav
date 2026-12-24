@@ -547,16 +547,30 @@ func (d *Dialog) layoutButtons(gtx layout.Context, th *theme.Theme) layout.Dimen
 	return layoutButtonRows(gtx, th, d.Buttons, d.btns, d.sel, nil, true)
 }
 
+// ButtonsWrapped is Buttons with button sel framed in the accent color, the
+// main one; buttons that do not fit the width go on to further rows (see
+// ButtonsHeight).
+func ButtonsWrapped(gtx layout.Context, th *theme.Theme, labels []string, btns []Button, sel int, enabled []bool) layout.Dimensions {
+	return layoutButtonRows(gtx, th, labels, btns, sel, enabled, true)
+}
+
+// ButtonsHeight returns the height ButtonsWrapped needs in the width w.
+func ButtonsHeight(gtx layout.Context, th *theme.Theme, labels []string, w int) int {
+	h, space := gtx.Dp(th.BarHeight), gtx.Dp(8)
+	widths, total := buttonWidths(gtx, th, labels)
+	if total <= w {
+		return h
+	}
+	for i := range widths {
+		widths[i] = min(widths[i], w)
+	}
+	return len(buttonRows(widths, w, space))*(h+space) - space
+}
+
 // Buttons draws a row of buttons, right-aligned, none framed; button i is
 // dimmed unless enabled[i] (the owner ignores clicks on it).
 func Buttons(gtx layout.Context, th *theme.Theme, labels []string, btns []Button, enabled []bool) layout.Dimensions {
 	return layoutButtons(gtx, th, labels, btns, -1, enabled)
-}
-
-// ButtonsFramed is Buttons with button sel framed in the accent color,
-// the main one.
-func ButtonsFramed(gtx layout.Context, th *theme.Theme, labels []string, btns []Button, sel int, enabled []bool) layout.Dimensions {
-	return layoutButtons(gtx, th, labels, btns, sel, enabled)
 }
 
 // ButtonsWidth returns the width Buttons needs for labels.

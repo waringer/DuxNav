@@ -107,8 +107,9 @@ func denySymlinks(t *testing.T, api bool) {
 
 // TestCopySymlink: file and folder links are copied as they are: an
 // absolute, relative, missing or prefixed target, below a long path.
-func TestCopySymlink(t *testing.T) {
-	var f FS
+func TestCopySymlink(t *testing.T) { bothFS(t, testCopySymlink) }
+
+func testCopySymlink(t *testing.T, f fullFS) {
 	dir := t.TempDir()
 	long := filepath.Join(dir, strings.Repeat("a", 150), strings.Repeat("b", 150))
 	if err := os.MkdirAll(long, 0o755); err != nil {
@@ -140,8 +141,9 @@ func TestCopySymlink(t *testing.T) {
 // TestCopySymlinkExisting: an existing file or link stays without
 // overwrite and is replaced with it, protected ones too. A link to nowhere
 // is not followed.
-func TestCopySymlinkExisting(t *testing.T) {
-	var f FS
+func TestCopySymlinkExisting(t *testing.T) { bothFS(t, testCopySymlinkExisting) }
+
+func testCopySymlinkExisting(t *testing.T, f fullFS) {
 	dir := t.TempDir()
 	src, dst := filepath.Join(dir, "src"), filepath.Join(dir, "dst")
 	mkSymlink(t, "target", src, false)
@@ -179,8 +181,9 @@ func TestCopySymlinkExisting(t *testing.T) {
 // TestCopySymlinkDenied: without any right to create links the copy fails
 // as a permission error (so "Retry as admin" is offered), leaves nothing
 // behind and an existing target as it was.
-func TestCopySymlinkDenied(t *testing.T) {
-	var f FS
+func TestCopySymlinkDenied(t *testing.T) { bothFS(t, testCopySymlinkDenied) }
+
+func testCopySymlinkDenied(t *testing.T, f fullFS) {
 	dir := t.TempDir()
 	p := func(n string) string { return filepath.Join(dir, n) }
 	mkSymlink(t, "target", p("f"), false)
@@ -259,8 +262,9 @@ func TestCopyDirSymlinkByAPI(t *testing.T) {
 }
 
 // TestCopyJunctionMeta: a copied junction keeps its times and attributes.
-func TestCopyJunctionMeta(t *testing.T) {
-	var f FS
+func TestCopyJunctionMeta(t *testing.T) { bothFS(t, testCopyJunctionMeta) }
+
+func testCopyJunctionMeta(t *testing.T, f fullFS) {
 	dir := t.TempDir()
 	src, dst := filepath.Join(dir, "src"), filepath.Join(dir, "dst")
 	if err := f.Junction(dir, src); err != nil {

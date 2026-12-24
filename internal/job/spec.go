@@ -5,9 +5,10 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
-	"strings"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -31,9 +32,12 @@ const (
 	// Restore moves entries out of the recycle bin back to their original
 	// places: Items {$R…, original path} (RestoreSpec).
 	Restore
+	// Grant gives the current user permanent access to read the folder Dest
+	// (also Sources[0]) and what inherits from it (GrantSpec).
+	Grant
 )
 
-var kindNames = [...]string{"Copy", "Move", "Delete", "Recycle", "New folder", "Rename", "New file", "Shortcut", "Undo", "Rename", "Restore"}
+var kindNames = [...]string{"Copy", "Move", "Delete", "Recycle", "New folder", "Rename", "New file", "Shortcut", "Undo", "Rename", "Restore", "Grant access"}
 
 func (k Kind) String() string {
 	if int(k) < len(kindNames) {
@@ -88,6 +92,9 @@ type Spec struct {
 	Kind    Kind
 	Sources []string // absolute paths
 	Dest    string   // target folder
+	// Place is the folder that Dest of a Grant really was when the user was
+	// asked, and where it lay; only its rights are changed, and only there.
+	Place platform.Folder
 	// Items are the entries of a Copy or Move with explicit targets
 	// (Queue.RetryFailed); Sources are then only shown, Dest gives the
 	// target volume.
@@ -104,7 +111,8 @@ type Spec struct {
 	Staged string
 	// Origins are the original paths of staged Sources (same order). A
 	// Move removes the original of each source it moved completely; the
-	// staged entries are hard links, so the data stays in the target.
+	// staged entries are hard links, so the data stays in the target. They
+	// are given as they lay when they were staged (elevate.Places).
 	Origins []string
 	// Bin marks a Delete of recycle bin items ($R…): the record ($I…) of
 	// each item that is gone goes too.
@@ -320,22 +328,29 @@ func (i *Info) Progress() float64 {
 
 // roots are the folders the elevated helper may touch for the job. A Copy,
 // Move or Delete gives its sources themselves (and the $I records of
-// recycle bin items deleted), the target folder and the staging folder.
+// recycle bin items deleted), the target folder and the staging folder, a
+// Move also its Origins themselves; a Grant and its Undo only the Place of the
+// folder.
 // Every other path of the spec comes with its folder (renames in place,
 // temporary names next to a target, "Keep both" names, the $I records of
 // a restore). The root of a drive or share is not added as such a folder,
 // so that an entry right below it does not open the whole drive; only a
 // Rename or BulkRename, whose new names lie next to the old ones, gets it.
 // See also helperRoots.
-func (s Spec) roots() []string {
-	var out []string
-	seen := map[string]bool{}
-	add := func(p string) {
-		if p != "" && !seen[strings.ToLower(p)] {
-			seen[strings.ToLower(p)] = true
-			out = append(out, p)
+//
+// dirs are the folders the job works in, which may be links to them; entries are
+// touched themselves (elevate.FixRoots).
+func (s Spec) roots() (entries, dirs []string) {
+	adder := func(out *[]string) func(string) {
+		seen := map[string]bool{}
+		return func(p string) {
+			if p != "" && !seen[winpath.Key(p)] {
+				seen[winpath.Key(p)] = true
+				*out = append(*out, p)
+			}
 		}
 	}
+	add, addDir := adder(&entries), adder(&dirs)
 	inFolder := func(p string) {
 		if p == "" {
 			return
@@ -346,21 +361,35 @@ func (s Spec) roots() []string {
 			return // a root itself
 		}
 		if filepath.Dir(dir) != dir || s.Kind == Rename || s.Kind == BulkRename {
-			add(dir)
+			addDir(dir)
 		}
 	}
-	add(s.Dest)
-	add(s.Staged)
-	// Origins are not for the helper: removeOrigins does not use it.
+	if s.Kind == Grant || s.Kind == Undo && len(s.Undo) > 0 && s.Undo[0].Op == UndoGrant {
+		// Only where the folders really lay, not what their names lead to now.
+		add(s.Place.Path)
+		for _, u := range s.Undo {
+			add(u.Rights.Place.Path)
+		}
+		return entries, nil
+	}
+	addDir(s.Dest)
+	addDir(s.Staged)
 	source := inFolder
 	switch s.Kind {
 	case Copy, Move, Delete:
 		source = add
+	case Undo:
+		source = add // the steps below tell which folders above are needed
 	}
 	for _, p := range s.Sources {
 		source(p)
 		if s.Bin {
 			add(binInfo(p))
+		}
+	}
+	if s.Kind == Move {
+		for _, p := range s.Origins {
+			add(p) // removeOrigins
 		}
 	}
 	for _, it := range s.Items {
@@ -371,5 +400,5 @@ func (s Spec) roots() []string {
 		inFolder(u.From)
 		inFolder(u.To)
 	}
-	return out
+	return entries, dirs
 }

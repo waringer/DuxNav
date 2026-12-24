@@ -43,9 +43,6 @@ import (
 // both together stay at about twice logLimit.
 const logLimit = 1 << 20
 
-// helperLogFile is the log of the elevated helper process.
-const helperLogFile = "duxnav-helper.log"
-
 // logFlushTimeout bounds the wait for the queued log lines on exit.
 const logFlushTimeout = 2 * time.Second
 
@@ -59,17 +56,15 @@ func logTo(w io.Writer) {
 
 func main() {
 	// The elevated helper (started by the main process with UAC) serves
-	// file system calls and nothing else: no instance check, no window.
+	// file system calls and nothing else: no instance check, no window, no
+	// file of its own (the folder of the user may lead anywhere).
 	if len(os.Args) > 1 && os.Args[1] == elevation.HelperFlag {
-		if f, err := config.OpenLog(helperLogFile, logLimit); err == nil {
-			logTo(f)
-			defer f.Close()
-		}
-		if err := elevation.RunHelper(os.Args[2:], newHelperFS()); err != nil {
-			log.Printf("elevated helper: %v", err)
-		}
-		dlog.Flush(logFlushTimeout) // lines of the platform code it ran
-		return
+		os.Exit(elevation.RunHelper(os.Args[2:], newHelperFS))
+	}
+	// Started the same way for one program in a folder only administrators
+	// can read: starts it and ends.
+	if len(os.Args) > 1 && os.Args[1] == elevation.StartFlag {
+		os.Exit(elevation.RunStarter(os.Args[2:]))
 	}
 	startup.Mark("main") // loading the executable, a virus scan, the runtime
 	flag.Usage = func() {

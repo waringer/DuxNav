@@ -126,14 +126,29 @@ func (c *Cache) Err() error { return c.err }
 // Dir returns the folder of the cache files ("…/v1"), "" without disk.
 func (c *Cache) Dir() string { return c.dir }
 
-// Close waits for counting and pruning, also for a pruning that counting
-// starts; afterwards none start any more.
-func (c *Cache) Close() {
-	c.wg.Wait()
+// Stop makes counting and pruning end after the file they are at and does
+// not wait for them; none start any more. It never waits for the disk. The
+// process may end at any time then: counting only reads, pruning removes
+// whole files, and the next Open counts anew.
+func (c *Cache) Stop() {
 	c.mu.Lock()
 	c.closed = true
 	c.mu.Unlock()
-	c.wg.Wait() // one started between the two
+}
+
+// Close is Stop and waits until counting and pruning have ended, so that
+// nothing of the folder is open any more.
+func (c *Cache) Close() {
+	c.Stop()
+	c.wg.Wait()
+}
+
+// ended reports whether a walk started at gen is to end: the cache was
+// cleared since or stopped.
+func (c *Cache) ended(gen int) bool {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	return gen != c.gen || c.closed
 }
 
 // Stats returns how many Get calls came from the disk (hits, also
@@ -467,8 +482,8 @@ func isLinkOrDir(d fs.DirEntry) bool {
 }
 
 // walk lists the cache files; temporary files left over are removed.
-// After a Clear (c.gen is not gen any more) it ends early, as its result
-// is dropped. fsMu is held for reading.
+// After a Clear or Stop (ended) it ends early, as its result is dropped.
+// fsMu is held for reading.
 func (c *Cache) walk(gen int) []cacheFile {
 	if duringWalk != nil {
 		duringWalk()
@@ -476,10 +491,7 @@ func (c *Cache) walk(gen int) []cacheFile {
 	var files []cacheFile
 	// What cannot be read is left out.
 	c.eachOwn(func(p string, d fs.DirEntry, temp bool) bool {
-		c.mu.Lock()
-		cleared := gen != c.gen
-		c.mu.Unlock()
-		if cleared {
+		if c.ended(gen) {
 			return false
 		}
 		info, err := d.Info()
@@ -512,7 +524,7 @@ func (c *Cache) count(gen int) {
 	}
 	c.mu.Lock()
 	defer c.mu.Unlock()
-	if gen != c.gen {
+	if gen != c.gen || c.closed {
 		return
 	}
 	// What was written meanwhile may be counted twice; too much only starts
@@ -539,7 +551,7 @@ func (c *Cache) prune(gen int, usage, limit int64) {
 	}
 	keep := limit / 10 * 9
 	for _, f := range files {
-		if total <= keep {
+		if total <= keep || c.ended(gen) {
 			break
 		}
 		if err := os.Remove(f.path); err == nil || errors.Is(err, fs.ErrNotExist) {
@@ -550,7 +562,7 @@ func (c *Cache) prune(gen int, usage, limit int64) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	c.pruning = false
-	if gen != c.gen {
+	if gen != c.gen || c.closed {
 		return
 	}
 	written := max(0, c.usage-usage)

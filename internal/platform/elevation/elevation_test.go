@@ -29,11 +29,11 @@ func TestManagerRecycleOwner(t *testing.T) {
 	f := ownerFS{owner: make(chan uintptr, 1)}
 	m := &Manager{Idle: func() time.Duration { return time.Minute }, owner: func() uintptr { return 7 }, launch: func(context.Context) (*elevate.Client, error) {
 		a, b := net.Pipe()
-		go elevate.Serve(b, f)
+		go elevate.Serve(b, f, "")
 		return elevate.NewClient(a), nil
 	}}
 	defer m.Close()
-	fsys, release, err := m.Get(context.Background(), []string{testRoot})
+	fsys, release, err := m.Get(context.Background(), elevate.FixRoots(nil, []string{testRoot}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,9 @@ func TestManagerRecycleOwner(t *testing.T) {
 	if o := <-f.owner; o != 7 {
 		t.Fatalf("owner %d, want 7", o)
 	}
-	if _, ok := fsys.(elevate.Linker); !ok {
+	if _, ok := fsys.(interface {
+		Link(ctx context.Context, lnk, target string) error
+	}); !ok {
 		t.Errorf("%T has no Link", fsys)
 	}
 }
@@ -63,13 +65,13 @@ func TestManagerIdleSetting(t *testing.T) {
 	m := &Manager{Idle: func() time.Duration { return time.Duration(idle.Load()) }, launch: func(context.Context) (*elevate.Client, error) {
 		started.Add(1)
 		a, b := net.Pipe()
-		go elevate.Serve(b, local.FS{})
+		go elevate.Serve(b, local.FS{}, "")
 		return elevate.NewClient(a), nil
 	}}
 	defer m.Close()
 	get := func() func() {
 		t.Helper()
-		_, release, err := m.Get(context.Background(), []string{testRoot})
+		_, release, err := m.Get(context.Background(), elevate.FixRoots(nil, []string{testRoot}))
 		if err != nil {
 			t.Fatal(err)
 		}
