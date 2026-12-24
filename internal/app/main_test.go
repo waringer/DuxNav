@@ -5,33 +5,55 @@ import (
 	"sync/atomic"
 	"testing"
 
+	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // TestMain keeps the tests from opening files with their applications
-// (Activate, OpenPath): they must not start programs. Their temp folder has
-// long names and no hidden folder on its way (the tree reveals it).
+// (Activate, OpenPath, OpenShortcut): they must not start programs. Their temp
+// folder has long names and no hidden folder on its way (the tree reveals it).
 func TestMain(m *testing.M) {
 	openFile = func(string) error { return nil }
 	newRealCase = func(p string) string { return p } // paths as the tests built them
-	link := readLink
-	readLinkHook.Store(&link)
-	readLink = func(p string) (string, error) { return (*readLinkHook.Load())(p) }
+	installHooks()
 	cleanup := testtemp.Setup()
 	code := m.Run()
 	cleanup()
 	os.Exit(code)
 }
 
-// readLinkHook is the function behind readLink. The variable itself is set
-// only once, in TestMain: a loader that outlives its test may read it at
-// any time and would race with a test assigning it.
-var readLinkHook atomic.Pointer[func(string) (string, error)]
+// testHook is the function behind a package variable that background
+// goroutines call. The variable itself is set only once, in TestMain: a
+// goroutine that outlives its test may read it at any time and would race
+// with a test assigning it.
+type testHook[F any] struct{ f atomic.Pointer[F] }
 
-// useReadLink makes f the function behind readLink until the end of the
-// test.
-func useReadLink(t *testing.T, f func(string) (string, error)) {
+func (h *testHook[F]) get() F { return *h.f.Load() }
+
+// use makes f the function until the end of the test.
+func (h *testHook[F]) use(t *testing.T, f F) {
 	t.Helper()
-	old := readLinkHook.Swap(&f)
-	t.Cleanup(func() { readLinkHook.Store(old) })
+	old := h.f.Swap(&f)
+	t.Cleanup(func() { h.f.Store(old) })
+}
+
+// The hooks of the variables of the same name.
+var (
+	readLinkHook     testHook[func(string) (string, error)]
+	readLinkDataHook testHook[func([]byte) (platform.Link, error)]
+	startLinkedHook  testHook[func(file, params, dir string, admin bool, owner uintptr) error]
+)
+
+// installHooks puts the hooks behind their variables; from TestMain only.
+func installHooks() {
+	link, data := readLink, readLinkData
+	start := func(string, string, string, bool, uintptr) error { return nil }
+	readLinkHook.f.Store(&link)
+	readLinkDataHook.f.Store(&data)
+	startLinkedHook.f.Store(&start)
+	readLink = func(p string) (string, error) { return readLinkHook.get()(p) }
+	readLinkData = func(b []byte) (platform.Link, error) { return readLinkDataHook.get()(b) }
+	startLinked = func(file, params, dir string, admin bool, owner uintptr) error {
+		return startLinkedHook.get()(file, params, dir, admin, owner)
+	}
 }

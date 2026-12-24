@@ -18,7 +18,7 @@ func blockReadLink(t *testing.T, target string) (release func()) {
 	ch := make(chan struct{})
 	var once sync.Once
 	release = func() { once.Do(func() { close(ch) }) }
-	useReadLink(t, func(string) (string, error) {
+	readLinkHook.use(t, func(string) (string, error) {
 		<-ch
 		return target, nil
 	})

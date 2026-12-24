@@ -42,7 +42,7 @@ func (f denyFS) Stat(dir, name string) (vfs.Entry, error) {
 // fakeLinks replaces readLink by the links in m (path → target).
 func fakeLinks(t *testing.T, m map[string]string) {
 	t.Helper()
-	useReadLink(t, func(p string) (string, error) {
+	readLinkHook.use(t, func(p string) (string, error) {
 		if target, ok := m[p]; ok {
 			return target, nil
 		}

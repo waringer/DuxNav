@@ -80,7 +80,7 @@ func TestAdminCopiesTurnedOff(t *testing.T) {
 	d, c := copyingDriver(t)
 	g := newGate(t)
 	var removing atomic.Bool
-	removeCopies = func() error { removing.Store(true); g.wait(); c.removed.Add(1); return nil }
+	removeCopiesHook.use(t, func() error { removing.Store(true); g.wait(); c.removed.Add(1); return nil })
 	returnsWhile(t, "turning off", g, func() { d.allowCopies(false) })
 	d.waitFor("the end of the copy", d.noneOpening)
 	d.waitFor("the removal", removing.Load)

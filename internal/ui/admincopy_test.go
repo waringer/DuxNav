@@ -85,14 +85,10 @@ func (c *copyRecorder) counts() (copies, opened int) {
 func recordCopies(t *testing.T) *copyRecorder {
 	t.Helper()
 	c := &copyRecorder{dir: t.TempDir()}
-	oldCopy, oldRemove := openCopy, removeCopies
-	openCopy = c.copy
-	removeCopies = func() error { c.removed.Add(1); return nil }
+	openCopyHook.use(t, c.copy)
+	removeCopiesHook.use(t, func() error { c.removed.Add(1); return nil })
 	app.SetFileOpener(func(p string) error { c.mu.Lock(); c.opened = append(c.opened, p); c.mu.Unlock(); return nil })
-	t.Cleanup(func() {
-		openCopy, removeCopies = oldCopy, oldRemove
-		app.SetFileOpener(func(string) error { return nil })
-	})
+	t.Cleanup(func() { app.SetFileOpener(func(string) error { return nil }) })
 	return c
 }
 

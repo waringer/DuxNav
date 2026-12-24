@@ -172,10 +172,6 @@ func TestSyncPlaceholdersPaced(t *testing.T) {
 		}
 		return []vfs.Entry{{Name: fmt.Sprint(key.Load())}}
 	}
-	key.Store(1)
-	syncUntil(t, l, 1, pending, "first", ghostsAre(l, "1"))
-	first := time.Now()
-	key.Store(2)
 	woken := make(chan struct{}, 1)
 	l.invalidate = func() {
 		select {
@@ -183,6 +179,10 @@ func TestSyncPlaceholdersPaced(t *testing.T) {
 		default:
 		}
 	}
+	key.Store(1)
+	syncUntil(t, l, 1, pending, "first", ghostsAre(l, "1"))
+	first := time.Now()
+	key.Store(2)
 	for !ghostsAre(l, "2")() { // a frame only when the list asks for one
 		l.Update()
 		l.SyncPlaceholders(2, pending)

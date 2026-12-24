@@ -51,20 +51,18 @@ func (s *linkStarts) calls() []string {
 func recordLinks(t *testing.T, link platform.Link, ret error) *linkStarts {
 	t.Helper()
 	s := &linkStarts{}
-	oldRead, oldStart := readLinkData, startLinked
-	t.Cleanup(func() { readLinkData, startLinked = oldRead, oldStart })
-	readLinkData = func(b []byte) (platform.Link, error) {
+	readLinkDataHook.use(t, func(b []byte) (platform.Link, error) {
 		if len(b) == 0 {
 			return platform.Link{}, errors.New("empty")
 		}
 		return link, nil
-	}
-	startLinked = func(file, params, dir string, admin bool, owner uintptr) error {
+	})
+	startLinkedHook.use(t, func(file, params, dir string, admin bool, owner uintptr) error {
 		s.mu.Lock()
 		defer s.mu.Unlock()
 		s.got = append(s.got, fmt.Sprintf("%s|%s|%s|%v|%d", file, params, dir, admin, owner))
 		return ret
-	}
+	})
 	return s
 }
 
