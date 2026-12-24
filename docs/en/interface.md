@@ -121,14 +121,16 @@ Shortcuts (`.lnk`) to folders open the folder; files open with their default pro
 If your rights are not enough for a folder, the list shows a lock, “Access denied” and the path. The tab stays on this path, also after a restart; Back leads to the previous folder. The buttons:
 
 - **Open as admin** (`Go ADMIN`) shows the folder with administrator rights after the Windows UAC prompt. Its access rights stay as they are.
-  - It also applies to the subfolders, to F5, back and forward, until the tab leaves the folder or is closed. The status bar shows “as admin”. Changes by other programs appear by themselves.
+  - It also applies to the subfolders, to F5, back and forward, until the tab leaves the folder or is closed. The status bar shows “as admin”. Changes by other programs appear by themselves, as long as the [helper process](admin.md#limits) runs.
+  - If the path was that of a file, the folder of the file opens with the cursor on it.
   - DuxNav never does this on its own, not at start and not with F5. A new tab shows the notice again.
   - The [viewer](viewer.md) works there. Folder tree, folder sizes, search and thumbnails keep using your normal rights.
   - Copying, moving and deleting there ask with [Retry as admin](file-operations.md#retry-as-admin).
-- **Grant access…** (`Go GRANT`) permanently gives your account the right to read the folder and everything that inherits its access rights, after a question. All programs you run can read it then, so for folders of Windows “Open as admin” is the better choice.
+- **Grant access…** (`Go GRANT`) permanently gives your account the right to read the folder and everything that inherits its access rights, and to run programs there, after a question. All programs you run get this right too, so for folders of Windows “Open as admin” is the better choice.
+  - At the root of a drive or network share, the right holds for the whole drive or share; the question warns of this.
   - If the path leads through a junction or link, the question also names the place where the folder really lies. Only this folder is changed; if another one has taken its place, the job reports an error.
-  - UAC asks only if your account may not change the access rights itself. If another entry still denies access, DuxNav takes the new one back and says so.
-  - [Undo](file-operations.md#undo) takes the right back while DuxNav is running, later the page “Security” of the Windows properties does.
+  - UAC asks only if your account may not change the access rights itself. If access is still denied afterwards, by another entry, a folder above or the network share, DuxNav takes the new right back and says so.
+  - [Undo](file-operations.md#undo) takes the right back while DuxNav is running and the job is among the last 20, later the page “Security” of the Windows properties does.
   - Some folders, such as `WindowsApps`, do not let administrators change their rights either. DuxNav does not take ownership of a folder.
 - **Retry**, **Go up** and **Close tab**.
 
@@ -139,9 +141,9 @@ How the administrator rights are limited is described in [Administrator rights](
 In a folder opened as admin, your normal programs cannot read the files. A double click, Enter or `Open` therefore asks first:
 
 - **Open as administrator** starts the program of the file with administrator rights, on the original. UAC asks every time. The question names the program with its full path, and parameters its file type adds. If the program runs the file, for example a script, the question says so and warns of files from the internet. If this way is not possible, for example for store apps, the question says why.
-- **Open a copy** opens a read-only copy in the temp folder with your normal rights. It is there only with the setting “Offer copies of files opened as admin” (page “Lister” in [Settings](settings.md#lister)), because all programs of your account can read the copy until DuxNav exits.
-- **Programs** (`.exe`, `.com`, `.bat`, `.cmd`) start only as administrator. If the program lies somewhere else than the tab shows, the question names the real place. If another file has taken its place after the question, nothing starts. Batch files with a `%` in their path, and programs on drives such as FAT where Windows cannot identify a file reliably, cannot be started this way; a message says why.
-- **Shortcuts** are followed without a question: folders open in the tab, everything else starts with your normal rights. Those downloaded from the internet lead only to folders.
+- **Open a copy** opens a read-only copy in the temp folder with your normal rights. It is there only with the setting “Offer copies of files opened as admin” (page “Lister” in [Settings](settings.md#lister)), because all programs of your account can read the copy until DuxNav exits, or until its next start if a program still holds the copy open then. More under [Administrator rights](admin.md#a-copy-with-open-a-copy).
+- **Programs** (`.exe`, `.com`, `.bat`, `.cmd`) start only as administrator. If the program lies somewhere else than the tab shows, the question names the real place. If another file has taken its place after the question, nothing starts. Batch files with a `%` in their path, and programs on drives such as FAT where Windows cannot identify a file reliably, cannot be started this way; a message says why. The same goes for programs whose name ends with a dot or a space, such as `p.exe.`.
+- **Shortcuts** are followed without a question: folders open in the tab, everything else starts with your normal rights. If a shortcut itself asks for administrator rights, a question shows its target and parameters first. Those downloaded from the internet lead only to folders.
 
 A program that is already running with normal rights and allows only one instance may take over the file and then fail to open it. Close the program first.
 

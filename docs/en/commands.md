@@ -88,7 +88,7 @@ Set VIEW=list HIDDEN=on
 | `C:x` | An error (“… is not a full path”), because Windows would take it from a folder you cannot see |
 
 - In This PC and in the Recycle Bin there is no folder to start from, so a relative path is an error there too. Only `Restore TO=` starts at the folder of the other lister; if that one shows no folder, `TO` needs a full path.
-- **A space at the start** belongs to the name in `Go`, `Search FROM=` and the path bar: ` foo` is the folder with the space. Before a full path, a drive, a quotation mark or a name such as “This PC” it does not count.
+- **A space at the start** belongs to the name in `Go`, `Search FROM=` and the path bar: ` foo` is the folder with the space. Before a full path, a path from the root such as `\x`, a drive, a quotation mark or a name such as “This PC” it does not count.
 - `Go … OTHER` takes a relative path from the lister the command runs in, not from the other one.
 - For a bare program name in `Run` see [Programs](#programs).
 
@@ -128,7 +128,7 @@ Set VIEW=list HIDDEN=on
 | `Go BACK MENU`, `Go FORWARD MENU` | History menu; add `OTHER` for the other lister's history |
 | `Go PATH=<path>` or `Go <path>` | Open a folder; `%VAR%` and `~` are expanded, [relative paths](#relative-paths) start at the lister's folder. A file path opens its folder with the cursor on the file |
 | `Go ADMIN` | Open a [folder without access](interface.md#folders-without-access) as administrator, like the button “Open as admin”. Asks through UAC unless the elevated helper is still running. Greyed out elsewhere, and if administrator rights were not enough |
-| `Go GRANT` | Permanently give your account the right to read a folder without access, like the button “Grant access…”; asks first. `Undo` takes it back. Greyed out elsewhere |
+| `Go GRANT` | Permanently give your account the [right “Read & execute”](admin.md#permanent-access-with-grant-access) for a folder without access, like the button “Grant access…”; asks first. `Undo` takes it back while the job is among the last 20. Greyed out elsewhere |
 | `Go THISPC`, `Go RECYCLEBIN` | Open “This PC” or the Recycle Bin |
 | … `NEWTAB` | In a new tab (with a path, `THISPC` or `RECYCLEBIN`) |
 | … `NEWTAB BACKGROUND` | In a new background tab |
@@ -230,10 +230,10 @@ Set VIEW=list HIDDEN=on
 | `Run PATH=<program> [parameters …] [DIR=<folder>] [ADMIN] [DIRECT] [EACH]` | Start a program without waiting for it |
 
 - `PATH` is required. `%VAR%` and `~` are expanded; a [relative path](#relative-paths) with a folder part starts at the lister's folder. A web address such as `https://…` opens in the browser.
-- A bare name such as `notepad.exe` is looked up by Windows, **first in the working folder**: if a file of that name is there, it starts. A full path such as `%SystemRoot%\System32\cmd.exe` is safe. A document opens with its program.
+- A bare name such as `notepad.exe` is looked up by Windows, **first in the working folder**: if a file of that name is there, it starts. A full path such as `%SystemRoot%\System32\cmd.exe` avoids that. A document opens with its program.
 - The plain values are the parameters, each quoted on its own; `{selpaths}` gives one per file.
 - `DIR` is the working folder, by default the lister's folder; in search results there is no default.
-- `ADMIN` starts the program with administrator rights (after the Windows UAC prompt). PowerShell and the command prompt then start in System32. Use a full path: with a bare name, settings of your user account take part in deciding what starts.
+- `ADMIN` starts the program with administrator rights (after the Windows UAC prompt). PowerShell and the command prompt then start in System32. Use a full path: with a bare name, settings of your user account take part in deciding what starts. Even with a full path, only `.exe`, `.bat` and `.cmd` files start independently of the file types of your account (see [Limits](admin.md#limits)).
 - `DIRECT` starts the program as a plain process, not through the Windows shell. App aliases such as `wt.exe` (Windows Terminal) need it. It cannot open documents and cannot be combined with `ADMIN`. `wt` only respects the working folder with the parameter `-d .`.
 - `EACH` starts the program once per entry, one after another. From a certain number of entries DuxNav asks first (setting “Ask before starting a program for many files”, default 10). The first error stops the remaining starts.
 - If the name of the program, of the target of a shortcut or of a file among the parameters [ends with a dot or a space](file-operations.md#opening-them-anyway), `Run` starts it only if the settings allow it. A folder with such a name cannot be the working folder; name another one with `DIR`.

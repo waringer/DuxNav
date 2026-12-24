@@ -63,7 +63,7 @@ When an operation fails with “Access denied”, the error question offers **Re
 
 The helper stays for 30 seconds after the last elevated job, and as long as a tab shows a folder opened as admin, so another “Retry as admin” within that time does not ask UAC again. The setting “Keep elevated helper after a job” (page “Jobs” in [Settings](settings.md#jobs)) changes this time. For a job, the helper works only in the folders that belong to that job; when copying, moving and deleting, of the sources only on the entries themselves. It does not follow a junction or link inside them, for example when creating a folder behind a junction: the job then reports an error. The link itself can still be renamed, moved and deleted.
 
-- **Moved folders:** the helper works only where the paths of the job led when it started. If a folder of the job is moved, or replaced by a link, while a question is open, the job reports an error, also after “Retry”. Start the job again then.
+- **Moved folders:** the helper works only where the paths of the job led when it started. If a folder of the job is moved, or replaced by a link, while a question is open, the job reports an error, also after “Retry”. Start the job again then. A drive letter mapped to another network share meanwhile is an exception (see [Limits](admin.md#limits)).
 - **Network:** copies within one share run through your computer instead of only on the server and can take longer.
 - **Copied links:** a junction or symbolic link copied this way does not count as created by an administrator for Windows. Specially protected programs do not follow it.
 - **Moved files** keep their access rights on the same drive, so they can still be locked for you at the new place. Copies get those of the target folder.
