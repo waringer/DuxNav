@@ -15,6 +15,7 @@ import (
 	_ "image/gif" // registers the decoders for image.Decode
 	_ "image/jpeg"
 	_ "image/png"
+	"io"
 	"io/fs"
 	"path/filepath"
 	"runtime/debug"
@@ -92,16 +93,37 @@ func Fit(path string, w, h int) (img *image.RGBA, full image.Point, err error) {
 	if w < 1 || h < 1 {
 		return nil, image.Point{}, fmt.Errorf("viewer size %dx%d", w, h)
 	}
-	defer guard(path, &err)
-	f, hd, err := openHead(path)
+	f, err := winpath.Open(path)
 	if err != nil {
 		return nil, image.Point{}, err
 	}
 	defer f.Close()
-	if _, err := f.Seek(0, 0); err != nil {
+	st, err := f.Stat()
+	if err != nil {
 		return nil, image.Point{}, err
 	}
-	src, _, err := image.Decode(f)
+	return FitReader(path, f, st.Size(), w, h)
+}
+
+// FitReader is Fit for the size bytes of r, the content of the image file
+// name. An error of r is returned as it is.
+func FitReader(name string, r io.ReaderAt, size int64, w, h int) (img *image.RGBA, full image.Point, err error) {
+	if w < 1 || h < 1 {
+		return nil, image.Point{}, fmt.Errorf("viewer size %dx%d", w, h)
+	}
+	nr := &notingReader{r: r}
+	r = nr
+	defer func() {
+		if err != nil && nr.err != nil {
+			err = nr.err // the image is not to blame
+		}
+	}()
+	defer guard(name, &err)
+	hd, err := readHead(name, r, size)
+	if err != nil {
+		return nil, image.Point{}, err
+	}
+	src, _, err := image.Decode(io.NewSectionReader(r, 0, size))
 	if err != nil {
 		return nil, image.Point{}, decodeErr(err)
 	}
@@ -116,6 +138,21 @@ func Fit(path string, w, h int) (img *image.RGBA, full image.Point, err error) {
 		full = image.Pt(sh, sw)
 	}
 	return orientate(scaleTo(src, nw, nh), hd.orient), full, nil
+}
+
+// notingReader keeps the first error of r: image.Decode takes one at the
+// start for an unknown format. For one goroutine.
+type notingReader struct {
+	r   io.ReaderAt
+	err error
+}
+
+func (n *notingReader) ReadAt(b []byte, off int64) (int, error) {
+	c, err := n.r.ReadAt(b, off)
+	if err != nil && err != io.EOF && n.err == nil {
+		n.err = err
+	}
+	return c, err
 }
 
 // Size returns the size of the image file path as shown, upright by its
@@ -147,7 +184,12 @@ func openHead(path string) (*winpath.File, head, error) {
 	if err != nil {
 		return nil, head{}, err
 	}
-	h, err := readHead(f)
+	st, err := f.Stat()
+	if err != nil {
+		f.Close()
+		return nil, head{}, err
+	}
+	h, err := readHead(path, f, st.Size())
 	if err != nil {
 		f.Close()
 		return nil, head{}, err
@@ -155,17 +197,13 @@ func openHead(path string) (*winpath.File, head, error) {
 	return f, h, nil
 }
 
-// readHead reads the header of the image file f.
-func readHead(f *winpath.File) (hd head, err error) {
-	defer guard(f.Name(), &err)
-	st, err := f.Stat()
-	if err != nil {
-		return head{}, err
-	}
-	if st.Size() > maxFileSize {
+// readHead reads the header of the image file name, the size bytes of r.
+func readHead(name string, r io.ReaderAt, size int64) (hd head, err error) {
+	defer guard(name, &err)
+	if size > maxFileSize {
 		return head{}, ErrTooLarge
 	}
-	cfg, format, err := image.DecodeConfig(f)
+	cfg, format, err := image.DecodeConfig(io.NewSectionReader(r, 0, size))
 	if err != nil {
 		return head{}, decodeErr(err)
 	}
@@ -178,9 +216,9 @@ func readHead(f *winpath.File) (hd head, err error) {
 	h := head{cfg: cfg, orient: 1}
 	switch format {
 	case "jpeg":
-		h.orient = jpegOrientation(f)
+		h.orient = jpegOrientation(r)
 	case "tiff":
-		h.orient = tiffOrientation(f, 0, st.Size())
+		h.orient = tiffOrientation(r, 0, size)
 	}
 	return h, nil
 }

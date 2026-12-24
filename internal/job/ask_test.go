@@ -8,6 +8,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/elevate"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -86,7 +87,7 @@ func TestRetryWaiting(t *testing.T) {
 	})
 	t.Run("elevated", func(t *testing.T) {
 		user, helper := &lockedFS{}, &lockedFS{}
-		get := func(context.Context, []string) (FS, func(), error) { return helper, func() {}, nil }
+		get := func(context.Context, elevate.Roots) (FS, func(), error) { return helper, func() {}, nil }
 		q, id, dst := replaceLocked(t, Config{FS: user, Elevate: get})
 		user.waitDenied(t, n)
 		failure(t, q, id)

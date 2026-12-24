@@ -147,6 +147,56 @@ func clickMenuItem(d *uiDriver, label string) {
 	d.t.Fatalf("no item %q", label)
 }
 
+// learnDrive waits until the type of the lister's drive is known.
+func (d *uiDriver) learnDrive() {
+	d.t.Helper()
+	s, dir := d.u.sizes, d.u.lister().Path
+	d.waitFor("drive type", func() bool { return s.AutoAllowed(dir) || s.AutoRefused(dir) })
+}
+
+// A drive that does not answer holds up neither the folder menu nor Set
+// FOLDERSIZES; the switch works and the item is greyed out once the drive
+// turns out to be a network drive.
+func TestFolderSizesDriveInBackground(t *testing.T) {
+	d := newFileDriver(t, "a")
+	d.useSizes(local.FS{})
+	g := newGate(t)
+	d.u.sizes.DriveType = func(string) platform.DriveType {
+		g.wait()
+		return platform.DriveNetwork
+	}
+	l := d.u.lister()
+	item := func() (it widget.MenuItem) {
+		var b menuBuilder
+		d.u.folderMenu(&b, d.u.pane(0))
+		for _, m := range b.items {
+			if strings.HasPrefix(m.Label, "Folder sizes") {
+				it = m
+			}
+		}
+		return it
+	}
+	returnsWhile(t, "folder sizes", g, func() {
+		d.frame()
+		if it := item(); it.Label != "Folder sizes" || it.Disabled {
+			t.Errorf("item before the answer %+v", it)
+		}
+		d.runBar("Set FOLDERSIZES=on")
+		d.frame()
+	})
+	if !l.FolderSizes || l.FolderSizesActive() {
+		t.Fatalf("on %v, active %v", l.FolderSizes, l.FolderSizesActive())
+	}
+	g.open()
+	d.learnDrive()
+	if it := item(); it.Label != "Folder sizes (local drives only)" || !it.Disabled {
+		t.Fatalf("item after the answer %+v", it)
+	}
+	if l.FolderSizesActive() {
+		t.Fatal("active on a network drive")
+	}
+}
+
 // The "Folder sizes" switch computes the folders of the tab by itself;
 // on a network drive it is greyed out.
 func TestFolderSizesAutoUI(t *testing.T) {
@@ -207,6 +257,7 @@ func TestFolderSizesAutoUI(t *testing.T) {
 	drive = platform.DriveNetwork
 	d.useSizes(local.FS{}) // forgets the drive types
 	d.u.sizes.DriveType = func(string) platform.DriveType { return drive }
+	d.learnDrive()
 	if it := folderItem(); it.Label != "Folder sizes (local drives only)" || !it.Disabled || !it.Checked {
 		t.Fatalf("network item %+v", it)
 	}

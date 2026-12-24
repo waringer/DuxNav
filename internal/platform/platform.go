@@ -37,6 +37,26 @@ func Start(file string, args []string, dir string) error {
 // ErrDeclined is returned by Run when the user declines the UAC prompt.
 var ErrDeclined = errors.New("the elevation was declined")
 
+// Folder is a folder as RealFolder found it: where it really lies, and what
+// tells it from any other that takes its name later.
+type Folder struct {
+	Path string
+	ID   string // HandleID; "" if the file system has none: only Path counts then
+}
+
+// ErrNotThere is returned by GrantRead, UserRights, SetUserRights and
+// RemoveExact if the path is not where the entry really lies (any more), by
+// the first three also if another folder lies there now.
+var ErrNotThere = errors.New("it is behind a link or no longer where it was; nothing was changed")
+
+// ErrNoPlace says that the system cannot tell where an open entry really lies,
+// as on some RAM disks. It is never fs.ErrNotExist: the entry is there.
+var ErrNoPlace = errors.New("the system cannot tell where it really lies; nothing was changed")
+
+// ErrOtherEntry says that another entry than the one meant went to the recycle
+// bin, because it took its place at the last moment.
+var ErrOtherEntry = errors.New("another entry took its place and is in the recycle bin now")
+
 // DriveType classifies a drive or mount point.
 type DriveType uint8
 

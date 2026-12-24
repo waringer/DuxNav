@@ -60,6 +60,7 @@ const (
 	ListSortAsc        = "list.sort.asc"
 	ListSortDesc       = "list.sort.desc"
 	ListMissing        = "list.missing"    // a location not found (Lister.Missing)
+	ListDenied         = "list.denied"     // a location without the rights to list it (Lister.Denied)
 	ListFilter         = "list.filter"     // an advanced filter hides hits of a search
 	ListHardLink       = "list.hardlink"   // a file with more than one name (hard links)
 	LocationSearch     = "location.search" // the location of a search (tab, path bar)
@@ -68,7 +69,8 @@ const (
 	JobStart           = "job.start"
 	JobCancel          = "job.cancel"
 	JobGrip            = "job.grip"
-	About              = "settings.about" // the About button of the panel "Settings"
+	About              = "settings.about"   // the About button of the panel "Settings"
+	SettingsWarning    = "settings.warning" // a setting that puts something at risk
 
 	MenuOpen            = "menu.open"
 	MenuOpenTab         = "menu.open.tab"
@@ -121,8 +123,8 @@ var All = []string{NavBack, NavForward, NavUp, NavRefresh, NavFavorite, NavFavor
 	TabNew, TabClose, TabScrollLeft, TabScrollRight, TabLocked, TabLockedSoft, TabQuestion,
 	TreeCollapsed, TreeExpanded, TreeGroupFavorites, TreeGroupKnown, TreeGroupThisPC, TreeGroupNetwork,
 	TreeCollapseAll, TreeFollow, TreeHide,
-	CrumbSeparator, MenuCheck, MenuSubmenu, MenuScrollUp, MenuScrollDown, ListSortAsc, ListSortDesc, ListMissing, ListFilter, ListHardLink, LocationSearch,
-	JobUp, JobDown, JobStart, JobCancel, JobGrip, About,
+	CrumbSeparator, MenuCheck, MenuSubmenu, MenuScrollUp, MenuScrollDown, ListSortAsc, ListSortDesc, ListMissing, ListDenied, ListFilter, ListHardLink, LocationSearch,
+	JobUp, JobDown, JobStart, JobCancel, JobGrip, About, SettingsWarning,
 	MenuOpen, MenuOpenTab, MenuOpenOther, MenuCut, MenuCopy, MenuPaste, MenuCopyOther, MenuMoveOther,
 	MenuRename, MenuDelete, MenuDeletePermanent, MenuRefresh, MenuCopyPath, MenuNewFolder, MenuSelectAll,
 	MenuTabLock, MenuTabDuplicate, MenuTabClose,

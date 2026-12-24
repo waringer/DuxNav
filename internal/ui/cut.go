@@ -2,10 +2,9 @@ package ui
 
 import (
 	"path/filepath"
-	"runtime"
-	"strings"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // cutSet are the paths we put on the clipboard with Cut: their icons are
@@ -17,13 +16,7 @@ type cutSet struct {
 }
 
 // cutKey makes paths comparable (see app.SamePath).
-func cutKey(path string) string {
-	path = filepath.Clean(path)
-	if runtime.GOOS == "windows" {
-		path = strings.ToLower(path)
-	}
-	return path
-}
+func cutKey(path string) string { return winpath.Key(filepath.Clean(path)) }
 
 // set remembers paths as cut; seq is the clipboard's sequence number right
 // after writing them.
@@ -88,14 +81,16 @@ func knownKinds(l *app.Lister, tree bool, paths []string) clipKinds {
 	if tree {
 		return clipKinds{folders: true}
 	}
-	k := clipKinds{folders: true, files: true}
-	for _, p := range paths {
-		name := filepath.Base(p)
-		if app.IsPseudo(l.Path) {
-			name = p
+	names := paths
+	if !app.IsPseudo(l.Path) {
+		names = make([]string, len(paths))
+		for k, p := range paths {
+			names[k] = filepath.Base(p)
 		}
-		i := l.IndexOf(name)
-		if i < 0 || !app.SamePath(l.Join(name), p) {
+	}
+	k := clipKinds{folders: true, files: true}
+	for n, i := range l.IndexesOf(names) {
+		if i < 0 || !app.SamePath(l.Join(names[n]), paths[n]) {
 			return clipKinds{}
 		}
 		if l.Entry(i).IsDir() {

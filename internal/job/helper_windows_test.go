@@ -41,12 +41,19 @@ func (f driveFS) Stat(dir, name string) (vfs.Entry, error) { return f.FS.Stat(f.
 func (f driveFS) List(ctx context.Context, dir string, out func([]vfs.Entry)) error {
 	return f.FS.List(ctx, f.to(dir), out)
 }
+func (f driveFS) ListChecked(ctx context.Context, dir string, check func(string) error, out func([]vfs.Entry)) error {
+	if err := check(dir); err != nil {
+		return err
+	}
+	return f.List(ctx, dir, out)
+}
 func (f driveFS) Remove(p string) error {
 	if err := f.denied(); err != nil {
 		return err
 	}
 	return f.FS.Remove(f.to(p))
 }
+func (f driveFS) RemoveExact(p string) error { return f.Remove(p) }
 func (f driveFS) Mkdir(p string) error {
 	if err := f.denied(); err != nil {
 		return err

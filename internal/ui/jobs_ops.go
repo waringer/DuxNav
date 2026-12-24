@@ -35,6 +35,12 @@ func targets(l *app.Lister) []string {
 	return paths
 }
 
+// hasTargets reports whether targets has any, without collecting them: it
+// is asked in every frame (Enabled).
+func hasTargets(l *app.Lister) bool {
+	return (!app.IsPseudo(l.Path) || app.IsSearch(l.Path)) && l.HasTarget()
+}
+
 // clipPaths puts paths on the clipboard as files to copy or (cut) move;
 // kinds tells whether all of them are known as folders or files (which
 // links the menus offer).

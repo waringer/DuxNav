@@ -3,7 +3,9 @@ package local
 import (
 	"context"
 	"errors"
+	"maps"
 	"path/filepath"
+	"slices"
 	"time"
 
 	"github.com/fsnotify/fsnotify"
@@ -80,10 +82,9 @@ func watch(ctx context.Context, dir string, buf int, out func(vfs.Changes)) erro
 	seen := false // any event received yet
 
 	var (
-		names    = map[string]struct{}{}
-		overflow bool
-		timer    *time.Timer
-		fire     <-chan time.Time
+		changes changeSet
+		timer   *time.Timer
+		fire    <-chan time.Time
 	)
 	arm := func() {
 		if timer == nil {
@@ -107,9 +108,9 @@ func watch(ctx context.Context, dir string, buf int, out func(vfs.Changes)) erro
 			}
 			seen = true
 			if filepath.Clean(ev.Name) == clean {
-				overflow = true // the folder itself changed (e.g. removed)
+				changes.overflow = true // the folder itself changed (e.g. removed)
 			} else {
-				names[filepath.Base(ev.Name)] = struct{}{}
+				changes.add(filepath.Base(ev.Name))
 			}
 			arm()
 		case err, ok := <-w.Errors:
@@ -122,20 +123,34 @@ func watch(ctx context.Context, dir string, buf int, out func(vfs.Changes)) erro
 				}
 				return err
 			}
-			overflow = true
+			changes.overflow = true
 			arm()
 		case <-fire:
-			c := vfs.Changes{Overflow: overflow}
-			if !overflow {
-				c.Names = make([]string, 0, len(names))
-				for n := range names {
-					c.Names = append(c.Names, n)
-				}
-			}
-			clear(names)
-			overflow = false
 			timer, fire = nil, nil
-			out(c)
+			out(changes.take())
 		}
 	}
+}
+
+// changeSet collects changes until they are reported.
+type changeSet struct {
+	names    map[string]struct{}
+	overflow bool // some were lost
+}
+
+func (s *changeSet) add(name string) {
+	if s.names == nil {
+		s.names = map[string]struct{}{}
+	}
+	s.names[name] = struct{}{}
+}
+
+// take returns what was collected and starts anew.
+func (s *changeSet) take() vfs.Changes {
+	c := vfs.Changes{Overflow: s.overflow}
+	if !s.overflow {
+		c.Names = slices.Collect(maps.Keys(s.names))
+	}
+	*s = changeSet{}
+	return c
 }

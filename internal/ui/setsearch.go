@@ -81,7 +81,7 @@ func matchesQuery(q string, texts ...string) bool {
 // its label, its help or one of its options contains q.
 func (u *Window) settingMatches(i int, q string) bool {
 	d := settingDefs[i]
-	if matchesQuery(q, setPageNames[d.page], d.section, d.label, d.help) {
+	if matchesQuery(q, setPageNames[d.page], d.section, d.label, d.help, d.warning) {
 		return true
 	}
 	_, labels := d.choices(&u.settings)

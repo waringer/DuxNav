@@ -12,7 +12,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"runtime"
 	"strconv"
 	"strings"
 	"sync"
@@ -60,25 +59,27 @@ func Volatile(paths []string) bool {
 // below reports whether p lies below dir (not dir itself) and returns its
 // path relative to dir.
 func below(p, dir string) (string, bool) {
-	dir = strings.TrimRight(dir, `\/`) + string(filepath.Separator)
-	if len(p) <= len(dir) {
-		return "", false
+	rel, ok := winpath.CutPrefix(p, strings.TrimRight(dir, `\/`)+string(filepath.Separator))
+	return rel, ok && rel != ""
+}
+
+// ErrSourceDenied: the user may not read a source of Stage. Its cause is in
+// the error too. A denied write to the staging folder is not one.
+var ErrSourceDenied = errors.New("source not readable")
+
+// readErr marks the error err of reading a source.
+func readErr(err error) error {
+	if errors.Is(err, fs.ErrPermission) {
+		return fmt.Errorf("%w: %w", ErrSourceDenied, err)
 	}
-	head := p[:len(dir)]
-	if runtime.GOOS == "windows" {
-		if !strings.EqualFold(head, dir) {
-			return "", false
-		}
-	} else if head != dir {
-		return "", false
-	}
-	return p[len(dir):], true
+	return err
 }
 
 // Stage puts paths into a new staging folder dir and returns their staged
 // paths, in the same order and with the same names. Files are hard links
 // (copied where that fails), folders are created anew with the times of the
-// originals, links are recreated. On an error nothing stays behind.
+// originals, links are recreated. On an error (ErrSourceDenied if a source
+// may not be read) nothing stays behind.
 func Stage(paths []string) (staged []string, dir string, err error) {
 	root := filepath.Join(tempDir(), prefix+strconv.Itoa(os.Getpid()))
 	dir = filepath.Join(root, strconv.FormatInt(seq.Add(1), 10))
@@ -114,13 +115,13 @@ func Stage(paths []string) (staged []string, dir string, err error) {
 func put(from, to string) error {
 	fi, err := winpath.Lstat(from)
 	if err != nil {
-		return err
+		return readErr(err)
 	}
 	switch {
 	case fi.Mode()&(fs.ModeSymlink|fs.ModeIrregular) != 0:
 		target, err := winpath.Readlink(from)
 		if err != nil {
-			return err
+			return readErr(err)
 		}
 		ti, err := winpath.Stat(from) // fails if the target is gone
 		return local.FS{}.Symlink(target, to, err == nil && ti.IsDir())
@@ -133,7 +134,7 @@ func put(from, to string) error {
 		}
 		ents, err := winpath.ReadDir(from)
 		if err != nil {
-			return err
+			return readErr(err)
 		}
 		for _, e := range ents {
 			if err := put(filepath.Join(from, e.Name()), filepath.Join(to, e.Name())); err != nil {
@@ -154,7 +155,7 @@ func put(from, to string) error {
 func copyFile(from, to string, fi fs.FileInfo) error {
 	src, err := winpath.Open(from)
 	if err != nil {
-		return err
+		return readErr(err)
 	}
 	defer src.Close()
 	dst, err := winpath.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, fi.Mode().Perm())
@@ -184,8 +185,19 @@ func Remove(dir string) error {
 	return err
 }
 
-// Sweep removes the staging folders of processes that no longer run, left
-// behind by a crash.
+// copyOwner returns the process ID in the name of a folder from OpenCopy, of
+// which rest is what follows openPrefix. false: the name is not ours.
+func copyOwner(rest string) (string, bool) {
+	id, random, ok := strings.Cut(rest, "-")
+	if !ok {
+		return id, true // up to F18f
+	}
+	notOurs := func(r rune) bool { return (r < 'A' || r > 'Z') && (r < '2' || r > '7') } // base32
+	return id, random != "" && !strings.ContainsFunc(random, notOurs)
+}
+
+// Sweep removes the staging folders and the copies (OpenCopy) of processes
+// that no longer run, left behind by a crash or kept open by a program.
 func Sweep() error {
 	t := tempDir()
 	ents, err := winpath.ReadDir(t)
@@ -195,12 +207,18 @@ func Sweep() error {
 	var errs []error
 	for _, e := range ents {
 		n := e.Name()
-		if !e.IsDir() || !strings.HasPrefix(n, prefix) {
+		id, ok := strings.CutPrefix(n, prefix)
+		if !ok {
+			if id, ok = strings.CutPrefix(n, openPrefix); ok {
+				id, ok = copyOwner(id)
+			}
+		}
+		if !ok || !e.IsDir() {
 			continue
 		}
 		// A process ID as Windows has them; other names (negative, too large,
 		// 0) are not ours and stay.
-		pid, err := strconv.ParseUint(n[len(prefix):], 10, 32)
+		pid, err := strconv.ParseUint(id, 10, 32)
 		if err != nil || pid == 0 || pid == uint64(os.Getpid()) || running(uint32(pid)) {
 			continue
 		}

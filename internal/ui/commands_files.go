@@ -37,10 +37,19 @@ func (c *cmdCtx) files(a command.Args) []string {
 	return c.Items()
 }
 
+// hasFiles reports whether files has any, without collecting them (Enabled
+// is asked in every frame).
+func (c *cmdCtx) hasFiles(a command.Args) bool {
+	if c.items == nil && !c.tree && len(a.Values("FILES")) == 0 {
+		return hasTargets(c.p.l)
+	}
+	return len(c.files(a)) > 0
+}
+
 // needFiles is the Enabled of the commands that work on files.
 func needFiles(cmd string) func(c *cmdCtx, a command.Args) error {
 	return func(c *cmdCtx, a command.Args) error {
-		if len(c.files(a)) == 0 {
+		if !c.hasFiles(a) {
 			return notHere(cmd)
 		}
 		return nil
@@ -159,7 +168,7 @@ func registerFileCommands(r *command.Registry[*cmdCtx]) {
 					return notHere("Delete")
 				}
 				return nil
-			case binDeleteItems(c, a) != nil:
+			case len(a.Values("FILES")) == 0 && c.p.l.Path == app.RecycleBin && hasBinItems(c, nil):
 				return nil
 			}
 			return needFiles("Delete")(c, a)
@@ -175,7 +184,7 @@ func registerFileCommands(r *command.Registry[*cmdCtx]) {
 			Args:       []command.ArgSpec{filesArg, {Name: "TO", Kind: command.Path}},
 			Positional: "FILES",
 			Enabled: func(c *cmdCtx, a command.Args) error {
-				if len(c.files(a)) == 0 {
+				if !c.hasFiles(a) {
 					return notHere(name)
 				}
 				if !a.Has("TO") {
@@ -306,7 +315,7 @@ func registerFileCommands(r *command.Registry[*cmdCtx]) {
 				return nil
 			}
 			if a.Has("PATTERN") || a.Has("PRESET") || a.Has("PANEL") {
-				if len(targets(c.p.l)) == 0 {
+				if !hasTargets(c.p.l) {
 					return notHere("Rename")
 				}
 				return nil
@@ -393,12 +402,12 @@ func registerFileCommands(r *command.Registry[*cmdCtx]) {
 				}
 			}
 			if a.Has("OTHER") || a.Has("TO") {
-				if len(restoreInto(c.p.l, binItems(c), "")) == 0 {
+				if !hasBinItems(c, isBinItem) {
 					return notHere("Restore")
 				}
 				return nil
 			}
-			if len(restoreItems(c.p.l, binItems(c))) == 0 {
+			if !hasBinItems(c, hasOrigin) {
 				return notHere("Restore")
 			}
 			return nil
@@ -733,7 +742,7 @@ func clipboardEnabled(c *cmdCtx, a command.Args) error {
 			return notHere("Clipboard " + what)
 		}
 	default:
-		if len(c.files(a)) == 0 {
+		if !c.hasFiles(a) {
 			return notHere("Clipboard " + what)
 		}
 	}

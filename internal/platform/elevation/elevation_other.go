@@ -16,4 +16,10 @@ func launchRunas(context.Context, uintptr) (*elevate.Client, error) { return nil
 func currentOwner(main uintptr) uintptr { return main }
 
 // RunHelper is the helper process; there is none on this system.
-func RunHelper([]string, elevate.FS) error { return ErrUnsupported }
+func RunHelper([]string, func() elevate.FS) int { return 1 }
+
+// StartProgram is only supported on Windows.
+func StartProgram(uintptr, string, string) error { return ErrUnsupported }
+
+// RunStarter is only supported on Windows.
+func RunStarter([]string) int { return 1 }

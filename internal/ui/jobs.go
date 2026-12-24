@@ -14,6 +14,7 @@ import (
 	"gioui.org/layout"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/elevate"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/elevation"
@@ -74,8 +75,9 @@ type jobsState struct {
 	wakeAt    time.Time         // next job due for a window (wake)
 	wake      *time.Timer
 	undo      [][]job.UndoStep // the steps of the last jobs, newest last (Strg+Z)
-	// The elevated helper, started by the first job that runs elevated;
-	// elevMu guards it (jobs ask for it from their goroutines).
+	// The elevated helper, started by the first job that runs elevated or
+	// the first folder opened as admin; elevMu guards it (they ask for it from
+	// their goroutines).
 	elevMu sync.Mutex
 	elev   *elevation.Manager
 	// elevIdle is jobs.elevatedIdle (applyElevatedIdle), read by the
@@ -130,23 +132,36 @@ func (u *Window) elevatedIdle() time.Duration {
 
 // elevate is job.Config.Elevate: the elevated helper of this window,
 // started on first use (from a job goroutine).
-func (u *Window) elevate(ctx context.Context, roots []string) (job.FS, func(), error) {
-	u.jobs.elevMu.Lock()
-	if u.jobs.elev == nil {
-		u.jobs.elev = elevation.NewManager(u.hwnd, u.elevatedIdle)
-	}
-	m := u.jobs.elev
-	u.jobs.elevMu.Unlock()
-	fsys, release, err := m.Get(ctx, roots)
+func (u *Window) elevate(ctx context.Context, roots elevate.Roots) (job.FS, func(), error) {
+	fsys, release, err := u.elevManager().Get(ctx, roots)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, elevateErr(err)
 	}
 	return fsys, release, nil
 }
 
+// elevateErr is err of the manager as the jobs know it.
+func elevateErr(err error) error {
+	if errors.Is(err, elevation.ErrDeclined) {
+		return job.ErrElevationDeclined
+	}
+	return err
+}
+
+// elevManager returns the manager of the elevated helper of this window,
+// for jobs and "Open as admin"; from any goroutine.
+func (u *Window) elevManager() *elevation.Manager {
+	u.jobs.elevMu.Lock()
+	defer u.jobs.elevMu.Unlock()
+	if u.jobs.elev == nil {
+		u.jobs.elev = elevation.NewManager(u.hwnd, u.elevatedIdle)
+	}
+	return u.jobs.elev
+}
+
 func (u *Window) addJob(s job.Spec, f jobFollow) int {
 	switch s.Kind {
-	case job.Copy, job.Move, job.Delete, job.Recycle, job.Link, job.Undo, job.BulkRename, job.Restore:
+	case job.Copy, job.Move, job.Delete, job.Recycle, job.Link, job.Undo, job.BulkRename, job.Restore, job.Grant:
 		s.AskErrors = true // ask at once; the rest of the job goes on meanwhile
 	}
 	if s.Kind == job.Copy || s.Kind == job.Move {
@@ -311,6 +326,8 @@ func kindVerb(k job.Kind) string {
 		return "create the file"
 	case job.Link:
 		return "create the shortcut"
+	case job.Grant:
+		return "grant access"
 	}
 	return strings.ToLower(k.String())
 }
@@ -621,6 +638,7 @@ func (u *Window) jobDone(i job.Info) {
 	}
 	u.ws.RecheckHits(gone, hitRenames)
 	u.ws.Touched(i.Touched)
+	u.accessChanged(i)
 	if touchesBin(i.Spec) {
 		// At once, also without a watcher; the shell (Explorer, the desktop
 		// icon) learns it from us, as the job went past it. It may wait for
@@ -644,6 +662,10 @@ func (u *Window) jobDone(i job.Info) {
 	// needs no window: the user has seen it.
 	hold := len(i.Errors) > 0 && !((f.renameFrom != "" || f.treeFrom != "") &&
 		(u.renameAgain(f, i.Errors[0]) || i.Errors[0].Asked))
+	// A Grant is about one folder: its error was the question.
+	if hold && i.Spec.Kind == job.Grant && i.Errors[0].Asked {
+		hold = false
+	}
 	// A bulk rename rolled back after the question needs no window either:
 	// the names are back. From the rename panel, the panel returns with
 	// the reason.

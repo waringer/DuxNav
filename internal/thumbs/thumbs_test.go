@@ -341,3 +341,42 @@ func TestFitErrors(t *testing.T) {
 		t.Error("empty box: no error")
 	}
 }
+
+// failAt fails reading from off on.
+type failAt struct {
+	r   io.ReaderAt
+	off int64
+	err error
+}
+
+func (f failAt) ReadAt(b []byte, off int64) (int, error) {
+	if off+int64(len(b)) > f.off {
+		return 0, f.err
+	}
+	return f.r.ReadAt(b, off)
+}
+
+// TestFitReader: FitReader is Fit for any reader; an error reading is not a
+// damaged picture.
+func TestFitReader(t *testing.T) {
+	data := encoded(t, func(w io.Writer) error { return jpeg.Encode(w, quad(64, 32), &jpeg.Options{Quality: 95}) })
+	data = withOrientation(data, 6, "II")
+	want, wantFull, err := Fit(write(t, t.TempDir(), "o.jpg", data), 16, 64)
+	if err != nil {
+		t.Fatal(err)
+	}
+	size := int64(len(data))
+	img, full, err := FitReader("o.jpg", bytes.NewReader(data), size, 16, 64)
+	if err != nil || full != wantFull || img.Rect != want.Rect || !bytes.Equal(img.Pix, want.Pix) {
+		t.Errorf("FitReader = %v of %v, %v", img.Bounds(), full, err)
+	}
+	bad := errors.New("cannot read")
+	for _, off := range []int64{0, size - 1} { // in the header, in the picture
+		if _, _, err := FitReader("o.jpg", failAt{bytes.NewReader(data), off, bad}, size, 16, 64); err != bad {
+			t.Errorf("read error at %d: %v", off, err)
+		}
+	}
+	if _, _, err := FitReader("o.jpg", bytes.NewReader(data), maxFileSize+1, 16, 64); !errors.Is(err, ErrTooLarge) {
+		t.Errorf("too large: %v", err)
+	}
+}

@@ -1,11 +1,13 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"os"
 	"os/exec"
 
+	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/instance"
 	"github.com/waringer/DuxNav/internal/update"
 	"github.com/waringer/DuxNav/internal/version"
@@ -41,17 +43,31 @@ func updateCommand(exe, from string, paths []string) *exec.Cmd {
 	return cmd
 }
 
+// Variables for tests.
+var (
+	runningVersion = version.Version
+	runningExe     = os.Executable
+	elevatedByUAC  = platform.ElevatedByUAC
+)
+
+// errAdminUpdate: every program of the account can change the stage, its
+// checksum too, and must not get a program of its own run or put into a
+// protected folder with administrator rights that way.
+var errAdminUpdate = errors.New("DuxNav runs as administrator and does not install updates then. " +
+	"Start it normally to update, or unpack the new version by hand if only administrators can change its folder")
+
 // installUpdate replaces the running executable with a release that waits
 // in the stage for it (see update.Pending), in a release build only: a dev
-// build sharing the configuration must not put a release over itself. It
-// returns the executable and the version replaced if it did. A failure is
-// noted in the stage, so the window reports it and it is not tried again.
+// build sharing the configuration must not put a release over itself, and not
+// as administrator (errAdminUpdate). It returns the executable and the version
+// replaced if it did. A failure is noted in the stage, so the window reports it
+// and it is not tried again.
 func installUpdate() (exe, from string, ok bool) {
-	from = version.Version()
+	from = runningVersion()
 	if !update.IsRelease(from) {
 		return "", "", false
 	}
-	exe, err := os.Executable()
+	exe, err := runningExe()
 	if err != nil {
 		log.Printf("update: %v", err)
 		return "", "", false
@@ -65,7 +81,12 @@ func installUpdate() (exe, from string, ok bool) {
 	if !ok {
 		return "", "", false
 	}
-	if err := st.Install(exe); err != nil {
+	if elevatedByUAC() {
+		err = errAdminUpdate
+	} else {
+		err = st.Install(exe)
+	}
+	if err != nil {
 		log.Printf("update: installing %s failed: %v", st.Tag, err)
 		if err := st.MarkFailed(err); err != nil {
 			log.Printf("update: %v", err)

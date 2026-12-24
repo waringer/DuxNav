@@ -120,7 +120,7 @@ func (u *Window) renameNext(l *app.Lister, old string, move int) string {
 	if i < 0 {
 		return ""
 	}
-	multi := len(l.SelectedNames()) > 1
+	multi := l.SelectedUpTo(2) > 1
 	for j := i + move; j >= 0 && j < l.Len(); j += move {
 		if (!multi || l.IsSelected(j)) && !pending[l.Entry(j).Name] && !l.Busy(j) {
 			return l.Entry(j).Name

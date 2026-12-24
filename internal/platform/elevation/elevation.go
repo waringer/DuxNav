@@ -13,11 +13,17 @@ import (
 	"time"
 
 	"github.com/waringer/DuxNav/internal/elevate"
+	"github.com/waringer/DuxNav/internal/vfs"
 )
 
 // HelperFlag is the first argument of the helper process, followed by the
 // pipe name and the token.
 const HelperFlag = "--elevated-helper"
+
+// StartFlag is the first argument of the process that starts one program
+// elevated (StartProgram), followed by where the program really lies and
+// its platform.HandleID.
+const StartFlag = "--elevated-start"
 
 // DefaultIdle is how long the helper lives without an elevated job if the
 // manager has no Idle function.
@@ -32,8 +38,9 @@ var (
 )
 
 // Manager holds the connection to one helper process. Jobs lease it while
-// they run elevated, each on its own folders; once no job has leased it for
-// Idle(), the connection is closed and the helper ends.
+// they run elevated, each on its own folders, and tabs while they show a
+// folder opened as admin (GetRead); once nothing has leased it for Idle(),
+// the connection is closed and the helper ends.
 type Manager struct {
 	// Idle returns how long the helper lives without a job, read at the end
 	// of each lease; 0 ends it with the last lease. nil: DefaultIdle.
@@ -75,13 +82,35 @@ func (f ownedFS) Recycle(ctx context.Context, paths []string, done func(orig, bi
 	return f.Lease.Recycle(ctx, paths, owner, done)
 }
 
-// Get returns the helper's file system for the paths roots and below them,
+// Get returns the helper's file system for roots and what is below them,
 // starting the helper if it does not run; release ends the lease (it may be called more than once). Get blocks
 // while the UAC prompt is shown. Besides elevate.FS the file system has
 // Link(ctx, lnk, target) and Recycle(ctx, paths, done).
-func (m *Manager) Get(ctx context.Context, roots []string) (fsys elevate.FS, release func(), err error) {
+func (m *Manager) Get(ctx context.Context, roots elevate.Roots) (fsys elevate.FS, release func(), err error) {
+	l, release, err := m.lease(ctx, func(c *elevate.Client) (*elevate.Lease, error) { return c.Lease(roots) })
+	if err != nil {
+		return nil, nil, err
+	}
+	return ownedFS{l, m.owner}, release, nil
+}
+
+// GetRead is Get for showing the folders roots: the file system only lists,
+// stats and watches (vfs.Watcher; see elevate.Client.LeaseRead).
+func (m *Manager) GetRead(ctx context.Context, roots []string) (fsys vfs.Provider, release func(), err error) {
+	l, release, err := m.lease(ctx, func(c *elevate.Client) (*elevate.Lease, error) { return c.LeaseRead(roots) })
+	if err != nil {
+		return nil, nil, err
+	}
+	return l, release, nil
+}
+
+// lease takes a lease with take, starting the helper if it does not run.
+func (m *Manager) lease(ctx context.Context, take func(*elevate.Client) (*elevate.Lease, error)) (l *elevate.Lease, release func(), err error) {
 	m.startMu.Lock()
 	defer m.startMu.Unlock()
+	if err := ctx.Err(); err != nil {
+		return nil, nil, err // given up while another prompt was open: no prompt
+	}
 	m.mu.Lock()
 	if m.closed {
 		m.mu.Unlock()
@@ -112,13 +141,12 @@ func (m *Manager) Get(ctx context.Context, roots []string) (fsys elevate.FS, rel
 		m.timer = nil
 	}
 	m.mu.Unlock()
-	l, err := c.Lease(roots)
-	if err != nil {
+	if l, err = take(c); err != nil {
 		m.release()
 		return nil, nil, err
 	}
 	var once sync.Once
-	return ownedFS{l, m.owner}, func() {
+	return l, func() {
 		once.Do(func() {
 			l.Close()
 			m.release()

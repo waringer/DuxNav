@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"sync/atomic"
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/elevate"
@@ -23,6 +24,7 @@ const (
 	// UndoRename renames To back to From; the steps of a job are taken back
 	// together, as a bulk rename (rings and chains of a BulkRename).
 	UndoRename
+	UndoGrant // give the folder To the rights before a Grant again (Rights)
 )
 
 // UndoStep is one step that takes back part of a finished job (Info.Undo).
@@ -32,6 +34,19 @@ type UndoStep struct {
 	// Stamp is To as the job left it; the Undo asks before it takes back
 	// an entry changed since. nil: not checked.
 	Stamp *platform.FileStamp
+	// Rights is what a Grant changed. A pointer: a job may have millions
+	// of steps of the other kinds.
+	Rights *GrantedRights
+}
+
+// GrantedRights are the own entries of the account SID of the folder Place
+// before and after a Grant (platform.GrantRead).
+type GrantedRights struct {
+	Place              platform.Folder
+	SID, Before, After string
+	// again: writing Before back failed. What inherits from the folder may
+	// still have the right even if the folder itself has not.
+	again atomic.Bool
 }
 
 // addUndo records u with the stamp of its To (Move, Recycle, Rename).
@@ -105,15 +120,17 @@ func (j *job) restampLocked(dst string, s *platform.FileStamp) {
 
 // compactUndo drops the Move and Recycle steps whose To lies within the To
 // of another step of the same kind: a new folder is taken back as a whole.
-// Renames stay: a folder and an entry in it were renamed each on its own.
+// Renames stay: a folder and an entry in it were renamed each on its own. So
+// do the rights of a Grant.
 func compactUndo(steps []UndoStep) []UndoStep {
 	type target struct {
 		op  UndoOp
 		key string // pathKey of To
 	}
+	stays := func(op UndoOp) bool { return op == UndoRmdir || op == UndoRename || op == UndoGrant }
 	first := make(map[target]int, len(steps)) // the first step for each target
 	for k, s := range steps {
-		if s.Op == UndoRmdir || s.Op == UndoRename {
+		if stays(s.Op) {
 			continue
 		}
 		t := target{s.Op, pathKey(s.To)}
@@ -122,7 +139,7 @@ func compactUndo(steps []UndoStep) []UndoStep {
 		}
 	}
 	covered := func(k int, s UndoStep) bool {
-		if s.Op == UndoRmdir || s.Op == UndoRename {
+		if stays(s.Op) {
 			return false
 		}
 		p := pathKey(s.To)
@@ -160,9 +177,12 @@ func UndoSpec(steps []UndoStep) (Spec, bool) {
 			s.Items = append(s.Items, Item{Src: u.To, Dst: u.From})
 		}
 	}
-	if len(s.Items) > 0 {
+	switch {
+	case len(s.Items) > 0:
 		s.Dest = filepath.Dir(s.Items[0].Dst) // the volume of the moves
-	} else {
+	case steps[0].Op == UndoGrant:
+		s.Dest = steps[0].To // the folder above is not the job's
+	default:
 		s.Dest = filepath.Dir(steps[0].To)
 	}
 	return s, true
@@ -240,6 +260,8 @@ func (j *job) takeBack() {
 			rec = append(rec, u.To)
 		case UndoRmdir:
 			rm = append(rm, u.To)
+		case UndoGrant:
+			j.ungrant(u)
 		case UndoRename:
 			// Within its folder: From names the folders above as they
 			// were, and those are taken back after it.
@@ -297,7 +319,7 @@ func (j *job) unchanged(u UndoStep, redo Item) bool {
 	if u.Stamp == nil {
 		return true
 	}
-	now, err := j.q.cfg.Stamp(u.To)
+	now, err := j.q.cfg.Stamp(j.here(u.To))
 	if err != nil || platform.SameEntry(*u.Stamp, now) {
 		return true
 	}

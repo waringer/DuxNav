@@ -8,6 +8,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
@@ -15,6 +16,7 @@ import (
 // named them, and where they really lie (normalized).
 type folders struct {
 	roots, real []string
+	readOnly    bool // only opStat, opList, opWatch and opRead (Client.LeaseRead)
 }
 
 // resolver returns where an existing path really leads to, with junctions
@@ -38,6 +40,17 @@ func newFolders(roots []string, final resolver) *folders {
 	return f
 }
 
+// opened returns the check of what was opened as path: a folder on the way may
+// have become a link since checkRequest, so what counts is where it really lies.
+func (f *folders) opened(path string) func(real string) error {
+	return func(real string) error {
+		if n, ok := normalize(real); !ok || !inRoots(n, f.real) {
+			return fmt.Errorf("%w: %s leads to %s", ErrOutsideJob, path, real)
+		}
+		return nil
+	}
+}
+
 // real returns where the normalized path p really lies. With follow a link
 // at p itself is resolved too, otherwise only those on the way to it. What
 // does not exist yet lies below its nearest existing parent; a link that
@@ -54,6 +67,9 @@ func (final resolver) real(p string, follow bool) (string, error) {
 		if err == nil {
 			p = r
 			break
+		}
+		if platform.IsForeignJunction(err) {
+			return "", fmt.Errorf("%w: %s", ErrForeignLink, p)
 		}
 		if !errors.Is(err, fs.ErrNotExist) {
 			return "", fmt.Errorf("cannot tell where %s leads: %w", p, err)

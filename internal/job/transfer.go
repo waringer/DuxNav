@@ -32,16 +32,22 @@ func (j *job) transfer(move bool) {
 		if next {
 			redo = Item{} // the name of the copy is chosen when it is made
 		}
-		se, err := j.stat(src)
-		if err != nil {
-			j.fail(src, err, redo)
+		se, ok := j.statSource(src, redo)
+		if !ok {
 			return
 		}
 		if se.IsDir() {
-			in, err := j.into(filepath.Dir(target), src)
-			if err != nil {
-				j.fail(src, fmt.Errorf("cannot check whether the target lies inside the folder: %w", err), redo)
-				return
+			in, err := j.into(target, src)
+			for err != nil {
+				err = fmt.Errorf("cannot check whether the target lies inside the folder: %w", err)
+				if !errors.Is(err, fs.ErrPermission) {
+					j.fail(src, err, redo)
+					return
+				}
+				if !j.retry(src, err, redo) {
+					return
+				}
+				in, err = j.into(target, src)
 			}
 			if in {
 				j.fail(src, errIntoItself, Item{})
@@ -561,7 +567,7 @@ func (j *job) copied(it item, dst string, overwrite, move bool, kept *keeper, pr
 // stamp reads the stamp of path; nil if it cannot be read (an Undo
 // then takes back unchecked; for a move see mark).
 func (j *job) stamp(path string) *platform.FileStamp {
-	s, err := j.q.cfg.Stamp(path)
+	s, err := j.q.cfg.Stamp(j.here(path))
 	if err != nil {
 		dlog.Printf("job %d: no stamp of %s: %v", j.id, path, err)
 		return nil

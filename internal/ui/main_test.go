@@ -15,6 +15,7 @@ import (
 	"github.com/waringer/DuxNav/internal/fontlist"
 	"github.com/waringer/DuxNav/internal/platform/clip"
 	"github.com/waringer/DuxNav/internal/testtemp"
+	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
@@ -25,7 +26,12 @@ func TestMain(m *testing.M) {
 	foldOnOpen = false // the page tests see all rows; TestToolPanelFold turns it on
 	osClip = &fakeClip{}
 	app.SetFileOpener(func(string) error { return nil }) // also app.OpenPath
-	app.SetRealCase(func(p string) string { return p })  // paths as the tests built them
+	app.SetLinkStarter(func(string, string, string, bool, uintptr) error { return nil })
+	// Nothing starts as administrator, and nothing has a program for it.
+	adminOpener = func(string) (string, string, error) { return "", "", errors.New("no program") }
+	runAdmin = func(string, string, string, bool, uintptr) error { return nil }
+	startAsAdmin = func(uintptr, string, string) error { return nil }
+	app.SetRealCase(func(p string) string { return p }) // paths as the tests built them
 	// The recycle bin is empty: no test reads the real one.
 	binSource = func(*Window) func(context.Context) ([]string, error) {
 		return func(context.Context) ([]string, error) { return nil, nil }
@@ -36,6 +42,9 @@ func TestMain(m *testing.M) {
 		return nil
 	}
 	notifyBinChanged = func() { binNotified.Add(1) }
+	// No elevated helper: "Open as admin" would ask the user (tests of it
+	// set their own).
+	openAdmin = func(*Window) func(context.Context, string) (vfs.Provider, func(), error) { return nil }
 	// No update stage in the real configuration, nor the real executable:
 	// tests that need them set their own (installServer).
 	updateStageDir = func() (string, error) { return "", errors.New("no update stage in tests") }

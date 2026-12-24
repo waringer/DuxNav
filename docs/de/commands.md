@@ -127,11 +127,13 @@ Set VIEW=list HIDDEN=on
 | `Go BACK COUNT=<n>`, `Go FORWARD COUNT=<n>` | n Schritte zurück bzw. vor |
 | `Go BACK MENU`, `Go FORWARD MENU` | Verlaufsmenü; mit `OTHER` der Verlauf des anderen Listers |
 | `Go PATH=<Pfad>` oder `Go <Pfad>` | Ordner öffnen; `%VAR%` und `~` werden aufgelöst, [relative Pfade](#relative-pfade) gelten ab dem Ordner des Listers. Ein Dateipfad öffnet ihren Ordner mit dem Cursor auf der Datei |
+| `Go ADMIN` | Einen [Ordner ohne Zugriff](interface.md#ordner-ohne-zugriff) als Administrator öffnen, wie der Button „Open as admin“. Fragt per UAC, außer der erhöhte Hilfsprozess läuft noch. Sonst grau, auch wenn Administratorrechte nicht gereicht haben |
+| `Go GRANT` | Dem eigenen Konto dauerhaft das Leserecht für einen Ordner ohne Zugriff geben, wie der Button „Grant access…“; fragt vorher. `Undo` nimmt es zurück. Sonst grau |
 | `Go THISPC`, `Go RECYCLEBIN` | „This PC“ bzw. den Papierkorb öffnen |
 | … `NEWTAB` | In einem neuen Tab (mit Pfad, `THISPC` oder `RECYCLEBIN`) |
 | … `NEWTAB BACKGROUND` | In einem neuen Hintergrund-Tab |
 | … `OTHER` | Im anderen Lister (auch mit `UP`, `BACK`, `FORWARD`, `REFRESH`) |
-| `Open` | Eintrag am Cursor öffnen: Ordner betreten, Datei mit ihrem Standardprogramm öffnen |
+| `Open` | Eintrag am Cursor öffnen: Ordner betreten, Datei mit ihrem Standardprogramm öffnen. In einem mit `Go ADMIN` geöffneten Ordner [fragt](interface.md#dateien-dort-öffnen) es, wie sich eine Datei öffnen soll |
 | `Open PATH=<Pfad>` oder `Open <Pfad>` | Datei mit ihrem Standardprogramm öffnen bzw. Ordner (oder eine Verknüpfung auf einen Ordner) im Lister zeigen. [Relative Pfade](#relative-pfade) gelten ab dem Ordner des Listers. Dateien, deren Name [auf Punkt oder Leerzeichen endet](file-operations.md#trotzdem-öffnen), öffnen sich nur, wenn die Einstellungen es erlauben |
 | `Open NEWTAB [BACKGROUND]`, `Open OTHER`, `Open NEWTAB [BACKGROUND] OTHER` | Den Ordner am Cursor in einem neuen Tab, im anderen Lister bzw. in einem neuen Tab dort. Der neue Tab kommt nach vorn; mit `BACKGROUND` bleibt der aktuelle Tab vorn (wie bei `Go` und `Tree OPEN`) |
 | `Open CONTAINING [PATH=<Pfad>] [NEWTAB [BACKGROUND]] [OTHER]` | Den Ordner von `<Pfad>` (relativ zum Ordner des Tabs) zeigen, mit dem Cursor darauf; ohne `PATH` in Suchergebnissen den Ordner des Treffers am Cursor. So springen die Einträge von [„Other hard links“](links.md#springen) |
@@ -200,7 +202,7 @@ Set VIEW=list HIDDEN=on
 | `Delete RECYCLEBIN` | Papierkorb leeren, von überall aus, nach einer Nachfrage |
 | `Restore [OTHER] [TO=<Pfad>]` | Einträge aus dem Papierkorb an ihren Ursprungsort zurücklegen; `OTHER` in den Ordner des anderen Listers, `TO` in diesen Ordner (ein einzelner Eintrag: unter neuem Namen, wenn `TO` kein Ordner ist) |
 | `Rename` | Eintrag am Cursor in der Liste umbenennen |
-| `Rename PATTERN="<Muster>"`, `Rename PRESET=<Name>` | Auswahl nach einem Rename-Muster bzw. mit den Schritten eines Rename-Presets umbenennen; `RECURSIVE` benennt stattdessen die Dateien in ausgewählten Ordnern um |
+| `Rename PATTERN="<Muster>"`, `Rename PRESET=<Name>` | Auswahl nach einem Rename-Muster bzw. mit den Schritten eines Rename-Presets umbenennen; `RECURSIVE` benennt stattdessen die Dateien in ausgewählten Ordnern um. Zeigt der Lister einen anderen Ordner, bevor die neuen Namen fertig sind, wird nichts umbenannt, und eine Meldung sagt das |
 | `Rename PANEL [PATTERN=… \| PRESET=…] [RECURSIVE]` | [Panel „Rename“](rename.md#panel-rename) mit Vorschau öffnen |
 | `Rename PANEL CLOSE` | Panel „Rename“ schließen |
 | `RenamePreset SAVE`, `RENAME=<Name>`, `DELETE=<Name>` | Schritte des Panels „Rename“ als Preset speichern, Preset umbenennen bzw. löschen |
@@ -231,7 +233,7 @@ Set VIEW=list HIDDEN=on
 - Einen bloßen Namen wie `notepad.exe` sucht Windows, und zwar **zuerst im Arbeitsordner**: Liegt dort eine Datei dieses Namens, startet sie. Sicher ist ein voller Pfad wie `%SystemRoot%\System32\cmd.exe`. Ein Dokument öffnet sich mit seinem Programm.
 - Die Werte ohne Namen sind die Parameter, jeder einzeln gequotet; `{selpaths}` gibt einen je Datei.
 - `DIR` ist der Arbeitsordner, standardmäßig der Ordner des Listers; in Suchergebnissen gibt es keinen Standard.
-- `ADMIN` startet das Programm mit Administratorrechten (nach der UAC-Abfrage von Windows). PowerShell und Eingabeaufforderung beginnen dann in System32.
+- `ADMIN` startet das Programm mit Administratorrechten (nach der UAC-Abfrage von Windows). PowerShell und Eingabeaufforderung beginnen dann in System32. Am besten mit vollem Pfad: Bei einem bloßen Namen bestimmen Einstellungen des eigenen Benutzerkontos mit, was startet.
 - `DIRECT` startet das Programm als gewöhnlichen Prozess, nicht über die Windows-Shell. App-Aliase wie `wt.exe` (Windows Terminal) brauchen das. Dokumente öffnen sich damit nicht, und mit `ADMIN` geht es nicht. `wt` beachtet den Arbeitsordner nur mit dem Parameter `-d .`.
 - `EACH` startet das Programm einmal je Eintrag, nacheinander. Ab einer bestimmten Zahl von Einträgen fragt DuxNav vorher (Einstellung „Ask before starting a program for many files“, Standard 10). Der erste Fehler stoppt die übrigen Starts.
 - Endet der Name des Programms, des Ziels einer Verknüpfung oder einer Datei unter den Parametern [auf Punkt oder Leerzeichen](file-operations.md#trotzdem-öffnen), startet `Run` nur, wenn die Einstellungen es erlauben. Ein Ordner mit so einem Namen kann nicht Arbeitsordner sein; dann mit `DIR` einen anderen nennen.

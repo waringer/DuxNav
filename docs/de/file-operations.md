@@ -59,9 +59,16 @@ Konflikt- und Fehlerfragen erscheinen im Job-Fenster, solange der Job eines hat.
 
 ## Retry as admin
 
-Scheitert eine Operation mit „Access denied“, bietet die Fehlerfrage **Retry as admin** an. Das geht bei jeder Dateioperation, auch beim Rückgängigmachen. Nach der Bestätigung der UAC-Abfrage von Windows läuft der Rest des Jobs über einen erhöhten Hilfsprozess, und das Job-Fenster zeigt „(admin)“.
+Scheitert eine Operation mit „Access denied“, bietet die Fehlerfrage **Retry as admin** an. Das geht bei jeder Dateioperation, auch beim Rückgängigmachen, und auch, wenn Rechte an der Quelle fehlen, etwa beim Kopieren aus einem [als Administrator geöffneten Ordner](interface.md#ordner-ohne-zugriff). Nach der Bestätigung der UAC-Abfrage von Windows läuft der Rest des Jobs über einen erhöhten Hilfsprozess, und das Job-Fenster zeigt „(admin)“.
 
-Der Hilfsprozess bleibt 30 Sekunden nach dem letzten erhöhten Job bestehen; ein weiteres „Retry as admin“ in dieser Zeit fragt nicht noch einmal per UAC. Die Einstellung „Keep elevated helper after a job“ (Seite „Jobs“ in den [Einstellungen](settings.md#jobs)) ändert diese Zeit. Der Hilfsprozess arbeitet für einen Job nur in den Ordnern, die zu diesem Job gehören; beim Kopieren, Verschieben und Löschen von den Quellen nur an den Einträgen selbst. Er folgt keiner Junction und keinem Link, der aus ihnen hinausführt, etwa beim Anlegen eines Ordners hinter einer Junction: Der Job meldet dann „path is not part of the job“. Der Link selbst lässt sich weiter umbenennen, verschieben und löschen.
+Der Hilfsprozess bleibt 30 Sekunden nach dem letzten erhöhten Job bestehen und solange ein Tab einen als Administrator geöffneten Ordner zeigt; ein weiteres „Retry as admin“ in dieser Zeit fragt nicht noch einmal per UAC. Die Einstellung „Keep elevated helper after a job“ (Seite „Jobs“ in den [Einstellungen](settings.md#jobs)) ändert diese Zeit. Der Hilfsprozess arbeitet für einen Job nur in den Ordnern, die zu diesem Job gehören; beim Kopieren, Verschieben und Löschen von den Quellen nur an den Einträgen selbst. Er folgt darin keiner Junction und keinem Link, etwa beim Anlegen eines Ordners hinter einer Junction: Der Job meldet dann einen Fehler. Der Link selbst lässt sich weiter umbenennen, verschieben und löschen.
+
+- **Verschobene Ordner:** Der Hilfsprozess arbeitet nur dort, wohin die Pfade des Jobs beim Start geführt haben. Wird ein Ordner des Jobs verschoben oder durch einen Link ersetzt, solange eine Frage offen ist, meldet der Job einen Fehler, auch nach „Retry“. Dann den Job neu starten.
+- **Netz:** Kopien innerhalb einer Freigabe laufen über den eigenen Rechner statt nur auf dem Server und können länger dauern.
+- **Kopierte Links:** Eine so kopierte Junction oder ein symbolischer Link gilt für Windows nicht als von einem Administrator angelegt. Besonders geschützte Programme folgen ihm nicht.
+- **Verschobene Dateien** behalten auf demselben Laufwerk ihre Zugriffsrechte und können am neuen Ort weiter gesperrt sein. Kopien bekommen die des Zielordners.
+
+Mehr dazu unter [Administratorrechte](admin.md).
 
 ## Rückgängig
 
@@ -75,6 +82,7 @@ Der Hilfsprozess bleibt 30 Sekunden nach dem letzten erhöhten Job bestehen; ein
 | Kopieren | Legt die neuen Kopien in den Papierkorb; wo es keinen gibt, fragt es wie [Entf](#löschen) |
 | Löschen in den Papierkorb | Stellt am alten Ort wieder her, mit den Rechten des Ordners, wie „Wiederherstellen“ im Explorer |
 | Wiederherstellen aus dem Papierkorb | Legt zurück in den Papierkorb |
+| [Grant access](interface.md#ordner-ohne-zugriff) | Nimmt das Recht zurück; fragt vorher, wenn sich die Rechte des eigenen Kontos an dem Ordner seitdem geändert haben |
 
 Hat sich ein Eintrag seit dem Job geändert, etwa eine Kopie, die man inzwischen bearbeitet hat, fragt das Rückgängigmachen vorher („changed since the job“): **Skip** (vorausgewählt) lässt ihn, wie er ist, **Undo anyway** nimmt ihn trotzdem zurück. Scheitert ein Schritt dabei, wiederholt ihn **Retry failed** im Job-Fenster.
 
@@ -152,6 +160,8 @@ Beim Ziehen scrollen Liste und Baum am Rand mit. Kurzes Verweilen über einem zu
 ### Aus DuxNav
 
 Aus der Liste (die Auswahl oder die Zeile unter dem Zeiger), dem Baum oder der Pfadleiste in den Explorer, in andere Programme oder in den anderen Lister ziehen. Ziehen mit der rechten Maustaste geht auch; wie im Explorer öffnet sich das Kontextmenü beim Loslassen.
+
+Aus einem [als Administrator geöffneten Ordner](interface.md#ordner-ohne-zugriff) bekommen andere Programme nur den Pfad und brauchen eigene Rechte. In DuxNav abgelegt, fragt der Job mit [Retry as admin](#retry-as-admin).
 
 ### Auf Programme
 

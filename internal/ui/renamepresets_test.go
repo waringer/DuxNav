@@ -374,7 +374,8 @@ func TestRenamePresetCommand(t *testing.T) {
 	l := u.lister()
 	l.SelectNames(map[string]bool{"a.txt": true, "b.txt": true})
 	d.runReported("Rename PRESET=same")
-	if !d.tq().IsOpen() || !strings.Contains(d.tq().Text, "2 names conflict") || len(u.jobs.follow) != 0 {
+	d.waitFor("dialog", d.tq().IsOpen)
+	if !strings.Contains(d.tq().Text, "2 names conflict") || len(u.jobs.follow) != 0 {
 		t.Fatalf("conflict: dialog %v %q", d.tq().IsOpen(), d.tq().Text)
 	}
 	d.tq().Close()

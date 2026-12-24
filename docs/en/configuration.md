@@ -35,11 +35,10 @@ On every start DuxNav writes JSON schemas for its files into the subfolder `sche
 | `rename-presets.json` | Rename presets, see [Renaming many entries](rename.md#rename-presetsjson) |
 | `themes\<name>\theme.json` | Your own themes, see [Themes and icons](theme.md#theme-files); the folder `themes` is created on start |
 | `schemas\` | JSON schemas, rewritten on every start |
-| `duxnav.log` | Log of errors without a dialog of their own and, depending on the log level, notes and traces |
-| `duxnav-helper.log` | Log of the elevated helper process used by “Retry as admin” |
+| `duxnav.log` | Log of errors without a dialog of their own and, depending on the log level, notes and traces; lines with `helper:` come from the elevated helper process (“Retry as admin”, “Open as admin”) |
 | `update\` | A downloaded new version waiting to be installed, see [Updates](updates.md#installing-an-update); removed after installing |
 
-Each log is renamed to `….log.1` when it grows beyond 1 MB, and a new one is started, so a log takes at most about 2 MB.
+The log is renamed to `duxnav.log.1` when it grows beyond 1 MB, and a new one is started, so it takes at most about 2 MB.
 
 ## Files that cannot be read
 

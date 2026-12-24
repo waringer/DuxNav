@@ -15,20 +15,23 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/icons"
+	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
+	"github.com/waringer/DuxNav/internal/vfs"
 )
 
 // missingButton returns the window position of button i of the notice in
 // pane pane (see layoutMissing).
 func (d *uiDriver) missingButton(pane, i int) f32.Point {
 	th := d.u.th
+	l := d.u.ws.Panes[pane].Lister()
 	gtx := layout.Context{Ops: new(op.Ops), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}}
-	x := widget.ButtonsWidth(gtx, th, missingLabels[:i])
+	x := widget.ButtonsWidth(gtx, th, missingLabels(l)[:i])
 	if i > 0 {
 		x += gtx.Dp(8)
 	}
 	pv := &d.u.panes[pane]
-	tv := d.u.view(d.u.ws.Panes[pane].Lister())
+	tv := d.u.view(l)
 	at := pv.listRect.Min.Add(d.u.paneOrigin[pane]).Add(tv.missing.btnsAt).Add(image.Pt(x+10, gtx.Dp(th.BarHeight)/2))
 	return f32.Pt(float32(at.X), float32(at.Y))
 }
@@ -59,7 +62,7 @@ func TestMissingNotice(t *testing.T) {
 	}
 
 	// Close tab is greyed out for the only tab.
-	if e := d.tv().missing.enabled; !e[0] || !e[1] || e[2] {
+	if e := d.tv().missing.enabled[deniedButtons:]; !e[0] || !e[1] || e[2] {
 		t.Fatalf("buttons enabled %v", e)
 	}
 	d.click(d.missingButton(0, 2))
@@ -105,8 +108,8 @@ func TestMissingNotice(t *testing.T) {
 	// Close tab closes a Missing tab that is not the last one.
 	m := d.u.ws.AddTab(0, gone, -1, true)
 	d.settle()
-	if !m.Missing || len(pane.Tabs) != 2 || !d.u.view(m).missing.enabled[2] {
-		t.Fatalf("second tab: missing %v, tabs %d, close enabled %v", m.Missing, len(pane.Tabs), d.u.view(m).missing.enabled[2])
+	if !m.Missing || len(pane.Tabs) != 2 || !d.u.view(m).missing.enabled[4] {
+		t.Fatalf("second tab: missing %v, tabs %d, close enabled %v", m.Missing, len(pane.Tabs), d.u.view(m).missing.enabled[4])
 	}
 	d.click(d.missingButton(0, 2))
 	d.settle()
@@ -142,6 +145,57 @@ func TestNavigateMissingNotice(t *testing.T) {
 	}
 	if s := d.u.status(l); s.Left != "not found" {
 		t.Fatalf("status %q", s.Left)
+	}
+}
+
+// A folder without the rights to list it shows the notice with its own
+// title, icon and status, no dialog; its buttons work, and a link that led
+// there is named.
+func TestDeniedNotice(t *testing.T) {
+	config.SetDir(t.TempDir())
+	t.Cleanup(func() { config.SetDir("") })
+	root := t.TempDir()
+	sub := filepath.Join(root, "sub")
+	if err := os.Mkdir(sub, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	old := localFS
+	localFS = func() vfs.Provider { return denyListFS{deny: sub} }
+	t.Cleanup(func() { localFS = old })
+	d := newDriver(t)
+	d.u.Open(root)
+	d.settle()
+	l := d.u.lister()
+	l.Navigate(sub)
+	d.settle()
+	if !l.Denied || l.Path != sub || d.u.dlg.IsOpen() || d.tq().IsOpen() || !l.CanBack() {
+		t.Fatalf("denied %v, path %q, dialog %v, question %v, back %v", l.Denied, l.Path, d.u.dlg.IsOpen(), d.tq().IsOpen(), l.CanBack())
+	}
+	if s := d.u.status(l); s.Left != "access denied" {
+		t.Fatalf("status %q", s.Left)
+	}
+	if ti, ic, r := missingTitle(l), missingIcon(l), missingReason(l); ti != "Access denied" || ic != uiicons.ListDenied || r != "" {
+		t.Fatalf("title %q, icon %q, reason %q", ti, ic, r)
+	}
+	if e := d.tv().missing.enabled[deniedButtons:]; !e[0] || !e[1] || e[2] {
+		t.Fatalf("buttons enabled %v", e)
+	}
+	// Set by the loader for a link (app tests); here only the line.
+	l.DeniedLink = `X:\link`
+	d.frame()
+	if r := missingReason(l); r != `Opened through the link X:\link` {
+		t.Fatalf("link reason %q", r)
+	}
+
+	d.click(d.missingButton(0, 0)) // still denied
+	d.settle()
+	if !l.Denied || l.DeniedLink != "" || d.u.dlg.IsOpen() {
+		t.Fatalf("retry: denied %v, link %q, dialog %v", l.Denied, l.DeniedLink, d.u.dlg.IsOpen())
+	}
+	d.click(d.missingButton(0, 1))
+	d.settle()
+	if l.Missing || l.Denied || l.Path != root || missingTitle(l) == "Access denied" {
+		t.Fatalf("go up: missing %v, denied %v, path %q", l.Missing, l.Denied, l.Path)
 	}
 }
 

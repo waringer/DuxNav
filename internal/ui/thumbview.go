@@ -52,11 +52,12 @@ func newThumbView(invalidate func()) thumbView {
 	}
 }
 
-// close stops the loader and waits for the cache (at exit).
+// close stops the loader and the cache (at exit). It does not wait for
+// them: a large cache or a slow drive would keep the process alive.
 func (t *thumbView) close() {
 	t.loader.Close()
 	if t.cache != nil {
-		t.cache.Close()
+		t.cache.Stop()
 	}
 }
 

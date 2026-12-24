@@ -31,7 +31,8 @@ type deleteSink struct {
 	// and then calls the operation aborted.
 	failed     uintptr
 	failedPath string
-	noBin      bool // stopped before an item that cannot go to the recycle bin
+	noBin      bool         // stopped before an item that cannot go to the recycle bin
+	exact      *exactDelete // nil: the items are taken by their paths
 }
 
 var (
@@ -144,8 +145,9 @@ const tsfDeleteRecycleIfPossible = 0x80
 
 // sinkPreDeleteItem: (flags, psiItem). It stops the operation once the
 // context is cancelled, and before an item is deleted permanently; without
-// its sink nobody could tell, so it stops then too.
-func sinkPreDeleteItem(this, flags, _ uintptr) uintptr {
+// its sink nobody could tell, so it stops then too. So it does before an item
+// that is not where it should be (exactDelete).
+func sinkPreDeleteItem(this, flags, item uintptr) uintptr {
 	s := sinkOf(this)
 	if s == nil {
 		return copyEngineUserCancelled
@@ -157,6 +159,9 @@ func sinkPreDeleteItem(this, flags, _ uintptr) uintptr {
 		s.noBin = true
 		return copyEngineUserCancelled
 	}
+	if s.exact != nil && !s.exact.before(pathOf(item)) {
+		return copyEngineUserCancelled
+	}
 	return 0
 }
 
@@ -164,6 +169,9 @@ func sinkPreDeleteItem(this, flags, _ uintptr) uintptr {
 func sinkPostDeleteItem(this, _, item, hr, created uintptr) uintptr {
 	s := sinkOf(this)
 	if s == nil {
+		return 0
+	}
+	if s.exact != nil && !s.exact.after(pathOf(item), pathOf(created), int32(hr) >= 0) {
 		return 0
 	}
 	if int32(hr) < 0 {
@@ -193,6 +201,14 @@ func sinkPostDeleteItem(this, _, item, hr, created uintptr) uintptr {
 // comPtr turns a pointer COM passed to a callback back into one; the memory
 // belongs to COM, not to Go.
 func comPtr(u uintptr) unsafe.Pointer { return *(*unsafe.Pointer)(unsafe.Pointer(&u)) }
+
+// pathOf is itemPath for an item passed to a callback; "" for none.
+func pathOf(item uintptr) string {
+	if item == 0 {
+		return ""
+	}
+	return itemPath(comPtr(item))
+}
 
 // itemPath is the file system path of a shell item; "" if it has none.
 func itemPath(item unsafe.Pointer) string {

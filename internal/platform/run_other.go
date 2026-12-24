@@ -27,6 +27,9 @@ func Run(file string, args []string, dir string, admin bool, _ uintptr) error {
 // arguments as a list, not as one command line text.
 func RunParams(string, string, string, bool, uintptr) error { return errors.ErrUnsupported }
 
+// AdminOpener is only supported on Windows.
+func AdminOpener(string) (exe, params string, err error) { return "", "", errors.ErrUnsupported }
+
 // JoinArgs joins args with spaces, each in double quotes.
 func JoinArgs(args []string) string {
 	q := make([]string, len(args))

@@ -13,6 +13,7 @@ The viewer follows the cursor of the active lister. It waits until the cursor ha
   - Large files are read only up to the setting “Text read at most” (default 1 MB); the info line then says how much is shown.
   - With “Wrap lines” (default on) long lines wrap at the width of the panel. Off, they continue to the right; Shift+mouse wheel, a horizontal wheel and a scroll bar at the bottom scroll sideways.
 - **Hex:** 16 bytes per line with the offset, the bytes in two groups, and the characters in Windows-1252 (“.” for characters that cannot be printed). It shows the whole file, also a very large one, without waiting: only the visible part is read.
+- **Folders opened as admin:** in a [folder opened as admin](interface.md#folders-without-access) the viewer reads with administrator rights, without another UAC prompt. Files that another program has locked stay unreadable there too.
 - **Notes instead of errors:** folders, files that are only online (they are not downloaded), images that cannot be read, This PC and the Recycle Bin show a note in the panel.
 
 The mouse wheel scrolls text and hex. The panel takes no focus and no keys; the list keeps the focus, also when you click the buttons. There is no zoom.

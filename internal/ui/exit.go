@@ -7,6 +7,7 @@ import "time"
 const (
 	exitWait     = 3 * time.Second        // all shell workers, from the start of the exit on
 	exitJobsWait = 5 * time.Second        // cancelled jobs (they remove what they began)
+	exitCopyWait = 2 * time.Second        // the copies of files opened as admin
 	exitOpsWait  = 500 * time.Millisecond // file operations of the shell, once the jobs ended
 	binStopWait  = time.Second            // the watcher of the recycle bin
 )
@@ -45,7 +46,9 @@ func stopAll(first []stopper, jobs func(), last func() []stopper, wait, lastWait
 
 // closeWork ends what runs in the background (on exit): the shell workers of
 // menus and for reading the recycle bin, the jobs and after them the worker
-// they recycle with.
+// they recycle with. The copies of files opened as admin go last.
 func (u *Window) closeWork() {
+	u.copies.stop()
+	defer u.copies.remove() // after the helper ended, which they read from
 	stopAll(u.stopMenus(), u.closeJobs, u.stopOps, exitWait, exitOpsWait)
 }

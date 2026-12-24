@@ -56,7 +56,9 @@ func me(t *testing.T) string {
 // TestCreateWithACL: a file with rights of its own passes exactly these on,
 // also after a copy into the new file; one with inherited rights creates
 // nothing.
-func TestCreateWithACL(t *testing.T) {
+func TestCreateWithACL(t *testing.T) { bothFS(t, testCreateWithACL) }
+
+func testCreateWithACL(t *testing.T, f fullFS) {
 	root := t.TempDir()
 	dir := filepath.Join(root, strings.Repeat("long", 40), strings.Repeat("path", 40))
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -68,7 +70,6 @@ func TestCreateWithACL(t *testing.T) {
 	os.WriteFile(src, []byte("new"), 0o644)
 	os.WriteFile(model, []byte("old"), 0o644)
 	tmp := filepath.Join(dir, "tmp")
-	f := FS{}
 	if made, err := f.CreateWithACL(tmp, model); made || err != nil {
 		t.Fatalf("inherited rights: %v, %v", made, err)
 	}
@@ -125,12 +126,14 @@ func TestNoModel(t *testing.T) {
 
 // TestRenameReplaceKeepsReadOnly: a read-only file that cannot be replaced
 // stays read-only.
-func TestRenameReplaceKeepsReadOnly(t *testing.T) {
+func TestRenameReplaceKeepsReadOnly(t *testing.T) { bothFS(t, testRenameReplaceKeepsReadOnly) }
+
+func testRenameReplaceKeepsReadOnly(t *testing.T, f fullFS) {
 	dir := t.TempDir()
 	to := filepath.Join(dir, "to")
 	os.WriteFile(to, []byte("old"), 0o444)
 	defer os.Chmod(to, 0o644)
-	if err := (FS{}).RenameReplace(filepath.Join(dir, "missing"), to); err == nil {
+	if err := f.RenameReplace(filepath.Join(dir, "missing"), to); err == nil {
 		t.Fatal("replaced by a missing file")
 	}
 	if fi, err := os.Stat(to); err != nil || fi.Mode().Perm()&0o200 != 0 {

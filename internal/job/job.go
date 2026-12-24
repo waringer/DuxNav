@@ -30,10 +30,11 @@ type FS interface {
 type Config struct {
 	FS FS
 	// Elevate returns the file system of the elevated helper, starting it
-	// (with a UAC prompt) if needed; release ends the job's use of it. The
-	// helper accepts only paths in roots and below them (Spec.roots). nil:
-	// jobs cannot run elevated.
-	Elevate func(ctx context.Context, roots []string) (fsys FS, release func(), err error)
+	// (with a UAC prompt) if needed (ErrElevationDeclined if the
+	// user declined that); release ends the job's use of it. The
+	// helper accepts only paths in roots and below them (Spec.roots), and works
+	// where they lay when the job started. nil: jobs cannot run elevated.
+	Elevate func(ctx context.Context, roots elevate.Roots) (fsys FS, release func(), err error)
 	// Volume identifies the volume of a path (platform.VolumeOf).
 	Volume func(path string) (platform.Volume, error)
 	// FinalPath resolves junctions and links on the way to an existing
@@ -52,6 +53,9 @@ type Config struct {
 	// Link creates the shortcut lnk to target; nil: not supported. It must
 	// return soon after ctx ends.
 	Link func(ctx context.Context, lnk, target string) error
+	// UserSID returns the account a Grant is for
+	// (platform.CurrentUserSID).
+	UserSID func() (string, error)
 	// Slots is the number of parallel file operations a volume takes.
 	Slots func(platform.VolumeKind) int
 	// OnChange is called after changes, at most about ten times a second,
@@ -114,6 +118,9 @@ func New(cfg Config) *Queue {
 	}
 	if cfg.Stamp == nil {
 		cfg.Stamp = platform.Stamp
+	}
+	if cfg.UserSID == nil {
+		cfg.UserSID = platform.CurrentUserSID
 	}
 	if cfg.Slots == nil {
 		cfg.Slots = DefaultSlots
@@ -320,7 +327,7 @@ func (q *Queue) RetryFailed(id int) (int, bool) {
 	if len(items) == 0 {
 		return 0, false
 	}
-	s := Spec{Kind: i.Spec.Kind, Dest: i.Spec.Dest, Policy: i.Spec.Policy, AskErrors: i.Spec.AskErrors, Staged: i.Spec.Staged, Bin: i.Spec.Bin, LinkType: i.Spec.LinkType, Relative: i.Spec.Relative, KeepHardLinks: i.Spec.KeepHardLinks, DeleteNoBin: i.Spec.DeleteNoBin}
+	s := Spec{Kind: i.Spec.Kind, Dest: i.Spec.Dest, Place: i.Spec.Place, Policy: i.Spec.Policy, AskErrors: i.Spec.AskErrors, Staged: i.Spec.Staged, Bin: i.Spec.Bin, LinkType: i.Spec.LinkType, Relative: i.Spec.Relative, KeepHardLinks: i.Spec.KeepHardLinks, DeleteNoBin: i.Spec.DeleteNoBin}
 	if s.Kind == Restore {
 		r := RestoreSpec(items)
 		r.Policy, r.AskErrors = s.Policy, s.AskErrors
@@ -519,6 +526,7 @@ type job struct {
 	answer    chan Resolution
 	big       sync.Mutex            // large files one after another
 	shared    sharedFiles           // Spec.KeepHardLinks: files with more names, by identity
+	places    elevate.Roots         // where the job's paths lay at the start (fixPlaces)
 	left      map[string]leftSource // sources of a move copied but not removed, by pathKey
 	claimMu   sync.Mutex
 	claimed   map[string]chan struct{} // targets a worker is writing, closed when done

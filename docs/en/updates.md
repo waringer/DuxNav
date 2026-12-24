@@ -63,7 +63,8 @@ Only release builds check and install (versions such as `Alpha-2026-12-12.01`; `
 
 ## Limits
 
-- **Write access:** if `duxnav.exe` lies in a folder without write access (such as `C:\Program Files`), installing fails; download the new version from the [releases](https://github.com/waringer/DuxNav/releases) instead. DuxNav does not ask for administrator rights for this.
+- **Write access:** if `duxnav.exe` lies in a folder without write access (such as `C:\Program Files`), installing fails; download the new version from the [releases](https://github.com/waringer/DuxNav/releases) instead. DuxNav does not ask for administrator rights for this. How to update by hand there is described in [Administrator rights](admin.md#where-duxnavexe-should-be).
+- **Started as administrator,** DuxNav installs no update, and a dialog says why: every program of your account can change the downloaded version and could get a program of its own started with administrator rights that way. If UAC is switched off in Windows altogether, DuxNav installs as usual.
 - **Origin, not a signature of the program:** the attestation proves that the ZIP comes from the release workflow, not that the code in it is harmless. `duxnav.exe` itself is not signed, and Windows (SmartScreen) does not know the attestation. The checksum alone protects only against damaged or incomplete downloads, since `SHA256SUMS.txt` comes from the same release.
 - **Keys of Sigstore:** they are built in and not updated separately. If Sigstore changes its keys or its log, the check fails and “Update” asks until a version of DuxNav knows the new ones.
 - **Proxy:** DuxNav takes a proxy only from the environment variables `HTTPS_PROXY` and `NO_PROXY`, not the proxy set in Windows.

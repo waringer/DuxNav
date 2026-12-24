@@ -7,9 +7,10 @@ import (
 	"maps"
 	"math/rand/v2"
 	"path/filepath"
-	"runtime"
 	"slices"
 	"strings"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // ErrRolledBack is the note added after a failed bulk rename whose other
@@ -25,12 +26,7 @@ const tempTries = 10
 
 // nameKey is what paths are compared by: names that differ only in case
 // are the same entry on Windows.
-func nameKey(p string) string {
-	if runtime.GOOS == "windows" {
-		return strings.ToUpper(p)
-	}
-	return p
-}
+func nameKey(p string) string { return winpath.Key(p) }
 
 // bulkPairs returns the renames of a BulkRename job: Sources to the Names
 // in the same folder. The names are checked before they become paths

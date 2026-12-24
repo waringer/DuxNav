@@ -58,6 +58,10 @@ var dragging struct {
 	hwnd          atomic.Uintptr // for diag and own
 }
 
+// Dragging reports whether a drag of this process runs: asked by a Target
+// while it is called, whether the drag is our own.
+func Dragging() bool { return dragging.active.Load() }
+
 // windowInfo describes for diag who has the foreground, the capture and
 // the window under the cursor, relative to our window self.
 func windowInfo(self uintptr) string {

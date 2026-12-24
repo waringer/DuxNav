@@ -1,10 +1,13 @@
 package elevate
 
 import (
+	"errors"
 	"fmt"
 	"runtime"
 	"slices"
 	"strings"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // windowsPaths: paths are Windows paths (the helper exists only there; the
@@ -17,47 +20,35 @@ var windowsPaths = runtime.GOOS == "windows"
 // them. A link itself belongs to the job wherever it leads; only calls that
 // go through it are refused. The targets of links are not touched, only
 // written into the link, so they are not checked; nor is where SameFile
-// follows a link to, since only yes or no comes back.
+// and Into follow a link to, since only yes or no comes back. Under a lease for
+// reading only opStat, opList, opWatch and opRead pass; the last two only
+// there. For opList, opWatch and opRead what was opened is checked again
+// (folders.opened).
 func checkRequest(r request, dirs *folders, final resolver) error {
 	if dirs == nil {
 		return ErrNotLeased
 	}
-	// entries are touched themselves, through are opened: a link there is
-	// followed.
-	var entries, through []string
-	switch r.Op {
-	case opStat:
+	if dirs.readOnly && r.Op != opStat && r.Op != opList && r.Op != opWatch && r.Op != opRead {
+		return ErrReadOnly
+	}
+	if (r.Op == opWatch || r.Op == opRead) && !dirs.readOnly {
+		return errors.ErrUnsupported // no job needs it
+	}
+	if r.Op == opStat {
 		if !plainName(r.Path2) {
 			return fmt.Errorf(`%w: "%s"`, ErrDevicePath, r.Path2)
 		}
-		p := r.Path
 		if r.Path2 != "" {
-			p = strings.TrimRight(p, `\/`) + sepOf() + r.Path2
+			r.Path = strings.TrimRight(r.Path, `\/`) + sepOf() + r.Path2
 		}
-		if n, ok := normalize(p); ok && above(n, dirs.roots) {
+		if n, ok := normalize(r.Path); ok && above(n, dirs.roots) {
 			return nil // whether the folders above exist is no secret
 		}
-		entries = []string{p}
-	case opRemove, opMkdir:
-		entries = []string{r.Path}
-	case opRename, opRenameReplace, opCopyDirLink, opCopyMeta, opHardLink, opSameFile:
-		entries = []string{r.Path, r.Path2}
-	case opSymlink, opJunction:
-		entries = []string{r.Path2} // Path is the target
-	case opRecycle:
-		entries = r.Paths
-	case opCopyFile: // copies a link as a link, but writes through one
-		entries, through = []string{r.Path}, []string{r.Path2}
-	case opList, opFlush, opCreate, opInheritACL:
-		through = []string{r.Path}
-	case opCreateWithACL:
-		through = []string{r.Path, r.Path2}
-	case opLink:
-		through = []string{r.Path} // Path2 is the target
-	default:
-		return nil // handle answers ErrUnsupported
 	}
-	for i, p := range slices.Concat(entries, through) {
+	// None for an unknown call: handle answers ErrUnsupported.
+	entries, through := r.paths()
+	for i, at := range slices.Concat(entries, through) {
+		p := *at
 		n, ok := normalize(p)
 		if !ok {
 			return fmt.Errorf(`%w: "%s"`, ErrDevicePath, p)
@@ -74,6 +65,33 @@ func checkRequest(r request, dirs *folders, final resolver) error {
 		}
 	}
 	return nil
+}
+
+// paths returns the paths in r that the call touches. entries are touched
+// themselves, through are opened: a link there is followed. For opStat it is
+// Path without the name in Path2.
+func (r *request) paths() (entries, through []*string) {
+	switch r.Op {
+	case opStat, opRemove, opMkdir, opGrantRead, opSetRights, opRights, opInheritACL:
+		// Path2 is a SID for the rights. They follow no link: the file system
+		// refuses one (platform.GrantRead).
+		entries = []*string{&r.Path}
+	case opRename, opRenameReplace, opCopyDirLink, opCopyMeta, opHardLink, opSameFile, opInto:
+		entries = []*string{&r.Path, &r.Path2}
+	case opSymlink, opJunction:
+		entries = []*string{&r.Path2} // Path is the target
+	case opRecycle:
+		for i := range r.Paths {
+			entries = append(entries, &r.Paths[i])
+		}
+	case opCopyFile: // copies a link as a link, but writes through one
+		entries, through = []*string{&r.Path}, []*string{&r.Path2}
+	case opList, opWatch, opRead, opFlush, opCreate:
+		through = []*string{&r.Path}
+	case opCreateWithACL:
+		through = []*string{&r.Path, &r.Path2}
+	}
+	return entries, through
 }
 
 // above reports whether one of roots lies below the normalized path p.
@@ -101,21 +119,11 @@ func validRoots(roots []string) error {
 // inRoots reports whether the normalized path p is one of roots or lies
 // below one.
 func inRoots(p string, roots []string) bool {
-	sep := sepOf()
-	for _, r := range roots {
+	return slices.ContainsFunc(roots, func(r string) bool {
 		r, _ = normalize(r) // checked by validRoots
-		switch {
-		case samePath(p, r):
-			return true
-		case strings.HasSuffix(r, sep): // a drive root "C:\"
-			if len(p) > len(r) && samePath(p[:len(r)], r) {
-				return true
-			}
-		case len(p) > len(r) && p[len(r):len(r)+1] == sep && samePath(p[:len(r)], r):
-			return true
-		}
-	}
-	return false
+		_, ok := winpath.Rest(p, r)
+		return ok
+	})
 }
 
 func sepOf() string {
@@ -123,13 +131,6 @@ func sepOf() string {
 		return `\`
 	}
 	return "/"
-}
-
-func samePath(a, b string) bool {
-	if windowsPaths {
-		return strings.EqualFold(a, b)
-	}
-	return a == b
 }
 
 // plainName reports whether name (the second argument of Stat) is a single

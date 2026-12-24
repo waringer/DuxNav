@@ -8,11 +8,13 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/waringer/DuxNav/internal/elevate"
+	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
@@ -20,7 +22,8 @@ import (
 // change.
 type denyFS struct{ local.FS }
 
-func (denyFS) Remove(string) error { return os.ErrPermission }
+func (denyFS) Remove(string) error      { return os.ErrPermission }
+func (denyFS) RemoveExact(string) error { return os.ErrPermission }
 
 // fakeElevate hands out the real file system as the helper's and counts
 // the starts and releases.
@@ -29,7 +32,7 @@ type fakeElevate struct {
 	err             error
 }
 
-func (f *fakeElevate) get(ctx context.Context, _ []string) (FS, func(), error) {
+func (f *fakeElevate) get(ctx context.Context, _ elevate.Roots) (FS, func(), error) {
 	f.calls.Add(1)
 	if f.err != nil {
 		return nil, nil, f.err
@@ -121,7 +124,8 @@ func TestCanElevate(t *testing.T) {
 
 type notFoundFS struct{ local.FS }
 
-func (notFoundFS) Remove(string) error { return os.ErrNotExist }
+func (notFoundFS) Remove(string) error      { return os.ErrNotExist }
+func (notFoundFS) RemoveExact(string) error { return os.ErrNotExist }
 
 // writeDenyFS denies creating, copying, renaming and removing, like a
 // folder only administrators may change.
@@ -130,6 +134,7 @@ type writeDenyFS struct{ local.FS }
 func (writeDenyFS) Mkdir(string) error          { return os.ErrPermission }
 func (writeDenyFS) Rename(string, string) error { return os.ErrPermission }
 func (writeDenyFS) Remove(string) error         { return os.ErrPermission }
+func (writeDenyFS) RemoveExact(string) error    { return os.ErrPermission }
 func (writeDenyFS) Create(string, []byte) error { return os.ErrPermission }
 func (writeDenyFS) CopyFile(ctx context.Context, src, dst string, ow bool, pr func(int64, int64)) error {
 	return &os.LinkError{Op: "copy", Old: src, New: dst, Err: os.ErrPermission}
@@ -137,19 +142,19 @@ func (writeDenyFS) CopyFile(ctx context.Context, src, dst string, ow bool, pr fu
 
 // pipeElevate hands out the helper's file system over the elevate
 // protocol, as the real helper does (without a process).
-func pipeElevate(t *testing.T) func(context.Context, []string) (FS, func(), error) {
+func pipeElevate(t *testing.T) func(context.Context, elevate.Roots) (FS, func(), error) {
 	return pipeElevateFS(t, local.FS{})
 }
 
 // pipeElevateFS is pipeElevate with fsys on the helper's side. Each job
 // leases the helper on its roots, as the elevation manager does: a path
 // outside them fails the test's job.
-func pipeElevateFS(t *testing.T, fsys elevate.FS) func(context.Context, []string) (FS, func(), error) {
+func pipeElevateFS(t *testing.T, fsys elevate.FS) func(context.Context, elevate.Roots) (FS, func(), error) {
 	a, b := net.Pipe()
 	served := make(chan struct{})
 	go func() {
 		defer close(served)
-		elevate.Serve(b, fsys)
+		elevate.Serve(b, fsys, "S-1-5-21-7") // the UserSID of grantQueue
 		b.Close()
 	}()
 	c := elevate.NewClient(a)
@@ -157,7 +162,7 @@ func pipeElevateFS(t *testing.T, fsys elevate.FS) func(context.Context, []string
 		c.Close()
 		<-served
 	})
-	return func(_ context.Context, roots []string) (FS, func(), error) {
+	return func(_ context.Context, roots elevate.Roots) (FS, func(), error) {
 		l, err := c.Lease(roots)
 		if err != nil {
 			return nil, nil, err
@@ -307,19 +312,12 @@ type mkdirFailFS struct{ local.FS }
 
 func (mkdirFailFS) Mkdir(string) error { return errors.New("disk on fire") }
 
-// linkFS is the helper's file system with shortcuts (as plain files).
-type linkFS struct{ local.FS }
-
-func (linkFS) Link(_ context.Context, lnk, target string) error {
-	return os.WriteFile(lnk, []byte(target), 0o644)
-}
-
 // TestRetryElevatedLink: a denied shortcut is created by the helper.
 func TestRetryElevatedLink(t *testing.T) {
 	root := t.TempDir()
 	sample(t, root)
 	denied := func(context.Context, string, string) error { return os.ErrPermission }
-	q := newQueue(t, Config{Link: denied, Elevate: pipeElevateFS(t, linkFS{})})
+	q := newQueue(t, Config{Link: denied, Elevate: pipeElevate(t)})
 	id := q.Add(Spec{Kind: Link, Sources: []string{filepath.Join(root, "f.txt")}, Dest: filepath.Join(root, "dir")})
 	if f := failure(t, q, id); !f.CanElevate {
 		t.Fatalf("failure %+v: want CanElevate", f)
@@ -327,8 +325,8 @@ func TestRetryElevatedLink(t *testing.T) {
 	q.Answer(id, RetryElevated)
 	i := wait(t, q, id)
 	noErrors(t, i)
-	if b, err := os.ReadFile(filepath.Join(root, "dir", "f.txt - Shortcut.lnk")); err != nil || string(b) != filepath.Join(root, "f.txt") {
-		t.Fatalf("shortcut %q, %v", b, err)
+	if got, err := platform.LinkTarget(filepath.Join(root, "dir", "f.txt - Shortcut.lnk")); err != nil || !strings.EqualFold(got, filepath.Join(root, "f.txt")) {
+		t.Fatalf("shortcut to %q, %v", got, err)
 	}
 }
 
@@ -367,7 +365,7 @@ func TestRetryElevatedRecycle(t *testing.T) {
 	i := wait(t, q, id)
 	noErrors(t, i)
 	r := filepath.Join(bin, "$R000001.txt")
-	if want := []UndoStep{{UndoRestore, p, r, nil}}; !slices.Equal(unstamped(i.Undo), want) {
+	if want := []UndoStep{{Op: UndoRestore, From: p, To: r}}; !slices.Equal(unstamped(i.Undo), want) {
 		t.Fatalf("undo %+v, want %+v", i.Undo, want)
 	}
 	if _, err := os.Stat(r); err != nil {
@@ -429,7 +427,7 @@ func TestRetryElevatedUndo(t *testing.T) {
 }
 
 // deniedFS is an elevated file system that is denied all the same.
-func (f *fakeElevate) getDenied(ctx context.Context, _ []string) (FS, func(), error) {
+func (f *fakeElevate) getDenied(ctx context.Context, _ elevate.Roots) (FS, func(), error) {
 	f.calls.Add(1)
 	return denyFS{}, func() {}, nil
 }

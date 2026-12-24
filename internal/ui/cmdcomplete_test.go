@@ -167,11 +167,11 @@ func TestCommandBarPaths(t *testing.T) {
 	if !strings.HasPrefix(joined(), "UP|") {
 		t.Fatalf("Go: %s", joined())
 	}
-	for range 13 { // to the 13th, Docs\
+	for range 15 { // to the 15th, Docs\
 		d.key(key.NameDownArrow, 0)
 	}
 	if shown := tv.cmdBar.ShownCompletions(); len(shown) != 10 || shown[9].Label != `Docs\` {
-		t.Fatalf("after 13×↓: shown %v", shown)
+		t.Fatalf("after 15×↓: shown %v", shown)
 	}
 
 	reopen("Go PATH=su")

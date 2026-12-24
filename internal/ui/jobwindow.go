@@ -624,7 +624,7 @@ func (u *Window) autoOpenDue(snap []job.Info, now time.Time) (due []int, next ti
 }
 
 // autoShowDue returns the jobs in snap that became due for a window at now:
-// copy, move, delete and recycle jobs unfinished after (jobs.autoOpen) once
+// long-running kinds of jobs unfinished after (jobs.autoOpen) once
 // they were queued, not due before. Due jobs are marked in shown; jobs gone from
 // snap are forgotten. next is when the next job becomes due (zero if none).
 // quiet (may be nil) moves the start of a job later, e.g. to the answer of
@@ -637,7 +637,7 @@ func autoShowDue(snap []job.Info, now time.Time, after time.Duration, shown map[
 			continue
 		}
 		switch i.Spec.Kind {
-		case job.Copy, job.Move, job.Delete, job.Recycle, job.Undo, job.BulkRename, job.Restore:
+		case job.Copy, job.Move, job.Delete, job.Recycle, job.Undo, job.BulkRename, job.Restore, job.Grant:
 		default:
 			continue
 		}

@@ -44,13 +44,23 @@ func patternPipeline(src string) (rename.Pipeline, error) {
 }
 
 // renameByPipeline renames the targets of the lister by p as one bulk
-// rename job; a conflict is returned and nothing is renamed.
+// rename job; a conflict is returned and nothing is renamed. The names are
+// computed in the background: with very many it takes a while.
 func (c *cmdCtx) renameByPipeline(p rename.Pipeline) error {
-	l := c.p.l
+	u, l := c.u, c.p.l
 	if app.IsSearch(l.Path) {
 		return c.renameHits(p)
 	}
-	return c.u.renameRows(l, p.Preview(renameItems(l), l.AllNames()))
+	dir, items, names := l.Path, renameItems(l), l.AllNames()
+	return c.later(func() (func() error, error) {
+		rows := p.Preview(items, names)
+		return func() error {
+			if l.Path != dir {
+				return errors.New("the list changed while the new names were computed, nothing was renamed")
+			}
+			return u.renameRows(l, rows)
+		}, nil
+	})
 }
 
 // renameRows starts the bulk rename of rows unless names conflict.
@@ -149,14 +159,17 @@ func renameTreeReader(l *app.Lister, dir string, names []string, targets []vfs.E
 // listerEntries returns the entries of l that are items (copies, for a
 // goroutine); those no longer in l are left out.
 func listerEntries(l *app.Lister, items []rename.Item) []vfs.Entry {
-	base := renameBase(l.Path)
-	var out []vfs.Entry
-	for _, it := range items {
-		name := it.Name
-		if app.IsSearch(l.Path) { // hits are named by their path
-			name = filepath.Join(base, it.Folder, it.Name)
+	base, search := renameBase(l.Path), app.IsSearch(l.Path)
+	names := make([]string, len(items))
+	for k, it := range items {
+		names[k] = it.Name
+		if search { // hits are named by their path
+			names[k] = filepath.Join(base, it.Folder, it.Name)
 		}
-		if i := l.IndexOf(name); i >= 0 {
+	}
+	var out []vfs.Entry
+	for _, i := range l.IndexesOf(names) {
+		if i >= 0 {
 			out = append(out, *l.Entry(i))
 		}
 	}
@@ -187,16 +200,19 @@ func unreadableError(dirs []string) error {
 func renameItems(l *app.Lister) []rename.Item {
 	paths := targets(l)
 	search := app.IsSearch(l.Path)
-	items := make([]rename.Item, 0, len(paths))
-	for _, path := range paths {
-		name := path // hits are named by their path
-		if !search {
-			name = filepath.Base(path)
+	names := paths // hits are named by their path
+	if !search {
+		names = make([]string, len(paths))
+		for k, path := range paths {
+			names[k] = filepath.Base(path)
 		}
-		i := l.IndexOf(name)
+	}
+	items := make([]rename.Item, 0, len(paths))
+	for k, i := range l.IndexesOf(names) {
 		if i < 0 {
 			continue
 		}
+		path := paths[k]
 		e := l.Entry(i)
 		it := rename.Item{
 			Name:    e.DisplayName(),

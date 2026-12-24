@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
@@ -210,6 +211,11 @@ func (j *job) recycleExact(srcs []string) (noBin []Error) {
 		return j.recycler()(j.ctx, srcs, done) // elevated after "Retry as admin"
 	}
 	err := call(srcs)
+	if pe := (*fs.PathError)(nil); errors.Is(err, platform.ErrOtherEntry) && errors.As(err, &pe) {
+		// Reported here: with nothing at the path any more it would look done.
+		j.fail(pe.Path, err, Item{})
+		srcs = slices.DeleteFunc(slices.Clone(srcs), func(s string) bool { return s == pe.Path })
+	}
 	if err != nil && j.ctx.Err() == nil && !errors.Is(err, ErrDeclined) {
 		// One by one what is left, for an error (and a Redo) per source.
 		for _, src := range srcs {

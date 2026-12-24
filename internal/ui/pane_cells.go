@@ -192,6 +192,8 @@ func (u *Window) status(l *app.Lister) widget.Status {
 		s.Left = fmt.Sprintf("%d drives", l.Len())
 	case l.Unreachable != "":
 		s.Left = "not connected"
+	case l.Denied:
+		s.Left = "access denied"
 	case l.Missing:
 		s.Left = "not found"
 	default:
@@ -203,6 +205,9 @@ func (u *Window) status(l *app.Lister) widget.Status {
 			l.SelDirs, l.Dirs, l.SelFiles, l.Files, sel, app.FormatSize(l.Bytes))
 		if n := l.FilteredOut(); n > 0 && !l.Loading && !l.Sorting {
 			s.Left += fmt.Sprintf("  ·  %d filtered out", n)
+		}
+		if l.AsAdmin() {
+			s.Left += "  ·  as admin"
 		}
 		if l.WatchFailed {
 			s.Left += "  ·  not watched"

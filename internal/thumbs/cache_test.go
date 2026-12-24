@@ -130,6 +130,13 @@ func TestCacheFailures(t *testing.T) {
 	}
 }
 
+// finish waits until counting and pruning are done, also a pruning that
+// counting starts, then closes c (Close alone ends them early).
+func finish(c *Cache) {
+	c.wg.Wait()
+	c.Close()
+}
+
 // fill makes n thumbnails of different files and gives their cache files
 // the times now-n … now-1 hours (the first one is the oldest); it returns
 // their names in that order.
@@ -164,7 +171,7 @@ func TestCachePrune(t *testing.T) {
 	total := sum(files)
 	limit := total / 2
 	c.SetLimit(limit)
-	c.Close()
+	finish(c)
 
 	left := cacheFiles(t, c)
 	if sum(left) > limit/10*9 || len(left) == 0 {
@@ -186,13 +193,13 @@ func TestCachePrune(t *testing.T) {
 
 	// Writing beyond the limit prunes as well.
 	c2 := Open(dir, limit)
-	c2.Close()
+	finish(c2)
 	if c2.Usage() != sum(left) {
 		t.Errorf("counted %d, files %d", c2.Usage(), sum(left))
 	}
 	c3 := Open(dir, limit)
 	fill(t, c3, 20)
-	c3.Close()
+	finish(c3)
 	if got := sum(cacheFiles(t, c3)); got > limit {
 		t.Errorf("after writing: %d bytes, limit %d", got, limit)
 	}
@@ -266,8 +273,8 @@ func TestCacheShared(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	a.Close()
-	b.Close()
+	finish(a)
+	finish(b)
 	close(errs)
 	for err := range errs {
 		t.Error(err)

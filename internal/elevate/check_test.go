@@ -1,6 +1,12 @@
 package elevate
 
 import (
+	"context"
+	"sync/atomic"
+
+	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/vfs"
+
 	"errors"
 	"testing"
 )
@@ -25,7 +31,7 @@ func TestHelperRejectsDevicePaths(t *testing.T) {
 		t.Fatalf("refused paths reached the file system: %v", f.calls)
 	}
 	// The forms a job uses; the lease covers them all.
-	l, err := c.c.Lease([]string{`C:\`, `\\srv\sh`})
+	l, err := c.c.Lease(FixRoots(nil, []string{`C:\`, `\\srv\sh`}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,10 +41,10 @@ func TestHelperRejectsDevicePaths(t *testing.T) {
 		}
 	}
 	// Roots of a refused form give no lease.
-	if _, err := c.c.Lease([]string{`\\.\PhysicalDrive0`}); !errors.Is(err, ErrDevicePath) {
+	if _, err := c.c.Lease(FixRoots(nil, []string{`\\.\PhysicalDrive0`})); !errors.Is(err, ErrDevicePath) {
 		t.Errorf("Lease on a device = %v, want ErrDevicePath", err)
 	}
-	if _, err := c.c.Lease(nil); !errors.Is(err, ErrOutsideJob) {
+	if _, err := c.c.Lease(Roots{}); !errors.Is(err, ErrOutsideJob) {
 		t.Errorf("Lease without folders = %v, want ErrOutsideJob", err)
 	}
 }
@@ -46,7 +52,7 @@ func TestHelperRejectsDevicePaths(t *testing.T) {
 func TestHelperBindsPaths(t *testing.T) {
 	f := &recordFS{}
 	c := pair(t, f)
-	l, err := c.c.Lease([]string{tp("job")})
+	l, err := c.c.Lease(FixRoots(nil, []string{tp("job")}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +93,7 @@ func TestHelperBindsPaths(t *testing.T) {
 	if _, err := l.Stat(testRoot, "job"); errors.Is(err, ErrOutsideJob) {
 		t.Errorf("Stat of the root = %v", err)
 	}
-	deep, err := c.c.Lease([]string{tp("up") + sepOf() + "a" + sepOf() + "b"})
+	deep, err := c.c.Lease(FixRoots(nil, []string{tp("up") + sepOf() + "a" + sepOf() + "b"}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +121,7 @@ func TestHelperUnknownLease(t *testing.T) {
 	if err := (&Lease{c: c.c, id: 99}).Mkdir(tp("a")); !errors.Is(err, ErrNotLeased) {
 		t.Errorf("call under an unknown lease = %v, want ErrNotLeased", err)
 	}
-	l, err := c.c.Lease([]string{testRoot})
+	l, err := c.c.Lease(FixRoots(nil, []string{testRoot}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,5 +136,89 @@ func TestHelperUnknownLease(t *testing.T) {
 	}
 	if len(f.calls) != 1 {
 		t.Errorf("calls %v", f.calls)
+	}
+}
+
+// backupFS records which calls run with the rights of WithBackup.
+type backupFS struct {
+	*recordFS
+	in     *atomic.Bool
+	listed *atomic.Int32 // List and Stat within WithBackup
+	outer  *atomic.Int32 // others within it
+	wraps  *atomic.Int32
+}
+
+func (f backupFS) WithBackup(g func()) {
+	f.wraps.Add(1)
+	f.in.Store(true)
+	defer f.in.Store(false)
+	g()
+}
+
+func (f backupFS) ListChecked(ctx context.Context, dir string, _ func(string) error, out func([]vfs.Entry)) error {
+	if f.in.Load() {
+		f.listed.Add(1)
+	}
+	return nil
+}
+
+func (f backupFS) Mkdir(p string) error {
+	if f.in.Load() {
+		f.outer.Add(1)
+	}
+	return f.recordFS.Mkdir(p)
+}
+
+// A lease for reading lists and stats in its folders, with the rights of
+// WithBackup, and refuses everything else; the lease of a job has none of
+// these rights.
+func TestLeaseRead(t *testing.T) {
+	f := backupFS{&recordFS{}, new(atomic.Bool), new(atomic.Int32), new(atomic.Int32), new(atomic.Int32)}
+	c := pair(t, f)
+	if n := f.wraps.Load(); n != 0 {
+		t.Fatalf("the lease of a job ran in WithBackup")
+	}
+	l, err := c.c.LeaseRead([]string{tp("dir")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if n := f.wraps.Load(); n != 1 {
+		t.Errorf("the folders were resolved %d times in WithBackup, want once", n)
+	}
+	in := tp("dir") + sepOf() + "x"
+	if err := l.List(t.Context(), in, nil); err != nil || f.listed.Load() != 1 {
+		t.Errorf("List = %v, %d with the rights", err, f.listed.Load())
+	}
+	if _, err := l.Stat(tp("dir"), "x"); errors.Is(err, ErrReadOnly) {
+		t.Errorf("Stat = %v", err)
+	}
+	if err := l.List(t.Context(), tp("other"), nil); !errors.Is(err, ErrOutsideJob) {
+		t.Errorf("List outside = %v, want ErrOutsideJob", err)
+	}
+	if _, err := l.ReadRange(in, 0, 1); errors.Is(err, ErrReadOnly) {
+		t.Errorf("ReadRange = %v", err)
+	}
+	made, withACL := l.CreateWithACL(in, in)
+	_, same := l.SameFile(in, in, false)
+	_, into := l.Into(in, in)
+	folder := platform.Folder{Path: in}
+	_, _, grant := l.GrantRead(folder, "S-1")
+	_, rights := l.UserRights(folder, "S-1")
+	for name, err := range map[string]error{
+		"Remove": l.Remove(in), "Mkdir": l.Mkdir(in), "Rename": l.Rename(in, in), "RenameReplace": l.RenameReplace(in, in),
+		"Flush": l.Flush(in), "CopyDirLink": l.CopyDirLink(in, in), "CopyMeta": l.CopyMeta(in, in), "Create": l.Create(in, nil),
+		"HardLink": l.HardLink(in, in), "Symlink": l.Symlink(in, in, false), "Junction": l.Junction(in, in),
+		"Link": l.Link(t.Context(), in, in), "Recycle": l.Recycle(t.Context(), []string{in}, 0, nil), "InheritACL": l.InheritACL(in),
+		"GrantRead": grant, "UserRights": rights, "SetUserRights": l.SetUserRights(folder, "S-1", ""), "CreateWithACL": withACL, "SameFile": same, "Into": into, "CopyFile": l.CopyFile(t.Context(), in, in, false, nil),
+	} {
+		if !errors.Is(err, ErrReadOnly) {
+			t.Errorf("%s = %v, want ErrReadOnly", name, err)
+		}
+	}
+	if made || len(f.calls) != 0 {
+		t.Errorf("calls %v, made %v", f.calls, made)
+	}
+	if err := c.Mkdir(tp("a")); err != nil || f.outer.Load() != 0 {
+		t.Errorf("Mkdir of a job = %v, %d with the rights", err, f.outer.Load())
 	}
 }

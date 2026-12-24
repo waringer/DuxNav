@@ -9,46 +9,41 @@ import (
 	"strings"
 
 	"github.com/waringer/DuxNav/internal/elevate"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
-func samePath(a, b string) bool {
-	if runtime.GOOS == "windows" {
-		return strings.EqualFold(a, b)
-	}
-	return a == b
-}
+func samePath(a, b string) bool { return winpath.Same(a, b) }
 
 // pathKey makes paths comparable like samePath, as map keys.
-func pathKey(p string) string {
-	p = filepath.Clean(p)
-	if runtime.GOOS == "windows" {
-		p = strings.ToLower(p)
-	}
-	return p
-}
+func pathKey(p string) string { return winpath.Key(filepath.Clean(p)) }
 
 // Within reports whether path is dir itself or lies below it.
 func Within(path, dir string) bool { return within(path, dir) }
 
 // within reports whether path is dir itself or lies below it.
 func within(path, dir string) bool {
-	path, dir = filepath.Clean(path), filepath.Clean(dir)
-	if samePath(path, dir) {
-		return true
-	}
-	sep := string(filepath.Separator)
-	if !strings.HasSuffix(dir, sep) {
-		dir += sep
-	}
-	return len(path) > len(dir) && samePath(path[:len(dir)], dir)
+	_, ok := winpath.Rest(filepath.Clean(path), filepath.Clean(dir))
+	return ok
 }
 
-// into reports whether folder dir lies in folder src, by name or because a
-// junction or link on the way leads there. A dir that does not exist yet is
-// resolved through its nearest existing parent; any other failure to
-// resolve is an error, so that a folder is never copied into itself
-// unnoticed.
-func (j *job) into(dir, src string) (bool, error) {
+// into reports whether the folder of target lies in folder src, by name or
+// because a junction or link on the way leads there. A folder that does not
+// exist yet is resolved through its nearest existing parent; any other
+// failure to resolve is an error, so that a folder is never copied into
+// itself unnoticed. This process looks first; once the job runs elevated, the
+// helper looks at what this process may not.
+func (j *job) into(target, src string) (bool, error) {
+	in, err := j.leadsInto(filepath.Dir(target), src)
+	if errors.Is(err, fs.ErrPermission) {
+		if el, ok := j.fsys().(elevatedFS); ok {
+			return el.Into(target, src)
+		}
+	}
+	return in, err
+}
+
+// leadsInto is into as far as this process can tell.
+func (j *job) leadsInto(dir, src string) (bool, error) {
 	if within(dir, src) {
 		return true, nil
 	}

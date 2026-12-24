@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"os"
 	"runtime"
 	"strings"
@@ -18,11 +19,12 @@ import (
 
 	"golang.org/x/sys/windows"
 
+	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/elevate"
+	"github.com/waringer/DuxNav/internal/platform"
 )
 
 var (
-	procShellExecuteExW     = windows.NewLazySystemDLL("shell32.dll").NewProc("ShellExecuteExW")
 	user32                  = windows.NewLazySystemDLL("user32.dll")
 	procGetForegroundWindow = user32.NewProc("GetForegroundWindow")
 	procGetMessageW         = user32.NewProc("GetMessageW")
@@ -42,6 +44,25 @@ var (
 	// tokenTimeout is how long the connected helper may take to send the
 	// token.
 	tokenTimeout = 10 * time.Second
+	// exitTimeout is how long the helper may take to end after its
+	// connection, for its exit code to be logged.
+	exitTimeout = 5 * time.Second
+)
+
+// Variables for tests.
+var (
+	blockForeignJunctions = platform.BlockForeignJunctions
+	onlySystemDLLs        = platform.OnlySystemDLLs
+)
+
+// The exit codes of the helper: it has no log of its own, so they are all
+// that tells of errors without a connection. A crash of Go ends with 2.
+const (
+	exitArgs   = 10 // bad arguments
+	exitPipe   = 11 // the pipe could not be opened
+	exitToken  = 12 // the token could not be sent
+	exitServe  = 13 // the connection ended with an error
+	exitServer = 14 // the server of the pipe is not this program
 )
 
 // starter starts the helper process for pipe and token and returns a
@@ -93,7 +114,12 @@ func launchWith(ctx context.Context, start starter) (*elevate.Client, error) {
 		windows.CloseHandle(h)
 		return nil, err
 	}
-	defer windows.CloseHandle(proc)
+	watched := false // logExit closes proc
+	defer func() {
+		if !watched {
+			windows.CloseHandle(proc)
+		}
+	}()
 	if err := connect(ctx, h, proc); err != nil {
 		windows.CloseHandle(h)
 		return nil, err
@@ -114,24 +140,50 @@ func launchWith(ctx context.Context, start starter) (*elevate.Client, error) {
 	buf := make([]byte, len(token)+1)
 	if _, err := io.ReadFull(f, buf); err != nil || subtle.ConstantTimeCompare(buf, []byte(token+"\n")) != 1 {
 		f.Close()
+		watched = true
+		go logExit(proc)
 		return nil, errors.New("elevation: the helper did not identify itself")
 	}
 	f.SetReadDeadline(time.Time{})
 	// The helper shows the questions of the shell (delete permanently?);
 	// without this they would only flash in the taskbar.
 	procAllowSetForegroundWindow.Call(uintptr(want))
-	return elevate.NewClient(f), nil
+	c := elevate.NewClient(f)
+	watched = true
+	go func() {
+		<-c.Done()
+		logExit(proc)
+	}()
+	return c, nil
+}
+
+// logExit waits until the helper proc has ended, logs an exit code other than
+// 0 and closes the handle.
+func logExit(proc windows.Handle) {
+	defer windows.CloseHandle(proc)
+	if ev, err := windows.WaitForSingleObject(proc, uint32(exitTimeout.Milliseconds())); err != nil || ev != windows.WAIT_OBJECT_0 {
+		dlog.Errorf("elevation: the helper still runs %v after its connection ended", exitTimeout)
+		return
+	}
+	var code uint32
+	if err := windows.GetExitCodeProcess(proc, &code); err != nil {
+		dlog.Errorf("elevation: exit code of the helper: %v", err)
+	} else if code != 0 {
+		dlog.Errorf("elevation: the helper ended with exit code %d", code)
+	}
 }
 
 // createPipe creates the one instance of the pipe name, open only to the
-// user and to administrators (the UAC prompt may name another account).
+// user and to administrators (the UAC prompt may name another account). The
+// user owns it: that tells the helper the account (checkServer).
 func createPipe(name string) (windows.Handle, error) {
 	tok := windows.GetCurrentProcessToken()
 	user, err := tok.GetTokenUser()
 	if err != nil {
 		return 0, err
 	}
-	sd, err := windows.SecurityDescriptorFromString("D:P(A;;GA;;;" + user.User.Sid.String() + ")(A;;GA;;;BA)")
+	sid := user.User.Sid.String()
+	sd, err := windows.SecurityDescriptorFromString("O:" + sid + "D:P(A;;GA;;;" + sid + ")(A;;GA;;;BA)")
 	if err != nil {
 		return 0, err
 	}
@@ -188,89 +240,89 @@ func connect(ctx context.Context, h, proc windows.Handle) error {
 	case err != nil:
 		return err
 	case r == windows.WAIT_OBJECT_0+1:
-		return errors.New("elevation: the helper ended before it connected")
+		var code uint32
+		if err := windows.GetExitCodeProcess(proc, &code); err != nil {
+			return fmt.Errorf("elevation: the helper ended before it connected (exit code unknown: %w)", err)
+		}
+		err := fmt.Errorf("elevation: the helper ended before it connected (exit code %d)", code)
+		dlog.Errorf("%v", err)
+		return err
 	}
 	return errors.New("elevation: the helper did not connect")
 }
 
-// shellExecuteInfo is SHELLEXECUTEINFOW.
-type shellExecuteInfo struct {
-	cbSize       uint32
-	fMask        uint32
-	hwnd         uintptr
-	verb         *uint16
-	file         *uint16
-	parameters   *uint16
-	directory    *uint16
-	show         int32
-	instApp      uintptr
-	idList       uintptr
-	class        *uint16
-	keyClass     uintptr
-	hotKey       uint32
-	iconOrMonitr uintptr
-	process      windows.Handle
-}
-
-const (
-	seeMaskNoCloseProcess = 0x00000040
-	seeMaskNoAsync        = 0x00000100
-	seeMaskFlagNoUI       = 0x00000400
-)
+// shellExecute starts something by the shell (a variable for tests: the real
+// one shows the UAC prompt).
+var shellExecute = platform.ShellExecute
 
 // runas starts this program elevated as helper; the UAC prompt belongs to
 // owner. ShellExecuteEx returns once the prompt was answered.
 func runas(owner uintptr) starter {
 	return func(pipe, token string) (windows.Handle, error) {
-		exe, err := os.Executable()
-		if err != nil {
-			return 0, err
-		}
-		runtime.LockOSThread()
-		defer runtime.UnlockOSThread()
-		if windows.CoInitializeEx(0, windows.COINIT_APARTMENTTHREADED|windows.COINIT_DISABLE_OLE1DDE) == nil {
-			defer windows.CoUninitialize()
-		}
-		verb, _ := windows.UTF16PtrFromString("runas")
-		file, _ := windows.UTF16PtrFromString(exe)
-		params, _ := windows.UTF16PtrFromString(HelperFlag + " " + pipe + " " + token)
-		info := shellExecuteInfo{
-			fMask: seeMaskNoCloseProcess | seeMaskNoAsync | seeMaskFlagNoUI,
-			hwnd:  owner, verb: verb, file: file, parameters: params,
-			show: windows.SW_HIDE,
-		}
-		info.cbSize = uint32(unsafe.Sizeof(info))
-		r, _, e := procShellExecuteExW.Call(uintptr(unsafe.Pointer(&info)))
-		if r == 0 {
-			if errors.Is(e, windows.ERROR_CANCELLED) {
-				return 0, ErrDeclined
-			}
-			return 0, fmt.Errorf("elevation: %w", e)
-		}
-		if info.process == 0 {
-			return 0, errors.New("elevation: the helper did not start")
-		}
-		return info.process, nil
+		return runasSelf(owner, HelperFlag, pipe, token)
 	}
 }
 
-// RunHelper is the helper process: args are the pipe name and the token
-// from the command line. It serves fsys until the main process closes the
-// connection (or ends).
-func RunHelper(args []string, fsys elevate.FS) error {
-	if len(args) != 2 || !strings.HasPrefix(args[0], pipePrefix) {
-		return errors.New("elevation: bad helper arguments")
+// runasSelf starts this program elevated with args and returns a handle of
+// the process.
+func runasSelf(owner uintptr, args ...string) (windows.Handle, error) {
+	exe, err := os.Executable()
+	if err != nil {
+		return 0, err
 	}
+	proc, err := shellExecute(platform.ShellStart{
+		File: exe, Params: windows.ComposeCommandLine(args), Admin: true,
+		Owner: owner, Show: windows.SW_HIDE, Process: true,
+	})
+	switch {
+	case errors.Is(err, platform.ErrDeclined):
+		return 0, ErrDeclined
+	case err != nil:
+		return 0, fmt.Errorf("elevation: %w", err)
+	case proc == 0:
+		return 0, errors.New("elevation: the helper did not start")
+	}
+	return proc, nil
+}
+
+// RunHelper is the helper process: args are the pipe name and the token
+// from the command line. It serves what newFS returns until the main process closes the
+// connection (or ends) and returns the exit code. It opens no files of its
+// own: the log goes to the main process.
+func RunHelper(args []string, newFS func() elevate.FS) int {
+	dllErr := onlySystemDLLs() // before anything loads one
+	lines := elevate.NewLog()
+	log.SetOutput(lines)
+	log.SetFlags(0) // the main process adds date and time
+	if dllErr != nil {
+		log.Printf("elevation: DLLs may come from the folder of the program: %v", dllErr)
+	}
+	if len(args) != 2 || !strings.HasPrefix(args[0], pipePrefix) {
+		return exitArgs
+	}
+	// Another program could put a junction into the way after a path was
+	// checked (elevate). Not in RunStarter: programs it starts may inherit it.
+	if err := blockForeignJunctions(); err != nil {
+		log.Printf("elevation: no protection from foreign junctions: %v", err)
+	}
+	fsys := newFS()
 	go idleLoop()
 	f, err := openPipe(args[0])
 	if err != nil {
-		return err
+		return exitPipe
 	}
 	defer f.Close()
-	if _, err := f.Write([]byte(args[1] + "\n")); err != nil {
-		return err
+	account, err := checkServer(windows.Handle(f.Fd()))
+	if err != nil {
+		return exitServer
 	}
-	return elevate.Serve(f, fsys)
+	if _, err := f.Write([]byte(args[1] + "\n")); err != nil {
+		return exitToken
+	}
+	if err := elevate.ServeLog(f, fsys, account, lines); err != nil {
+		return exitServe
+	}
+	return 0
 }
 
 // idleLoop waits for window messages that never come. Windows shows the
@@ -288,13 +340,15 @@ func idleLoop() {
 	}
 }
 
+// openPipe opens the pipe name. Its server can see who the helper is, but
+// cannot act in its name.
 func openPipe(name string) (*os.File, error) {
 	n, err := windows.UTF16PtrFromString(name)
 	if err != nil {
 		return nil, err
 	}
 	h, err := windows.CreateFile(n, windows.GENERIC_READ|windows.GENERIC_WRITE, 0, nil,
-		windows.OPEN_EXISTING, windows.FILE_FLAG_OVERLAPPED, 0)
+		windows.OPEN_EXISTING, windows.FILE_FLAG_OVERLAPPED|windows.SECURITY_SQOS_PRESENT|windows.SECURITY_IDENTIFICATION, 0)
 	if err != nil {
 		return nil, &os.PathError{Op: "open", Path: name, Err: err}
 	}

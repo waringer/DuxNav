@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/elevate"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
@@ -94,9 +95,9 @@ func TestLinkCancelBefore(t *testing.T) {
 	}
 }
 
-// helperLink is the helper's file system with a blockLink.
+// helperLink is what a lease of the helper is to the job, with a blockLink.
 type helperLink struct {
-	local.FS
+	FS
 	b *blockLink
 }
 
@@ -108,7 +109,11 @@ func (h helperLink) Link(ctx context.Context, lnk, target string) error {
 func TestLinkCancelElevated(t *testing.T) {
 	b := &blockLink{started: make(chan struct{}), late: context.Canceled}
 	denied := func(context.Context, string, string) error { return os.ErrPermission }
-	q := newQueue(t, Config{Link: denied, Elevate: pipeElevateFS(t, helperLink{b: b})})
+	lease := pipeElevate(t)
+	q := newQueue(t, Config{Link: denied, Elevate: func(ctx context.Context, roots elevate.Roots) (FS, func(), error) {
+		fsys, release, err := lease(ctx, roots)
+		return helperLink{fsys, b}, release, err
+	}})
 	id := q.Add(Spec{Kind: Link, Sources: threeFiles(t), Dest: t.TempDir()})
 	failure(t, q, id)
 	q.Answer(id, RetryElevated)

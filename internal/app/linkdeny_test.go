@@ -42,7 +42,7 @@ func (f denyFS) Stat(dir, name string) (vfs.Entry, error) {
 // fakeLinks replaces readLink by the links in m (path → target).
 func fakeLinks(t *testing.T, m map[string]string) {
 	t.Helper()
-	useReadLink(t, func(p string) (string, error) {
+	readLinkHook.use(t, func(p string) (string, error) {
 		if target, ok := m[p]; ok {
 			return target, nil
 		}
@@ -102,7 +102,8 @@ func TestListerFollowsDeniedLink(t *testing.T) {
 }
 
 // A link whose target may not be listed either, a link to itself and a
-// denied folder that is no link stay where they were with a message.
+// denied folder that is no link are shown as Denied, the first one with the
+// path of the target; Back returns to the folder before.
 func TestListerDeniedLinkFails(t *testing.T) {
 	root := t.TempDir()
 	home := filepath.Join(root, "home")
@@ -115,17 +116,23 @@ func TestListerDeniedLinkFails(t *testing.T) {
 		deny: map[string]bool{link: true, self: true, plain: true, target: true},
 	}
 	fakeLinks(t, map[string]string{link: target, self: self})
-	for _, c := range []struct{ path, want string }{
-		{link, "Access denied: " + link + " (link to " + target + ")"},
-		{self, "Access denied: " + self + " (link to " + self + ")"},
-		{plain, "Access denied: " + plain},
+	for _, c := range []struct{ path, want, link string }{
+		{link, target, link},
+		{self, self, ""},
+		{plain, plain, ""},
 	} {
 		h := newDenyHarness(t, f, home)
 		l := h.l
 		l.Navigate(c.path) // settle fails if the link to itself never ends
 		h.settle(t)
-		if l.Path != home || l.Message != c.want {
-			t.Fatalf("%s: path %q message %q, want %q", c.path, l.Path, l.Message, c.want)
+		wantMissing(t, l, c.want)
+		if !l.Denied || l.DeniedLink != c.link {
+			t.Fatalf("%s: denied %v, link %q, want %q", c.path, l.Denied, l.DeniedLink, c.link)
+		}
+		l.Back()
+		h.settle(t)
+		if l.Path != home || l.Missing || l.Denied || l.DeniedLink != "" {
+			t.Fatalf("%s: back to %q, missing %v, denied %v, link %q", c.path, l.Path, l.Missing, l.Denied, l.DeniedLink)
 		}
 	}
 }

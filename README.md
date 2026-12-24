@@ -22,6 +22,7 @@ An open-source file manager for Windows, built as a replacement for Explorer and
 - **Viewer** next to the lists for images, text (with encoding detection) and hex, also for very large files.
 - **Folder tree** with favorites, user folders, This PC and network, following the active lister. Breadcrumb path bar with folder menus and a path editor with completion.
 - **File operations as background jobs:** copy, move, delete and recycle run in parallel, with a job window per long job (progress, throughput graph, pause, skip, queue), conflict questions, retry, **undo** of the last 20 jobs and **Retry as admin** on “Access denied”.
+- **Protected folders:** open a folder without access as administrator in its tab, without changing its access rights, or give your account the right to read it.
 - **Drag & drop and clipboard** with Explorer and other programs in both directions, plus the real Windows shell context menu.
 - **Links:** hard links are marked and counted; create shortcuts, hard links, symbolic links and junctions, and keep hard links when copying.
 - **Commands for everything:** a command line with completion of commands, values and names, freely assignable keys and mouse clicks, custom toolbars and context menu entries whose buttons and entries show their state.
@@ -36,6 +37,7 @@ An open-source file manager for Windows, built as a replacement for Explorer and
 - [The interface](docs/en/interface.md): listers, tabs, views, thumbnails, folder tree, path bar
 - [Viewer](docs/en/viewer.md): images, text and hex next to the lists
 - [File operations](docs/en/file-operations.md): jobs, undo, Recycle Bin, drag & drop
+- [Administrator rights](docs/en/admin.md): single steps as administrator, where `duxnav.exe` should be
 - [Links](docs/en/links.md): hard links, symbolic links and junctions
 - [Keys and mouse](docs/en/keyboard.md)
 - [Commands](docs/en/commands.md): command line and command reference

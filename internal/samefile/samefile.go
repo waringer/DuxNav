@@ -8,7 +8,6 @@ import (
 	"errors"
 	"io/fs"
 	"path/filepath"
-	"runtime"
 	"strings"
 
 	"github.com/waringer/DuxNav/internal/platform"
@@ -68,7 +67,7 @@ func (c Checker) OneFile(a, b string) (bool, error) {
 	if err != nil {
 		return false, c.unknown(err)
 	}
-	if samePath(pa, pb) {
+	if winpath.Same(pa, pb) {
 		return true, nil
 	}
 	for _, err := range []error{errA, errB} {
@@ -124,7 +123,7 @@ func (c Checker) LeadsTo(src, dst string) (bool, error) {
 			if endErr == nil {
 				// Not where the system goes: the other reading of a
 				// relative target.
-				if e, err := c.FinalPath(p); err != nil || !samePath(e, end) {
+				if e, err := c.FinalPath(p); err != nil || !winpath.Same(e, end) {
 					continue
 				}
 			}
@@ -159,7 +158,7 @@ func (c Checker) linkTargets(path string) ([]string, error) {
 	}
 	dir := filepath.Dir(path)
 	out := []string{filepath.Join(dir, t)}
-	if real, err := c.FinalPath(dir); err == nil && !samePath(real, dir) {
+	if real, err := c.FinalPath(dir); err == nil && !winpath.Same(real, dir) {
 		out = append(out, filepath.Join(real, t))
 	}
 	return out, nil
@@ -184,11 +183,4 @@ func reason(err error) error {
 		return pe.Err
 	}
 	return err
-}
-
-func samePath(a, b string) bool {
-	if runtime.GOOS == "windows" {
-		return strings.EqualFold(a, b)
-	}
-	return a == b
 }

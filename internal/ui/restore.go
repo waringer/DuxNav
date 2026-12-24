@@ -4,11 +4,13 @@ import (
 	"context"
 	"fmt"
 	"path/filepath"
+	"slices"
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/ui/widget"
+	"github.com/waringer/DuxNav/internal/vfs"
 )
 
 // binItems returns the entries of the recycle bin a command of c works on,
@@ -36,24 +38,42 @@ func binItems(c *cmdCtx) []string {
 	return paths
 }
 
+// hasBinItems reports whether binItems has any with ok (nil: any), without
+// collecting the selection: it is asked in every frame (Enabled).
+func hasBinItems(c *cmdCtx, ok func(e *vfs.Entry) bool) bool {
+	l := c.p.l
+	switch {
+	case c.tree:
+		return false
+	case c.items == nil:
+		return l.HasTargetWith(ok)
+	case ok == nil:
+		return len(c.items) > 0
+	}
+	return slices.ContainsFunc(l.IndexesOf(c.items), func(i int) bool { return i >= 0 && ok(l.Entry(i)) })
+}
+
 // restoreItems returns what Restore moves back: each of paths still
 // listed in l with its original place ($I record), to that place. Only
 // the list is read, not the disk.
 func restoreItems(l *app.Lister, paths []string) []job.Item {
 	var items []job.Item
-	for _, p := range paths {
-		i := l.IndexOf(p)
-		if i < 0 {
+	for k, i := range l.IndexesOf(paths) {
+		if i < 0 || !hasOrigin(l.Entry(i)) {
 			continue
 		}
 		e := l.Entry(i)
-		if e.Ext == nil || e.Ext.Origin == "" {
-			continue // no record: the original place is unknown
-		}
-		items = append(items, job.Item{Src: p, Dst: filepath.Join(e.Ext.Origin, e.DisplayName())})
+		items = append(items, job.Item{Src: paths[k], Dst: filepath.Join(e.Ext.Origin, e.DisplayName())})
 	}
 	return items
 }
+
+// hasOrigin reports whether e is an entry of the recycle bin whose original
+// place is known ($I record): restoreItems moves it back.
+func hasOrigin(e *vfs.Entry) bool { return e.Ext != nil && e.Ext.Origin != "" }
+
+// isBinItem reports whether e is an entry of the recycle bin (restoreInto).
+func isBinItem(e *vfs.Entry) bool { return e.Ext != nil }
 
 // restoreInto returns what a restore into folder dir moves: each of paths
 // still listed in l as an entry of the recycle bin, to dir by the name it
@@ -61,16 +81,11 @@ func restoreItems(l *app.Lister, paths []string) []job.Item {
 // its $R name. Only the list is read, not the disk.
 func restoreInto(l *app.Lister, paths []string, dir string) []job.Item {
 	var items []job.Item
-	for _, p := range paths {
-		i := l.IndexOf(p)
-		if i < 0 {
-			continue
+	for k, i := range l.IndexesOf(paths) {
+		if i < 0 || !isBinItem(l.Entry(i)) {
+			continue // gone or not in the recycle bin
 		}
-		e := l.Entry(i)
-		if e.Ext == nil {
-			continue // not in the recycle bin
-		}
-		items = append(items, job.Item{Src: p, Dst: filepath.Join(dir, e.DisplayName())})
+		items = append(items, job.Item{Src: paths[k], Dst: filepath.Join(dir, l.Entry(i).DisplayName())})
 	}
 	return items
 }

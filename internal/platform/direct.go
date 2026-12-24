@@ -1,6 +1,7 @@
 package platform
 
 import (
+	"errors"
 	"io/fs"
 	"path/filepath"
 	"strings"
@@ -99,10 +100,116 @@ func StartDir(file string) string {
 	return d
 }
 
+// IsProgram reports whether path is a program by its extension (.exe,
+// .com, .bat, .cmd).
+func IsProgram(path string) bool {
+	switch strings.ToLower(filepath.Ext(path)) {
+	case ".exe", ".com", ".bat", ".cmd":
+		return true
+	}
+	return false
+}
+
+// commandParams returns what follows the program exe in command, the
+// command of a file type.
+func commandParams(command, exe string) string {
+	command = strings.TrimSpace(command)
+	if rest, ok := strings.CutPrefix(command, "\""); ok {
+		_, params, _ := strings.Cut(rest, "\"")
+		return strings.TrimSpace(params)
+	}
+	// Without quotes the path of the program may contain spaces.
+	end := func(n int) bool { return n == len(command) || strings.IndexByte(" \t\"", command[n]) >= 0 }
+	if n := len(exe); n <= len(command) && strings.EqualFold(command[:n], exe) && end(n) {
+		return strings.TrimSpace(command[n:])
+	}
+	lower := strings.ToLower(command)
+	for from := 0; ; {
+		i := strings.Index(lower[from:], ".exe")
+		if i < 0 {
+			break
+		}
+		if from += i + len(".exe"); len(lower) == len(command) && end(from) {
+			return strings.TrimSpace(command[from:])
+		}
+	}
+	_, params, _ := strings.Cut(command, " ")
+	return strings.TrimSpace(params)
+}
+
 // typeExt is the extension that tells the type of file, in lower case:
 // dots and spaces at the end of the name do not count.
 func typeExt(file string) string {
 	return strings.ToLower(filepath.Ext(strings.TrimRight(filepath.Base(file), ". ")))
+}
+
+// errLoosePath: a command that would split the path of the file.
+var errLoosePath = errors.New("its file type passes the path in a way that breaks at the spaces")
+
+// quoteFile returns tmpl, the parameters of a file type for expandCommand,
+// so that the path of file and its folder stay within one parameter each. A
+// placeholder without quotes gets them if it is a parameter of its own
+// (NOTEPAD.EXE %1); within other text (/l:%1) it is errLoosePath. Paths
+// without spaces need nothing.
+func quoteFile(tmpl, file string) (string, error) {
+	var b strings.Builder
+	space := func(c byte) bool { return c <= ' ' }
+	quoted, slashes := false, 0 // within quotes; backslashes before i
+	for i := 0; i < len(tmpl); i++ {
+		c := tmpl[i]
+		if c != '%' || i+1 == len(tmpl) {
+			if c == '"' && slashes%2 == 0 {
+				quoted = !quoted
+			}
+			if slashes++; c != '\\' {
+				slashes = 0
+			}
+			b.WriteByte(c)
+			continue
+		}
+		start := i
+		i++
+		slashes = 0
+		var value string
+		switch tmpl[i] {
+		case '0', '1', 'l', 'L', 'v', 'V', 'u', 'U':
+			value = file
+		case 'w', 'W':
+			value = winpath.Long(filepath.Dir(file))
+		}
+		mark, end := tmpl[start:i+1], i+1 == len(tmpl)
+		// A backslash at the end (C:\) would take the quote after it as text.
+		open := strings.HasSuffix(value, `\`)
+		switch {
+		case quoted && open && !end && tmpl[i+1] == '"':
+			return "", errLoosePath
+		case quoted || !strings.ContainsFunc(value, func(r rune) bool { return r <= ' ' }):
+			b.WriteString(mark)
+		case open || start > 0 && !space(tmpl[start-1]) || !end && !space(tmpl[i+1]):
+			return "", errLoosePath
+		default:
+			b.WriteString(`"` + mark + `"`)
+		}
+	}
+	return b.String(), nil
+}
+
+// RunsFiles reports whether the program exe, going by its name, runs what
+// is in the files it opens (scripts, installers, registry files) rather
+// than show it. The list is not complete.
+func RunsFiles(exe string) bool {
+	name := strings.TrimSuffix(strings.ToLower(filepath.Base(exe)), ".exe")
+	switch name {
+	case "wscript", "cscript", "mshta", "powershell", "pwsh", "cmd", "regedit", "reg", "msiexec", "mmc", "hh",
+		"py", "pyw", "java", "javaw", "node", "perl", "ruby", "php", "bash", "sh":
+		return true
+	}
+	for _, p := range []string{"python", "autohotkey", "autoit3"} { // python3.12
+		if strings.HasPrefix(name, p) {
+			return true
+		}
+	}
+	return false
 }
 
 // expandCommand fills the command of a file type (`"C:\x.exe" "%1"`) as the

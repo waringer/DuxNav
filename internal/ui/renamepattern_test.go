@@ -20,7 +20,7 @@ func TestRenamePattern(t *testing.T) {
 	d.useQueue(&fakeRecycle{})
 	l := d.u.lister()
 	l.SelectNames(map[string]bool{"1.txt": true, "2.txt": true, "x.log": true})
-	d.runLine(`Rename PATTERN="{counter:2}_{name}{ext}"`)
+	d.runOK(`Rename PATTERN="{counter:2}_{name}{ext}"`)
 	want := []string{"01_1.txt", "02_2.txt", "03_x.log"}
 	d.waitFor("renamed", func() bool {
 		for _, n := range want {
@@ -63,7 +63,8 @@ func TestRenamePatternRefused(t *testing.T) {
 		}
 		l.SelectNames(sel)
 		d.runReported(`Rename PATTERN="` + tc.pattern + `"`)
-		if !d.tq().IsOpen() || !strings.Contains(d.tq().Text, tc.want) {
+		d.waitFor("dialog", d.tq().IsOpen)
+		if !strings.Contains(d.tq().Text, tc.want) {
 			t.Fatalf("%s: dialog %v %q, want %q", tc.pattern, d.tq().IsOpen(), d.tq().Text, tc.want)
 		}
 		if len(d.u.jobs.follow) != 0 || len(d.u.queue().Snapshot()) != 0 {

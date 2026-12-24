@@ -293,6 +293,11 @@ func readReparse(path string) ([]byte, error) {
 		return nil, err
 	}
 	defer windows.CloseHandle(h)
+	return reparseOf(h)
+}
+
+// reparseOf returns the reparse data of the link open as h.
+func reparseOf(h windows.Handle) ([]byte, error) {
 	buf := make([]byte, windows.MAXIMUM_REPARSE_DATA_BUFFER_SIZE)
 	var n uint32
 	if err := windows.DeviceIoControl(h, windows.FSCTL_GET_REPARSE_POINT, nil, 0, &buf[0], uint32(len(buf)), &n, nil); err != nil {

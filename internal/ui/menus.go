@@ -248,7 +248,7 @@ func (u *Window) tabSettings(b *menuBuilder, x cmdTarget) {
 	u.cmdItem(b, widget.MenuItem{Label: "Search…", Icon: uiicons.MenuSearch}, x, "Search PANEL")
 	if !app.IsPseudo(l.Path) {
 		label := "Folder sizes"
-		if !l.Sizes.AutoAllowed(l.Path) {
+		if l.Sizes.AutoRefused(l.Path) {
 			label = "Folder sizes (local drives only)" // greyed out: Set FOLDERSIZES is not available
 		}
 		u.cmdItem(b, widget.MenuItem{Label: label, Checked: l.FolderSizes}, x, "Set FOLDERSIZES=toggle")

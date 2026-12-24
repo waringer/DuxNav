@@ -19,8 +19,8 @@ type stepFS struct {
 }
 
 func (f stepFS) List(ctx context.Context, dir string, out func([]vfs.Entry)) error {
-	if filepath.Base(dir) == "denied" {
-		return &fs.PathError{Op: "open", Path: dir, Err: fs.ErrPermission}
+	if filepath.Base(dir) == "invalid" {
+		return &fs.PathError{Op: "open", Path: dir, Err: fs.ErrInvalid}
 	}
 	if dir != f.slow {
 		return f.FS.List(ctx, dir, out)
@@ -78,7 +78,7 @@ func TestListerOpening(t *testing.T) {
 	h.settle(t)
 
 	// A failed navigation keeps the folder: nothing is being opened.
-	h.l.Navigate(filepath.Join(root, "denied"))
+	h.l.Navigate(filepath.Join(root, "invalid"))
 	h.settle(t)
 	if p, ok := h.l.Opening(); ok || h.l.Path != slow || h.l.Message == "" {
 		t.Fatalf("failed: opening %q, path %q, message %q", p, h.l.Path, h.l.Message)

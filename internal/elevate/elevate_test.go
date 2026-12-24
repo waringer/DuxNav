@@ -8,6 +8,7 @@ import (
 	"net"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"sync"
@@ -15,6 +16,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -32,6 +34,9 @@ func asNamed(p string) (string, error) {
 	return n, nil
 }
 
+// testAccount is the account pair serves.
+const testAccount = "S-1-5-32-546"
+
 // pair connects a client to Serve(fsys) over an in-memory pipe and returns
 // a lease on testRoot and the temp folder.
 func pair(t *testing.T, fsys FS) *Lease {
@@ -40,7 +45,7 @@ func pair(t *testing.T, fsys FS) *Lease {
 	served := make(chan struct{})
 	go func() {
 		defer close(served)
-		serve(b, fsys, asNamed)
+		serve(b, fsys, testAccount, asNamed, nil)
 		b.Close()
 	}()
 	c := NewClient(a)
@@ -48,7 +53,7 @@ func pair(t *testing.T, fsys FS) *Lease {
 		c.Close()
 		<-served
 	})
-	l, err := c.Lease([]string{testRoot, os.TempDir()})
+	l, err := c.Lease(FixRoots(nil, []string{testRoot, os.TempDir()}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +98,8 @@ type errFS struct {
 	err error
 }
 
-func (f errFS) Remove(string) error { return f.err }
+func (f errFS) Remove(string) error      { return f.err }
+func (f errFS) RemoveExact(string) error { return f.err }
 
 func TestErrorIdentity(t *testing.T) {
 	dir := t.TempDir()
@@ -110,6 +116,11 @@ func TestErrorIdentity(t *testing.T) {
 			t.Errorf("Remove = %v, want %v", err, want)
 		}
 	}
+	noPlace := fmt.Errorf("%w (odd)", platform.ErrNoPlace)
+	c = pair(t, errFS{err: &fs.PathError{Op: "remove", Path: tp("x"), Err: noPlace}})
+	if err := c.Remove(tp("x")); !errors.Is(err, platform.ErrNoPlace) || !errors.As(err, &pe) || pe.Path != tp("x") || pe.Err.Error() != noPlace.Error() {
+		t.Errorf("Remove = %v, want %v with the path", err, noPlace)
+	}
 	c = pair(t, errFS{err: errors.New("odd")})
 	if err := c.Remove(tp("x")); err == nil || err.Error() != "odd" {
 		t.Errorf("Remove = %v, want odd", err)
@@ -122,7 +133,7 @@ type blockFS struct {
 	started chan struct{}
 }
 
-func (f blockFS) List(ctx context.Context, dir string, out func([]vfs.Entry)) error {
+func (f blockFS) ListChecked(ctx context.Context, dir string, _ func(string) error, out func([]vfs.Entry)) error {
 	close(f.started)
 	<-ctx.Done()
 	return ctx.Err()
@@ -183,7 +194,7 @@ func TestGone(t *testing.T) {
 	c := NewClient(a)
 	b.Close()
 	<-c.Done()
-	if _, err := c.Lease([]string{testRoot}); !errors.Is(err, ErrGone) {
+	if _, err := c.Lease(FixRoots(nil, []string{testRoot})); !errors.Is(err, ErrGone) {
 		t.Fatalf("Lease after the end = %v, want ErrGone", err)
 	}
 	if err := (&Lease{c: c}).Remove(tp("x")); !errors.Is(err, ErrGone) {
@@ -363,45 +374,34 @@ func TestCopyFileCancelWhilePaused(t *testing.T) {
 	}
 }
 
-// linkFS creates shortcuts by recording them.
-type linkFS struct {
-	local.FS
-	got chan string
-}
-
-func (f linkFS) Link(ctx context.Context, lnk, target string) error {
-	f.got <- lnk + " -> " + target
-	if target == "block" {
-		<-ctx.Done()
-		return ctx.Err()
-	}
-	return nil
-}
-
+// TestLink: the contents of a shortcut are made on this side, the helper only
+// writes the new file.
 func TestLink(t *testing.T) {
-	f := linkFS{got: make(chan string, 1)}
-	c := pair(t, f)
-	if err := c.Link(t.Context(), tp("a.lnk"), tp("a")); err != nil {
+	was := linkData
+	t.Cleanup(func() { linkData = was })
+	dir := t.TempDir()
+	lnk := filepath.Join(dir, "a.lnk")
+	linkData = func(_ context.Context, l, target string) ([]byte, error) { return []byte(l + " -> " + target), nil }
+	c := pair(t, local.FS{})
+	if err := c.Link(t.Context(), lnk, "target"); err != nil {
 		t.Fatal(err)
 	}
-	if got := <-f.got; got != tp("a.lnk")+` -> C:\a` {
-		t.Fatalf("linked %s", got)
+	if b, err := os.ReadFile(lnk); err != nil || string(b) != lnk+" -> target" {
+		t.Fatalf("%q, %v", b, err)
 	}
-	// The cancel reaches the helper; so does the end of the connection
-	// (cleanup of pair).
-	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
-	time.AfterFunc(50*time.Millisecond, cancel)
-	t0 := time.Now()
-	if err := c.Link(ctx, tp("a.lnk"), "block"); !errors.Is(err, context.Canceled) || time.Since(t0) > 3*time.Second {
-		t.Fatalf("cancelled: %v after %v", err, time.Since(t0))
+	if err := c.Link(t.Context(), lnk, "other"); !errors.Is(err, fs.ErrExist) {
+		t.Errorf("over a file: %v, want ErrExist", err)
 	}
-	<-f.got
-	go c.Link(context.Background(), tp("a.lnk"), "block")
-	<-f.got
-	// A helper whose file system cannot create shortcuts.
-	c = pair(t, local.FS{})
-	if err := c.Link(t.Context(), tp("a.lnk"), tp("a")); !errors.Is(err, errors.ErrUnsupported) {
-		t.Fatalf("Link = %v, want ErrUnsupported", err)
+	if b, _ := os.ReadFile(lnk); string(b) != lnk+" -> target" {
+		t.Errorf("the file was replaced: %q", b)
+	}
+	bad := errors.New("bad")
+	linkData = func(context.Context, string, string) ([]byte, error) { return nil, bad }
+	if err := c.Link(t.Context(), filepath.Join(dir, "b.lnk"), "target"); err != bad {
+		t.Errorf("%v, want %v", err, bad)
+	}
+	if _, err := os.Lstat(filepath.Join(dir, "b.lnk")); !errors.Is(err, fs.ErrNotExist) {
+		t.Errorf("a file without contents: %v", err)
 	}
 }
 
@@ -421,6 +421,8 @@ func (f recycleFS) Recycle(ctx context.Context, paths []string, owner uintptr, d
 			return fmt.Errorf("shell: %w", ErrDeclined)
 		case "nobin":
 			return fmt.Errorf("shell: %w", ErrNoBin)
+		case "another":
+			return &fs.PathError{Op: "recycle", Path: tp(p), Err: platform.ErrOtherEntry}
 		case "block":
 			<-ctx.Done()
 			return ctx.Err()
@@ -431,7 +433,7 @@ func (f recycleFS) Recycle(ctx context.Context, paths []string, owner uintptr, d
 }
 
 func TestRecycle(t *testing.T) {
-	f := recycleFS{owner: make(chan uintptr, 4)}
+	f := recycleFS{owner: make(chan uintptr, 5)}
 	c := pair(t, f)
 	var got []string
 	err := c.Recycle(context.Background(), []string{tp("a"), tp("b")}, 42, func(orig, bin string) { got = append(got, orig+">"+bin) })
@@ -445,6 +447,10 @@ func TestRecycle(t *testing.T) {
 		t.Errorf("declined: Recycle = %v, want ErrDeclined", err)
 	}
 	<-f.owner
+	var pe *fs.PathError
+	if err := c.Recycle(context.Background(), []string{tp("another")}, 0, nil); !errors.Is(err, platform.ErrOtherEntry) || !errors.As(err, &pe) || pe.Path != tp("another") {
+		t.Errorf("another entry: Recycle = %v, want ErrOtherEntry with the path", err)
+	}
 	if err := c.Recycle(context.Background(), []string{tp("nobin")}, 0, nil); !errors.Is(err, ErrNoBin) {
 		t.Errorf("no recycle bin: Recycle = %v, want ErrNoBin", err)
 	}
@@ -548,5 +554,88 @@ func TestSameFile(t *testing.T) {
 	// A helper whose file system cannot tell says so.
 	if same, err := pair(t, struct{ FS }{local.FS{}}).SameFile(tp("a"), tp("b"), false); same || !errors.Is(err, errors.ErrUnsupported) {
 		t.Errorf("without SameFiler: %v, %v", same, err)
+	}
+}
+
+// grantFS records GrantRead and SetUserRights.
+type grantFS struct {
+	local.FS
+	got *[]string
+}
+
+func (f grantFS) GrantRead(dir platform.Folder, sid string) (string, string, error) {
+	*f.got = append(*f.got, "grant", dir.Path, dir.ID, sid)
+	return "before", "after", nil
+}
+
+func (f grantFS) UserRights(dir platform.Folder, sid string) (string, error) {
+	*f.got = append(*f.got, "rights", dir.Path, dir.ID, sid)
+	return "now", nil
+}
+
+func (f grantFS) SetUserRights(dir platform.Folder, sid, rights string) error {
+	*f.got = append(*f.got, "set", dir.Path, dir.ID, sid, rights)
+	return nil
+}
+
+func TestGrantRead(t *testing.T) {
+	var got []string
+	c := pair(t, grantFS{got: &got})
+	dir := platform.Folder{Path: tp("a"), ID: "id"}
+	if b, a, err := c.GrantRead(dir, testAccount); b != "before" || a != "after" || err != nil {
+		t.Errorf("GrantRead = %q, %q, %v", b, a, err)
+	}
+	if err := c.SetUserRights(dir, testAccount, "r"); err != nil {
+		t.Error(err)
+	}
+	if r, err := c.UserRights(dir, testAccount); r != "now" || err != nil {
+		t.Errorf("UserRights = %q, %v", r, err)
+	}
+	if want := []string{"grant", dir.Path, "id", testAccount, "set", dir.Path, "id", testAccount, "r", "rights", dir.Path, "id", testAccount}; !slices.Equal(got, want) {
+		t.Errorf("called %v, want %v", got, want)
+	}
+	c = pair(t, struct{ FS }{local.FS{}})
+	if _, _, err := c.GrantRead(dir, testAccount); !errors.Is(err, errors.ErrUnsupported) {
+		t.Errorf("GrantRead = %v, want ErrUnsupported", err)
+	}
+	if err := c.SetUserRights(dir, testAccount, ""); !errors.Is(err, errors.ErrUnsupported) {
+		t.Errorf("SetUserRights = %v, want ErrUnsupported", err)
+	}
+	if _, err := c.UserRights(dir, testAccount); !errors.Is(err, errors.ErrUnsupported) {
+		t.Errorf("UserRights = %v, want ErrUnsupported", err)
+	}
+}
+
+// The helper handles the rights of the one account only, before it asks the
+// file system, and of none if it does not know the account.
+func TestGrantOtherAccount(t *testing.T) {
+	refused := func(l *Lease, sid string) {
+		t.Helper()
+		dir := platform.Folder{Path: tp("a")}
+		_, _, grant := l.GrantRead(dir, sid)
+		_, rights := l.UserRights(dir, sid)
+		for name, err := range map[string]error{"GrantRead": grant, "UserRights": rights, "SetUserRights": l.SetUserRights(dir, sid, "")} {
+			if err == nil || !strings.Contains(err.Error(), errAccount.Error()) {
+				t.Errorf("%s for %q = %v, want %v", name, sid, err, errAccount)
+			}
+		}
+	}
+	var got []string
+	l := pair(t, grantFS{got: &got})
+	for _, sid := range []string{"S-1-1-0", "WD", "S-1-5-32-545", "BG", "", testAccount + "0"} {
+		refused(l, sid)
+	}
+	a, b := net.Pipe()
+	go serve(b, grantFS{got: &got}, "", asNamed, nil)
+	c := NewClient(a)
+	defer c.Close()
+	l, err := c.Lease(fixRoots(nil, []string{testRoot}, asNamed))
+	if err != nil {
+		t.Fatal(err)
+	}
+	refused(l, "")
+	refused(l, testAccount)
+	if len(got) > 0 {
+		t.Errorf("called %v", got)
 	}
 }

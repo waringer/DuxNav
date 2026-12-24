@@ -161,12 +161,14 @@ func TestInsertRemoveAndCompaction(t *testing.T) {
 	l.MoveCursor(1999, false, false) // f1999, selected
 
 	// Remove 1500 entries (enough tombstones to compact), then insert one.
+	var ed edit
 	for id := int32(0); id < 1500; id++ {
-		l.removeID(id)
+		l.removeID(id, &ed)
 	}
+	l.commit(ed)
 	id := l.st.add(vfs.Entry{Name: "f0000x", Size: 5}, EntryKey(&vfs.Entry{Name: "f0000x"}))
 	l.count(&l.st.entries[id], 1)
-	l.insertID(id, true)
+	l.insertIDs([]int32{id}, true)
 	l.fixCursor()
 	if l.Len() != 501 || l.Entry(0).Name != "f0000x" || l.Files != 501 || l.Bytes != 505 {
 		t.Fatalf("len %d first %q files %d bytes %d", l.Len(), l.Entry(0).Name, l.Files, l.Bytes)

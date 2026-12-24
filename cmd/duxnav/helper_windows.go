@@ -10,29 +10,31 @@ import (
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
-// helperFS is what the elevated helper serves: the local file system,
-// shortcuts and the recycle bin.
+// helperFS is what the elevated helper serves: the local file system
+// that is not led elsewhere by links, and the recycle bin.
 type helperFS struct {
-	local.FS
+	local.Exact
 	ops *shell.Lane
 }
 
 var (
-	_ elevate.Linker   = (*helperFS)(nil)
-	_ elevate.Recycler = (*helperFS)(nil)
+	_ elevate.Recycler     = (*helperFS)(nil)
+	_ elevate.BackupReader = (*helperFS)(nil)
+	_ elevate.WatchOpener  = (*helperFS)(nil)
+	_ elevate.ListChecker  = (*helperFS)(nil)
 )
+
+// WithBackup lets f read folders only the system has rights for ("Open as
+// admin").
+func (*helperFS) WithBackup(f func()) { platform.WithBackup(f) }
 
 // newHelperFS returns the file system of the elevated helper.
 func newHelperFS() elevate.FS { return &helperFS{ops: shell.NewLane(nil)} }
 
-func (*helperFS) Link(ctx context.Context, lnk, target string) error {
-	return platform.CreateLink(ctx, lnk, target)
-}
-
 // Recycle moves paths into the recycle bin; the questions of the shell
 // belong to owner, a window of the main process.
 func (f *helperFS) Recycle(ctx context.Context, paths []string, owner uintptr, done func(orig, bin string)) error {
-	err := f.ops.Recycle(ctx, paths, owner, done)
+	err := f.ops.RecycleExact(ctx, paths, owner, done)
 	if errors.Is(err, shell.ErrAborted) && ctx.Err() == nil {
 		return elevate.ErrDeclined
 	}

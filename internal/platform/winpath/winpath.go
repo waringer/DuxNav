@@ -17,6 +17,7 @@ import (
 	"path/filepath"
 	"runtime"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -167,6 +168,9 @@ func (f *File) ReadDir(n int) ([]fs.DirEntry, error) {
 	return des, Err(err)
 }
 
+// SyscallConn is that of os.File.
+func (f *File) SyscallConn() (syscall.RawConn, error) { return f.f.SyscallConn() }
+
 func (f *File) Close() error { return Err(f.f.Close()) }
 
 // Stat is os.Stat.
@@ -213,6 +217,9 @@ func RemoveAll(path string) error { return Err(os.RemoveAll(Long(path))) }
 
 // Link is os.Link.
 func Link(old, path string) error { return Err(os.Link(Long(old), Long(path))) }
+
+// Chmod is os.Chmod.
+func Chmod(path string, mode fs.FileMode) error { return Err(os.Chmod(Long(path), mode)) }
 
 // Chtimes is os.Chtimes.
 func Chtimes(path string, atime, mtime time.Time) error {

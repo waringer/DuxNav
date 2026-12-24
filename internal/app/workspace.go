@@ -375,3 +375,13 @@ func (w *Workspace) Touched(dirs []string) {
 		}
 	}
 }
+
+// RightsChanged lists every tab showing dir or a folder below it again,
+// after the access rights of dir changed.
+func (w *Workspace) RightsChanged(dir string) {
+	for _, p := range w.Panes {
+		for _, l := range p.Tabs {
+			l.rightsChanged(dir)
+		}
+	}
+}

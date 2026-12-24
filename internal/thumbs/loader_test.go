@@ -120,7 +120,7 @@ func TestLoaderResults(t *testing.T) {
 	l.SetCache(c)
 	l.Want(Req{Path: p, Size: 2, Mod: 1, Px: 300})
 	take(t, l, 1)
-	c.Close()
+	finish(c)
 	if _, made := c.Stats(); made != 1 || c.Usage() == 0 {
 		t.Fatalf("cache not used: made %d, usage %d", made, c.Usage())
 	}

@@ -102,17 +102,14 @@ func (l *Lister) ToggleAtCursor() {
 }
 
 // SelectAll selects all visible entries that are not busy.
-func (l *Lister) SelectAll() {
-	for _, id := range l.view {
-		l.pick(id, true)
-	}
-}
+func (l *Lister) SelectAll() { l.pickAll(l.view, true) }
 
 // InvertSelection inverts the selection of all visible entries that are not
 // busy.
 func (l *Lister) InvertSelection() {
-	for _, id := range l.view {
-		if !l.busy(id) {
+	busy := l.busyOf(l.view)
+	for k, id := range l.view {
+		if !busy(k) {
 			l.setSelected(id, !l.st.selected(id))
 		}
 	}
@@ -131,14 +128,14 @@ func (l *Lister) ClearSelection() {
 // SelectPattern selects (or deselects) all visible entries matching p and
 // returns how many matched.
 func (l *Lister) SelectPattern(p Pattern, on bool) int {
-	n := 0
+	var ids []int32
 	for _, id := range l.view {
 		if p.Match(l.st.entries[id].DisplayName()) {
-			l.pick(id, on)
-			n++
+			ids = append(ids, id)
 		}
 	}
-	return n
+	l.pickAll(ids, on)
+	return len(ids)
 }
 
 // Busy reports whether row pos is a placeholder or in use by a job
@@ -150,13 +147,39 @@ func (l *Lister) busy(id int32) bool {
 	return l.ghost(id) || l.JobBusy != nil && l.JobBusy(l.st.entries[id].Name)
 }
 
+// busyFew is up to how many entries busyOf asks JobBusy for each.
+const busyFew = 32
+
+// busyOf returns busy for the entries ids by their index. For many of them
+// the jobs are asked once, not for each entry.
+func (l *Lister) busyOf(ids []int32) func(k int) bool {
+	if len(ids) <= busyFew || l.JobsBusy == nil {
+		return func(k int) bool { return l.busy(ids[k]) }
+	}
+	busy := l.JobsBusy(len(ids), func(k int) string { return l.st.entries[ids[k]].Name })
+	return func(k int) bool { return l.ghost(ids[k]) || busy != nil && busy[k] }
+}
+
 // SelectedNames returns the names of the selected entries in view order,
 // without busy ones (they stay selected and count again once the job is
 // done with them).
 func (l *Lister) SelectedNames() []string {
-	var out []string
+	if l.SelDirs+l.SelFiles == 0 {
+		return nil
+	}
+	ids := make([]int32, 0, l.SelDirs+l.SelFiles)
 	for _, id := range l.view {
-		if l.st.selected(id) && !l.busy(id) {
+		if l.st.selected(id) {
+			ids = append(ids, id)
+		}
+	}
+	busy := l.busyOf(ids)
+	var out []string
+	for k, id := range ids {
+		if !busy(k) {
+			if out == nil {
+				out = make([]string, 0, len(ids)-k)
+			}
 			out = append(out, l.st.entries[id].Name)
 		}
 	}
@@ -191,8 +214,8 @@ func (l *Lister) selectRange(a, b int, on bool) {
 	if a > b {
 		a, b = b, a
 	}
-	for pos := a; pos <= b; pos++ {
-		l.pick(l.view[pos], on)
+	if a <= b {
+		l.pickAll(l.view[a:b+1], on)
 	}
 }
 
@@ -204,6 +227,27 @@ func (l *Lister) pick(id int32, on bool) {
 		return
 	}
 	l.setSelected(id, on)
+}
+
+// pickAll is pick for each of ids.
+func (l *Lister) pickAll(ids []int32, on bool) {
+	if !on {
+		l.setAll(ids, false)
+		return
+	}
+	busy := l.busyOf(ids)
+	for k, id := range ids {
+		if !busy(k) {
+			l.setSelected(id, true)
+		}
+	}
+}
+
+// setAll is setSelected for each of ids.
+func (l *Lister) setAll(ids []int32, on bool) {
+	for _, id := range ids {
+		l.setSelected(id, on)
+	}
 }
 
 func (l *Lister) setCursorPos(pos int) {
@@ -218,6 +262,7 @@ func (l *Lister) setSelected(id int32, on bool) {
 		return
 	}
 	*f ^= FlagSelected
+	l.selSeq++
 	sign := -1
 	if on {
 		sign = 1
@@ -244,12 +289,12 @@ func (l *Lister) SelectedSet() map[string]bool { return l.selectedSet() }
 // SelectNames selects the visible entries whose names are in names (exact
 // match first, else case-insensitive) and returns how many matched; busy
 // ones are not selected.
-func (l *Lister) SelectNames(names map[string]bool) int { return l.selectNames(names, l.pick) }
+func (l *Lister) SelectNames(names map[string]bool) int { return l.selectNames(names, l.pickAll) }
 
-// selectNames is SelectNames selecting with sel: pick for the user,
-// setSelected for the results of a job or rename, which may still be busy
-// for a moment when they appear.
-func (l *Lister) selectNames(names map[string]bool, sel func(id int32, on bool)) int {
+// selectNames is SelectNames selecting with sel: pickAll for the user,
+// setAll for the results of a job or rename, which may still be busy for a
+// moment when they appear.
+func (l *Lister) selectNames(names map[string]bool, sel func(ids []int32, on bool)) int {
 	if len(names) == 0 {
 		return 0
 	}
@@ -257,15 +302,15 @@ func (l *Lister) selectNames(names map[string]bool, sel func(id int32, on bool))
 	for n := range names {
 		folded[strings.ToLower(n)] = true
 	}
-	cnt := 0
+	var ids []int32
 	for _, id := range l.view {
 		name := l.st.entries[id].Name
 		if names[name] || folded[strings.ToLower(name)] {
-			sel(id, true)
-			cnt++
+			ids = append(ids, id)
 		}
 	}
-	return cnt
+	sel(ids, true)
+	return len(ids)
 }
 
 // bandState is a rubber band selection in progress: the selection at its
@@ -338,13 +383,18 @@ func (l *Lister) setBand(a, b, perLine int, hit func(pos int) bool) {
 	}
 	hi = min(hi, len(l.view)-1)
 	bs.missed = hit != nil
-	for pos := lo; pos <= hi; pos++ {
-		id := l.view[pos]
+	var ids []int32
+	if lo <= hi {
+		ids = l.view[lo : hi+1]
+	}
+	busy := l.busyOf(ids)
+	for k, id := range ids {
+		pos := lo + k
 		in := pos >= from && pos <= to && covered(pos)
 		if in {
 			bs.missed = false
 		}
-		if l.busy(id) {
+		if busy(k) {
 			continue // the band neither selects nor deselects it
 		}
 		was := bs.base[l.st.entries[id].Name]

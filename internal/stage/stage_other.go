@@ -5,8 +5,13 @@ package stage
 import (
 	"errors"
 	"math"
+	"os"
 	"syscall"
 )
+
+// mkdirPrivate creates the folder path for the user alone, an error if it
+// exists.
+func mkdirPrivate(path string) error { return os.Mkdir(path, 0o700) }
 
 func longPath(p string) string { return p }
 

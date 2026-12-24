@@ -180,10 +180,10 @@ func TestLaneRecycleHelper(t *testing.T) {
 	f := laneFS{l: l, started: make(chan struct{}), gate: make(chan struct{}), late: make(chan struct{})}
 	a, b := net.Pipe()
 	served := make(chan struct{})
-	go func() { defer close(served); elevate.Serve(b, f); b.Close() }()
+	go func() { defer close(served); elevate.Serve(b, f, ""); b.Close() }()
 	cl := elevate.NewClient(a)
 	defer func() { cl.Close(); <-served }()
-	c, err := cl.Lease([]string{`C:\`})
+	c, err := cl.Lease(elevate.FixRoots(nil, []string{`C:\`}))
 	if err != nil {
 		t.Fatal(err)
 	}

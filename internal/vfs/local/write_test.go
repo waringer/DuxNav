@@ -13,8 +13,9 @@ import (
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
-func TestWriterBasics(t *testing.T) {
-	var f FS
+func TestWriterBasics(t *testing.T) { bothFS(t, testWriterBasics) }
+
+func testWriterBasics(t *testing.T, f fullFS) {
 	dir := t.TempDir()
 	sub := filepath.Join(dir, "sub")
 	if err := f.Mkdir(sub); err != nil {
@@ -47,8 +48,9 @@ func TestWriterBasics(t *testing.T) {
 	}
 }
 
-func TestCopyFile(t *testing.T) {
-	var f FS
+func TestCopyFile(t *testing.T) { bothFS(t, testCopyFile) }
+
+func testCopyFile(t *testing.T, f fullFS) {
 	dir := t.TempDir()
 	src := filepath.Join(dir, "src.bin")
 	data := bytes.Repeat([]byte("0123456789"), 300_000) // 3 MB
@@ -92,8 +94,9 @@ func TestCopyFile(t *testing.T) {
 	}
 }
 
-func TestLongPaths(t *testing.T) {
-	var f FS
+func TestLongPaths(t *testing.T) { bothFS(t, testLongPaths) }
+
+func testLongPaths(t *testing.T, f fullFS) {
 	dir := t.TempDir()
 	long := dir
 	for len(long) < 300 {
@@ -123,8 +126,9 @@ func TestLongPaths(t *testing.T) {
 
 // RenameReplace replaces a read-only file; a cross-volume error of the
 // system matches vfs.ErrCrossVolume.
-func TestRenameReplace(t *testing.T) {
-	var f FS
+func TestRenameReplace(t *testing.T) { bothFS(t, testRenameReplace) }
+
+func testRenameReplace(t *testing.T, f fullFS) {
 	dir := t.TempDir()
 	from, to := filepath.Join(dir, "a.txt"), filepath.Join(dir, "b.txt")
 	os.WriteFile(from, []byte("new"), 0o644)
@@ -148,13 +152,14 @@ func TestRenameReplace(t *testing.T) {
 
 // TestHardLink: HardLink gives a file a second name with the same content
 // and fails on an existing target.
-func TestHardLink(t *testing.T) {
+func TestHardLink(t *testing.T) { bothFS(t, testHardLink) }
+
+func testHardLink(t *testing.T, f fullFS) {
 	dir := t.TempDir()
 	src, dst := filepath.Join(dir, "a.txt"), filepath.Join(dir, "b.txt")
 	if err := os.WriteFile(src, []byte("data"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	var f FS
 	if err := f.HardLink(src, dst); err != nil {
 		t.Fatal(err)
 	}

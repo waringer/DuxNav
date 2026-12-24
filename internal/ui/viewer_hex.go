@@ -20,10 +20,14 @@ const (
 	hexBlocks = 16       // blocks kept; the oldest goes
 )
 
-// viewerReadAt reads n bytes of the file at path from off (on a
+// viewerReadAt reads n bytes of file from off (on a
 // goroutine); fewer at its end. A variable for the tests.
-var viewerReadAt = func(path string, off int64, n int) ([]byte, error) {
-	f, err := winpath.Open(path)
+var viewerReadAt = func(file viewerFile, off int64, n int) ([]byte, error) {
+	if file.src != nil {
+		r, err := file.src.ReadRange(file.path, off, n)
+		return r.Data, err
+	}
+	f, err := winpath.Open(file.path)
 	if err != nil {
 		return nil, err
 	}
@@ -38,7 +42,7 @@ var viewerReadAt = func(path string, off int64, n int) ([]byte, error) {
 
 // hexDoc is a file shown as hex.
 type hexDoc struct {
-	path   string
+	file   viewerFile
 	size   int64 // bytes shown; less than the entry if the file ends early
 	digits int   // of the offsets
 	blocks map[int64][]byte
@@ -48,8 +52,8 @@ type hexDoc struct {
 	reads  int     // blocks read, for the tests
 }
 
-func newHexDoc(path string, size int64) *hexDoc {
-	return &hexDoc{path: path, size: size, digits: app.HexDigits(size), blocks: map[int64][]byte{}}
+func newHexDoc(file viewerFile, size int64) *hexDoc {
+	return &hexDoc{file: file, size: size, digits: app.HexDigits(size), blocks: map[int64][]byte{}}
 }
 
 // rows is the number of lines of d.
@@ -100,7 +104,7 @@ func (u *Window) layoutViewerHex(gtx layout.Context) {
 	v.hexBusy = true
 	d.reads++
 	go func() {
-		b, err := viewerReadAt(d.path, blk*hexBlock, hexBlock)
+		b, err := viewerReadAt(d.file, blk*hexBlock, hexBlock)
 		u.post(func() {
 			v.hexBusy = false
 			if v.hex != d {

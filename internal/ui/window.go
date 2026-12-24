@@ -70,6 +70,7 @@ type Window struct {
 	iconPanel  iconPanel      // icon of a favorite or toolbar entry (favicon.go)
 	hover      dragHoverState // a drag of files over the window (draghover.go)
 	jobs       jobsState
+	copies     adminCopies
 	dates      dateClock               // time and midnight redraw of the date columns (datecells.go)
 	freePoll   freePoll                // regular reread of the free space (freepoll.go)
 	pprof      pprofCtl                // the profiling server of the settings (setpanel_diag.go)
@@ -305,6 +306,8 @@ func New(invalidate func(), setTitle func(string)) *Window {
 	u.ws = app.NewWorkspace(func() *app.Lister {
 		l := app.NewLister(u.provider(), invalidate)
 		l.Sizes = u.sizes
+		l.OpenAdmin = openAdmin(u)
+		l.OpenAdminFile = func(f app.AdminFile) { u.openAdminFile(l, f) }
 		l.VirtualSort = map[int]*app.SortSpec{app.KindBin: &u.bin.sort, app.KindSearch: &u.search.sort, app.KindDrives: &u.drives.sort}
 		l.OnDirsChanged = func(path string) { u.tree.model.ReloadPath(path) }
 		return l
@@ -498,6 +501,7 @@ func (u *Window) Layout(gtx layout.Context) layout.Dimensions {
 	for _, p := range ws.Panes {
 		for _, l := range p.Tabs {
 			l.Update()
+			u.sizes.AskDrive(l.Path) // known when a menu opens
 			u.syncPlaceholders(l)
 		}
 	}

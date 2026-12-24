@@ -45,6 +45,11 @@ func daclOf(t *testing.T, path string) string {
 // and takes the rights of its new folder; so does a file in a moved
 // folder.
 func TestInheritACL(t *testing.T) {
+	t.Run("path", func(t *testing.T) { testInheritACL(t, InheritACL) })
+	t.Run("exact", func(t *testing.T) { testInheritACL(t, InheritACLExact) })
+}
+
+func testInheritACL(t *testing.T, inherit func(string) error) {
 	root := t.TempDir()
 	user, err := windows.GetCurrentProcessToken().GetTokenUser()
 	if err != nil {
@@ -76,7 +81,7 @@ func TestInheritACL(t *testing.T) {
 		t.Fatalf("moved file without the rights of bin: %s", daclOf(t, f))
 	}
 	for _, p := range []string{f, sub} {
-		if err := InheritACL(p); err != nil {
+		if err := inherit(p); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -94,7 +99,7 @@ func TestInheritACL(t *testing.T) {
 	os.WriteFile(p, []byte("x"), 0o644)
 	setDACL(t, p, "D:P(A;;FA;;;"+me+")(A;;FR;;;BG)")
 	before := daclOf(t, p)
-	if err := InheritACL(p); err != nil {
+	if err := inherit(p); err != nil {
 		t.Fatal(err)
 	}
 	if after := daclOf(t, p); after != before {

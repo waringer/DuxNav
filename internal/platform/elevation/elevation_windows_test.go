@@ -15,7 +15,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"github.com/waringer/DuxNav/internal/elevate"
-	"github.com/waringer/DuxNav/internal/vfs/local"
+	"github.com/waringer/DuxNav/internal/vfs"
 )
 
 // The test binary is its own helper: started with helperEnv set, TestMain
@@ -23,15 +23,19 @@ import (
 const helperEnv = "DUXNAV_TEST_ELEVATION_HELPER"
 
 func TestMain(m *testing.M) {
+	if v := os.Getenv(exitEnv); v != "" {
+		exitAsTold(v)
+	}
 	if mode := os.Getenv(helperEnv); mode != "" {
 		args := os.Args[len(os.Args)-2:]
 		if mode == "badtoken" {
 			args[1] = strings.Repeat("0", len(args[1]))
 		}
-		if err := RunHelper(args, local.FS{}); err != nil {
-			os.Exit(2)
+		if mode == "badargs" {
+			args = args[:1]
 		}
-		os.Exit(0)
+		fsys := helperMode(mode) // also sets what RunHelper calls
+		os.Exit(RunHelper(args, func() elevate.FS { return fsys }))
 	}
 	os.Exit(m.Run())
 }
@@ -39,6 +43,7 @@ func TestMain(m *testing.M) {
 // started records the helper processes a test started.
 type started struct {
 	t     *testing.T
+	exe   string // "": the test binary
 	procs []*os.Process
 }
 
@@ -46,7 +51,11 @@ type started struct {
 // foreign it hands back a handle of another process than the helper.
 func (s *started) start(mode string, foreign bool) starter {
 	return func(pipe, token string) (windows.Handle, error) {
-		cmd := exec.Command(os.Args[0], "-test.run=^$", HelperFlag, pipe, token)
+		exe := s.exe
+		if exe == "" {
+			exe = os.Args[0]
+		}
+		cmd := exec.Command(exe, "-test.run=^$", HelperFlag, pipe, token)
 		cmd.Env = append(os.Environ(), helperEnv+"="+mode)
 		if err := cmd.Start(); err != nil {
 			return 0, err
@@ -85,7 +94,7 @@ func TestHelperRoundTrip(t *testing.T) {
 		t.Fatal(err)
 	}
 	dir := t.TempDir()
-	c, err := cl.Lease([]string{dir})
+	c, err := cl.Lease(elevate.FixRoots(nil, []string{dir}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,11 +174,11 @@ func TestManagerIdle(t *testing.T) {
 		return launchWith(ctx, s.start("ok", false))
 	}}
 	defer m.Close()
-	_, release, err := m.Get(context.Background(), []string{`C:\`})
+	_, release, err := m.Get(context.Background(), elevate.FixRoots(nil, []string{`C:\`}))
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, release2, err := m.Get(context.Background(), []string{`C:\`})
+	_, release2, err := m.Get(context.Background(), elevate.FixRoots(nil, []string{`C:\`}))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +197,7 @@ func TestManagerIdle(t *testing.T) {
 		t.Fatal("the manager still reports the helper")
 	}
 	// The next Get starts a new helper.
-	if _, release, err = m.Get(context.Background(), []string{`C:\`}); err != nil {
+	if _, release, err = m.Get(context.Background(), elevate.FixRoots(nil, []string{`C:\`})); err != nil {
 		t.Fatal(err)
 	}
 	release()
@@ -197,9 +206,85 @@ func TestManagerIdle(t *testing.T) {
 	}
 }
 
+// A folder opened as admin keeps the helper, over the real pipe; its file
+// system lists and cannot be used to write.
+func TestManagerGetRead(t *testing.T) {
+	s := &started{t: t}
+	m := &Manager{Idle: func() time.Duration { return 100 * time.Millisecond }, launch: func(ctx context.Context) (*elevate.Client, error) {
+		return launchWith(ctx, s.start("ok", false))
+	}}
+	defer m.Close()
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "a.txt"), nil, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	p, release, err := m.GetRead(context.Background(), []string{dir})
+	if err != nil {
+		t.Fatal(err)
+	}
+	time.Sleep(300 * time.Millisecond)
+	n := 0
+	if err := p.List(context.Background(), dir, func(b []vfs.Entry) { n += len(b) }); err != nil || n != 1 {
+		t.Fatalf("List = %d entries, %v", n, err)
+	}
+	if w, ok := p.(vfs.Writer); !ok || !errors.Is(w.Mkdir(filepath.Join(dir, "x")), elevate.ErrReadOnly) {
+		t.Error("the lease can write")
+	}
+	if err := os.WriteFile(filepath.Join(dir, "a.txt"), []byte("content"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := p.(vfs.RangeReader).ReadRange(filepath.Join(dir, "a.txt"), 3, 100); err != nil || string(r.Data) != "tent" {
+		t.Errorf("ReadRange = %q, %v", r.Data, err)
+	}
+	// It watches too, and answers other calls meanwhile. When the watch is
+	// registered is not known here: change until it reports.
+	ctx, cancel := context.WithCancel(context.Background())
+	got, ended := make(chan vfs.Entry, 100), make(chan error, 1)
+	go func() {
+		ended <- p.(vfs.Watcher).Watch(ctx, dir, func(c vfs.Changes) {
+			for _, n := range c.Names {
+				if e, err := p.Stat(dir, n); err == nil {
+					got <- e
+				}
+			}
+		})
+	}()
+	for i, seen := 0, false; !seen; i++ {
+		if i == 50 {
+			t.Fatal("no change reported")
+		}
+		if err := os.WriteFile(filepath.Join(dir, "b.txt"), []byte("xy"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		select {
+		case e := <-got:
+			seen = e.Name == "b.txt"
+		case <-time.After(200 * time.Millisecond):
+		}
+	}
+	cancel()
+	select {
+	case err := <-ended:
+		if err != nil {
+			t.Errorf("Watch = %v", err)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("Watch did not end")
+	}
+	release()
+	s.waitExit(5 * time.Second)
+
+	// Given up before its turn: no prompt.
+	ctx, cancel = context.WithCancel(context.Background())
+	cancel()
+	if _, _, err := m.GetRead(ctx, []string{dir}); !errors.Is(err, context.Canceled) || len(s.procs) != 1 {
+		t.Errorf("GetRead given up = %v, %d helpers", err, len(s.procs))
+	}
+}
+
 func TestManagerDeclined(t *testing.T) {
 	m := &Manager{Idle: func() time.Duration { return time.Minute }, launch: func(context.Context) (*elevate.Client, error) { return nil, ErrDeclined }}
-	if _, _, err := m.Get(context.Background(), []string{`C:\`}); !errors.Is(err, ErrDeclined) {
+	if _, _, err := m.Get(context.Background(), elevate.FixRoots(nil, []string{`C:\`})); !errors.Is(err, ErrDeclined) {
 		t.Fatalf("Get = %v, want ErrDeclined", err)
 	}
 }

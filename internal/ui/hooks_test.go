@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"context"
 	"image"
 	"net/http"
 	"net/http/httptest"
@@ -9,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/stage"
 	"github.com/waringer/DuxNav/internal/update"
 	"github.com/waringer/DuxNav/internal/update/attesttest"
 )
@@ -32,11 +34,13 @@ func (h *testHook[F]) use(t *testing.T, f F) {
 var (
 	statPathHook       testHook[func(string) (os.FileInfo, error)]
 	favStatHook        testHook[func(string) (os.FileInfo, error)]
-	viewerDecodeHook   testHook[func(string, int, int) (*image.RGBA, image.Point, error)]
-	viewerReadTextHook testHook[func(string, int, bool) (app.TextPreview, error)]
-	viewerReadAtHook   testHook[func(string, int64, int) ([]byte, error)]
+	viewerDecodeHook   testHook[func(viewerFile, int, int) (*image.RGBA, image.Point, error)]
+	viewerReadTextHook testHook[func(viewerFile, int, bool) (app.TextPreview, error)]
+	viewerReadAtHook   testHook[func(viewerFile, int64, int) ([]byte, error)]
 	updateExeHook      testHook[func() (string, error)]
 	updateStageDirHook testHook[func() (string, error)]
+	openCopyHook       testHook[func(context.Context, stage.Source, func(int64)) (string, error)]
+	removeCopiesHook   testHook[func() error]
 )
 
 // updateAPIHook answers the requests to update.API, which is one local server
@@ -54,23 +58,30 @@ func installHooks() {
 	viewerDecodeHook.f.Store(&decode)
 	viewerReadTextHook.f.Store(&text)
 	viewerReadAtHook.f.Store(&at)
-	exe, stage, api := updateExe, updateStageDir, http.HandlerFunc(http.NotFound)
+	exe, stageDir, api := updateExe, updateStageDir, http.HandlerFunc(http.NotFound)
 	updateExeHook.f.Store(&exe)
-	updateStageDirHook.f.Store(&stage)
+	updateStageDirHook.f.Store(&stageDir)
 	updateAPIHook.f.Store(&api)
 	statPath = func(p string) (os.FileInfo, error) { return statPathHook.get()(p) }
 	favStat = func(p string) (os.FileInfo, error) { return favStatHook.get()(p) }
-	viewerDecode = func(p string, w, h int) (*image.RGBA, image.Point, error) {
+	viewerDecode = func(p viewerFile, w, h int) (*image.RGBA, image.Point, error) {
 		return viewerDecodeHook.get()(p, w, h)
 	}
-	viewerReadText = func(p string, limit int, force bool) (app.TextPreview, error) {
+	viewerReadText = func(p viewerFile, limit int, force bool) (app.TextPreview, error) {
 		return viewerReadTextHook.get()(p, limit, force)
 	}
-	viewerReadAt = func(p string, off int64, n int) ([]byte, error) {
+	viewerReadAt = func(p viewerFile, off int64, n int) ([]byte, error) {
 		return viewerReadAtHook.get()(p, off, n)
 	}
 	updateExe = func() (string, error) { return updateExeHook.get()() }
 	updateStageDir = func() (string, error) { return updateStageDirHook.get()() }
+	copyOne, removeAll := openCopy, removeCopies
+	openCopyHook.f.Store(&copyOne)
+	removeCopiesHook.f.Store(&removeAll)
+	openCopy = func(ctx context.Context, src stage.Source, progress func(int64)) (string, error) {
+		return openCopyHook.get()(ctx, src, progress)
+	}
+	removeCopies = func() error { return removeCopiesHook.get()() }
 	// The server runs until the process ends.
 	update.API = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		updateAPIHook.get()(w, r)

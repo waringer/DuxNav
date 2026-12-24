@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"slices"
 
 	"github.com/waringer/DuxNav/internal/vfs"
 )
@@ -17,6 +18,13 @@ type watchItem struct {
 	entry  vfs.Entry
 	exists bool
 	from   string // old name of a renamed hit: it keeps its selection and cursor
+	key    NameKey
+}
+
+// foundItem is the item of the entry e found as name, with its sort key:
+// computed here, in the goroutine that read e, not on the UI goroutine.
+func foundItem(name string, e vfs.Entry) watchItem {
+	return watchItem{name: name, entry: e, exists: true, key: EntryKey(&e)}
 }
 
 type watchUpdate struct {
@@ -24,17 +32,37 @@ type watchUpdate struct {
 	overflow bool
 }
 
+// joinChanges joins the changes of us up to the first overflow, to be
+// applied together: many updates may wait when no frame was drawn for a
+// while. An update with renamed hits begins a new part, since it looks up
+// the old names as the changes before it left them.
+func joinChanges(us []watchUpdate) (parts [][]watchItem, overflow bool) {
+	for _, u := range us {
+		if u.overflow {
+			return parts, true
+		}
+		renames := slices.ContainsFunc(u.items, func(it watchItem) bool { return it.from != "" })
+		if n := len(parts); n > 0 && !renames {
+			parts[n-1] = append(parts[n-1], u.items...)
+		} else {
+			parts = append(parts, u.items)
+		}
+	}
+	return parts, false
+}
+
 // startWatch watches the current folder until the next navigation or
-// Suspend.
+// Suspend, one opened as admin with the rights given for it.
 func (l *Lister) startWatch() {
-	w, ok := l.fs.(vfs.Watcher)
+	p := fsFor(l.fs, l.grant, l.Path)
+	w, ok := p.(vfs.Watcher)
 	if !ok || l.loadCtx == nil || l.suspended || IsPseudo(l.Path) {
 		return
 	}
 	l.stopWatch()
 	ctx, cancel := context.WithCancel(l.loadCtx)
 	l.watchCancel = cancel
-	gen, dir, p := l.gen, l.Path, l.fs
+	gen, dir := l.gen, l.Path
 	go func() {
 		err := w.Watch(ctx, dir, func(c vfs.Changes) {
 			u := watchUpdate{overflow: c.Overflow || len(c.Names) > maxWatchBatch}
@@ -43,7 +71,7 @@ func (l *Lister) startWatch() {
 					e, err := p.Stat(dir, n)
 					switch {
 					case err == nil:
-						u.items = append(u.items, watchItem{name: n, entry: e, exists: true})
+						u.items = append(u.items, foundItem(n, e))
 					case errors.Is(err, fs.ErrNotExist):
 						u.items = append(u.items, watchItem{name: n})
 					}
@@ -90,6 +118,10 @@ func (l *Lister) Close() {
 		l.cancel()
 	}
 	l.stopWatch()
+	l.mu.Lock()
+	l.takeGrant().end()
+	l.mu.Unlock()
+	l.setGrant(nil)
 	l.suspended = true
 	l.deferred = false
 }
@@ -135,8 +167,9 @@ func sameListed(stored, read vfs.Entry) bool {
 // applyChanges merges watcher results into store, order and view, keeping
 // selection and cursor of changed entries.
 func (l *Lister) applyChanges(items []watchItem) {
-	dirs := false
-	l.idByName("") // builds byName
+	var ed edit
+	var dirs []string // changed subfolders
+	l.idByName("")    // builds byName
 	// The old names of renamed hits are removed below, before the new ones
 	// come.
 	fromSel, fromCursor := map[string]bool{}, ""
@@ -148,6 +181,7 @@ func (l *Lister) applyChanges(items []watchItem) {
 			}
 		}
 	}
+	changed := false
 	for _, it := range items {
 		old, had := l.byName[it.name]
 		if had && l.ghost(old) && !it.exists && !l.ghosts[it.name] {
@@ -158,22 +192,17 @@ func (l *Lister) applyChanges(items []watchItem) {
 			// walked for its size; the size stays valid.
 			continue
 		}
-		// Something changed in this folder: its size and those of the
-		// folders above are stale, and so is the size of a changed
-		// subfolder.
-		l.Sizes.InvalidateUp(l.Path)
 		if had && l.st.entries[old].IsDir() || it.exists && it.entry.IsDir() {
-			l.Sizes.Invalidate(JoinChild(l.Path, it.name))
+			dirs = append(dirs, JoinChild(l.Path, it.name))
 		}
-		sized := false
-		if it.exists {
-			it.entry, sized = l.dirSized(it.entry)
+		if it.entry.IsDir() && l.Sizes != nil && !IsPseudo(l.Path) {
+			it.entry.Size = 0 // its size is stale, see below
 		}
-		dirs = dirs || it.entry.IsDir() || had && l.st.entries[old].IsDir()
+		changed = true
 		wasSel, wasCursor := false, false
 		if had {
 			wasSel, wasCursor = l.st.selected(old), l.cursorID == old
-			l.removeID(old)
+			l.removeID(old, &ed)
 			delete(l.byName, it.name)
 		}
 		if !it.exists {
@@ -182,19 +211,27 @@ func (l *Lister) applyChanges(items []watchItem) {
 		if it.from != "" {
 			wasSel, wasCursor = fromSel[it.from], fromCursor == it.from
 		}
-		id := l.st.add(it.entry, EntryKey(&it.entry))
-		if sized {
-			l.st.flags[id] |= FlagSized
+		if it.key == (NameKey{}) {
+			it.key = EntryKey(&it.entry)
 		}
+		id := l.st.add(it.entry, it.key)
 		l.count(&it.entry, 1)
 		l.byName[it.name] = id
 		if wasSel {
 			l.setSelected(id, true)
 		}
-		l.insertID(id, true)
+		ed.added = append(ed.added, id)
 		if wasCursor {
 			l.cursorID = id
 		}
+	}
+	l.commit(ed)
+	if changed {
+		// Something changed in this folder: its size and those of the
+		// folders above are stale, and so are the sizes of changed
+		// subfolders.
+		l.Sizes.InvalidateUp(l.Path)
+		l.Sizes.InvalidateAll(dirs)
 	}
 	// Every change leaves a tombstone; a folder watched for long with steady
 	// changes (a growing log file) would grow the store without bound. Not
@@ -203,7 +240,7 @@ func (l *Lister) applyChanges(items []watchItem) {
 		l.compact()
 	}
 	l.fixCursor()
-	if dirs && l.OnDirsChanged != nil {
+	if len(dirs) > 0 && l.OnDirsChanged != nil {
 		l.OnDirsChanged(l.Path)
 	}
 }

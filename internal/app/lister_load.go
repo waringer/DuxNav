@@ -24,6 +24,7 @@ type loadTarget struct {
 	missing    bool // on "not found" or a network error show path as Missing, not as an error
 	orThisPC   bool // on "not found" after the fallback, ThisPC (Up from Missing)
 	refresh    bool // the same location again: keep the scroll position and cursor row
+	admin      bool // get administrator rights for path first (RetryAsAdmin)
 	// fileToFolder: if path is a file, show its folder with the cursor on
 	// it (a file path typed in the path bar, Go PATH=file).
 	anchor       anchor // for the entry of selectName
@@ -45,9 +46,15 @@ type inbox struct {
 	pendingKeys []NameKey // sort keys of pending
 	done        bool
 	err         error
-	errMsg      string // describeError of err, made by the loader
-	unreachable string // err is a network error: its reason (netReason)
-	brokenLink  string // err is not found for a link: its target
+	errMsg      string      // describeError of err, made by the loader
+	unreachable string      // err is a network error: its reason (netReason)
+	brokenLink  string      // err is not found for a link: its target
+	denied      bool        // err is missing rights for a folder
+	deniedLink  string      // denied: the link followed to the folder, "" if none
+	deniedAdmin bool        // denied: also with administrator rights
+	adminErr    string      // denied: why there are no administrator rights
+	adminEnded  bool        // the grant used works no longer
+	grant       *adminGrant // administrator rights for the location, new
 	loadTime    time.Duration
 	free, total uint64
 	network     bool // the folder listed lies on a network drive
@@ -90,10 +97,12 @@ func (l *Lister) load(t loadTarget) {
 	l.Message = ""
 
 	l.mu.Lock()
+	l.takeGrant().end()
 	l.inbox = inbox{gen: gen}
 	l.mu.Unlock()
 
 	p, drivesFor, diskFree, driveType, realCase := l.fs, l.drivesFor, l.diskFree, l.driveType, l.realCase
+	grant, oldLink := l.grant, l.DeniedLink
 	go func() {
 		kc := newNameCollator() // this goroutine computes the sort keys
 		var (
@@ -101,12 +110,32 @@ func (l *Lister) load(t loadTarget) {
 			errMsg      string
 			unreachable string
 			brokenLink  string
+			denied      bool
+			deniedLink  string
+			deniedAdmin bool
+			adminErr    string
+			adminEnded  bool
 			drives      map[string]platform.Drive
 			free, total uint64
 			network     bool
 			realPath    string
 		)
-		if t.path == ThisPC {
+		var aerr error
+		if t.admin {
+			var g *adminGrant
+			if g, aerr = l.openAdmin(ctx, gen, t.path); g != nil {
+				grant = g
+			}
+			if ctx.Err() != nil {
+				return
+			}
+		}
+		if aerr != nil { // still denied, as before
+			err, denied, deniedLink = &fs.PathError{Op: "open", Path: t.path, Err: fs.ErrPermission}, true, oldLink
+			if !errors.Is(aerr, ErrAdminDeclined) {
+				adminErr = aerr.Error()
+			}
+		} else if t.path == ThisPC {
 			ds := drivesFor()
 			drives = make(map[string]platform.Drive, len(ds))
 			es := make([]vfs.Entry, 0, len(ds))
@@ -119,14 +148,14 @@ func (l *Lister) load(t loadTarget) {
 			path := t.path
 			linkFrom, follows := "", 0 // the first link followed, and how many
 			for {
-				err = p.List(ctx, path, func(b []vfs.Entry) { l.push(gen, b, kc) })
+				err = fsFor(p, grant, path).List(ctx, path, func(b []vfs.Entry) { l.push(gen, b, kc) })
 				if err == nil || ctx.Err() != nil {
 					break
 				}
 				// A file: its folder, with the cursor on it.
 				if t.fileToFolder && path == t.path && !platform.IsNetworkError(err) && !IsVirtual(path) {
 					if dir, name := parentOf(path); dir != ThisPC && name != "" {
-						if e, serr := p.Stat(dir, name); serr == nil && !e.IsDir() {
+						if e, serr := fsFor(p, grant, path).Stat(dir, name); serr == nil && !e.IsDir() {
 							path = dir
 							l.retargetSelect(gen, path, name)
 							continue
@@ -188,7 +217,15 @@ func (l *Lister) load(t loadTarget) {
 					target = ""
 				}
 				errMsg = describeLinkError(from, target, err)
-				if errors.Is(err, fs.ErrNotExist) {
+				switch {
+				case errors.Is(err, fs.ErrPermission):
+					denied = true
+					adminEnded = errors.Is(err, ErrAdminEnded)
+					deniedAdmin = grant.covers(path) && !adminEnded && !errors.Is(err, ErrAdminOutside)
+					if linkFrom != path { // not a link to itself
+						deniedLink = linkFrom
+					}
+				case errors.Is(err, fs.ErrNotExist):
 					brokenLink = target
 				}
 			}
@@ -200,6 +237,8 @@ func (l *Lister) load(t loadTarget) {
 		if l.inbox.gen == gen && !l.inbox.closed {
 			l.inbox.done = true
 			l.inbox.err, l.inbox.errMsg, l.inbox.unreachable, l.inbox.brokenLink = err, errMsg, unreachable, brokenLink
+			l.inbox.denied, l.inbox.deniedLink = denied, deniedLink
+			l.inbox.deniedAdmin, l.inbox.adminErr, l.inbox.adminEnded = deniedAdmin, adminErr, adminEnded
 			l.inbox.loadTime = time.Since(t.start)
 			l.inbox.free, l.inbox.total = free, total
 			l.inbox.network = network
@@ -275,7 +314,12 @@ func (l *Lister) Update() {
 	l.inbox.watch = nil
 	l.inbox.watchErr = nil
 	l.inbox.gone = false
+	l.takeGrant()
 	l.mu.Unlock()
+
+	if in.grant != nil {
+		l.setGrant(in.grant)
+	}
 
 	if len(free) > 0 && !l.Loading {
 		if l.Path == ThisPC {
@@ -323,12 +367,13 @@ func (l *Lister) Update() {
 		l.Refresh() // not found: Missing
 		return
 	}
-	for _, u := range in.watch {
-		if u.overflow {
-			l.Refresh()
-			return
-		}
-		l.applyChanges(u.items)
+	changes, overflow := joinChanges(in.watch)
+	for _, items := range changes {
+		l.applyChanges(items)
+	}
+	if overflow {
+		l.Refresh()
+		return
 	}
 	if (l.wantSelect != "" || l.wantRow >= 0) && !l.Loading && !l.Sorting {
 		pos := -1
@@ -362,6 +407,12 @@ func (l *Lister) Update() {
 func (l *Lister) finishLoad(in inbox) {
 	l.Loading = false
 	l.Stopped = in.stopped
+	if in.adminEnded {
+		if l.grant != nil {
+			l.grant.cancel(ErrAdminEnded) // the first cause counts
+		}
+		l.setGrant(nil)
+	}
 	if in.err != nil && !errors.Is(in.err, context.Canceled) {
 		notFound := errors.Is(in.err, fs.ErrNotExist) && in.unreachable == ""
 		switch {
@@ -374,13 +425,12 @@ func (l *Lister) finishLoad(in inbox) {
 			l.recompute(true)
 			return
 		case (notFound || in.unreachable != "") && l.target.missing:
-			// Shown as gone or not reachable, with no entries and no
-			// watcher: the UI asks.
-			l.switchToTarget()
-			l.Missing, l.Unreachable, l.BrokenLink = true, in.unreachable, in.brokenLink
-			l.LoadTime = in.loadTime
-			l.Free, l.Total = 0, 0
-			l.recompute(true)
+			l.showMissing(in)
+			return
+		case in.denied && !l.switched:
+			// However it was loaded: the folder is there. A listing denied
+			// after its first entries keeps them, with a message.
+			l.showMissing(in)
 			return
 		case (notFound || in.unreachable != "") && l.target.orThisPC && !l.switched:
 			l.load(loadTarget{path: ThisPC}) // not even the drive is there
@@ -415,6 +465,18 @@ func (l *Lister) finishLoad(in inbox) {
 	l.startWatch()
 }
 
+// showMissing shows the target as Missing for the reason in in, with no
+// entries and no watcher: the UI asks.
+func (l *Lister) showMissing(in inbox) {
+	l.switchToTarget()
+	l.Missing, l.Unreachable, l.BrokenLink = true, in.unreachable, in.brokenLink
+	l.Denied, l.DeniedLink = in.denied, in.deniedLink
+	l.DeniedAdmin, l.AdminError = in.deniedAdmin, in.adminErr
+	l.LoadTime = in.loadTime
+	l.Free, l.Total = 0, 0
+	l.recompute(true)
+}
+
 func (l *Lister) switchToTarget() {
 	if l.switched {
 		return
@@ -431,7 +493,13 @@ func (l *Lister) switchToTarget() {
 	l.filter.now = filterNow()
 	l.Path = t.path
 	l.hasPath = true
-	l.Missing, l.Unreachable, l.BrokenLink = false, "", "" // finishLoad sets them again for a location not found
+	// showMissing sets them again for a location that cannot be shown.
+	l.Missing, l.Unreachable, l.BrokenLink = false, "", ""
+	l.Denied, l.DeniedLink = false, ""
+	l.DeniedAdmin, l.AdminError = false, ""
+	if l.grant != nil && !l.grant.covers(l.Path) {
+		l.setGrant(nil) // the tab left the folder opened as admin
+	}
 	l.switchSort()
 	l.st = store{}
 	l.order, l.view = nil, nil
@@ -450,7 +518,7 @@ func (l *Lister) switchToTarget() {
 	l.Cursor, l.ScrollTo = 0, 0
 	l.cursorID, l.anchorID = -1, -1
 	l.drives, l.driveAsks = nil, nil
-	l.Sorting = false
+	l.Sorting, l.sortDue = false, false
 	l.WatchFailed = false
 	l.viewGen++ // drop view results of the previous location
 	l.wantSelect = t.selectName
@@ -577,6 +645,7 @@ func (l *Lister) StopLoading() {
 		l.inbox.closed = true
 		l.inbox.done, l.inbox.stopped = true, true
 		l.inbox.err, l.inbox.errMsg, l.inbox.unreachable, l.inbox.brokenLink = nil, "", "", ""
+		l.inbox.denied, l.inbox.deniedLink = false, ""
 		l.inbox.loadTime = time.Since(l.target.start)
 	}
 	l.mu.Unlock()

@@ -42,7 +42,9 @@ func (l *Lister) recheckHits(gone, renamed *pathIndex) {
 			e, err := p.Stat(dir, n)
 			switch {
 			case err == nil:
-				u.items = append(u.items, watchItem{name: n, entry: e, exists: true, from: from})
+				it := foundItem(n, e)
+				it.from = from
+				u.items = append(u.items, it)
 			case errors.Is(err, fs.ErrNotExist):
 				u.items = append(u.items, watchItem{name: n})
 			}

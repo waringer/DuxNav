@@ -23,6 +23,11 @@ func FinalPath(path string) (string, error) {
 		return "", err
 	}
 	defer windows.CloseHandle(h)
+	return HandlePath(h)
+}
+
+// HandlePath is FinalPath for the file or folder open as h.
+func HandlePath(h windows.Handle) (string, error) {
 	buf := make([]uint16, windows.MAX_PATH)
 	for {
 		// Flags 0: FILE_NAME_NORMALIZED | VOLUME_NAME_DOS (drive letters).

@@ -13,6 +13,7 @@ Der Viewer folgt dem Cursor des aktiven Listers. Er wartet, bis der Cursor einen
   - Große Dateien werden nur bis zur Einstellung „Text read at most“ gelesen (Standard 1 MB); die Infozeile sagt dann, wie viel zu sehen ist.
   - Mit „Wrap lines“ (Standard an) brechen lange Zeilen an der Breite des Panels um. Aus laufen sie nach rechts weiter; Shift+Mausrad, ein seitliches Rad und eine Bildlaufleiste unten scrollen seitlich.
 - **Hex:** 16 Bytes je Zeile mit dem Offset, die Bytes in zwei Gruppen und die Zeichen in Windows-1252 („.“ für nicht druckbare Zeichen). Es zeigt die ganze Datei, auch eine sehr große, ohne Warten: Gelesen wird nur der sichtbare Teil.
+- **Als Administrator geöffnete Ordner:** In einem [als Administrator geöffneten Ordner](interface.md#ordner-ohne-zugriff) liest der Viewer mit Administratorrechten, ohne weitere UAC-Abfrage. Dateien, die ein anderes Programm gesperrt hat, bleiben auch dort unlesbar.
 - **Hinweise statt Fehler:** Ordner, Dateien, die nur online liegen (sie werden nicht heruntergeladen), Bilder, die sich nicht lesen lassen, This PC und der Papierkorb zeigen einen Hinweis im Panel.
 
 Das Mausrad scrollt Text und Hex. Das Panel nimmt keinen Fokus und keine Tasten; die Liste behält den Fokus, auch beim Klick auf die Buttons. Einen Zoom gibt es nicht.

@@ -59,6 +59,9 @@ func LinkTarget(string) (string, error) { return "", errors.ErrUnsupported }
 // ReadLink is only supported on Windows.
 func ReadLink(string) (Link, error) { return Link{}, errors.ErrUnsupported }
 
+// ReadLinkData is only supported on Windows.
+func ReadLinkData([]byte) (Link, error) { return Link{}, errors.ErrUnsupported }
+
 // KnownFolders returns the home folder; the XDG user folders follow with
 // Linux support.
 func KnownFolders() []KnownFolder {
@@ -85,6 +88,16 @@ func FinalPath(path string) (string, error) {
 	return filepath.Abs(p)
 }
 
+// IsForeignJunction: only Windows can refuse to follow links (see
+// BlockForeignJunctions there).
+func IsForeignJunction(error) bool { return false }
+
+// IsElevated and ElevatedByUAC: administrator rights are not looked at outside
+// Windows yet.
+func IsElevated() bool { return false }
+
+func ElevatedByUAC() bool { return false }
+
 // RealCase returns path unchanged: file systems outside Windows keep the
 // case of names, so there is nothing to correct.
 func RealCase(path string) string { return path }
@@ -109,6 +122,9 @@ func VolumeOf(path string) (Volume, error) {
 // CreateLink is only supported on Windows.
 func CreateLink(context.Context, string, string) error { return errors.ErrUnsupported }
 
+// LinkData is only supported on Windows.
+func LinkData(context.Context, string, string) ([]byte, error) { return nil, errors.ErrUnsupported }
+
 // InheritACL does nothing: there are no inherited rights to take again.
 func InheritACL(string) error { return nil }
 
@@ -127,3 +143,20 @@ func osRestoreConn(string) error { return errors.ErrUnsupported }
 func osNeedsSignIn(error) bool { return false }
 
 func osIsNetErr(error) bool { return false }
+
+// CurrentUserSID, RealFolder, GrantRead, UserRights and SetUserRights are only
+// supported on Windows.
+func CurrentUserSID() (string, error) { return "", errors.ErrUnsupported }
+
+// RemoveExact is os.Remove for now: there is no elevated helper here.
+func RemoveExact(path string) error { return os.Remove(path) }
+
+func RealFolder(string) (Folder, error) { return Folder{}, errors.ErrUnsupported }
+
+func UserRights(Folder, string) (string, error) { return "", errors.ErrUnsupported }
+
+func GrantRead(Folder, string) (before, after string, err error) {
+	return "", "", errors.ErrUnsupported
+}
+
+func SetUserRights(Folder, string, string) error { return errors.ErrUnsupported }

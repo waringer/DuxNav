@@ -16,7 +16,9 @@ import (
 // TestCopyProgressMeansCreated: without overwrite, progress is reported only
 // once CopyFile has created dst. The job queue relies on it to tell the rest
 // of its own failed copy from the file of someone else.
-func TestCopyProgressMeansCreated(t *testing.T) {
+func TestCopyProgressMeansCreated(t *testing.T) { bothFS(t, testCopyProgressMeansCreated) }
+
+func testCopyProgressMeansCreated(t *testing.T, f fullFS) {
 	dir := t.TempDir()
 	p := func(n string) string { return filepath.Join(dir, n) }
 	for n, size := range map[string]int{"empty": 0, "small": 5, "big": 3 << 20, "there": 4, "locked": 3 << 20} {
@@ -46,7 +48,7 @@ func TestCopyProgressMeansCreated(t *testing.T) {
 		{"big", filepath.Join("no folder", "x"), false},
 	} {
 		calls := 0
-		err := FS{}.CopyFile(context.Background(), p(c.src), p(c.dst), false, func(int64, int64) {
+		err := f.CopyFile(context.Background(), p(c.src), p(c.dst), false, func(int64, int64) {
 			if calls++; calls == 1 {
 				if _, err := os.Lstat(p(c.dst)); err != nil {
 					t.Errorf("%s to %s: progress before the target is there: %v", c.src, c.dst, err)

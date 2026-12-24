@@ -1,6 +1,10 @@
 package app
 
-import "strings"
+import (
+	"strings"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
+)
 
 const maxHistory = 100
 
@@ -97,13 +101,11 @@ func movedPath(p, from, to string) (string, bool) {
 		return to, true
 	}
 	f := strings.TrimRight(from, `\/`)
-	if f == "" || len(p) <= len(f) || !samePath(p[:len(f)], f) {
+	rest, ok := winpath.CutPrefix(p, f)
+	if f == "" || !ok || rest == "" || rest[0] != '\\' && rest[0] != '/' {
 		return "", false
 	}
-	if c := p[len(f)]; c != '\\' && c != '/' {
-		return "", false
-	}
-	return strings.TrimRight(to, `\/`) + p[len(f):], true
+	return strings.TrimRight(to, `\/`) + rest, true
 }
 
 // BackList returns the back stack, most recent first.

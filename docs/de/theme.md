@@ -93,6 +93,7 @@ Die IDs nennen das Element, zu dem das Icon gehört; das Schema schlägt sie mit
 | `crumb.separator` | `tabler:chevron-right` |
 | `list.sort.asc`, `list.sort.desc` | `tabler:chevron-up`, `chevron-down` |
 | `list.missing` | `tabler:folder-x` |
+| `list.denied` | `tabler:lock` |
 | `list.filter` | `tabler:alert-triangle` |
 | `list.hardlink` | `tabler:link` |
 | `location.search` | `tabler:search` |
@@ -100,6 +101,7 @@ Die IDs nennen das Element, zu dem das Icon gehört; das Schema schlägt sie mit
 | `job.start`, `job.cancel` | `tabler:player-play`, `x` |
 | `job.grip` | `tabler:grip-vertical` |
 | `settings.about` | `tabler:info-circle` |
+| `settings.warning` | `tabler:alert-triangle` |
 | `menu.check`, `menu.submenu` | `tabler:check`, `chevron-right` |
 | `menu.scroll.up`, `menu.scroll.down` | `tabler:chevron-up`, `chevron-down` |
 | `menu.open`, `menu.open.tab`, `menu.open.other` | `tabler:folder-open`, `browser-plus`, `layout-sidebar-right` |

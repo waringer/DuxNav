@@ -76,9 +76,10 @@ func TestExactNamesRead(t *testing.T) {
 	}
 }
 
-func TestExactNamesWrite(t *testing.T) {
+func TestExactNamesWrite(t *testing.T) { bothFS(t, testExactNamesWrite) }
+
+func testExactNamesWrite(t *testing.T, f fullFS) {
 	dir := twins(t)
-	var f FS
 	size := func(p string) int64 {
 		fi, err := os.Lstat(`\\?\` + filepath.Join(dir, p))
 		if err != nil {
@@ -134,8 +135,9 @@ func TestExactNamesWatch(t *testing.T) {
 }
 
 // Links to "foo." lead there, not to foo next to it.
-func TestExactNamesLinks(t *testing.T) {
-	var f FS
+func TestExactNamesLinks(t *testing.T) { bothFS(t, testExactNamesLinks) }
+
+func testExactNamesLinks(t *testing.T, f fullFS) {
 	dir := twins(t)
 	dot := filepath.Join(dir, "foo.")
 	check := func(name, target string) {

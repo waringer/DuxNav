@@ -67,7 +67,7 @@ func setViewerDelays(t *testing.T, delay, resize time.Duration) {
 }
 
 // fakeViewerDecode replaces viewerDecode by f for a test.
-func fakeViewerDecode(t *testing.T, f func(string, int, int) (*image.RGBA, image.Point, error)) {
+func fakeViewerDecode(t *testing.T, f func(viewerFile, int, int) (*image.RGBA, image.Point, error)) {
 	t.Helper()
 	viewerDecodeHook.use(t, f)
 }
@@ -190,9 +190,9 @@ func TestViewerStale(t *testing.T) {
 	v := &d.u.viewer
 	var mu sync.Mutex
 	gates := map[string]chan struct{}{"e.png": make(chan struct{}), "f.png": make(chan struct{})}
-	fakeViewerDecode(t, func(path string, w, h int) (*image.RGBA, image.Point, error) {
+	fakeViewerDecode(t, func(f viewerFile, w, h int) (*image.RGBA, image.Point, error) {
 		mu.Lock()
-		g := gates[filepath.Base(path)]
+		g := gates[filepath.Base(f.path)]
 		mu.Unlock()
 		<-g
 		return image.NewRGBA(image.Rect(0, 0, 4, 4)), image.Pt(4, 4), nil
@@ -279,7 +279,7 @@ func TestViewerResize(t *testing.T) {
 func TestViewerUIThread(t *testing.T) {
 	d := viewerDriver(t)
 	g := newGate(t)
-	fakeViewerDecode(t, func(string, int, int) (*image.RGBA, image.Point, error) {
+	fakeViewerDecode(t, func(viewerFile, int, int) (*image.RGBA, image.Point, error) {
 		g.wait()
 		return image.NewRGBA(image.Rect(0, 0, 4, 4)), image.Pt(4, 4), nil
 	})
@@ -555,7 +555,7 @@ func TestViewerTextWrap(t *testing.T) {
 func TestViewerTextUIThread(t *testing.T) {
 	d := viewerDriver(t)
 	g := newGate(t)
-	viewerReadTextHook.use(t, func(string, int, bool) (app.TextPreview, error) {
+	viewerReadTextHook.use(t, func(viewerFile, int, bool) (app.TextPreview, error) {
 		g.wait()
 		return app.TextPreview{Lines: []string{"x"}}, nil
 	})
@@ -682,7 +682,7 @@ func fakeViewerReadAt(t *testing.T, g *gate) (reads func() []int64, overlap func
 	var mu sync.Mutex
 	var offs []int64
 	running, both := 0, false
-	viewerReadAtHook.use(t, func(_ string, off int64, n int) ([]byte, error) {
+	viewerReadAtHook.use(t, func(_ viewerFile, off int64, n int) ([]byte, error) {
 		mu.Lock()
 		offs = append(offs, off)
 		running++

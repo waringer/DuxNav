@@ -91,7 +91,7 @@ func TestCacheForeignFiles(t *testing.T) {
 		t.Errorf("counted %d bytes of foreign files", c.Usage())
 	}
 	fill(t, c, 10)
-	c.Close()
+	finish(c)
 
 	own := func() map[string]int64 {
 		m := tree(t, v)
@@ -113,7 +113,7 @@ func TestCacheForeignFiles(t *testing.T) {
 	}
 
 	c = Open(dir, total/2)
-	c.Close() // counts and prunes
+	finish(c) // counts and prunes
 	check("pruned")
 	if left := own(); sum(left) > total/2 || len(left) == 0 || c.Usage() != sum(left) {
 		t.Errorf("pruned: usage %d, limit %d, own %v", c.Usage(), total/2, left)
@@ -141,7 +141,7 @@ func TestCacheTempFiles(t *testing.T) {
 	put(t, 10, 0, v, "ab", "6789.tmp")
 
 	c := Open(dir, 1<<30)
-	c.Close()
+	finish(c)
 	got := slices.Sorted(maps.Keys(tree(t, v)))
 	if want := []string{"ab/6789.tmp", "ab/duxnav-5.tmp", "duxnav-4.tmp"}; !slices.Equal(got, want) {
 		t.Errorf("counted: left %v, want %v", got, want)
@@ -195,7 +195,7 @@ func TestCacheUpperCaseFolder(t *testing.T) {
 	dir := t.TempDir()
 	put(t, 10, 0, dir, version, "AB", "ab"+strings.Repeat("0", 62)+".jpg")
 	c := Open(dir, 1<<30)
-	c.Close()
+	finish(c)
 	if c.Usage() != 10 {
 		t.Errorf("usage %d", c.Usage())
 	}

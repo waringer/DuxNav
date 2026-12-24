@@ -38,10 +38,12 @@ var allowed = []struct{ path, pkgs, why string }{
 	{"internal/config/", "os", "DuxNav's own files"},
 	{"internal/diag/dump/", "os", "DuxNav's own files"},
 	{"internal/fontlist/", "os", "fonts of the system"},
+	{"internal/platform/backup_windows.go", "windows", "name of a privilege"},
 	{"internal/platform/clip/", "syscall", "names of formats and classes"},
 	{"internal/platform/direct_windows.go", "windows", "extensions and command lines, exact already"},
 	{"internal/platform/dnd/", "syscall", "names of formats, the shell"},
 	{"internal/platform/elevation/", "windows", "names of pipes, the shell"},
+	{"internal/platform/exactdir_windows.go", "windows", "a name in an open folder, for the NT calls, which take it exactly"},
 
 	{"internal/platform/icon_windows.go", "syscall", "the shell"},
 	{"internal/platform/instance/", "os windows", "names of pipes and mutexes"},
@@ -49,8 +51,8 @@ var allowed = []struct{ path, pkgs, why string }{
 	{"internal/platform/netdrive_windows.go", "windows", "drive letters and servers"},
 	{"internal/platform/platform_windows.go", "windows", "drive roots and servers, the shell"},
 	{"internal/platform/recyclebin_windows.go", "syscall", "the shell"},
-	{"internal/platform/run_windows.go", "windows", "the shell"},
 	{"internal/platform/shell/", "syscall", "the shell"},
+	{"internal/platform/shellexec_windows.go", "windows", "the shell"},
 	{"internal/platform/volume_windows.go", "windows", "volume roots, whose separator at the end must stay"},
 	{"internal/platform/win/", "syscall", "texts of windows"},
 	{"internal/platform/winpath/", "os windows", "the way to the file system itself"},
@@ -61,6 +63,7 @@ var allowed = []struct{ path, pkgs, why string }{
 	{"internal/ui/setpanel_diag.go", "os", "DuxNav's own files"},
 	{"internal/ui/themes.go", "os", "DuxNav's own files"},
 	{"internal/update/", "os", "DuxNav's own files"},
+	{"internal/vfs/local/exact_windows.go", "windows", "the target written into a link"},
 	{"internal/vfs/local/write_windows.go", "windows", "the target written into a link"},
 }
 

@@ -262,9 +262,12 @@ func (s swapStep) Apply(_ *Ctx, name string) string {
 }
 
 func setCaseless(t *testing.T, on bool) {
-	old := caseless
-	caseless = on
-	t.Cleanup(func() { caseless = old })
+	old := key
+	key = func(name string) string { return name }
+	if on {
+		key = strings.ToUpper
+	}
+	t.Cleanup(func() { key = old })
 }
 
 type rn struct{ old, new string }

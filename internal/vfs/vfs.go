@@ -95,6 +95,35 @@ type Opener interface {
 	Open(path string) (io.ReadCloser, error)
 }
 
+// RangeReader is implemented by providers that read files in parts, each on
+// its own.
+type RangeReader interface {
+	// ReadRange returns the bytes of the file path from off, n at most: fewer
+	// at its end and if n is more than the provider reads at once. It may block.
+	ReadRange(path string, off int64, n int) (FileRange, error)
+}
+
+// FileRange is a part of a file, with what tells one version of the file
+// from another.
+type FileRange struct {
+	Data    []byte
+	Size    int64 // of the whole file
+	ModTime int64 // unix nanoseconds
+
+	// Only from ReadZone: where the file really lies, and what tells it from
+	// all others even after it was moved; "" if that is not known.
+	Place, ID string
+}
+
+// ZoneReader is implemented by providers that read the mark of a downloaded
+// file (its stream Zone.Identifier on Windows).
+type ZoneReader interface {
+	// ReadZone returns the mark of the file path as Data, nil if it has none,
+	// with Place and ID of the same file, also if only the mark cannot be read.
+	// It may block.
+	ReadZone(path string) (FileRange, error)
+}
+
 // Changes is a batch of changed entry names in a watched directory. A name
 // may have been created, modified, renamed or removed; the receiver finds
 // out with Stat. Overflow means changes were lost and the directory must be

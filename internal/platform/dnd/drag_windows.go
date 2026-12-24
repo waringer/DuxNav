@@ -378,10 +378,10 @@ func cancelPointer(hwnd uintptr) {
 }
 
 // dataObject is the shell's data object for paths: what Explorer drags
-// itself, also for items of several folders (search results). free
-// releases it.
+// itself, also for items of several folders (search results) and for items
+// the user may not read. free releases it.
 func dataObject(hwnd uintptr, paths []string) (unsafe.Pointer, func(), error) {
-	data, err := com.UIObjectOf(hwnd, paths, &iidIDataObject)
+	data, err := com.DragObjectOf(hwnd, paths, &iidIDataObject)
 	if err != nil {
 		return nil, nil, err
 	}

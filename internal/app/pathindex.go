@@ -3,10 +3,11 @@ package app
 import (
 	"hash/maphash"
 	"iter"
-	"runtime"
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // pathIndex finds which of many moves concern a path without comparing it
@@ -143,16 +144,11 @@ func (x *pathIndex) has(p string) bool {
 
 // appendPathFold appends s to b such that paths which samePath calls equal
 // become equal.
-func appendPathFold(b []byte, s string) []byte {
-	if runtime.GOOS != "windows" {
-		return append(b, s...)
-	}
-	return appendFold(b, s)
-}
+func appendPathFold(b []byte, s string) []byte { return winpath.AppendKey(b, s) }
 
 // appendFold appends s to b with each letter replaced by the smallest one
-// strings.EqualFold calls equal. (strings.ToLower leaves some apart, e.g.
-// "ſ" and "s".)
+// strings.EqualFold calls equal, for names that need not be the same entry.
+// (strings.ToLower leaves some apart, e.g. "ſ" and "s".)
 func appendFold(b []byte, s string) []byte {
 	for i := 0; i < len(s); {
 		if c := s[i]; c < utf8.RuneSelf {

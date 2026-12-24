@@ -4,6 +4,22 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
+## Alpha-2026-12-24.01: opening protected folders, a safer elevated helper, no stalls with very many files
+
+- **Folders without access** show “Access denied” with the path and buttons in the list instead of a dialog. The tab keeps the path, also after a restart; before, it opened This PC then ([Folders without access](docs/en/interface.md#folders-without-access)).
+- **Open as admin** (`Go ADMIN`) shows such a folder and its subfolders after the UAC prompt, without changing its access rights. Changes by other programs appear by themselves, and the viewer works there too. DuxNav never asks for administrator rights on its own.
+- **Grant access…** (`Go GRANT`) permanently gives your account the right to read the folder; `Undo` takes it back while DuxNav is running.
+- **Opening files in folders opened as admin:** “Open as administrator” starts the program of the file, or a program itself, with administrator rights, after a question. “Open a copy” opens a read-only copy instead, only with the new setting “Offer copies of files opened as admin” on the page “Lister” (off by default), because all programs of your account can read such a copy ([Opening files there](docs/en/interface.md#opening-files-there)).
+- **Retry as admin** is also offered when access to the source is missing, when copying, moving, deleting permanently and creating links, and when the originals of files dragged in from another program cannot be removed. Files and folders can also be dragged out of folders opened as admin ([Retry as admin](docs/en/file-operations.md#retry-as-admin)).
+- **Security, jobs as administrator:** a job works only where its paths led when it started. If another program replaces a folder by a link while a question or the UAC prompt is open, the job reports an error, and nothing changes at the target of the link. If you move a folder of the job yourself meanwhile, start the job again. Copies within one network share now run through your computer with administrator rights and can take longer.
+- **Security, starting as administrator:** file types set for your account can no longer redirect the start of an `.exe`, `.bat` or `.cmd` file with a full path to another program. For a bare name such as `regedit.exe`, Windows still looks for the program; a full path is safe ([Programs](docs/en/commands.md#programs)).
+- **Security, elevated helper:** it works only for DuxNav itself and loads DLLs only from the system folder of Windows. It no longer writes `duxnav-helper.log`; its messages are in `duxnav.log`, marked `helper:`. An old file stays and can be deleted.
+- **Security, updates:** if DuxNav itself was started as administrator, it no longer installs updates and says why. Files dragged in and moved then stay at their old place if Windows cannot tell where that is. The new page [Administrator rights](docs/en/admin.md) explains why DuxNav is better started normally and where `duxnav.exe` should be.
+- **Very many files:** copy, cut, `Rename` with a pattern and `Restore` no longer block the interface; with 100,000 selected files it was about 10 seconds. The same goes for many changes at once in a large folder, for the target folder of a large copy, whose new entries can now appear up to about a second later, and for large selections. Very many files also get to the recycle bin faster.
+- **Drives that do not answer** no longer hold up the folder tree and the automatic folder sizes. DuxNav exits without waiting for the cleanup of the thumbnail cache.
+- **Names that differ only in special characters**, such as `ſ` and `s`, are different entries, as in Windows. Such files can be renamed together, and a folder `s` can be copied into a folder `ſ`.
+- **Fixed:** filtering a large folder while it was still being sorted left the list unsorted; files dragged in and moved could stay at their old place if Windows could not tell where that is.
+
 ## Alpha-2026-12-23.02: edited sources survive “Retry”, cancelled updates stay cancelled
 
 - **Moving to another drive:** if the source could not be removed after the copy, “Retry” and “Retry failed” removed it later even if you had edited it meanwhile, and the edit was lost. Now an edited source stays, and the job reports it; “Retry failed” then repeats the whole move ([Moving to another drive](docs/en/file-operations.md#moving-to-another-drive)).

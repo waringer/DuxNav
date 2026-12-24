@@ -521,13 +521,16 @@ func TestRecycleBinRestore(t *testing.T) {
 
 // Restore needs entries of the recycle bin with a record of their place.
 func TestRecycleBinRestoreDisabled(t *testing.T) {
-	d, items := binDriver(t, `C:\docs\a.txt`, `C:\docs\b.txt`)
+	docs := filepath.Join(t.TempDir(), "docs") // restoring a.txt really creates it
+	a := filepath.Join(docs, "a.txt")
+	d, items := binDriver(t, a, filepath.Join(docs, "b.txt"))
 	u, l := d.u, d.u.lister()
 	x := cmdTarget{p: u.pane(u.ws.Active)}
 	l.MoveCursor(l.IndexOf(items[0]), false, false)
 	if err := u.runCommandOn(d.gtx(), x, "Restore", nil); errors.Is(err, command.ErrDisabled) {
 		t.Fatal("Restore disabled on an entry with a record")
 	}
+	d.waitFor("a.txt restored", func() bool { return exists(a) && !exists(items[0]) })
 	// Without the record of b.txt its place is unknown.
 	if err := os.Remove(filepath.Join(filepath.Dir(items[1]), "$I"+filepath.Base(items[1])[2:])); err != nil {
 		t.Fatal(err)

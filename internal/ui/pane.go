@@ -329,7 +329,7 @@ func (u *Window) slowClickRename(p paneParts, i int) {
 	if i < 0 || i >= l.Len() || l.Busy(i) || u.ws.Active != p.idx || p.tv.list.Renaming() || p.tv.list.Banding() || u.menu.IsOpen() || u.dlg.IsOpen() || p.tv.ask.dlg.IsOpen() {
 		return
 	}
-	if cur, ok := l.CursorEntry(); !ok || cur.Name != l.Entry(i).Name || !l.IsSelected(i) || len(l.SelectedNames()) != 1 {
+	if cur, ok := l.CursorEntry(); !ok || cur.Name != l.Entry(i).Name || !l.IsSelected(i) || l.SelectedUpTo(2) != 1 {
 		return
 	}
 	u.startRename(p, i)

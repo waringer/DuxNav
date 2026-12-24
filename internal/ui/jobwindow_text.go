@@ -56,6 +56,8 @@ func kindGerund(k job.Kind) string {
 		return "Restoring"
 	case job.BulkRename:
 		return "Renaming"
+	case job.Grant:
+		return "Granting access"
 	}
 	return k.String()
 }
@@ -77,6 +79,9 @@ func jobFromTo(s job.Spec) (from, to string) {
 		} else {
 			from = fmt.Sprintf("%d items in %s", len(s.Sources), filepath.Dir(s.Sources[0]))
 		}
+	}
+	if changesAccess(s) {
+		return from, "" // the folder itself
 	}
 	return from, s.Dest
 }

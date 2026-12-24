@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -68,9 +69,10 @@ type Lister struct {
 	search  *SearchReport // of the search being listed or shown, nil if none
 	Sorting bool          // view is being rebuilt in the background
 	Message string
-	// Missing: Path was not found or not reachable when the tab was opened,
-	// navigated, shown again or refreshed. There are no entries and no watcher, Message stays empty;
-	// the UI offers Retry (Refresh), Go up (Up) and closing the tab.
+	// Missing: Path was not found, not reachable or denied when the tab was
+	// opened, navigated, shown again or refreshed. There are no entries and
+	// no watcher, Message stays empty; the UI offers Retry (Refresh), Go up
+	// (Up) and closing the tab.
 	Missing bool
 	// Unreachable: with Missing, Path failed with a network error (drive or
 	// server not reachable), not as not found; the reason. Up then opens
@@ -79,6 +81,17 @@ type Lister struct {
 	// BrokenLink: with Missing, Path is a link whose target does not exist;
 	// the target.
 	BrokenLink string
+	// Denied: with Missing, Path exists but may not be listed (no rights).
+	Denied bool
+	// DeniedLink: with Denied, the link that was opened and led to Path, ""
+	// if Path was opened itself.
+	DeniedLink string
+	// DeniedAdmin: with Denied, administrator rights (RetryAsAdmin) were not
+	// enough either.
+	DeniedAdmin bool
+	// AdminError: with Denied, why RetryAsAdmin got no administrator rights,
+	// "" if it was not tried or the user declined.
+	AdminError string
 
 	// Totals over all live entries and over the selection.
 	Dirs, Files       int
@@ -118,6 +131,25 @@ type Lister struct {
 	// busy (Busy). It reads memory only; nil: none.
 	JobBusy func(name string) bool
 
+	// JobsBusy is JobBusy for many names at once, 0 ≤ i < n (nil: none is
+	// busy); JobSeq changes whenever their answers may have changed. Both
+	// are optional: without them JobBusy is asked for each name.
+	JobsBusy func(n int, name func(i int) string) []bool
+	JobSeq   func() uint64
+
+	// OpenAdmin returns a file system that may list the folder dir and those
+	// below with administrator rights, until release is called; nil: not
+	// supported. It asks the user and blocks meanwhile; it runs in the
+	// background and only for RetryAsAdmin. Its errors are ErrAdminDeclined,
+	// ErrAdminEnded and ErrAdminOutside besides others.
+	OpenAdmin func(ctx context.Context, dir string) (p vfs.Provider, release func(), err error)
+	grant     *adminGrant // from OpenAdmin, for Path; nil: none
+
+	// OpenAdminFile opens a file of a folder shown as admin, which programs
+	// of the user may be unable to read, instead of Activate; nil: Activate
+	// opens it as any other.
+	OpenAdminFile func(f AdminFile)
+
 	fs         vfs.Provider
 	drivesFor  func() []platform.Drive
 	diskFree   func(string) (uint64, uint64, error)
@@ -135,15 +167,19 @@ type Lister struct {
 	cursorID int32 // entry under the cursor, -1 while the user did not move it
 	anchorID int32 // start of range selections, -1 if none
 	band     *bandState
+	selSeq   uint64     // counts the changes of the selection (setSelected)
+	free     freeAnswer // of HasTarget
 	filter   viewFilter
 	byName   map[string]int32 // built on demand for watcher updates
 	// Placeholders by name (SetPlaceholders), true while being resolved;
 	// ghostKey is the key of the last SetPlaceholders.
-	ghosts   map[string]bool
-	ghostKey uint64
+	ghosts    map[string]bool
+	ghostKey  uint64
+	ghostSync ghostSync
 
 	gen         uint64
 	viewGen     uint64
+	sortDue     bool       // order still waits for a sort in the background
 	linkCounts  linkCounts // hard links of the entries (LinkCount)
 	cancel      context.CancelFunc
 	loadCtx     context.Context
@@ -176,9 +212,10 @@ type Lister struct {
 	freeLoaded time.Time     // when a load last brought the free space
 	network    bool          // Path lies on a network drive
 
-	mu     sync.Mutex
-	inbox  inbox
-	freeIn map[string]freeResult // rereads of the space by pathKey, for Update
+	mu      sync.Mutex
+	inbox   inbox
+	ghostIn *ghostList            // for SyncPlaceholders
+	freeIn  map[string]freeResult // rereads of the space by pathKey, for Update
 	// freeBusy are the folders and drives (pathKey) whose free space is being reread;
 	// true: another reread is wanted, the end of this one wakes the list.
 	freeBusy map[string]bool
@@ -263,8 +300,8 @@ func (l *Lister) CursorEntry() (*vfs.Entry, bool) {
 	return l.Entry(l.Cursor), true
 }
 
-// Provider is the file system the lister reads.
-func (l *Lister) Provider() vfs.Provider { return l.fs }
+// Provider is the file system the lister reads the location shown with.
+func (l *Lister) Provider() vfs.Provider { return fsFor(l.fs, l.grant, l.Path) }
 
 // Drive returns drive details for an entry while showing ThisPC.
 func (l *Lister) Drive(name string) (platform.Drive, bool) {
@@ -273,7 +310,8 @@ func (l *Lister) Drive(name string) (platform.Drive, bool) {
 }
 
 // Navigate opens path and records the current location in the history. A
-// path not found or not reachable is shown as Missing, also in the history.
+// path not found, not reachable or denied is shown as Missing, also in the
+// history.
 // A file opens its folder with the cursor on it.
 func (l *Lister) Navigate(path string) {
 	path = normalize(path)
@@ -433,7 +471,7 @@ func (l *Lister) Up() {
 }
 
 // Refresh reloads the current location, keeping cursor, selection and
-// filter; a location that is gone becomes Missing (also Retry).
+// filter; a location that is gone or denied becomes Missing (also Retry).
 func (l *Lister) Refresh() {
 	t := loadTarget{path: l.Path, keepSel: true, reselect: l.selectedSet(), refresh: true, missing: true}
 	if e, ok := l.CursorEntry(); ok && l.cursorID >= 0 {
@@ -477,8 +515,8 @@ func (l *Lister) removed(gone *pathIndex) {
 		}
 		// The parent of the deleted path as the lock path spells it.
 		base := l.LockPath
-		if f := strings.TrimRight(gone.moves[i].From, `\/`); len(base) > len(f) {
-			base = base[:len(f)]
+		if rest, ok := winpath.CutPrefix(base, strings.TrimRight(gone.moves[i].From, `\/`)); ok {
+			base = base[:len(base)-len(rest)]
 		}
 		l.LockPath, next = Parent(base), i+1
 	}
@@ -773,7 +811,7 @@ func (l *Lister) showRenamed() {
 			return now.After(r.until)
 		}
 		if r.selected {
-			l.selectNames(map[string]bool{r.name: true}, l.setSelected)
+			l.selectNames(map[string]bool{r.name: true}, l.setAll)
 		}
 		if r.cursor {
 			l.setCursorPos(pos)
@@ -807,7 +845,7 @@ func (l *Lister) selectAwaited() {
 		return
 	}
 	l.ClearSelection()
-	l.selectNames(names, l.setSelected) // the job's results, maybe still busy
+	l.selectNames(names, l.setAll) // the job's results, maybe still busy
 	l.setCursorPos(first)
 	l.anchorID = l.cursorID
 }

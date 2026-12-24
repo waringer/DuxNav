@@ -13,6 +13,7 @@ import (
 
 	"gioui.org/io/key"
 
+	"github.com/waringer/DuxNav/internal/elevate"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
@@ -31,7 +32,7 @@ func TestJobViewRetryAsAdmin(t *testing.T) {
 	q := job.New(job.Config{
 		FS:     deniedFS{},
 		Volume: func(string) (platform.Volume, error) { return platform.Volume{ID: "v", Kind: platform.VolumeSSD}, nil },
-		Elevate: func(context.Context, []string) (job.FS, func(), error) {
+		Elevate: func(context.Context, elevate.Roots) (job.FS, func(), error) {
 			return local.FS{}, func() {}, nil // the helper, without UAC
 		},
 	})
