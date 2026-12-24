@@ -63,6 +63,7 @@ func TestHelperAccount(t *testing.T) {
 		}
 		return sd.String()
 	}
+	rewriteDACL(t, dir.Path) // or the undo adds the flag "auto-inherited" (AI)
 	was := all()
 	l := helperLease(t, "ok", dir.Path)
 	for _, sid := range []string{"S-1-1-0", "WD", "S-1-5-32-546", ""} {
@@ -82,6 +83,23 @@ func TestHelperAccount(t *testing.T) {
 	}
 	if now := all(); now != was {
 		t.Errorf("rights after the undo %s, want %s", now, was)
+	}
+}
+
+// rewriteDACL writes the rights of path as they are, which leaves the flags
+// that each change of rights leaves.
+func rewriteDACL(t *testing.T, path string) {
+	t.Helper()
+	sd, err := windows.GetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION)
+	if err != nil {
+		t.Fatal(err)
+	}
+	acl, _, err := sd.DACL()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := windows.SetNamedSecurityInfo(path, windows.SE_FILE_OBJECT, windows.DACL_SECURITY_INFORMATION|windows.UNPROTECTED_DACL_SECURITY_INFORMATION, nil, nil, acl, nil); err != nil {
+		t.Fatal(err)
 	}
 }
 

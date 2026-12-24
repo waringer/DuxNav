@@ -22,7 +22,7 @@ import (
 // swapped makes dir a junction to out until the func returned is called.
 func swapped(t *testing.T, dir, out string) (back func()) {
 	t.Helper()
-	if err := os.Rename(dir, dir+"-old"); err != nil {
+	if err := renameSoon(dir, dir+"-old"); err != nil {
 		t.Fatal(err)
 	}
 	if err := (local.FS{}).Junction(out, dir); err != nil {
@@ -30,8 +30,19 @@ func swapped(t *testing.T, dir, out string) (back func()) {
 	}
 	return func() {
 		os.Remove(dir)
-		if err := os.Rename(dir+"-old", dir); err != nil {
+		if err := renameSoon(dir+"-old", dir); err != nil {
 			t.Error(err)
+		}
+	}
+}
+
+// renameSoon renames a folder, for a while also if that is denied: a virus
+// scanner may have a new file in it open.
+func renameSoon(from, to string) error {
+	for end := time.Now().Add(3 * time.Second); ; time.Sleep(10 * time.Millisecond) {
+		err := os.Rename(from, to)
+		if !errors.Is(err, fs.ErrPermission) || time.Now().After(end) {
+			return err
 		}
 	}
 }

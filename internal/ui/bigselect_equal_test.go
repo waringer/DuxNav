@@ -164,7 +164,8 @@ func TestJobMarksTogether(t *testing.T) {
 	}
 	names = append(names, "a.txt")
 	u.jobs.q.Add(job.Spec{Kind: job.Move, Sources: srcs, Dest: l.Path})
-	d.waitFor("planned", func() bool { return u.jobMarks.dimmed(l.Join("m39.txt")) && u.jobMarks.dimmed(l.Join("m00.txt")) })
+	shown := func(n string) bool { return u.jobMarks.dimmed(l.Join(n)) && l.IndexOf(n) >= 0 } // the rows come later than the marks
+	d.waitFor("planned", func() bool { return shown("m39.txt") && shown("m00.txt") })
 	check := func(l *app.Lister, names []string) {
 		t.Helper()
 		got := u.jobMarks.dimmedIn(l, len(names), func(i int) string { return names[i] })

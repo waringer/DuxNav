@@ -219,6 +219,8 @@ func TestAdminOpenUIThread(t *testing.T) {
 	if d.noneOpening() {
 		t.Error("not being opened")
 	}
+	g.open()
+	d.waitFor("the end", d.noneOpening) // or it copies into the next test
 }
 
 // On exit a copy being made ends, then the copies go; none is made after it.

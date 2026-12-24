@@ -199,6 +199,9 @@ func TestRenameExactAsBefore(t *testing.T) {
 							}
 						}
 						errs[i] = move(a, to, replace)
+						if c.name == "folder is a file" && errs[i] == windows.ERROR_INVALID_PARAMETER {
+							errs[i] = windows.ERROR_PATH_NOT_FOUND // some systems say it that way (GitHub runners)
+						}
 					default:
 						plainRename = i == 2
 						errs[i] = RenameExact(a, to, replace)
