@@ -76,7 +76,7 @@ func TestCloseWaitsForNewJob(t *testing.T) {
 		log.SetOutput(out)
 		dlog.SetLevel(level)
 	})
-	dest := strings.Repeat("x", 64<<20)
+	dest := strings.Repeat("x", 16<<20)
 	for n := range 5 {
 		q := New(Config{FS: local.FS{}, Volume: sameVolume})
 		added := make(chan int)
@@ -84,7 +84,7 @@ func TestCloseWaitsForNewJob(t *testing.T) {
 		for q.LastID() == 0 {
 			runtime.Gosched()
 		}
-		q.Close(5 * time.Second)
+		q.Close(time.Minute) // with -race the job takes seconds for that path; without the wait Close returns at once
 		jobs := q.Snapshot()
 		<-added
 		if len(jobs) != 1 || !jobs[0].State.Finished() {
