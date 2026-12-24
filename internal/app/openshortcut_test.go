@@ -96,8 +96,29 @@ func TestOpenShortcutStarts(t *testing.T) {
 			h.l.Activate(h.l.IndexOf("y.txt"))
 			f := (*got)[0]
 			f.FS = c.fs
-			h.l.OpenShortcut(f, 7)
+			asked := make(chan func(), 1)
+			h.l.OpenShortcut(f, 7, func(link platform.Link, start func()) {
+				if link != c.link || !link.Admin {
+					t.Errorf("asked about %+v, want %+v", link, c.link)
+				}
+				asked <- start
+			})
 			h.waitFor(t, "the end", h.l.noneOpening)
+			var start func()
+			select {
+			case start = <-asked:
+			default:
+			}
+			if (start != nil) != (c.link.Admin && c.start != "") {
+				t.Fatalf("asked: %v", start != nil)
+			}
+			if start != nil {
+				if len(s.calls()) > 0 {
+					t.Errorf("started %q before the answer", s.calls())
+				}
+				start()
+				h.waitFor(t, "the end of the start", h.l.noneOpening)
+			}
 			h.l.Update()
 			var want []string
 			if c.start != "" {
@@ -124,7 +145,7 @@ func TestOpenShortcutFolder(t *testing.T) {
 	h.l.Activate(h.l.IndexOf("y.txt"))
 	f := (*got)[0]
 	f.FS = linkFS{size: 9, zone: "ZoneId=3"}
-	h.l.OpenShortcut(f, 0)
+	h.l.OpenShortcut(f, 0, notAsked(t))
 	h.waitFor(t, "the folder", func() bool { return h.l.Path == dir })
 	if len(s.calls()) > 0 {
 		t.Errorf("started %q", s.calls())
@@ -143,8 +164,8 @@ func TestOpenShortcutEnds(t *testing.T) {
 		f.FS = linkFS{size: 9, hang: hang}
 		want := ""
 		if leave {
-			h.l.OpenShortcut(f, 0)
-			h.l.OpenShortcut(f, 0) // again, meanwhile: nothing
+			h.l.OpenShortcut(f, 0, notAsked(t))
+			h.l.OpenShortcut(f, 0, notAsked(t)) // again, meanwhile: nothing
 			h.l.Navigate(home)
 			h.settle(t)
 			if f.ctx.Err() != context.Canceled {
@@ -153,7 +174,7 @@ func TestOpenShortcutEnds(t *testing.T) {
 			close(hang)
 		} else {
 			impatient(t, 50*time.Millisecond)
-			h.l.OpenShortcut(f, 0)
+			h.l.OpenShortcut(f, 0, notAsked(t))
 			want = "Cannot open y.txt: " + ErrNotResponding.Error()
 		}
 		h.waitFor(t, "the end", h.l.noneOpening)
@@ -165,6 +186,31 @@ func TestOpenShortcutEnds(t *testing.T) {
 		if len(s.calls()) > 0 || h.l.Message != want {
 			t.Errorf("left %v: started %q, message %q", leave, s.calls(), h.l.Message)
 		}
+	}
+}
+
+func notAsked(t *testing.T) func(platform.Link, func()) {
+	return func(link platform.Link, _ func()) { t.Errorf("asked about %+v", link) }
+}
+
+// The answer comes after the tab left the folder: nothing starts.
+func TestOpenShortcutAnsweredLate(t *testing.T) {
+	s := recordLinks(t, platform.Link{Target: filepath.Join(t.TempDir(), "app.exe"), Admin: true}, nil)
+	h, home, _, got := adminFiles(t)
+	h.l.Activate(h.l.IndexOf("y.txt"))
+	f := (*got)[0]
+	f.FS = linkFS{size: 9}
+	asked := make(chan func(), 1)
+	h.l.OpenShortcut(f, 0, func(_ platform.Link, start func()) { asked <- start })
+	start := <-asked
+	h.waitFor(t, "the end", h.l.noneOpening)
+	h.l.Navigate(home)
+	h.settle(t)
+	start()
+	h.waitFor(t, "the end of the start", h.l.noneOpening)
+	h.l.Update()
+	if len(s.calls()) > 0 || h.l.Message != "" {
+		t.Errorf("started %q, message %q", s.calls(), h.l.Message)
 	}
 }
 

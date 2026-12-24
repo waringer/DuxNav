@@ -7,7 +7,7 @@ import "github.com/waringer/DuxNav/internal/vfs"
 // is replaced like a watcher change when its size changes.
 
 // dirSized returns e with the computed size of its folder, if known, and
-// whether it is.
+// whether it is exact: not if parts of the folder could not be read.
 func (l *Lister) dirSized(e vfs.Entry) (vfs.Entry, bool) {
 	if !e.IsDir() || IsPseudo(l.Path) || l.Sizes == nil {
 		return e, false
@@ -18,7 +18,7 @@ func (l *Lister) dirSized(e vfs.Entry) (vfs.Entry, bool) {
 		return e, false
 	}
 	e.Size = ds.Bytes
-	return e, true
+	return e, !ds.Incomplete
 }
 
 // DirSize returns the size of the folder in row pos, computed or being
@@ -32,7 +32,7 @@ func (l *Lister) DirSize(pos int) (DirSize, bool) {
 }
 
 // SelDirsUnsized is the number of selected folders whose size is not
-// known; the selection total is a lower bound while it is not 0.
+// known exactly; the selection total is a lower bound while it is not 0.
 func (l *Lister) SelDirsUnsized() int {
 	if IsPseudo(l.Path) {
 		return 0

@@ -4,6 +4,7 @@ package platform
 
 import (
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"golang.org/x/sys/windows"
@@ -36,11 +37,8 @@ func realCase(path string, find func(path string) (string, bool), shares func(se
 			return path
 		}
 		if names, err := shares(server); err == nil {
-			for _, n := range names {
-				if strings.EqualFold(n, share) {
-					share = n
-					break
-				}
+			if i := slices.IndexFunc(names, func(n string) bool { return winpath.Same(n, share) }); i >= 0 && !slices.Contains(names, share) {
+				share = names[i]
 			}
 		}
 		out = `\\` + server + `\` + share
@@ -57,13 +55,13 @@ func realCase(path string, find func(path string) (string, bool), shares func(se
 		if !strings.ContainsAny(p, "*?") {
 			name, ok = find(filepath.Join(out, p))
 		}
-		if !ok || !strings.EqualFold(name, p) {
+		if !ok || !winpath.Same(name, p) {
 			out = filepath.Join(append([]string{out}, parts[i:]...)...)
 			break
 		}
 		out = filepath.Join(out, name)
 	}
-	if !strings.EqualFold(out, path) {
+	if !winpath.Same(out, path) {
 		return path
 	}
 	return out

@@ -86,6 +86,9 @@ type Lister struct {
 	// DeniedLink: with Denied, the link that was opened and led to Path, ""
 	// if Path was opened itself.
 	DeniedLink string
+	// deniedName: with Denied, the entry that gets the cursor once Path can be
+	// listed (the file whose path was opened), "" if none.
+	deniedName string
 	// DeniedAdmin: with Denied, administrator rights (RetryAsAdmin) were not
 	// enough either.
 	DeniedAdmin bool
@@ -462,7 +465,7 @@ func (l *Lister) Up() {
 		return
 	}
 	t := loadTarget{path: parent, selectName: name, onSwitch: l.pushHistory, missing: true}
-	if h, ok := l.hist.PeekBackEntry(); ok && h.HasTop && samePath(h.Path, parent) && strings.EqualFold(h.Name, name) {
+	if h, ok := l.hist.PeekBackEntry(); ok && h.HasTop && samePath(h.Path, parent) && samePath(h.Name, name) {
 		// We came down from parent through this folder: the list as it
 		// was there.
 		t.anchor = anchor{h.Top, true}
@@ -476,6 +479,8 @@ func (l *Lister) Refresh() {
 	t := loadTarget{path: l.Path, keepSel: true, reselect: l.selectedSet(), refresh: true, missing: true}
 	if e, ok := l.CursorEntry(); ok && l.cursorID >= 0 {
 		t.selectName = e.Name
+	} else if l.deniedName != "" {
+		t.selectName, t.keepSel = l.deniedName, false
 	}
 	l.load(t)
 }
@@ -851,7 +856,7 @@ func (l *Lister) selectAwaited() {
 }
 
 // IndexOf returns the view position of the entry name (exact match first,
-// else ignoring case), or -1.
+// else on Windows ignoring case), or -1.
 func (l *Lister) IndexOf(name string) int { return l.findName(name) }
 
 // IndexesOf returns IndexOf for each of names, going through the view once
@@ -877,12 +882,12 @@ func (l *Lister) IndexesOf(names []string) []int {
 		var buf []byte
 		for n, p := range exact {
 			if p < 0 {
-				buf = appendFold(buf[:0], n)
+				buf = appendPathFold(buf[:0], n)
 				folded[string(buf)] = -1
 			}
 		}
 		for pos, id := range l.view {
-			buf = appendFold(buf[:0], l.st.entries[id].Name)
+			buf = appendPathFold(buf[:0], l.st.entries[id].Name)
 			if p, ok := folded[string(buf)]; ok && p < 0 {
 				folded[string(buf)] = pos
 			}
@@ -891,7 +896,7 @@ func (l *Lister) IndexesOf(names []string) []int {
 	out := make([]int, len(names))
 	for i, n := range names {
 		if out[i] = exact[n]; out[i] < 0 {
-			out[i] = folded[string(appendFold(nil, n))]
+			out[i] = folded[samePathKey(n)]
 		}
 	}
 	return out

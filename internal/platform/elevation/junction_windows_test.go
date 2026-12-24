@@ -564,6 +564,55 @@ func TestHelperGrantsAtPlace(t *testing.T) {
 	}
 }
 
+// TestHelperReadsAtPlace: the source of a job, or the folder above it, becomes
+// a junction after the roots were fixed and before the lease is taken. With the
+// protection of Windows the helper tells nothing about the target. Without it,
+// List and Stat still do (F22b in docs/milestones/F22.md), but no content is
+// copied from there.
+func TestHelperReadsAtPlace(t *testing.T) {
+	needForeign(t)
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	for _, mode := range []string{"ok", "open"} {
+		for _, above := range []bool{false, true} {
+			name := mode + ", above " + strconv.FormatBool(above)
+			dir := t.TempDir()
+			src, out, dest := filepath.Join(dir, "up", "src"), filepath.Join(dir, "out", "src"), filepath.Join(dir, "dest")
+			for _, d := range []string{src, out, dest} {
+				must(os.MkdirAll(d, 0o755))
+			}
+			must(os.WriteFile(filepath.Join(out, "secret"), []byte("secret"), 0o644))
+			from, to := src, out
+			if above {
+				from, to = filepath.Dir(src), filepath.Dir(out)
+			}
+			roots := elevate.FixRoots([]string{src}, []string{dest})
+			must(os.Rename(from, from+"2"))
+			must((local.FS{}).Junction(to, from))
+			l := helperLeaseAt(t, mode, roots)
+			if mode == "ok" {
+				err := l.List(context.Background(), src, func(b []vfs.Entry) { t.Errorf("%s: listed %v", name, b) })
+				if err == nil {
+					t.Errorf("%s: List succeeded", name)
+				}
+				if e, err := l.Stat(src, "secret"); err == nil {
+					t.Errorf("%s: Stat = %+v", name, e)
+				}
+			}
+			if err := l.CopyFile(context.Background(), filepath.Join(src, "secret"), filepath.Join(dest, "copy"), false, nil); err == nil {
+				t.Errorf("%s: copied", name)
+			}
+			if got := names(t, dest); got != "" {
+				t.Errorf("%s: the target folder has %q", name, got)
+			}
+		}
+	}
+}
+
 // TestHelperWorksAtPlace: the folder of a job, or the one above it, becomes a
 // junction after the roots were fixed and before the lease is taken, for good or
 // only for that moment. No call touches the target of the junction; with roots

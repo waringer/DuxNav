@@ -276,7 +276,7 @@ func (u *Window) updateStatus() (s string, bad, canCheck, news bool) {
 	case c.run != nil:
 		return "Checking for updates…", false, false, u.releaseTag() != ""
 	case c.inst.staged != "":
-		return c.inst.staged + " is ready and will be installed at the next start", false, true, true
+		return u.stagedText(), false, true, true
 	case c.inst.err != nil && !c.inst.errAt.Before(c.checked) && !c.inst.errAt.Before(c.errAt):
 		return "Download failed at " + clockOf(c.inst.errAt) + ": " + c.inst.err.Error(), true, true, c.found.Tag != ""
 	case c.err != nil && !c.errAt.Before(c.checked):
@@ -458,7 +458,7 @@ func (u *Window) layoutUpdateBar(gtx layout.Context, y int) int {
 		return h
 	}
 	if kind == barReady {
-		n.text = "DuxNav " + c.inst.staged + " is ready and will be installed at the next start."
+		n.text = "DuxNav " + u.stagedText() + "."
 	} else {
 		n.text = updateNewsText(c.found.Tag)
 	}

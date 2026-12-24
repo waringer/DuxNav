@@ -20,7 +20,7 @@ import (
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
-// ReadZone: every file is marked as downloaded, but p.exe and p.vbs; that
+// ReadZone: every file is marked as downloaded, but p.exe, p.vbs and the shortcuts; that
 // of e.exe and e.vbs cannot be read. link.exe lies elsewhere, noid.exe has no
 // ID, and of gone.exe nothing is known.
 func (f contentFS) ReadZone(path string) (vfs.FileRange, error) {
@@ -30,7 +30,7 @@ func (f contentFS) ReadZone(path string) (vfs.FileRange, error) {
 	name := filepath.Base(path)
 	r := vfs.FileRange{Place: path, ID: "id of " + name}
 	switch name {
-	case "p.exe", "p.vbs":
+	case "p.exe", "p.vbs", "plain.lnk", "admin.lnk":
 	case "link.exe":
 		r.Place = realProgram
 	case "noid.exe":

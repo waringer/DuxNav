@@ -11,17 +11,32 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/update"
 	"github.com/waringer/DuxNav/internal/version"
 )
 
-// Variables for tests: the executable an update replaces and the folder
-// of the stage.
+// Variables for tests: the executable an update replaces, the folder of the
+// stage and whether DuxNav was started as administrator, when main installs
+// nothing (every program of the account can change the stage).
 var (
 	updateExe      = os.Executable
 	updateStageDir = update.StageDir
+	updateAsAdmin  = platform.ElevatedByUAC
 )
+
+// adminUpdateText is why nothing is installed then.
+const adminUpdateText = "DuxNav runs as administrator and does not install updates then. " +
+	"Start it normally to update, or unpack the new version by hand if only administrators can change its folder."
+
+// stagedText says when the release ready is installed.
+func (u *Window) stagedText() string {
+	if updateAsAdmin() {
+		return u.upd.inst.staged + " is ready. Start DuxNav normally to install it"
+	}
+	return u.upd.inst.staged + " is ready and will be installed at the next start"
+}
 
 // updateInstall is the download of a release and the restart that
 // installs it (V1c). The swap itself is done by main, before the window
@@ -241,8 +256,14 @@ func (u *Window) updateAction() (string, bool) {
 	return "Update", c.found.Tag != ""
 }
 
-// runUpdateAction is the button Update or Restart now.
+// runUpdateAction is the button Update or Restart now. As administrator it
+// only says why it does nothing.
 func (u *Window) runUpdateAction() {
+	if updateAsAdmin() {
+		u.closeAbout() // the dialog would wait behind it
+		u.showError("Update", adminUpdateText)
+		return
+	}
 	if u.upd.inst.staged != "" {
 		restartUpdate(u)
 		return

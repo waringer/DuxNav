@@ -17,7 +17,7 @@ var ErrElevationDeclined = errors.New("elevation declined")
 
 // errStillDenied: the right was there or was added, and the folder still
 // cannot be listed.
-var errStillDenied = errors.New("another entry still denies access; nothing was changed")
+var errStillDenied = errors.New("access is still denied, by another entry, a folder above or the network share; nothing was changed")
 
 // GrantSpec returns the job that gives the current user permanent access to
 // read the folder dir and what inherits from it. place is what dir really was
@@ -72,10 +72,10 @@ func (j *job) grant() {
 		}
 		return
 	}
-	// Another entry denies it. The new one would be of no use: take it back.
+	// Something else denies it. The new right would be of no use: take it back.
 	if before != after {
 		if err := j.removeGrant(sid, before, after); err != nil {
-			j.fail(dir, fmt.Errorf("another entry still denies access, and the new one could not be removed: %v", err), Item{})
+			j.fail(dir, fmt.Errorf("access is still denied, by another entry, a folder above or the network share, and the new right could not be removed: %v", err), Item{})
 			return
 		}
 	}

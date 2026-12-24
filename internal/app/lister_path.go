@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os"
 	"path/filepath"
 	"strings"
 
@@ -118,8 +119,8 @@ func parentOf(path string) (parent, name string) {
 // TypedPath returns the path p as typed or pasted, without quotes around it
 // and without blanks and line breaks that cannot belong to it. Text in quotes
 // stays as it is. Without them a space at the end belongs to the name, and so
-// does one at the beginning, unless a full path, a drive or the name of a
-// location follows.
+// does one at the beginning, unless a full path, one from the root, a drive or
+// the name of a location follows.
 func TypedPath(p string) string {
 	p = strings.Trim(p, "\t\r\n")
 	t := strings.TrimLeft(p, " \t\r\n")
@@ -127,7 +128,7 @@ func TypedPath(p string) string {
 		return strings.Trim(strings.TrimRight(t, " \t\r\n"), `"`)
 	}
 	p = strings.TrimRight(p, `"`)
-	if _, ok := locationName(t); ok && t != "" || filepath.VolumeName(t) != "" || filepath.IsAbs(t) {
+	if _, ok := locationName(t); ok && t != "" || filepath.VolumeName(t) != "" || t != "" && os.IsPathSeparator(t[0]) {
 		return strings.TrimRight(t, `"`)
 	}
 	return p

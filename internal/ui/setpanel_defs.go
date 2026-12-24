@@ -555,7 +555,7 @@ var settingDefs = []settingDef{
 	},
 	{
 		page: setPageJobs, path: "jobs.elevatedIdle", label: "Keep elevated helper after a job",
-		help:   "A job that runs elevated starts a helper with administrator rights (UAC prompt). So does a folder opened as admin, as long as a tab shows it. This long after the last such job or folder it keeps running, and further ones need no prompt; meanwhile programs of your account could use it too.",
+		help:   "A job that runs elevated starts a helper with administrator rights (UAC prompt). So does a folder opened as admin, as long as a tab shows it. This long after the last such job or folder it keeps running, and further ones need no prompt; meanwhile a program of your account that takes control of DuxNav could use it too.",
 		values: app.ElevatedIdleValues,
 		labels: []string{"End at once", "30 seconds", "2 minutes", "10 minutes"},
 		get:    func(s *app.Settings) string { return s.Jobs.ElevatedIdleMode() },

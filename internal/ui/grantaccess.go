@@ -41,12 +41,17 @@ func (u *Window) askGrant(l *app.Lister, dir string, place platform.Folder) {
 	if !app.SamePath(dir, place.Path) {
 		name += "\n\nThe folder really lies here, and its access rights change there:\n" + showHidden(place.Path)
 	}
+	what := "this folder"
+	if isRoot(dir) || isRoot(place.Path) {
+		what = "this whole drive or share"
+		name += "\n\nThis is not a single folder: the right holds for the whole drive or share, wherever it is inherited."
+	}
 	u.askTab(l, widget.Dialog{
 		Title: "Grant permanent access?",
-		Text: name + "\n\nYour account gets the permanent right to read this folder and everything that inherits its access rights. " +
-			"All programs you run can read it then.\n\n" +
+		Text: name + "\n\nYour account gets the permanent right to read " + what + " and everything that inherits its access rights, and to run programs there. " +
+			"All programs you run get it too.\n\n" +
 			"For folders of the system, \"Open as admin\" is the better choice: it changes no rights. " +
-			"Undo takes the right back as long as DuxNav runs, later the Security page of the Windows properties does.",
+			fmt.Sprintf("Undo takes the right back while DuxNav runs and this is among its last %d jobs, later the Security page of the Windows properties does.", undoMax),
 		Buttons: []string{"Grant access", "Cancel"},
 		Cancel:  1,
 	}, 1, func(r widget.DialogResult) {

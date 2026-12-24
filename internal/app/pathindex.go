@@ -4,8 +4,6 @@ import (
 	"hash/maphash"
 	"iter"
 	"strings"
-	"unicode"
-	"unicode/utf8"
 
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
@@ -145,33 +143,3 @@ func (x *pathIndex) has(p string) bool {
 // appendPathFold appends s to b such that paths which samePath calls equal
 // become equal.
 func appendPathFold(b []byte, s string) []byte { return winpath.AppendKey(b, s) }
-
-// appendFold appends s to b with each letter replaced by the smallest one
-// strings.EqualFold calls equal, for names that need not be the same entry.
-// (strings.ToLower leaves some apart, e.g. "ſ" and "s".)
-func appendFold(b []byte, s string) []byte {
-	for i := 0; i < len(s); {
-		if c := s[i]; c < utf8.RuneSelf {
-			if 'a' <= c && c <= 'z' {
-				c -= 'a' - 'A'
-			}
-			b = append(b, c)
-			i++
-			continue
-		}
-		r, n := utf8.DecodeRuneInString(s[i:])
-		i += n
-		// SimpleFold goes up through the equal letters, then back to the
-		// smallest.
-		for {
-			next := unicode.SimpleFold(r)
-			up := next > r
-			r = next
-			if !up {
-				break
-			}
-		}
-		b = utf8.AppendRune(b, r)
-	}
-	return b
-}

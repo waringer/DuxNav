@@ -2,7 +2,6 @@ package app
 
 import (
 	"maps"
-	"strings"
 	"time"
 
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -152,7 +151,7 @@ func (l *Lister) setPlaceholders(key uint64, es []vfs.Entry, keys map[string]Nam
 	}
 	l.idByName("") // builds byName
 	want := make(map[string]bool, len(es))
-	var folded map[string]bool // the names shown, in lower case
+	var shown map[string]bool // the names shown, by samePathKey
 	var added []int32
 	for _, e := range es {
 		if id, ok := l.byName[e.Name]; ok {
@@ -162,16 +161,17 @@ func (l *Lister) setPlaceholders(key uint64, es []vfs.Entry, keys map[string]Nam
 			}
 			continue
 		}
-		if folded == nil {
-			folded = make(map[string]bool, len(l.byName))
+		if shown == nil {
+			shown = make(map[string]bool, len(l.byName))
 			for n := range l.byName {
-				folded[strings.ToLower(n)] = true
+				shown[samePathKey(n)] = true
 			}
 		}
-		if folded[strings.ToLower(e.Name)] {
+		key := samePathKey(e.Name)
+		if shown[key] {
 			continue
 		}
-		folded[strings.ToLower(e.Name)] = true
+		shown[key] = true
 		want[e.Name] = true
 		added = append(added, l.addGhost(e, keys))
 	}
