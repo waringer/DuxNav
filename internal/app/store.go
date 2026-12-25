@@ -12,7 +12,7 @@ type Flag uint8
 const (
 	FlagSelected Flag = 1 << iota
 	FlagRemoved
-	FlagSized // a folder whose Size is its computed size
+	FlagSized // a folder whose Size is its exact size
 	FlagGhost // a placeholder for an entry a job has still to create (SetPlaceholders)
 )
 

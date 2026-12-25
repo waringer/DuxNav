@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // removeRecycle is a recycle bin that deletes.
@@ -77,7 +79,7 @@ func TestUndo(t *testing.T) {
 		root := t.TempDir()
 		os.Mkdir(filepath.Join(root, "a"), 0o755)
 		q := newQueue(t, Config{})
-		i := run(t, q, Spec{Kind: Mkdir, Dest: root, Names: []string{`a\b\c`}})
+		i := run(t, q, Spec{Kind: Mkdir, Dest: root, Names: []string{filepath.Join("a", "b", "c")}})
 		if len(i.Undo) != 2 {
 			t.Fatalf("undo %+v", i.Undo)
 		}
@@ -289,9 +291,10 @@ func TestUndo(t *testing.T) {
 }
 
 func TestCompactUndo(t *testing.T) {
-	mv := func(to string) UndoStep { return UndoStep{Op: UndoMove, From: "x", To: to} }
-	rec := func(to string) UndoStep { return UndoStep{Op: UndoRecycle, To: to} }
-	rm := func(to string) UndoStep { return UndoStep{Op: UndoRmdir, To: to} }
+	p := testtemp.Path
+	mv := func(to string) UndoStep { return UndoStep{Op: UndoMove, From: "x", To: p(to)} }
+	rec := func(to string) UndoStep { return UndoStep{Op: UndoRecycle, To: p(to)} }
+	rm := func(to string) UndoStep { return UndoStep{Op: UndoRmdir, To: p(to)} }
 	got := compactUndo([]UndoStep{
 		mv(`D:\a`), mv(`D:\a\b`), mv(`D:\a`), // within, again
 		rec(`D:\a\c`),            // another kind: stays
@@ -303,24 +306,26 @@ func TestCompactUndo(t *testing.T) {
 		t.Fatalf("%+v", got)
 	}
 	// Renames all stay: a folder and an entry in it.
-	want = []UndoStep{{Op: UndoRename, From: `D:\b`, To: `D:\n`}, {Op: UndoRename, From: `D:\b\c`, To: `D:\n\m`}}
+	want = []UndoStep{{Op: UndoRename, From: p(`D:\b`), To: p(`D:\n`)}, {Op: UndoRename, From: p(`D:\b\c`), To: p(`D:\n\m`)}}
 	if got := compactUndo(want); !slices.Equal(got, want) {
 		t.Fatalf("renames: %+v", got)
 	}
 }
 
 func TestBinInfo(t *testing.T) {
-	if got := binInfo(`C:\$Recycle.Bin\S-1\$Rabc.txt`); got != `C:\$Recycle.Bin\S-1\$Iabc.txt` {
+	p := testtemp.Path
+	if got := binInfo(p(`C:\$Recycle.Bin\S-1\$Rabc.txt`)); got != p(`C:\$Recycle.Bin\S-1\$Iabc.txt`) {
 		t.Fatalf("%q", got)
 	}
-	if got := binInfo(`C:\x\abc.txt`); got != "" {
+	if got := binInfo(p(`C:\x\abc.txt`)); got != "" {
 		t.Fatalf("%q", got)
 	}
 }
 
 func TestDeepestFirst(t *testing.T) {
-	got := deepestFirst([]string{`C:\a`, `C:\a\b\c`, `C:\a\b`})
-	if !slices.Equal(got, []string{`C:\a\b\c`, `C:\a\b`, `C:\a`}) {
+	p := testtemp.Path
+	got := deepestFirst([]string{p(`C:\a`), p(`C:\a\b\c`), p(`C:\a\b`)})
+	if !slices.Equal(got, []string{p(`C:\a\b\c`), p(`C:\a\b`), p(`C:\a`)}) {
 		t.Fatalf("%v", got)
 	}
 }

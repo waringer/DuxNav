@@ -60,6 +60,11 @@ func (j *job) transfer(move bool) {
 			}
 			isDir := se.IsDir()
 			target = j.freeName(parent, func(n int) string { return copyName(name, isDir, n) })
+		} else if se.IsDir() && j.isSame(src, target) {
+			// There already, by another path (a share, a junction): merged with
+			// itself, a move would remove its empty folders.
+			j.fail(target, errSameFolder, Item{})
+			return
 		}
 		it := item{src: src, dst: target, root: src, e: se, top: true, sv: j.volume(src)}
 		j.markPlan(it)
@@ -402,13 +407,14 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 	if !ok {
 		return
 	}
-	shared := "" // the copy, for further names of a file with more
+	shared := ""                       // the copy, for further names of a file with more
+	pre := sourceMark{unchecked: true} // the source before the copy, for a move
 	if f, first := j.sharedFile(it); first {
-		defer func() { f.finish(shared) }() // after a panic too: no one waits for ever
-	} else if f != nil && j.linkShared(f, dst, replace, rights) {
+		defer func() { f.finish(shared, pre) }() // after a panic too: no one waits for ever
+	} else if f != nil && j.linkShared(f, it.src, dst, replace, rights) {
 		j.bytesDone.Add(it.e.Size)
 		j.filesDone.Add(1)
-		j.copied(it, dst, replace, move, kept, sourceMark{unchecked: true}) // checked with the first name
+		j.copied(it, dst, replace, move, kept, f.mark) // still what the first name was copied from
 		return
 	}
 	target, overwrite := dst, false
@@ -422,7 +428,6 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 		j.big.Lock() // before the slots, or two workers could wait for each other
 		defer j.big.Unlock()
 	}
-	pre := sourceMark{unchecked: true} // the source before the copy, for a move
 	var err error
 	release := func() {}
 	defer func() { release() }() // after a panic too; releasing twice is harmless
@@ -552,7 +557,7 @@ func (j *job) copied(it item, dst string, overwrite, move bool, kept *keeper, pr
 		} else {
 			j.restamp(dst) // a step of this job for dst stays valid
 		}
-	case j.settled(it, dst, pre) && j.removeSource(it.src, it.dst, pre, false):
+	case j.settled(it, dst, pre) && j.removeSource(it.src, dst, pre, false):
 		j.addUndo(UndoStep{Op: UndoMove, From: it.src, To: dst})
 	default:
 		kept.add(it.src)
@@ -578,7 +583,8 @@ func (j *job) stamp(path string) *platform.FileStamp {
 // settled tells whether a move may remove the source of it now that it is
 // copied to dst: dst is written to the disk (asking about errors), and the
 // source is unchanged since pre. Otherwise the source stays, which is
-// reported with the move to repeat.
+// reported with the move to repeat: to dst, not to it.dst, where with Keep
+// both the file of someone else is.
 func (j *job) settled(it item, dst string, pre sourceMark) bool {
 	if !it.e.Has(vfs.AttrLink) {
 		for {
@@ -586,13 +592,13 @@ func (j *job) settled(it item, dst string, pre sourceMark) bool {
 			if err == nil {
 				break
 			}
-			if !j.retry(dst, err, Item{it.src, it.dst}) {
+			if !j.retry(dst, err, Item{it.src, dst}) {
 				return false
 			}
 		}
 	}
 	if err := j.unchangedSince(it.src, pre); err != nil {
-		j.fail(it.src, err, Item{it.src, it.dst})
+		j.fail(it.src, err, Item{it.src, dst})
 		return false
 	}
 	return true
@@ -643,6 +649,21 @@ func (j *job) removeRetry(p string, redo Item) bool {
 	}
 }
 
+// listRetry lists the folder p, asking about errors; ok is false if it stays
+// unreadable. redo repeats the step later (Error.Redo).
+func (j *job) listRetry(p string, redo Item) (es []vfs.Entry, ok bool) {
+	for {
+		es = nil // a failed try may have listed a part
+		err := j.fsys().List(j.ctx, p, func(b []vfs.Entry) { es = append(es, b...) })
+		if err == nil {
+			return es, true
+		}
+		if !j.retry(p, err, redo) {
+			return nil, false
+		}
+	}
+}
+
 // moveRename moves src to dst on the same volume. An existing folder is
 // merged entry by entry; other targets follow the conflict policy; a file
 // replaces the target in one step. Where the target turns out to lie on
@@ -679,9 +700,8 @@ func (j *job) moveRename(src, dst string, se vfs.Entry, top bool, copies *[]item
 	srcTree := se.IsDir() && !se.Has(vfs.AttrLink)
 	dstTree := de.IsDir() && !de.Has(vfs.AttrLink)
 	if srcTree && dstTree {
-		var children []vfs.Entry
-		if err := j.fsys().List(j.ctx, src, func(b []vfs.Entry) { children = append(children, b...) }); err != nil {
-			j.fail(src, err, Item{src, dst})
+		children, ok := j.listRetry(src, Item{src, dst})
+		if !ok {
 			return false
 		}
 		for _, e := range children {
@@ -691,19 +711,15 @@ func (j *job) moveRename(src, dst string, se vfs.Entry, top bool, copies *[]item
 			j.addResult(dst)
 		}
 		if j.ctx.Err() == nil {
-			var left bool
-			j.fsys().List(j.ctx, src, func(b []vfs.Entry) { left = left || len(b) > 0 })
-			if !left {
-				if err := j.fsys().Remove(src); err != nil {
-					j.fail(src, err, Item{Src: src})
-				} else {
-					j.sourceRemoved(src)
-				}
+			if left, ok := j.listRetry(src, Item{src, dst}); ok && len(left) == 0 {
+				j.removeRetry(src, Item{Src: src})
 			}
 		}
 		return false
 	}
-	if srcTree || dstTree {
+	// A folder link does not replace a file either, as in place: the file
+	// would have to go before the rename.
+	if srcTree || dstTree || se.IsDir() && !de.IsDir() {
 		j.fail(dst, errTypeClash, Item{src, dst})
 		return false
 	}

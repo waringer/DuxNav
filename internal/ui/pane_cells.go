@@ -149,13 +149,16 @@ func (u *Window) rowIcon(l *app.Lister, i, px int) widget.Icon {
 	}
 	full := l.Join(e.Name)
 	var op paint.ImageOp
-	ok, size := false, 0
+	ok, size, raise := false, 0, 0
 	if u.thumbable(l, i, e) {
 		op, ok = u.thumbView.icon(full, e, px)
-		if !ok {
+		switch h := u.thumbView.height(full, e, px); {
+		case ok && l.View == app.ViewPower:
+			raise = (px - h) / 2 // from the bottom to the middle of the row
+		case !ok && l.View != app.ViewPower:
 			// Until the thumbnail is made: the file icon, as high as the
 			// picture will be (the row may be lower than px).
-			size = u.thumbView.height(full, e, px)
+			size = h
 		}
 	}
 	if !ok {
@@ -163,7 +166,7 @@ func (u *Window) rowIcon(l *app.Lister, i, px int) widget.Icon {
 	}
 	faded := e.IsHidden() || u.cut.has(full) || u.jobMarks.dimmed(full) || l.IsPlaceholder(i)
 	ic := u.linkMark(u.jobBadge(widget.Icon{Op: op, Ok: ok, Faded: faded}, full, px), l, i, px)
-	ic.Size = size
+	ic.Size, ic.Raise = size, raise
 	return ic
 }
 

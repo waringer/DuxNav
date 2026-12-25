@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
@@ -20,6 +21,21 @@ func TestMain(m *testing.M) {
 	code := m.Run()
 	cleanup()
 	os.Exit(code)
+}
+
+// winPath is testtemp.Path.
+func winPath(p string) string { return testtemp.Path(p) }
+
+// foldsCase: names that differ in case are the same here.
+var foldsCase = winpath.Same("a", "A")
+
+// spelled returns other, another spelling of name in upper and lower case,
+// where the two are the same name; else name itself.
+func spelled(name, other string) string {
+	if foldsCase {
+		return other
+	}
+	return name
 }
 
 // testHook is the function behind a package variable that background

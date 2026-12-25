@@ -105,7 +105,7 @@ func (j *job) target(dst string, redo Item) (e vfs.Entry, exists, ok bool) {
 // sourceMark is what a move between volumes knows of a source before it
 // copies it, to tell later whether it may remove it (job.settled).
 type sourceMark struct {
-	unchecked bool                // nothing to compare: a folder link, a further name of a file
+	unchecked bool                // nothing to compare: a folder link, or a copy
 	stamp     *platform.FileStamp // nil: not readable, entry stands in
 	entry     vfs.Entry
 	err       error // neither readable

@@ -65,6 +65,7 @@ With the setting **“Keep hard links when copying”** (page “Jobs” of the 
 
 - Applies to copying and to moving to another drive. Moving on the same drive only renames, and the links always stay.
 - Conflicts in the target (Overwrite, Skip, Keep both) are resolved per name as usual. If the first name is skipped, the next one is copied and the others become links to it.
+- If a file changes while its names are being moved, the names that follow are copied instead of linked.
 - **Undo** removes all names created.
 
 ### Limits

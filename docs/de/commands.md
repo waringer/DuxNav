@@ -88,7 +88,7 @@ Set VIEW=list HIDDEN=on
 | `C:x` | Ein Fehler („… is not a full path“), weil Windows ihn ab einem Ordner nähme, den man nicht sieht |
 
 - In This PC und im Papierkorb gibt es keinen Ordner, ab dem ein relativer Pfad gelten könnte; er ist dort ebenfalls ein Fehler. Nur `Restore TO=` rechnet ab dem Ordner des anderen Listers; zeigt der keinen Ordner, braucht `TO` einen vollen Pfad.
-- **Ein Leerzeichen am Anfang** gehört in `Go`, `Search FROM=` und der Pfadleiste zum Namen: ` foo` ist der Ordner mit dem Leerzeichen. Vor einem vollen Pfad, einem Laufwerk, einem Anführungszeichen oder einem Namen wie „This PC“ zählt es nicht.
+- **Ein Leerzeichen am Anfang** gehört in `Go`, `Search FROM=` und der Pfadleiste zum Namen: ` foo` ist der Ordner mit dem Leerzeichen. Vor einem vollen Pfad, einem Pfad ab der Wurzel wie `\x`, einem Laufwerk, einem Anführungszeichen oder einem Namen wie „This PC“ zählt es nicht.
 - `Go … OTHER` nimmt einen relativen Pfad ab dem Lister, in dem der Befehl läuft, nicht ab dem anderen.
 - Zu einem bloßen Programmnamen bei `Run` siehe [Programme](#programme).
 
@@ -128,7 +128,7 @@ Set VIEW=list HIDDEN=on
 | `Go BACK MENU`, `Go FORWARD MENU` | Verlaufsmenü; mit `OTHER` der Verlauf des anderen Listers |
 | `Go PATH=<Pfad>` oder `Go <Pfad>` | Ordner öffnen; `%VAR%` und `~` werden aufgelöst, [relative Pfade](#relative-pfade) gelten ab dem Ordner des Listers. Ein Dateipfad öffnet ihren Ordner mit dem Cursor auf der Datei |
 | `Go ADMIN` | Einen [Ordner ohne Zugriff](interface.md#ordner-ohne-zugriff) als Administrator öffnen, wie der Button „Open as admin“. Fragt per UAC, außer der erhöhte Hilfsprozess läuft noch. Sonst grau, auch wenn Administratorrechte nicht gereicht haben |
-| `Go GRANT` | Dem eigenen Konto dauerhaft das Leserecht für einen Ordner ohne Zugriff geben, wie der Button „Grant access…“; fragt vorher. `Undo` nimmt es zurück. Sonst grau |
+| `Go GRANT` | Dem eigenen Konto dauerhaft das [Recht „Lesen, Ausführen“](admin.md#dauerhafter-zugriff-mit-grant-access) für einen Ordner ohne Zugriff geben, wie der Button „Grant access…“; fragt vorher. `Undo` nimmt es zurück, solange der Job zu den letzten 20 gehört. Sonst grau |
 | `Go THISPC`, `Go RECYCLEBIN` | „This PC“ bzw. den Papierkorb öffnen |
 | … `NEWTAB` | In einem neuen Tab (mit Pfad, `THISPC` oder `RECYCLEBIN`) |
 | … `NEWTAB BACKGROUND` | In einem neuen Hintergrund-Tab |
@@ -154,7 +154,7 @@ Set VIEW=list HIDDEN=on
 
 | Befehl | Wirkung |
 |---|---|
-| `Set VIEW=details\|list\|medium\|large\|xlarge\|huge\|cycle` | Ansicht des Tabs. Die Kacheln von `medium` bis `huge` haben Icons von 48, 96, 192 und 256 dp. `cycle` nimmt die nächste Ansicht in dieser Reihenfolge, nach `huge` wieder `details` |
+| `Set VIEW=details\|power\|list\|medium\|large\|xlarge\|huge\|cycle` | Ansicht des Tabs. `power` ist Details mit Icons von 48 dp. Die Kacheln von `medium` bis `huge` haben Icons von 48, 96, 192 und 256 dp. `cycle` nimmt die nächste Ansicht in dieser Reihenfolge, nach `huge` wieder `details` |
 | `Set HIDDEN=…`, `SYSTEM=…` | Versteckte bzw. System-Dateien: `toggle`, `on` oder `off` |
 | `Set SORT=name\|size\|type\|modified\|created\|ext\|attr\|origin\|deleted\|folder\|free\|used\|fs` | Nach dieser Spalte sortieren; die Richtung bleibt, weitere Sortierstufen entfallen. `origin` und `deleted` nur im Papierkorb, `folder` nur in Suchergebnissen, `free`, `used` und `fs` nur in This PC (dort sortiert `size` nach der Gesamtgröße) |
 | `Set SORTORDER=asc\|desc\|toggle` | Sortierrichtung |
@@ -230,10 +230,10 @@ Set VIEW=list HIDDEN=on
 | `Run PATH=<Programm> [Parameter …] [DIR=<Ordner>] [ADMIN] [DIRECT] [EACH]` | Programm starten, ohne auf es zu warten |
 
 - `PATH` ist Pflicht. `%VAR%` und `~` werden aufgelöst; ein [relativer Pfad](#relative-pfade) mit Ordneranteil gilt ab dem Ordner des Listers. Eine Webadresse wie `https://…` öffnet sich im Browser.
-- Einen bloßen Namen wie `notepad.exe` sucht Windows, und zwar **zuerst im Arbeitsordner**: Liegt dort eine Datei dieses Namens, startet sie. Sicher ist ein voller Pfad wie `%SystemRoot%\System32\cmd.exe`. Ein Dokument öffnet sich mit seinem Programm.
+- Einen bloßen Namen wie `notepad.exe` sucht Windows, und zwar **zuerst im Arbeitsordner**: Liegt dort eine Datei dieses Namens, startet sie. Das vermeidet ein voller Pfad wie `%SystemRoot%\System32\cmd.exe`. Ein Dokument öffnet sich mit seinem Programm.
 - Die Werte ohne Namen sind die Parameter, jeder einzeln gequotet; `{selpaths}` gibt einen je Datei.
 - `DIR` ist der Arbeitsordner, standardmäßig der Ordner des Listers; in Suchergebnissen gibt es keinen Standard.
-- `ADMIN` startet das Programm mit Administratorrechten (nach der UAC-Abfrage von Windows). PowerShell und Eingabeaufforderung beginnen dann in System32. Am besten mit vollem Pfad: Bei einem bloßen Namen bestimmen Einstellungen des eigenen Benutzerkontos mit, was startet.
+- `ADMIN` startet das Programm mit Administratorrechten (nach der UAC-Abfrage von Windows). PowerShell und Eingabeaufforderung beginnen dann in System32. Am besten mit vollem Pfad: Bei einem bloßen Namen bestimmen Einstellungen des eigenen Benutzerkontos mit, was startet. Auch mit vollem Pfad starten nur `.exe`, `.bat` und `.cmd` unabhängig von den Dateitypen des eigenen Kontos (siehe [Grenzen](admin.md#grenzen)).
 - `DIRECT` startet das Programm als gewöhnlichen Prozess, nicht über die Windows-Shell. App-Aliase wie `wt.exe` (Windows Terminal) brauchen das. Dokumente öffnen sich damit nicht, und mit `ADMIN` geht es nicht. `wt` beachtet den Arbeitsordner nur mit dem Parameter `-d .`.
 - `EACH` startet das Programm einmal je Eintrag, nacheinander. Ab einer bestimmten Zahl von Einträgen fragt DuxNav vorher (Einstellung „Ask before starting a program for many files“, Standard 10). Der erste Fehler stoppt die übrigen Starts.
 - Endet der Name des Programms, des Ziels einer Verknüpfung oder einer Datei unter den Parametern [auf Punkt oder Leerzeichen](file-operations.md#trotzdem-öffnen), startet `Run` nur, wenn die Einstellungen es erlauben. Ein Ordner mit so einem Namen kann nicht Arbeitsordner sein; dann mit `DIR` einen anderen nennen.

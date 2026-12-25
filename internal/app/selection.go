@@ -286,9 +286,9 @@ func (l *Lister) setSelected(id int32, on bool) {
 // SelectedSet returns the names of all selected entries, or nil.
 func (l *Lister) SelectedSet() map[string]bool { return l.selectedSet() }
 
-// SelectNames selects the visible entries whose names are in names (exact
-// match first, else case-insensitive) and returns how many matched; busy
-// ones are not selected.
+// SelectNames selects the visible entries whose names are in names (on Windows
+// without regard to case) and returns how many matched; busy ones are not
+// selected.
 func (l *Lister) SelectNames(names map[string]bool) int { return l.selectNames(names, l.pickAll) }
 
 // selectNames is SelectNames selecting with sel: pickAll for the user,
@@ -298,14 +298,13 @@ func (l *Lister) selectNames(names map[string]bool, sel func(ids []int32, on boo
 	if len(names) == 0 {
 		return 0
 	}
-	folded := make(map[string]bool, len(names))
+	keys := make(map[string]bool, len(names))
 	for n := range names {
-		folded[strings.ToLower(n)] = true
+		keys[samePathKey(n)] = true
 	}
 	var ids []int32
 	for _, id := range l.view {
-		name := l.st.entries[id].Name
-		if names[name] || folded[strings.ToLower(name)] {
+		if keys[samePathKey(l.st.entries[id].Name)] {
 			ids = append(ids, id)
 		}
 	}

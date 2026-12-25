@@ -140,3 +140,40 @@ func TestServerSeq(t *testing.T) {
 		t.Fatalf("Set(3, on) = %q, %v", got, err)
 	}
 }
+
+// TestServerHost: a page whose name was made to lead to this computer (DNS
+// rebinding) sends its own name as host and gets nothing.
+func TestServerHost(t *testing.T) {
+	var s Server
+	defer s.Stop()
+	addr := freeAddr(t)
+	if err := s.Start(addr); err != nil {
+		t.Fatal(err)
+	}
+	for host, want := range map[string]int{
+		addr:               http.StatusOK,
+		"localhost:6060":   http.StatusOK,
+		"LOCALHOST":        http.StatusOK, // port 80 is left out
+		"127.0.0.1":        http.StatusOK,
+		"[::1]":            http.StatusOK,
+		"[::1]:6060":       http.StatusOK,
+		"example.com:6060": http.StatusForbidden,
+		"example.com":      http.StatusForbidden,
+		"192.168.1.5:6060": http.StatusForbidden,
+	} {
+		req, err := http.NewRequest(http.MethodGet, URL(addr)+"cmdline", nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		req.Host = host
+		c := http.Client{Timeout: 5 * time.Second}
+		resp, err := c.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != want {
+			t.Errorf("host %q: status %d, want %d", host, resp.StatusCode, want)
+		}
+	}
+}

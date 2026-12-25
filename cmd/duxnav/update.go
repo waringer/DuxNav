@@ -1,7 +1,6 @@
 package main
 
 import (
-	"errors"
 	"fmt"
 	"log"
 	"os"
@@ -50,18 +49,15 @@ var (
 	elevatedByUAC  = platform.ElevatedByUAC
 )
 
-// errAdminUpdate: every program of the account can change the stage, its
-// checksum too, and must not get a program of its own run or put into a
-// protected folder with administrator rights that way.
-var errAdminUpdate = errors.New("DuxNav runs as administrator and does not install updates then. " +
-	"Start it normally to update, or unpack the new version by hand if only administrators can change its folder")
-
 // installUpdate replaces the running executable with a release that waits
 // in the stage for it (see update.Pending), in a release build only: a dev
-// build sharing the configuration must not put a release over itself, and not
-// as administrator (errAdminUpdate). It returns the executable and the version
-// replaced if it did. A failure is noted in the stage, so the window reports it
-// and it is not tried again.
+// build sharing the configuration must not put a release over itself. Not as
+// administrator either: every program of the account can change the stage, its
+// checksum too, and must not get a program of its own run or put into a
+// protected folder with administrator rights that way. The stage waits for the
+// next normal start then. It returns the executable and the version replaced if
+// it did. A failure is noted in the stage, so the window reports it and it is
+// not tried again.
 func installUpdate() (exe, from string, ok bool) {
 	from = runningVersion()
 	if !update.IsRelease(from) {
@@ -82,11 +78,10 @@ func installUpdate() (exe, from string, ok bool) {
 		return "", "", false
 	}
 	if elevatedByUAC() {
-		err = errAdminUpdate
-	} else {
-		err = st.Install(exe)
+		log.Printf("update: %s not installed as administrator, it waits for a normal start", st.Tag)
+		return "", "", false
 	}
-	if err != nil {
+	if err := st.Install(exe); err != nil {
 		log.Printf("update: installing %s failed: %v", st.Tag, err)
 		if err := st.MarkFailed(err); err != nil {
 			log.Printf("update: %v", err)

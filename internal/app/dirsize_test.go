@@ -123,7 +123,7 @@ func TestDirSizes(t *testing.T) {
 		t.Fatalf("running: %+v %v", ds, ok)
 	}
 	h.wait(t, "a", h.done(j("a")))
-	if ds, _ := s.Get(j("A")); ds != (DirSize{Bytes: 60, Files: 3, Dirs: 1, Done: true}) {
+	if ds, _ := s.Get(j(spelled("a", "A"))); ds != (DirSize{Bytes: 60, Files: 3, Dirs: 1, Done: true}) {
 		t.Fatalf("a: %+v", ds)
 	}
 	if slices.Contains(f.listed, j("a", "link")) {

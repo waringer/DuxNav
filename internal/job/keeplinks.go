@@ -16,15 +16,19 @@ type sharedFiles struct {
 }
 
 // sharedFile is one such file. done is closed once its first name is
-// copied or failed; dst is then the copy, "" if there is none.
+// copied or failed; dst is then the copy, "" if there is none, and mark
+// what a move copied (unchecked for a copy).
 type sharedFile struct {
 	done chan struct{}
 	dst  string
+	mark sourceMark
+	left uint32 // names not seen yet; guarded by sharedFiles.mu
 }
 
-// finish reports the copy of the first name, "" for none.
-func (s *sharedFile) finish(dst string) {
-	s.dst = dst
+// finish reports the copy of the first name, "" for none, and what it was
+// made of.
+func (s *sharedFile) finish(dst string, mark sourceMark) {
+	s.dst, s.mark = dst, mark
 	close(s.done)
 }
 
@@ -38,35 +42,45 @@ func (j *job) sharedFile(it item) (*sharedFile, bool) {
 		return nil, false
 	}
 	id, n, err := j.q.cfg.FileID(it.src)
-	if err != nil || n < 2 {
+	if err != nil {
 		return nil, false
 	}
 	s := &j.shared
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	if f := s.files[id]; f != nil {
+	// A move has removed the names before this one: the last has no other
+	// left. Once all were seen, a file with one name is a new one that got
+	// the same number (Linux gives it away again at once).
+	if f := s.files[id]; f != nil && (n > 1 || f.left > 0) {
+		if f.left > 0 {
+			f.left--
+		}
 		return f, false
+	}
+	if n < 2 {
+		return nil, false
 	}
 	if s.files == nil {
 		s.files = map[platform.FileIdentity]*sharedFile{}
 	}
-	f := &sharedFile{done: make(chan struct{})}
+	f := &sharedFile{done: make(chan struct{}), left: n - 1}
 	s.files[id] = f
 	return f, true
 }
 
-// linkShared makes dst, the target of a further name of f, a hard link to
-// the copy of its first name, waiting for it; overwrite replaces dst. It
+// linkShared makes dst, the target of the further name src of f, a hard link
+// to the copy of its first name, waiting for it; overwrite replaces dst. It
 // reports success; otherwise the name is copied as usual (no copy of the
 // first name, a target without hard links, the job cancelled, a replaced file
-// with rights of its own (rights: look for them), which a link would share).
-func (j *job) linkShared(f *sharedFile, dst string, overwrite, rights bool) bool {
+// with rights of its own (rights: look for them), which a link would share,
+// for a move a file changed since it was copied).
+func (j *job) linkShared(f *sharedFile, src, dst string, overwrite, rights bool) bool {
 	select {
 	case <-f.done:
 	case <-j.ctx.Done():
 		return false
 	}
-	if f.dst == "" || j.gate() != nil {
+	if f.dst == "" || j.gate() != nil || j.unchangedSince(src, f.mark) != nil {
 		return false
 	}
 	if !overwrite {

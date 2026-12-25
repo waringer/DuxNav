@@ -84,9 +84,9 @@ func TestGrantAccess(t *testing.T) {
 		t.Fatal("the button is greyed out")
 	}
 	d.click(d.missingButton(0, 1))
-	d.settle()
-	if q := d.tq(); !q.IsOpen() || q.Title != "Grant permanent access?" || !strings.Contains(q.Text, f.dir) || !strings.Contains(q.Text, "Undo") {
-		t.Fatalf("question open %v, %q", q.IsOpen(), q.Title)
+	d.tabDialogIs("Grant permanent access?") // once it is known where the folder lies
+	if q := d.tq(); !strings.Contains(q.Text, f.dir) || !strings.Contains(q.Text, "Undo") {
+		t.Fatalf("question %q", q.Text)
 	}
 	d.key(key.NameReturn, 0) // the selected button
 	d.settle()
@@ -96,7 +96,7 @@ func TestGrantAccess(t *testing.T) {
 	if err := d.runOn("Go GRANT"); err != nil {
 		t.Fatal(err)
 	}
-	d.settle()
+	d.tabDialogIs("Grant permanent access?")
 	d.key(key.NameLeftArrow, 0)
 	d.key(key.NameReturn, 0)
 	d.waitFor("the list", func() bool { d.frame(); return !l.Missing && l.Len() == 1 })
@@ -125,7 +125,7 @@ func TestGrantAccessFails(t *testing.T) {
 	if err := d.runOn("Go GRANT"); err != nil {
 		t.Fatal(err)
 	}
-	d.settle()
+	d.tabDialogIs("Grant permanent access?")
 	d.key(key.NameLeftArrow, 0)
 	d.key(key.NameReturn, 0)
 	d.waitFor("the error", func() bool { d.frame(); return d.tq().IsOpen() && d.tq().Title == "Cannot grant access" })
@@ -224,8 +224,8 @@ func TestGrantAccessNoQuestion(t *testing.T) {
 	<-asked
 	d.u.lister().Navigate(filepath.Dir(f.dir))
 	close(answer)
+	d.waitFor("the end of the command", func() bool { return len(d.tv().waiting) == 0 })
 	d.settle()
-	d.frame()
 	if d.tq().IsOpen() || d.u.dlg.IsOpen() {
 		t.Error("asked for a folder the tab left")
 	}

@@ -15,6 +15,7 @@ import (
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/elevation"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/stage"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -38,10 +39,13 @@ var (
 // OpenAdminFile): programs run with the rights of the user and cannot read
 // it, so they run as administrator or, with lister.adminCopies, get a copy,
 // as the user says. A program gets no copy, it would lack the files next to
-// it. A shortcut is only read to follow it; that needs no question.
+// it. A shortcut is only read to follow it; that needs no question unless it
+// wants administrator rights.
 func (u *Window) openAdminFile(l *app.Lister, f app.AdminFile) {
-	switch {
-	case app.IsProgram(f.Entry.Name):
+	// Dots and spaces at the end do not change what Windows takes a file for:
+	// a copy of "x.exe." could run.
+	switch name := strings.TrimRight(f.Entry.Name, ". "); {
+	case app.IsProgram(name):
 		end, _ := l.BeginOpen(f.Path, false) // Activate does not ask again meanwhile
 		go func() {
 			p := programOf(f)
@@ -53,8 +57,14 @@ func (u *Window) openAdminFile(l *app.Lister, f app.AdminFile) {
 			})
 		}()
 		return
-	case isShortcut(f.Entry.Name):
-		l.OpenShortcut(f, u.hwnd())
+	case isShortcut(name):
+		l.OpenShortcut(f, u.hwnd(), func(link platform.Link, start func()) {
+			u.post(func() {
+				if !f.Left() {
+					u.askAdminShortcut(l, f, link, start)
+				}
+			})
+		})
 		return
 	}
 	end, _ := l.BeginOpen(f.Path, false) // Activate does not ask again meanwhile
@@ -143,6 +153,9 @@ var errNoID = errors.New("the file system cannot tell this program from another 
 
 // programOf reads what is to be known of f. It may block.
 func programOf(f app.AdminFile) program {
+	if winpath.Inexact(f.Path) {
+		return program{from: originUnknown, err: winpath.ErrInexact} // the starter refuses it
+	}
 	r, ok := f.FS.(vfs.ZoneReader)
 	if !ok {
 		return program{from: originUnknown, err: vfs.ErrUnsupported}
@@ -211,6 +224,33 @@ func (u *Window) askAdminProgram(l *app.Lister, f app.AdminFile, p program) {
 	}, 1, func(r widget.DialogResult) {
 		if r.Button == 0 {
 			u.openAsAdmin(l, f, func(owner uintptr) error { return startAsAdmin(owner, p.place, p.id) })
+		}
+	})
+}
+
+// askAdminShortcut asks whether to start link, which the shortcut f holds, as
+// administrator, as it wants to; start does it. Enter alone never does.
+func (u *Window) askAdminShortcut(l *app.Lister, f app.AdminFile, link platform.Link, start func()) {
+	args := showHidden(strings.TrimSpace(link.Args))
+	if utf8.RuneCountInString(args) > maxExtraParams {
+		u.tabError(l, "Cannot open "+showHidden(f.Entry.Name), "This shortcut starts a program as administrator, but it passes more parameters than this question can show.")
+		return
+	}
+	s := "This shortcut starts as administrator:\n" + showHidden(link.Target)
+	if args != "" {
+		s += "\n\nWith these parameters:\n" + args
+	}
+	if !app.SamePath(link.Dir, platform.StartDir(link.Target)) {
+		s += "\n\nIn this working folder:\n" + showHidden(link.Dir)
+	}
+	u.askTab(l, widget.Dialog{
+		Title:   "Open " + showHidden(f.Entry.Name) + "?",
+		Text:    s + "\n\nAs administrator it can change everything on this computer. Windows will ask too, but does not show all of this.",
+		Buttons: []string{"Open as administrator", "Cancel"},
+		Cancel:  1,
+	}, 1, func(r widget.DialogResult) {
+		if r.Button == 0 {
+			start()
 		}
 	})
 }

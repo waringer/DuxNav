@@ -13,7 +13,8 @@ import (
 )
 
 // TestInstallUpdateAsAdmin: started with UAC, DuxNav leaves its executable
-// alone, whatever waits in the stage, and the stage says why. Else it installs.
+// alone, whatever waits in the stage, and the stage as well: the next normal
+// start installs it.
 func TestInstallUpdateAsAdmin(t *testing.T) {
 	const old, tag = "Alpha-2026-12-09.01", "Alpha-2026-12-10.01"
 	oldVersion, oldExe, oldUAC := runningVersion, runningExe, elevatedByUAC
@@ -55,8 +56,12 @@ func TestInstallUpdateAsAdmin(t *testing.T) {
 			t.Errorf("as administrator %v: installed %v, the executable is %q", admin, ok, now)
 		}
 		if admin {
-			if st, err := update.Load(dir); err != nil || st.Failed != errAdminUpdate.Error() {
+			if st, err := update.Load(dir); err != nil || st.Failed != "" {
 				t.Errorf("stage %+v, %v", st, err)
+			}
+			elevatedByUAC = func() bool { return false }
+			if _, from, ok := installUpdate(); !ok || from != old {
+				t.Errorf("the normal start after it: installed %v over %q", ok, from)
 			}
 		}
 	}

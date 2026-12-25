@@ -204,11 +204,15 @@ func TestLeaseRead(t *testing.T) {
 	folder := platform.Folder{Path: in}
 	_, _, grant := l.GrantRead(folder, "S-1")
 	_, rights := l.UserRights(folder, "S-1")
+	link := l.Link(t.Context(), in, in)
+	if !windowsPaths && errors.Is(link, errors.ErrUnsupported) {
+		link = ErrReadOnly // no shortcut files here: nothing to send
+	}
 	for name, err := range map[string]error{
 		"Remove": l.Remove(in), "Mkdir": l.Mkdir(in), "Rename": l.Rename(in, in), "RenameReplace": l.RenameReplace(in, in),
 		"Flush": l.Flush(in), "CopyDirLink": l.CopyDirLink(in, in), "CopyMeta": l.CopyMeta(in, in), "Create": l.Create(in, nil),
 		"HardLink": l.HardLink(in, in), "Symlink": l.Symlink(in, in, false), "Junction": l.Junction(in, in),
-		"Link": l.Link(t.Context(), in, in), "Recycle": l.Recycle(t.Context(), []string{in}, 0, nil), "InheritACL": l.InheritACL(in),
+		"Link": link, "Recycle": l.Recycle(t.Context(), []string{in}, 0, nil), "InheritACL": l.InheritACL(in),
 		"GrantRead": grant, "UserRights": rights, "SetUserRights": l.SetUserRights(folder, "S-1", ""), "CreateWithACL": withACL, "SameFile": same, "Into": into, "CopyFile": l.CopyFile(t.Context(), in, in, false, nil),
 	} {
 		if !errors.Is(err, ErrReadOnly) {

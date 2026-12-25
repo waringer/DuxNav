@@ -18,6 +18,8 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/elevate"
+	"github.com/waringer/DuxNav/internal/job"
+	"github.com/waringer/DuxNav/internal/platform/elevation"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
@@ -117,6 +119,85 @@ func TestOpenAsAdminFails(t *testing.T) {
 		l := d.u.lister()
 		if !l.Denied || missingReason(l) != c.reason || d.tv().missing.enabled[0] != c.enabled || d.u.dlg.IsOpen() || d.tq().IsOpen() {
 			t.Errorf("%v: denied %v, reason %q, enabled %v, dialog %v", c.err, l.Denied, missingReason(l), d.tv().missing.enabled, d.u.dlg.IsOpen())
+		}
+	}
+}
+
+// Blocked by a policy, the notice says so and frames "Retry" as the main
+// button; "Open as admin" can still be tried.
+func TestOpenAsAdminBlocked(t *testing.T) {
+	d, _ := adminDriver(t, func(context.Context, string) (vfs.Provider, func(), error) {
+		return nil, nil, openAdminErr(elevation.ErrBlocked)
+	})
+	l := d.u.lister()
+	if main := missingLabels(l)[missingMain(l)]; main != "Open as admin" {
+		t.Fatalf("before: main button %q", main)
+	}
+	if err := d.runOn("Go ADMIN"); err != nil {
+		t.Fatal(err)
+	}
+	d.settle()
+	if s := missingReason(l); s != "No administrator rights: blocked by a policy of your organization" {
+		t.Errorf("reason %q", s)
+	}
+	if main := missingLabels(l)[missingMain(l)]; main != "Retry" || !d.tv().missing.enabled[0] {
+		t.Errorf("main button %q, enabled %v", main, d.tv().missing.enabled)
+	}
+	if err := openAdminErr(elevation.ErrBlocked); err != app.ErrAdminBlocked {
+		t.Errorf("blocked: %v is not the error of the lister", err)
+	}
+	if err := openAdminErr(elevation.ErrDeclined); err != app.ErrAdminDeclined {
+		t.Errorf("declined: %v", err)
+	}
+	if other := errors.New("no pipe"); openAdminErr(other) != other {
+		t.Error("another error changed")
+	}
+}
+
+// A job says why it cannot run as administrator, with one full stop.
+func TestElevateFailedText(t *testing.T) {
+	for err, want := range map[error]string{
+		elevation.ErrBlocked:                   "Running as administrator failed: blocked by a policy of your organization.",
+		errors.New("This program is blocked."): "Running as administrator failed: This program is blocked.",
+	} {
+		q := failureQuestion(1, job.Copy, &job.Failure{Error: job.Error{Path: "x", Err: fs.ErrPermission}, ElevateErr: elevateErr(err)})
+		if !strings.HasSuffix(q.dlg.Text, "\n\n"+want) {
+			t.Errorf("%v: %q", err, q.dlg.Text)
+		}
+	}
+}
+
+// A long reason goes on to further lines, a short one has one; the buttons
+// follow below it and stay in the tab, however long it is.
+func TestNoticeReasonWraps(t *testing.T) {
+	reason := ""
+	d, _ := adminDriver(t, func(context.Context, string) (vfs.Provider, func(), error) { return nil, nil, errors.New(reason) })
+	l, n := d.u.lister(), &d.tv().missing
+	row := d.u.th.RowHeight
+	var last int
+	for i, c := range []struct {
+		words    int
+		min, max int // height in rows
+	}{{1, 1, 1}, {60, 2, 8}, {5000, 9, 100}} {
+		reason = strings.Repeat("word ", c.words)
+		if err := d.runOn("Go ADMIN"); err != nil {
+			t.Fatal(err)
+		}
+		d.settle()
+		if l.AdminError != reason || n.reasonH < c.min*int(row) || n.reasonH > c.max*int(row) || n.reasonH <= last {
+			t.Errorf("%d words: reason %d high, before %d, row %v", c.words, n.reasonH, last, row)
+		}
+		last = n.reasonH
+		if bottom := n.btnsAt.Y + int(d.u.th.BarHeight); bottom > d.u.panes[0].listRect.Dy() {
+			t.Errorf("%d words: buttons end at %d of %d", c.words, bottom, d.u.panes[0].listRect.Dy())
+		}
+		// The click lands on the button drawn below the reason.
+		if i == 2 {
+			d.click(d.missingButton(0, 3)) // Go up
+			d.settle()
+			if l.Missing {
+				t.Error("Go up below a long reason does nothing")
+			}
 		}
 	}
 }

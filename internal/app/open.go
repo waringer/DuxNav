@@ -194,10 +194,12 @@ func SetLinkStarter(start func(file, params, dir string, admin bool, owner uintp
 
 // OpenShortcut follows the shortcut f like Activate, without a copy on the
 // disk: a folder is shown in the tab, anything else starts with the rights
-// of the user, or elevated if the shortcut says so (owner is the window the
-// UAC prompt belongs to). When the tab leaves the folder opened as admin
-// before, nothing is started or reported.
-func (l *Lister) OpenShortcut(f AdminFile, owner uintptr) {
+// of the user. If the shortcut wants administrator rights, ask is called
+// instead, in the background: link is what it starts, with a working folder,
+// and start does that, whatever the shortcut says by then (owner is the window
+// the UAC prompt belongs to). When the tab leaves the folder opened as admin
+// before, nothing is asked, started or reported.
+func (l *Lister) OpenShortcut(f AdminFile, owner uintptr, ask func(link platform.Link, start func())) {
 	end, ok := l.BeginOpen(f.Path, true)
 	if !ok {
 		return
@@ -210,24 +212,54 @@ func (l *Lister) OpenShortcut(f AdminFile, owner uintptr) {
 			dir, err = "", context.Cause(f.ctx)
 		}
 		if err == nil && dir == "" {
-			wd := link.Dir
-			if wd == "" {
-				wd = platform.StartDir(link.Target)
+			if link.Dir == "" {
+				link.Dir = platform.StartDir(link.Target)
 			}
-			err = startLinked(link.Target, link.Args, wd, link.Admin, owner)
+			if link.Admin {
+				ask(link, func() { l.startShortcut(f, link, owner) })
+				return
+			}
+			err = startLinked(link.Target, link.Args, link.Dir, false, owner)
 		}
-		if errors.Is(err, context.Canceled) || errors.Is(err, platform.ErrDeclined) {
+		if err != nil {
+			l.shortcutFailed(f, err)
 			return
 		}
 		l.mu.Lock()
 		defer l.mu.Unlock()
-		switch {
-		case err != nil:
-			l.inbox.message = cannotOpen(f.Entry.Name, err)
-		case dir != "" && l.inbox.gen == gen:
+		if dir != "" && l.inbox.gen == gen {
 			l.inbox.follow = dir
 		}
 	}()
+}
+
+// startShortcut starts link, read from the shortcut f, as administrator, in
+// the background; not after the tab left the folder.
+func (l *Lister) startShortcut(f AdminFile, link platform.Link, owner uintptr) {
+	if f.Left() {
+		return
+	}
+	end, ok := l.BeginOpen(f.Path, true)
+	if !ok {
+		return
+	}
+	go func() {
+		defer end()
+		if err := startLinked(link.Target, link.Args, link.Dir, true, owner); err != nil {
+			l.shortcutFailed(f, err)
+		}
+	}()
+}
+
+// shortcutFailed reports why the shortcut f was not followed, unless the user
+// gave it up.
+func (l *Lister) shortcutFailed(f AdminFile, err error) {
+	if errors.Is(err, context.Canceled) || errors.Is(err, platform.ErrDeclined) {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.inbox.message = cannotOpen(f.Entry.Name, err)
 }
 
 // resolveShortcut reads the shortcut f and returns the folder it points to,

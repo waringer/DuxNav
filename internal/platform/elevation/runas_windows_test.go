@@ -43,5 +43,11 @@ func TestRunasSelf(t *testing.T) {
 	fail = windows.ERROR_ACCESS_DENIED
 	if _, err := runasSelf(0, HelperFlag); !errors.Is(err, windows.ERROR_ACCESS_DENIED) || errors.Is(err, ErrDeclined) {
 		t.Errorf("failed: %v", err)
+	} else if err.Error() != windows.ERROR_ACCESS_DENIED.Error() {
+		t.Errorf("the user reads %q", err)
+	}
+	fail = windows.ERROR_ACCESS_DISABLED_BY_POLICY
+	if _, err := runasSelf(0, HelperFlag); err != ErrBlocked {
+		t.Errorf("blocked by a policy: %v", err)
 	}
 }

@@ -78,9 +78,9 @@ func checkProgram(path, id string) error {
 	case winpath.Inexact(path):
 		return winpath.ErrInexact
 	case !filepath.IsAbs(path) || !platform.IsProgram(path):
-		return errors.New("elevation: not the full path of a program")
+		return errors.New("not the full path of a program")
 	case id == "":
-		return errors.New("elevation: not known which file the program is")
+		return errors.New("not known which file the program is")
 	}
 	return platform.CheckBatch(path)
 }

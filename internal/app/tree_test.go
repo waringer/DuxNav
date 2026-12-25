@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -169,7 +170,7 @@ func TestTreeTouched(t *testing.T) {
 	if rootNode.Loading || len(rootNode.Children) != 3 {
 		t.Fatal("Touched(nil) reloaded")
 	}
-	tr.Touched([]string{strings.ToUpper(root), filepath.Join(root, "dst")})
+	tr.Touched([]string{spelled(root, strings.ToUpper(root)), filepath.Join(root, "dst")})
 	wait("reload", func() bool { return !rootNode.Loading && len(rootNode.Children) == 2 })
 	if child("dst") != dst || !dst.Expandable() || dst.Loaded {
 		t.Fatalf("dst: same %v sub %v loaded %v", child("dst") == dst, dst.Sub, dst.Loaded)
@@ -234,7 +235,8 @@ func TestTreeReveal(t *testing.T) {
 }
 
 func TestRevealChain(t *testing.T) {
-	if g, c := revealChain(`\\srv\share\a`); g != GroupNetwork || !slices.Equal(c, []string{`\\srv`, `\\srv\share`, `\\srv\share\a`}) {
+	// Folders in a share: UNC paths are Windows only.
+	if g, c := revealChain(`\\srv\share\a`); runtime.GOOS == "windows" && (g != GroupNetwork || !slices.Equal(c, []string{`\\srv`, `\\srv\share`, `\\srv\share\a`})) {
 		t.Fatalf("unc: %s %v", g, c)
 	}
 	root := t.TempDir()
@@ -247,14 +249,15 @@ func TestRevealChain(t *testing.T) {
 func TestTreeServersAndFavorites(t *testing.T) {
 	tr, _ := newTestTree(t, []string{GroupFavorites, GroupNetwork}, nil)
 	tr.SetRecentServers([]string{`\\a`, `\\b`})
-	tr.AddRecentServer(`\\B`)
-	if !slices.Equal(tr.RecentServers, []string{`\\B`, `\\a`}) {
+	again := spelled(`\\b`, `\\B`)
+	tr.AddRecentServer(again)
+	if !slices.Equal(tr.RecentServers, []string{again, `\\a`}) {
 		t.Fatalf("recent %v", tr.RecentServers)
 	}
 	missing := filepath.Join(t.TempDir(), "gone")
 	tr.SetFavorites([]Favorite{{Name: "Gone", Path: missing}, {Name: "Share", Path: `\\c\share`}})
 	net := tr.Group(GroupNetwork)
-	if got := labels(net.Children); !slices.Equal(got, []string{`\\B`, `\\a`, `\\c`}) {
+	if got := labels(net.Children); !slices.Equal(got, []string{again, `\\a`, `\\c`}) {
 		t.Fatalf("servers %v", got)
 	}
 	fav := tr.Group(GroupFavorites)
@@ -285,13 +288,13 @@ func TestTreeForgetServers(t *testing.T) {
 	tr.SetRecentServers([]string{`\\a`, `\\b`, `\\c`})
 	tr.SetFavorites([]Favorite{{Name: "Share", Path: `\\c\share`}})
 	net := tr.Group(GroupNetwork)
-	if !tr.RemoveRecentServer(`\\A`) || tr.RemoveRecentServer(`\\x`) {
+	if !tr.RemoveRecentServer(spelled(`\\a`, `\\A`)) || tr.RemoveRecentServer(`\\x`) {
 		t.Fatal("remove")
 	}
 	if got := labels(net.Children); !slices.Equal(got, []string{`\\b`, `\\c`}) {
 		t.Fatalf("after remove %v", got)
 	}
-	if !tr.FavoriteServer(`\\C`) || tr.FavoriteServer(`\\b`) || !tr.IsRecentServer(`\\B`) {
+	if !tr.FavoriteServer(spelled(`\\c`, `\\C`)) || tr.FavoriteServer(`\\b`) || !tr.IsRecentServer(spelled(`\\b`, `\\B`)) {
 		t.Fatal("favorite or recent server")
 	}
 	tr.RemoveRecentServer(`\\c`) // the favorite keeps it
@@ -344,7 +347,11 @@ func TestFavorites(t *testing.T) {
 	if err != nil || strings.Count(string(data), `"icon"`) != 1 {
 		t.Fatalf("an empty icon is saved: %s %v", data, err)
 	}
-	for p, want := range map[string]string{`\\srv`: "srv", `\\srv\share\x`: "x", ThisPC: "This PC"} {
+	inShare := `\\srv\share\x`
+	if runtime.GOOS != "windows" {
+		inShare = "/share/x" // UNC paths are Windows only
+	}
+	for p, want := range map[string]string{`\\srv`: "srv", inShare: "x", ThisPC: "This PC"} {
 		if got := FavoriteName(p); got != want {
 			t.Errorf("FavoriteName(%q) = %q", p, got)
 		}
@@ -375,7 +382,7 @@ func TestFavoriteSetPath(t *testing.T) {
 	}{
 		{"  ", ErrFavoriteNoPath},
 		{`sub\dir`, ErrFavoriteRelative},
-		{b + `\`, FavoriteError("Mine is already a favorite.")},
+		{b + string(filepath.Separator), FavoriteError("Mine is already a favorite.")},
 	} {
 		if err := f.SetPath(0, bad.path); err != bad.want {
 			t.Errorf("SetPath(%q) = %v, want %v", bad.path, err, bad.want)
@@ -384,7 +391,7 @@ func TestFavoriteSetPath(t *testing.T) {
 	if changes != 0 || f.Items[0].Path != a {
 		t.Fatalf("refused paths changed %v (%d changes)", f.Items[0], changes)
 	}
-	if err := f.SetPath(0, `"`+c+`\"`); err != nil {
+	if err := f.SetPath(0, `"`+c+string(filepath.Separator)+`"`); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.SetPath(1, "this pc"); err != nil {
@@ -423,7 +430,7 @@ func TestFavoriteInsert(t *testing.T) {
 	}{
 		{"", ErrFavoriteNoPath},
 		{`sub\dir`, ErrFavoriteRelative},
-		{a + `\`, FavoriteError("Alpha is already a favorite.")},
+		{a + string(filepath.Separator), FavoriteError("Alpha is already a favorite.")},
 	} {
 		if err := f.Insert(1, Favorite{Path: bad.path}); err != bad.want {
 			t.Errorf("Insert(%q) = %v, want %v", bad.path, err, bad.want)
@@ -432,7 +439,7 @@ func TestFavoriteInsert(t *testing.T) {
 	if changes != 0 || len(f.Items) != 2 {
 		t.Fatalf("refused paths changed %v (%d changes)", f.Items, changes)
 	}
-	if err := f.Insert(1, Favorite{Name: "  ", Path: `"` + b + `\"`}); err != nil {
+	if err := f.Insert(1, Favorite{Name: "  ", Path: `"` + b + string(filepath.Separator) + `"`}); err != nil {
 		t.Fatal(err)
 	}
 	if err := f.Insert(9, Favorite{Name: "Home", Path: "this pc", Icon: "tabler:home"}); err != nil {
@@ -571,7 +578,10 @@ func TestTreeDisconnectedDrive(t *testing.T) {
 // an access outside the tree, loads again after RefreshFailed: no error,
 // expandable, and the tree reveals the lister's folder on it.
 func TestTreeRefreshFailedDrive(t *testing.T) {
-	const drive, dir = `Q:\`, `Q:\cache`
+	drive, dir := `Q:\`, `Q:\cache`
+	if runtime.GOOS != "windows" {
+		drive, dir = "/", "/cache"
+	}
 	f := reconnectFS{denyFS{dirs: map[string][]vfs.Entry{
 		drive: {{Name: "cache", Attr: vfs.AttrDir}},
 		dir:   {},
@@ -611,8 +621,8 @@ func TestTreeRefreshFailed(t *testing.T) {
 		on:    {{Name: "pub", Attr: vfs.AttrDir}},
 		empty: {},
 		// An empty folder is no failure: it is not read again.
-		on + `\pub`:     {{Name: "sub", Attr: vfs.AttrDir}},
-		on + `\pub\sub`: {},
+		on + `\pub`:                     {{Name: "sub", Attr: vfs.AttrDir}},
+		filepath.Join(on+`\pub`, "sub"): {},
 	}}, map[string]error{off: errors.New("network path not found")}, nil}
 	tr, wait := newTestTree(t, []string{GroupNetwork}, nil)
 	tr.fs = f

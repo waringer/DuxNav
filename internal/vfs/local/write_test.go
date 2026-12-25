@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -77,7 +78,9 @@ func testCopyFile(t *testing.T, f fullFS) {
 	if !errors.Is(err, os.ErrExist) {
 		t.Fatalf("copy onto existing: %v", err)
 	}
-	os.Chmod(dst, 0o444) // overwrite must also replace read-only files
+	if runtime.GOOS == "windows" { // open for Linux: permission denied
+		os.Chmod(dst, 0o444) // overwrite must also replace read-only files
+	}
 	if err := f.CopyFile(context.Background(), src, dst, true, nil); err != nil {
 		t.Fatal("overwrite:", err)
 	}

@@ -1,9 +1,6 @@
 package app
 
-import (
-	"slices"
-	"strings"
-)
+import "slices"
 
 type viewResult struct {
 	gen, viewGen uint64
@@ -257,7 +254,7 @@ func (l *Lister) findName(name string) int {
 		}
 	}
 	for pos, id := range l.view {
-		if strings.EqualFold(l.st.entries[id].Name, name) {
+		if samePath(l.st.entries[id].Name, name) {
 			return pos
 		}
 	}

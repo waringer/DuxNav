@@ -22,13 +22,21 @@ var openAdmin = func(u *Window) func(context.Context, string) (vfs.Provider, fun
 
 func (u *Window) openAdmin(ctx context.Context, dir string) (vfs.Provider, func(), error) {
 	p, release, err := u.elevManager().GetRead(ctx, []string{dir})
-	if errors.Is(err, elevation.ErrDeclined) {
-		return nil, nil, app.ErrAdminDeclined
-	}
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, openAdminErr(err)
 	}
 	return adminFS{p}, release, nil
+}
+
+// openAdminErr is err of the manager as the lister knows it.
+func openAdminErr(err error) error {
+	switch {
+	case errors.Is(err, elevation.ErrDeclined):
+		return app.ErrAdminDeclined
+	case errors.Is(err, elevation.ErrBlocked):
+		return app.ErrAdminBlocked
+	}
+	return err
 }
 
 // adminFS is the helper's file system with the refusals of the helper as

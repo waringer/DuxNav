@@ -12,6 +12,9 @@ import (
 var (
 	// ErrAdminDeclined: the user declined the prompt.
 	ErrAdminDeclined = errors.New("administrator rights declined")
+	// ErrAdminBlocked: a policy forbids administrator rights; trying again
+	// will hardly help.
+	ErrAdminBlocked = errors.New("blocked by a policy of your organization")
 	// ErrAdminEnded: the file system works no longer (the helper ended).
 	// Like ErrAdminOutside it counts as missing rights.
 	ErrAdminEnded error = adminError("the administrator rights have ended")
@@ -73,18 +76,24 @@ func (l *Lister) CanRetryAsAdmin() bool {
 	return l.OpenAdmin != nil && l.Denied && !l.DeniedAdmin && !l.Loading
 }
 
+// AdminBlocked reports whether the last RetryAsAdmin failed with
+// ErrAdminBlocked.
+func (l *Lister) AdminBlocked() bool { return l.AdminError == ErrAdminBlocked.Error() }
+
 // RetryAsAdmin lists the denied location with administrator rights
 // (OpenAdmin). They hold for the folders below too, until the tab leaves it
-// or is closed. Only the user asks for this: no other load does.
+// or is closed. Only the user asks for this: no other load does. If the
+// location turns out to be a file, which nothing told before, its folder is
+// listed instead.
 func (l *Lister) RetryAsAdmin() {
 	if l.CanRetryAsAdmin() {
-		l.load(loadTarget{path: l.Path, refresh: true, missing: true, admin: true})
+		l.load(loadTarget{path: l.Path, selectName: l.deniedName, refresh: true, missing: true, admin: true, fileToFolder: true})
 	}
 }
 
 // openAdmin asks for a grant for the location path of load gen, on its
-// goroutine, and hands it to Update. It returns nil and no error if the
-// load was given up meanwhile.
+// goroutine, and hands it to Update; one handed over before ends. It returns
+// nil and no error if the load was given up meanwhile.
 func (l *Lister) openAdmin(ctx context.Context, gen uint64, path string) (*adminGrant, error) {
 	p, release, err := l.OpenAdmin(ctx, path)
 	if err != nil {
@@ -97,6 +106,7 @@ func (l *Lister) openAdmin(ctx context.Context, gen uint64, path string) (*admin
 	l.mu.Lock()
 	ok := l.inbox.gen == gen && !l.inbox.closed && ctx.Err() == nil
 	if ok {
+		l.takeGrant().end()
 		l.inbox.grant = g
 	}
 	l.mu.Unlock()

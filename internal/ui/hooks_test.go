@@ -39,6 +39,7 @@ var (
 	viewerReadAtHook   testHook[func(viewerFile, int64, int) ([]byte, error)]
 	updateExeHook      testHook[func() (string, error)]
 	updateStageDirHook testHook[func() (string, error)]
+	updateAsAdminHook  testHook[func() bool] // false, however the tests run
 	openCopyHook       testHook[func(context.Context, stage.Source, func(int64)) (string, error)]
 	removeCopiesHook   testHook[func() error]
 )
@@ -75,6 +76,9 @@ func installHooks() {
 	}
 	updateExe = func() (string, error) { return updateExeHook.get()() }
 	updateStageDir = func() (string, error) { return updateStageDirHook.get()() }
+	normal := func() bool { return false }
+	updateAsAdminHook.f.Store(&normal)
+	updateAsAdmin = func() bool { return updateAsAdminHook.get()() }
 	copyOne, removeAll := openCopy, removeCopies
 	openCopyHook.f.Store(&copyOne)
 	removeCopiesHook.f.Store(&removeAll)

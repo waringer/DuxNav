@@ -138,7 +138,7 @@ func presetFits(vp viewPreset, kind int) bool {
 }
 
 // viewNames are the values of Set VIEW, in the order of the menu.
-var viewNames = []string{"details", "list", "medium", "large", "xlarge", "huge"}
+var viewNames = []string{"details", "power", "list", "medium", "large", "xlarge", "huge"}
 
 // viewName returns the value of Set VIEW for v.
 func viewName(v app.ViewMode) string {

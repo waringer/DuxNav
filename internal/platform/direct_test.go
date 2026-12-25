@@ -2,13 +2,14 @@ package platform
 
 import (
 	"errors"
+	"path/filepath"
 	"testing"
 )
 
 // The path stays one parameter; what the command says is kept if it does
 // that already or the path has no spaces.
 func TestQuoteFile(t *testing.T) {
-	const spaced, plain = `X:\a b\c d.txt`, `X:\ab\cd.txt`
+	spaced, plain := filepath.FromSlash("X:/a b/c d.txt"), filepath.FromSlash("X:/ab/cd.txt")
 	for _, c := range []struct{ tmpl, spaced string }{ // "": refused
 		{`"%1"`, `"%1"`},
 		{`%1`, `"%1"`},

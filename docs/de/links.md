@@ -65,6 +65,7 @@ Mit der Einstellung **„Keep hard links when copying“** (Seite „Jobs“ des
 
 - Gilt für Kopieren und für Verschieben auf ein anderes Laufwerk. Verschieben auf demselben Laufwerk benennt nur um; die Links bleiben dabei immer erhalten.
 - Konflikte im Ziel (Overwrite, Skip, Keep both) werden je Name wie sonst gelöst. Wird der erste Name übersprungen, wird der nächste kopiert, und die anderen werden Links darauf.
+- Ändert sich eine Datei, während ihre Namen verschoben werden, werden die folgenden Namen kopiert statt verlinkt.
 - **Rückgängig** entfernt alle angelegten Namen.
 
 ### Grenzen

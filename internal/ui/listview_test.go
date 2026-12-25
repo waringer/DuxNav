@@ -120,8 +120,9 @@ func TestListView(t *testing.T) {
 	if l.View != app.ViewIcons {
 		t.Fatalf("ctrl+wheel up: %v", l.View)
 	}
-	d.wheel(d.itemPoint(0), 120, key.ModShortcut)
-	d.wheel(d.itemPoint(0), 120, key.ModShortcut)
+	for range 3 { // List, Power, Details
+		d.wheel(d.itemPoint(0), 120, key.ModShortcut)
+	}
 	if l.View != app.ViewDetails {
 		t.Fatalf("ctrl+wheel down: %v", l.View)
 	}
@@ -183,7 +184,7 @@ func TestViewAndSortMenus(t *testing.T) {
 		want  app.ViewMode
 	}{
 		{"Huge icons", app.ViewHugeIcons}, {"Extra large icons", app.ViewXLargeIcons},
-		{"Large icons", app.ViewLargeIcons}, {"Medium icons", app.ViewIcons}, {"List", app.ViewList},
+		{"Large icons", app.ViewLargeIcons}, {"Medium icons", app.ViewIcons}, {"List", app.ViewList}, {"Power", app.ViewPower},
 	} {
 		choose("View", v.label)
 		if l.View != v.want {

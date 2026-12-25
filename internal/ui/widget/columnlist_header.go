@@ -140,7 +140,7 @@ func (c *ColumnList) moveScroll(gtx layout.Context) {
 	case m.x >= float32(c.viewW)-edge:
 		d = m.x - (float32(c.viewW) - edge - 1)
 	}
-	if m.scroll.stepX(gtx.Now, d, c.rowH, &c.scrollX, c.maxScrollX(), bandSpeed) {
+	if m.scroll.stepX(gtx.Now, d, c.textH, &c.scrollX, c.maxScrollX(), bandSpeed) {
 		m.gap = c.gapAt(gtx, m.x)
 		c.wake(gtx)
 	}
@@ -309,7 +309,7 @@ func (c *ColumnList) fit(gtx layout.Context, th *theme.Theme, rows Rows, j int) 
 		}
 	}
 	if j == 0 && rows.Icon != nil {
-		w += iconSlot(gtx, th)
+		w += rows.iconSlot(gtx, th)
 	}
 	if j == 0 && rows.Expander != nil {
 		w += iconSlot(gtx, th)

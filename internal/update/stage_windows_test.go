@@ -106,3 +106,26 @@ func TestCleanupGivesUp(t *testing.T) {
 		t.Errorf("exe.old: %v", err)
 	}
 }
+
+// TestInstallOldRunning: an exe.old that still runs (a second DuxNav, started
+// before the last update) does not keep the next one from being installed;
+// Cleanup removes it once it has ended.
+func TestInstallOldRunning(t *testing.T) {
+	exe, end := startOld(t)
+	if err := os.WriteFile(exe, []byte("current"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	st, _ := stageFor(t, exe, [2]string{ExeName, "new exe"})
+	if err := st.Install(exe); err != nil {
+		t.Fatal(err)
+	}
+	if a, b := readFile(t, exe), readFile(t, exe+".old"); a != "new exe" || b != "current" {
+		t.Errorf("exe %q, exe.old %q", a, b)
+	}
+	end()
+	Cleanup(exe)
+	es, err := os.ReadDir(filepath.Dir(exe))
+	if err != nil || len(es) != 1 {
+		t.Errorf("left %v, %v", es, err)
+	}
+}

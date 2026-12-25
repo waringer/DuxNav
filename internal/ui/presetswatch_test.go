@@ -210,6 +210,7 @@ func TestPresetsSchemaValid(t *testing.T) {
 		{Name: "Links", Location: "folders", Columns: []presetColumn{{ID: idLinks}}},
 		{Name: "Huge", View: "huge"},
 		{Name: "XL", View: "xlarge"},
+		{Name: "Power", View: "power"},
 	})
 	written := func() string {
 		t.Helper()

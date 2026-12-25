@@ -41,7 +41,7 @@ func ghostNames(l *Lister) []string {
 func TestListerPlaceholders(t *testing.T) {
 	l := newMemLister([]vfs.Entry{{Name: "a.txt", Size: 1}, {Name: "B.txt", Size: 1}, {Name: "c.txt", Size: 1}})
 	l.fs = statFS{"e.txt": {Name: "e.txt", Size: 7, ModTime: 9}}
-	l.SetPlaceholders(1, []vfs.Entry{{Name: "b.txt"}, {Name: "ab.txt", Size: 5, ModTime: 3}, {Name: "d", Attr: vfs.AttrDir}, {Name: "e.txt"}})
+	l.SetPlaceholders(1, []vfs.Entry{{Name: spelled("B.txt", "b.txt")}, {Name: "ab.txt", Size: 5, ModTime: 3}, {Name: "d", Attr: vfs.AttrDir}, {Name: "e.txt"}})
 	if got := viewNames(l); !slices.Equal(got, []string{"d", "a.txt", "ab.txt", "B.txt", "c.txt", "e.txt"}) {
 		t.Fatalf("view %v", got)
 	}

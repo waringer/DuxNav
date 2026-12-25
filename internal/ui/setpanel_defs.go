@@ -555,7 +555,7 @@ var settingDefs = []settingDef{
 	},
 	{
 		page: setPageJobs, path: "jobs.elevatedIdle", label: "Keep elevated helper after a job",
-		help:   "A job that runs elevated starts a helper with administrator rights (UAC prompt). So does a folder opened as admin, as long as a tab shows it. This long after the last such job or folder it keeps running, and further ones need no prompt; meanwhile programs of your account could use it too.",
+		help:   "A job that runs elevated starts a helper with administrator rights (UAC prompt). So does a folder opened as admin, as long as a tab shows it. This long after the last such job or folder it keeps running, and further ones need no prompt; meanwhile a program of your account that takes control of DuxNav could use it too.",
 		values: app.ElevatedIdleValues,
 		labels: []string{"End at once", "30 seconds", "2 minutes", "10 minutes"},
 		get:    func(s *app.Settings) string { return s.Jobs.ElevatedIdleMode() },
@@ -569,7 +569,7 @@ var settingDefs = []settingDef{
 		switchTo: func(s *app.Settings, on bool) { s.Jobs.KeepHardLinks = on },
 	},
 	{
-		page: setPageLister, section: sectionThumbs, path: "thumbnails.show", label: "Show thumbnails in the icon views",
+		page: setPageLister, section: sectionThumbs, path: "thumbnails.show", label: "Show thumbnails in the icon and Power views",
 		help:     "Pictures (JPEG, PNG, GIF, BMP, TIFF, WebP) show their content instead of the icon of their type. Not in Details and List, not in the recycle bin.",
 		isOn:     func(s *app.Settings) bool { return s.Thumbnails.ShowOf() },
 		switchTo: func(s *app.Settings, on bool) { s.Thumbnails.Show = &on },

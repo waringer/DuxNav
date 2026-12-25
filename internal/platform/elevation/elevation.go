@@ -32,9 +32,12 @@ const DefaultIdle = 30 * time.Second
 var (
 	// ErrDeclined: the user declined the UAC prompt.
 	ErrDeclined = errors.New("elevation declined")
+	// ErrBlocked: a policy of Windows forbids to start this program elevated,
+	// no prompt was shown. The user reads it in the lister and in jobs.
+	ErrBlocked = errors.New("blocked by a policy of your organization")
 	// ErrUnsupported: there is no elevation on this system.
 	ErrUnsupported = errors.New("elevation is not supported")
-	errClosed      = errors.New("elevation: closed")
+	errClosed      = errors.New("DuxNav is closing")
 )
 
 // Manager holds the connection to one helper process. Jobs lease it while

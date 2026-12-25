@@ -34,6 +34,9 @@ func (f *fakeRealCase) called() []string {
 // After loading, the lister shows the path in the case of the system;
 // cursor and selection stay.
 func TestRealCasePath(t *testing.T) {
+	if !foldsCase {
+		t.Skip("names differing in case are the same entry on Windows only")
+	}
 	root := makeTree(t, 3)
 	h := newHarness(t)
 	l := h.l

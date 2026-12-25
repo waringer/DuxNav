@@ -29,7 +29,7 @@ Keys in the job window are listed in [Keys and mouse](keyboard.md#job-window).
 
 If a file already exists at the destination, DuxNav asks: **Overwrite**, **Only if newer**, **Only if larger**, **Skip** or **Keep both**. “Do this for all further conflicts of this job” (Alt+A) applies the answer to the rest of the job.
 
-**Overwrite** replaces the old file only once the new one is complete: DuxNav copies to a temporary file `<name>.~duxnav<n>` next to it and swaps the two in one step. If the copy fails or is cancelled, the old file stays as it was. If source and target turn out to be the same file (through a hard link, a junction or a share), or the source is a link that leads to the target, the job reports “source and target are the same file” and changes nothing.
+**Overwrite** replaces the old file only once the new one is complete: DuxNav copies to a temporary file `<name>.~duxnav<n>` next to it and swaps the two in one step. If the copy fails or is cancelled, the old file stays as it was. If source and target turn out to be the same file (through a hard link, a junction or a share), or the source is a link that leads to the target, the job reports “source and target are the same file” and changes nothing. The same goes for a folder that is already at the target by another path (“source and target are the same folder”).
 
 If DuxNav cannot tell whether they are the same file, for example because it may not read the target of a link or cannot reach its server, it asks: **Replace anyway**, **Retry**, **Retry as admin** (if access is missing), **Skip** (preselected), **Skip all** or **Cancel job**. If they are the same file after all, “Replace anyway” loses it. For ordinary files the question comes only if size and times are the same too.
 
@@ -63,7 +63,7 @@ When an operation fails with “Access denied”, the error question offers **Re
 
 The helper stays for 30 seconds after the last elevated job, and as long as a tab shows a folder opened as admin, so another “Retry as admin” within that time does not ask UAC again. The setting “Keep elevated helper after a job” (page “Jobs” in [Settings](settings.md#jobs)) changes this time. For a job, the helper works only in the folders that belong to that job; when copying, moving and deleting, of the sources only on the entries themselves. It does not follow a junction or link inside them, for example when creating a folder behind a junction: the job then reports an error. The link itself can still be renamed, moved and deleted.
 
-- **Moved folders:** the helper works only where the paths of the job led when it started. If a folder of the job is moved, or replaced by a link, while a question is open, the job reports an error, also after “Retry”. Start the job again then.
+- **Moved folders:** the helper works only where the paths of the job led when it started. If a folder of the job is moved, or replaced by a link, while a question is open, the job reports an error, also after “Retry”. Start the job again then. A drive letter mapped to another network share meanwhile is an exception (see [Limits](admin.md#limits)).
 - **Network:** copies within one share run through your computer instead of only on the server and can take longer.
 - **Copied links:** a junction or symbolic link copied this way does not count as created by an administrator for Windows. Specially protected programs do not follow it.
 - **Moved files** keep their access rights on the same drive, so they can still be locked for you at the new place. Copies get those of the target folder.

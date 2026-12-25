@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"io/fs"
 	"path/filepath"
-	"strings"
 	"time"
 
 	"github.com/waringer/DuxNav/internal/platform"
@@ -158,7 +157,24 @@ func (l *Lister) load(t loadTarget) {
 						if e, serr := fsFor(p, grant, path).Stat(dir, name); serr == nil && !e.IsDir() {
 							path = dir
 							l.retargetSelect(gen, path, name)
-							continue
+							if !t.admin {
+								continue
+							}
+							// Only the helper could tell that it is a file: the
+							// rights are for its folder then.
+							var g *adminGrant
+							if g, aerr = l.openAdmin(ctx, gen, path); g != nil {
+								grant = g
+								continue
+							}
+							if ctx.Err() != nil {
+								return
+							}
+							err = &fs.PathError{Op: "open", Path: path, Err: fs.ErrPermission}
+							if !errors.Is(aerr, ErrAdminDeclined) {
+								adminErr = aerr.Error()
+							}
+							break
 						}
 					}
 				}
@@ -195,7 +211,7 @@ func (l *Lister) load(t loadTarget) {
 				free, total, _ = diskFree(path)
 				network = driveType(path) == platform.DriveNetwork
 				// After the listing, so the entries do not wait for it.
-				if r := realCase(path); r != path && strings.EqualFold(r, path) {
+				if r := realCase(path); r != path && samePath(r, path) {
 					realPath = r
 				}
 			case IsSearch(path):
@@ -451,7 +467,7 @@ func (l *Lister) finishLoad(in inbox) {
 		l.Message = msg
 	}
 	l.switchToTarget() // also for empty folders
-	if in.realPath != "" && strings.EqualFold(in.realPath, l.Path) {
+	if in.realPath != "" && samePath(in.realPath, l.Path) {
 		l.Path = in.realPath // as typed until now; cursor and selection stay
 	}
 	l.LoadTime = in.loadTime
@@ -472,6 +488,9 @@ func (l *Lister) showMissing(in inbox) {
 	l.Missing, l.Unreachable, l.BrokenLink = true, in.unreachable, in.brokenLink
 	l.Denied, l.DeniedLink = in.denied, in.deniedLink
 	l.DeniedAdmin, l.AdminError = in.deniedAdmin, in.adminErr
+	if in.denied {
+		l.deniedName = l.target.selectName
+	}
 	l.LoadTime = in.loadTime
 	l.Free, l.Total = 0, 0
 	l.recompute(true)
@@ -495,7 +514,7 @@ func (l *Lister) switchToTarget() {
 	l.hasPath = true
 	// showMissing sets them again for a location that cannot be shown.
 	l.Missing, l.Unreachable, l.BrokenLink = false, "", ""
-	l.Denied, l.DeniedLink = false, ""
+	l.Denied, l.DeniedLink, l.deniedName = false, "", ""
 	l.DeniedAdmin, l.AdminError = false, ""
 	if l.grant != nil && !l.grant.covers(l.Path) {
 		l.setGrant(nil) // the tab left the folder opened as admin

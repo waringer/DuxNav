@@ -86,3 +86,21 @@ func TestRealCaseShare(t *testing.T) {
 		t.Errorf("unreachable server: %q", got)
 	}
 }
+
+// Names count as the same only where Windows says so ("ſ" is no "s"), and a
+// share with exactly the name given goes before one that differs in case.
+func TestRealCaseLikeWindows(t *testing.T) {
+	names := []string{"ſhare", "Share", "Daten", "daten"}
+	shares := func(string) ([]string, error) { return names, nil }
+	find := func(p string) (string, bool) { return "ſub", true }
+	for _, c := range []struct{ in, want string }{
+		{`\\nas\share`, `\\nas\Share`},
+		{`\\nas\daten`, `\\nas\daten`},
+		{`\\nas\DATEN`, `\\nas\Daten`},
+		{`C:\sub`, `C:\sub`},
+	} {
+		if got := realCase(c.in, find, shares); got != c.want {
+			t.Errorf("realCase(%q) = %q, want %q", c.in, got, c.want)
+		}
+	}
+}

@@ -72,7 +72,7 @@ func (c *ColumnList) textAt(gtx layout.Context, th *theme.Theme, rows Rows) (row
 		for j := range col {
 			x += c.colPx(gtx, j)
 		}
-		r = image.Rect(x, 0, x+c.colPx(gtx, col), c.rowH)
+		r = image.Rect(x, c.textTop(), x+c.colPx(gtx, col), c.textTop()+c.textH)
 		if col == 0 {
 			r.Min.X = min(r.Min.X+rows.TextX(gtx, th, row), r.Max.X)
 		}
