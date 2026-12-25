@@ -154,7 +154,7 @@ Set VIEW=list HIDDEN=on
 
 | Befehl | Wirkung |
 |---|---|
-| `Set VIEW=details\|list\|medium\|large\|xlarge\|huge\|cycle` | Ansicht des Tabs. Die Kacheln von `medium` bis `huge` haben Icons von 48, 96, 192 und 256 dp. `cycle` nimmt die nächste Ansicht in dieser Reihenfolge, nach `huge` wieder `details` |
+| `Set VIEW=details\|power\|list\|medium\|large\|xlarge\|huge\|cycle` | Ansicht des Tabs. `power` ist Details mit Icons von 48 dp. Die Kacheln von `medium` bis `huge` haben Icons von 48, 96, 192 und 256 dp. `cycle` nimmt die nächste Ansicht in dieser Reihenfolge, nach `huge` wieder `details` |
 | `Set HIDDEN=…`, `SYSTEM=…` | Versteckte bzw. System-Dateien: `toggle`, `on` oder `off` |
 | `Set SORT=name\|size\|type\|modified\|created\|ext\|attr\|origin\|deleted\|folder\|free\|used\|fs` | Nach dieser Spalte sortieren; die Richtung bleibt, weitere Sortierstufen entfallen. `origin` und `deleted` nur im Papierkorb, `folder` nur in Suchergebnissen, `free`, `used` und `fs` nur in This PC (dort sortiert `size` nach der Gesamtgröße) |
 | `Set SORTORDER=asc\|desc\|toggle` | Sortierrichtung |

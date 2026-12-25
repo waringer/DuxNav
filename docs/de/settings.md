@@ -65,7 +65,7 @@ Der Abschnitt „Thumbnails“ unten auf der Seite „Lister“.
 
 | Einstellung | Optionen | `settings.json` |
 |---|---|---|
-| Show thumbnails in the icon views | Checkbox, **an**: In den Kachelansichten (Medium bis Huge icons) zeigen Bilder ein kleines Bild statt des Icons ihres Typs, siehe [Thumbnails](interface.md#thumbnails) | `thumbnails.show`: `true` / `false` |
+| Show thumbnails in the icon and Power views | Checkbox, **an**: In den Kachelansichten (Medium bis Huge icons) und in Power zeigen Bilder ein kleines Bild statt des Icons ihres Typs, siehe [Thumbnails](interface.md#thumbnails) | `thumbnails.show`: `true` / `false` |
 | Folder of the thumbnail cache | Feld „Folder:“, **leer**: wo die Thumbnails auf der Platte liegen. Beim Tippen schlägt eine Liste Ordner vor wie in der Pfadleiste. Leer heißt der Ordner `thumbs` im [Cache-Ordner](configuration.md#cache-ordner) von DuxNav; ein relativer Pfad gilt ab dem Konfigurationsordner. Darunter zeigt „In use: …“ den benutzten Ordner bzw. rot, warum keiner benutzt wird. Ein neuer Ordner gilt sofort; der alte bleibt, wo er ist | `thumbnails.cacheDir`: ein Pfad oder fehlt |
 | Size of the thumbnail cache | 128 / 256 / **512** / 1024 / 4096 MB: Darüber entfernt DuxNav die ältesten Thumbnails; ein kleinerer Wert räumt sofort auf | `thumbnails.cacheSize`: Zahl in MB, 1 bis 65536 |
 

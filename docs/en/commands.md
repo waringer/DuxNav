@@ -154,7 +154,7 @@ Set VIEW=list HIDDEN=on
 
 | Command | Effect |
 |---|---|
-| `Set VIEW=details\|list\|medium\|large\|xlarge\|huge\|cycle` | View of the tab. The tiles from `medium` to `huge` have icons of 48, 96, 192 and 256 dp. `cycle` takes the next view in this order, after `huge` again `details` |
+| `Set VIEW=details\|power\|list\|medium\|large\|xlarge\|huge\|cycle` | View of the tab. `power` is Details with icons of 48 dp. The tiles from `medium` to `huge` have icons of 48, 96, 192 and 256 dp. `cycle` takes the next view in this order, after `huge` again `details` |
 | `Set HIDDEN=…`, `SYSTEM=…` | Hidden or system files: `toggle`, `on` or `off` |
 | `Set SORT=name\|size\|type\|modified\|created\|ext\|attr\|origin\|deleted\|folder\|free\|used\|fs` | Sort by this column; the direction stays, further sort levels are dropped. `origin` and `deleted` only in the Recycle Bin, `folder` only in search results, `free`, `used` and `fs` only in This PC (there `size` sorts by the total size) |
 | `Set SORTORDER=asc\|desc\|toggle` | Sort direction |

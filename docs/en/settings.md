@@ -65,7 +65,7 @@ The section “Thumbnails” at the bottom of the page “Lister”.
 
 | Setting | Options | `settings.json` |
 |---|---|---|
-| Show thumbnails in the icon views | Checkbox, **on**: in the tile views (Medium to Huge icons) images show a small picture instead of the icon of their type, see [Thumbnails](interface.md#thumbnails) | `thumbnails.show`: `true` / `false` |
+| Show thumbnails in the icon and Power views | Checkbox, **on**: in the tile views (Medium to Huge icons) and in Power images show a small picture instead of the icon of their type, see [Thumbnails](interface.md#thumbnails) | `thumbnails.show`: `true` / `false` |
 | Folder of the thumbnail cache | Field “Folder:”, **empty**: where the thumbnails are stored on disk. While you type, a list suggests folders as in the path bar. Empty means the folder `thumbs` in DuxNav's [cache folder](configuration.md#cache-folder); a relative path starts at the configuration folder. Below it, “In use: …” shows the folder used, or in red why none is used. A new folder applies at once; the old one stays where it is | `thumbnails.cacheDir`: a path, or missing |
 | Size of the thumbnail cache | 128 / 256 / **512** / 1024 / 4096 MB: above this, DuxNav removes the oldest thumbnails; a smaller value cleans up at once | `thumbnails.cacheSize`: number in MB, 1 to 65536 |
 

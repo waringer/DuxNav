@@ -4,16 +4,20 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
-## Unreleased
+## Alpha-2026-12-25.01: Power view, safer shortcuts in folders opened as admin, fixes for moving and updates
 
+- **New view “Power”** (Ctrl+Shift+4, `Set VIEW=power`): the columns of Details with 48 dp icons in higher rows; images show thumbnails. It is also in the menus, in presets, with Ctrl+mouse wheel and in the default toolbar “View”. `Set VIEW=cycle` now goes from `details` to `power` first. The setting for thumbnails is now called “Show thumbnails in the icon and Power views” ([Views](docs/en/interface.md#views)).
 - **Security, shortcuts in folders opened as admin:** if a shortcut wants to start as administrator, DuxNav asks first and shows its target and parameters. Other shortcuts still start there without a question, with your normal rights ([Opening files there](docs/en/interface.md#opening-files-there)).
 - **Security, copies:** programs whose name ends with a dot or a space, such as `p.exe.`, are no longer offered as a copy there.
+- **Security, profiling server:** it answers only requests addressed to this computer, so a web page can no longer read it through a host name of its own.
+- **Open as admin** says if a policy of your organization blocks administrator rights. Long reasons in the notice now wrap instead of being cut off.
 - **Grant access…** warns if the right would hold for a whole drive or network share. The question now also says that the right includes running programs and that `Undo` reaches only the last 20 jobs. If access is still denied afterwards, the message also names a folder above and the network share as possible causes.
 - **Retry as admin** is now also offered when you move into an existing folder and a source folder cannot be read, or cannot be removed at the end.
+- **Folder already at the target by another path**, for example through a share or a junction: copying or moving it there now reports “source and target are the same folder”. Before, it was merged with itself, and a move removed its empty folders ([Conflicts](docs/en/file-operations.md#conflicts)).
 - **Path of a file in a protected folder:** “Open as admin” now opens the folder with the cursor on the file. Before, this failed, or the cursor was somewhere else.
 - **Updates:** started as administrator, DuxNav no longer discards a downloaded update. It stays until you start DuxNav normally; the bar and the status say so, and “Update” and “Restart now” give the reason ([Limits](docs/en/updates.md#limits)).
 - **Documentation:** the page [Administrator rights](docs/en/admin.md) now also describes “Grant access…”, “Open a copy” and the limits of the protection. Statements that promised too much are corrected.
-- **Fixed:** if a move with “Keep both” could not remove the source, “Retry failed” could then refer to the file that was already at the target instead of the numbered copy; spaces before `\Windows` in the path bar got in the way; the total of the selection in the status bar did not show “≥” if the size of a selected folder was incomplete; names that are equal only by Unicode rules, such as those with `ſ` and `s`, could still be mixed up when selecting, for the cursor, in placeholders and for network shares.
+- **Fixed:** if a move with “Keep both” could not remove the source, “Retry failed” could then refer to the file that was already at the target instead of the numbered copy; spaces before `\Windows` in the path bar got in the way; the total of the selection in the status bar did not show “≥” if the size of a selected folder was incomplete; names that are equal only by Unicode rules, such as those with `ſ` and `s`, could still be mixed up when selecting, for the cursor, in placeholders and for network shares; an update failed if a second DuxNav still ran from the older `duxnav.exe.old`; with “Keep hard links when copying”, the last name of a file moved to another drive became a copy of its own, and a file changed during the move could be linked to its old content; a folder link moved on the same drive could replace a file; “Other hard links” failed for files with very long paths.
 
 ## Alpha-2026-12-24.01: opening protected folders, a safer elevated helper, no stalls with very many files
 

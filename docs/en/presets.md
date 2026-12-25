@@ -36,7 +36,7 @@ The presets are stored in `presets.json` in the [configuration folder](configura
 |---|---|
 | `name` | Name of the preset, required and unique (case does not matter) |
 | `location` | Where the preset applies: `folders` (also when missing), `recycleBin`, `search`, `thisPC` |
-| `view` | `details`, `list`, `medium`, `large`, `xlarge`, `huge` (as for `Set VIEW`) |
+| `view` | `details`, `power`, `list`, `medium`, `large`, `xlarge`, `huge` (as for `Set VIEW`) |
 | `columns` | Columns in their order: `id` as for `Column`, only columns of the place (folders: `name`, `size`, `type`, `modified`, `created`, `ext`, `attr`, `links`), `width` in dp, default width without it. `name` always comes first |
 | `fill` | The column that fills the width (as for `Column FILL`): a column from `columns` or `name`, `none` for none. Only together with `columns`. Without it (older presets), the tab keeps its fill column if the preset shows it |
 | `sort` | Up to three levels: `by` as for `Set SORT`, only sorts of the place, `desc` for descending |

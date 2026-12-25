@@ -21,7 +21,7 @@ Die Tasten innerhalb der Panels (Settings, Rename, Filter, Search, Toolbars) ste
 | Strg+A, Strg+I, Strg+Leertaste | Alles auswählen, Auswahl umkehren, Cursorzeile umschalten |
 | Strg+Plus, Strg+Minus | Per Muster aus- bzw. abwählen |
 | Strg+Shift+S | Dieselben Namen wie im anderen Lister auswählen |
-| Strg+Shift+6, 5, 3, 2, 1 | Ansicht Details, List, Medium icons, Large icons, Extra large icons |
+| Strg+Shift+6, 5, 4, 3, 2, 1 | Ansicht Details, List, Power, Medium icons, Large icons, Extra large icons |
 | Strg+Mausrad | Nächstgrößere bzw. -kleinere Ansicht (bis Huge icons, bis Details) |
 | F3 | [Viewer](viewer.md) ein/aus |
 | Shift+F3 | Nächster [Modus des Viewers](viewer.md#modi): Auto, Text, Hex |
@@ -190,7 +190,7 @@ Diese Tasten führen Befehle aus. Fest und nicht änderbar sind Esc, die Rückta
 | Strg+Minus | `Select PROMPT DESELECT` |
 | Strg+F | `Search PANEL` |
 | Strg+Shift+F | `Filter PANEL` |
-| Strg+Shift+1, 2, 3, 5, 6 | `Set VIEW=xlarge`, `large`, `medium`, `list`, `details` (`huge` hat keine Standardtaste) |
+| Strg+Shift+1, 2, 3, 4, 5, 6 | `Set VIEW=xlarge`, `large`, `medium`, `power`, `list`, `details` (`huge` hat keine Standardtaste) |
 | F3 | `Set VIEWER=toggle` |
 | Shift+F3 | `Set VIEWERMODE=cycle` |
 | Strg+H | `Set HIDDEN=toggle` |

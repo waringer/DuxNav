@@ -29,7 +29,7 @@ Keys in the job window are listed in [Keys and mouse](keyboard.md#job-window).
 
 If a file already exists at the destination, DuxNav asks: **Overwrite**, **Only if newer**, **Only if larger**, **Skip** or **Keep both**. “Do this for all further conflicts of this job” (Alt+A) applies the answer to the rest of the job.
 
-**Overwrite** replaces the old file only once the new one is complete: DuxNav copies to a temporary file `<name>.~duxnav<n>` next to it and swaps the two in one step. If the copy fails or is cancelled, the old file stays as it was. If source and target turn out to be the same file (through a hard link, a junction or a share), or the source is a link that leads to the target, the job reports “source and target are the same file” and changes nothing.
+**Overwrite** replaces the old file only once the new one is complete: DuxNav copies to a temporary file `<name>.~duxnav<n>` next to it and swaps the two in one step. If the copy fails or is cancelled, the old file stays as it was. If source and target turn out to be the same file (through a hard link, a junction or a share), or the source is a link that leads to the target, the job reports “source and target are the same file” and changes nothing. The same goes for a folder that is already at the target by another path (“source and target are the same folder”).
 
 If DuxNav cannot tell whether they are the same file, for example because it may not read the target of a link or cannot reach its server, it asks: **Replace anyway**, **Retry**, **Retry as admin** (if access is missing), **Skip** (preselected), **Skip all** or **Cancel job**. If they are the same file after all, “Replace anyway” loses it. For ordinary files the question comes only if size and times are the same too.
 

@@ -39,11 +39,12 @@ Beim Beenden speichert DuxNav Tabs, Layout, Fensterposition und Baumbreite und s
 
 ### Ansichten
 
-Sechs Ansichten, je Tab:
+Sieben Ansichten, je Tab:
 
 | Ansicht | Taste | Zeigt |
 |---|---|---|
 | Details | Strg+Shift+6 | Eine Zeile je Eintrag mit Spalten |
+| Power | Strg+Shift+4 | Wie Details, mit 48-dp-Icons bzw. [Thumbnails](#thumbnails) in höheren Zeilen |
 | List | Strg+Shift+5 | Namen spaltenweise von oben nach unten, seitlich gescrollt |
 | Medium icons | Strg+Shift+3 | Kacheln mit 48-dp-Icon und zweizeiligem Namen |
 | Large icons | Strg+Shift+2 | Kacheln mit 96-dp-Icon |
@@ -51,6 +52,8 @@ Sechs Ansichten, je Tab:
 | Huge icons | – | Kacheln mit 256-dp-Icon |
 
 Strg+Mausrad wechselt durch die Ansichten, von Details bis Huge icons. Auch „View“ im Tab-Kontextmenü, im Kontextmenü der freien Fläche oder in der Standard-Toolbar „View“ schaltet um, und „Sort by“ dort sortiert auch ohne Spaltenköpfe.
+
+Was in dieser Dokumentation über Details steht, gilt auch für Power: Spalten, Sortieren über die Spaltenköpfe und die Einstellungen „Selection in Details view“ und „Right click in Details view“.
 
 Die Kacheln füllen die Breite der Liste: So viele, wie passen, kommen in eine Zeile, der übrige Platz wird gleichmäßig verteilt. Ein Name, der nicht in zwei Zeilen passt, zeigt in der zweiten Zeile „…“ und sein Ende, z. B. Nummer und Endung.
 
@@ -71,9 +74,9 @@ Zwei [Einstellungen](settings.md#lister) schalten die Klammern ab: eine die vor 
 
 ### Thumbnails
 
-In den Kachelansichten zeigen Bilder (JPEG, PNG, GIF, BMP, TIFF, WebP) ein Thumbnail statt des Icons ihres Typs, in Ordnern und in Suchergebnissen.
-- Die sichtbaren Kacheln kommen zuerst; bis ihr Thumbnail fertig ist, zeigt eine Kachel das Icon. Fotos vom Handy werden richtig herum gedreht.
-- Jede Kachelzeile ist nur so hoch wie ihr höchstes Bild: Zeilen mit Querformaten sind flacher. Die Bilder einer Zeile stehen unten auf einer Linie, die Namen direkt darunter. Ein Klick trifft nur das Bild und seinen Namen.
+In den Kachelansichten und in Power zeigen Bilder (JPEG, PNG, GIF, BMP, TIFF, WebP) ein Thumbnail statt des Icons ihres Typs, in Ordnern und in Suchergebnissen.
+- Die sichtbaren Einträge kommen zuerst; bis sein Thumbnail fertig ist, zeigt ein Eintrag das Icon. Fotos vom Handy werden richtig herum gedreht.
+- Jede Kachelzeile ist nur so hoch wie ihr höchstes Bild: Zeilen mit Querformaten sind flacher. Die Bilder einer Zeile stehen unten auf einer Linie, die Namen direkt darunter. Ein Klick trifft nur das Bild und seinen Namen. In Power sind alle Zeilen gleich hoch.
 - Nicht für Ordner, nicht im Papierkorb und in This PC und nicht für Dateien, die nur online liegen (OneDrive): Sie zu lesen, würde sie herunterladen. Eine Datei, die sich nicht lesen lässt, behält ihr Icon.
 - Thumbnails werden auf der Platte zwischengespeichert und sind beim nächsten Mal sofort da; eine geänderte Datei bekommt ein neues. Abschalten, Cache-Ordner und seine Größe in den [Einstellungen](settings.md#thumbnails).
 
@@ -126,6 +129,7 @@ Reichen die Rechte für einen Ordner nicht, zeigt die Liste ein Schloss, „Acce
   - DuxNav tut das nie von sich aus, weder beim Start noch mit F5. Ein neuer Tab zeigt wieder den Hinweis.
   - Der [Viewer](viewer.md) funktioniert dort. Ordnerbaum, Ordnergrößen, Suche und Thumbnails nutzen weiter die normalen Rechte.
   - Kopieren, Verschieben und Löschen fragen dort mit [Retry as admin](file-operations.md#retry-as-admin).
+  - Sperrt eine Richtlinie der Organisation Administratorrechte für DuxNav, sagt der Hinweis das nach dem Versuch.
 - **Grant access…** (`Go GRANT`) gibt dem eigenen Konto nach einer Rückfrage dauerhaft das Recht, den Ordner und alles zu lesen, was seine Rechte erbt, und dort Programme auszuführen. Alle Programme, die man startet, bekommen dieses Recht auch; für Ordner von Windows ist „Open as admin“ deshalb die bessere Wahl.
   - An der Wurzel eines Laufwerks oder einer Netzfreigabe gilt das Recht für das ganze Laufwerk oder die ganze Freigabe; davor warnt die Rückfrage.
   - Führt der Pfad über eine Junction oder einen Link, nennt die Rückfrage auch den Ort, an dem der Ordner wirklich liegt. Geändert wird nur dieser Ordner; liegt inzwischen ein anderer an seiner Stelle, meldet der Job einen Fehler.

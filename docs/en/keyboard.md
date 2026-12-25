@@ -21,7 +21,7 @@ Keys inside the panels (Settings, Rename, Filter, Search, Toolbars) are describe
 | Ctrl+A, Ctrl+I, Ctrl+Space | Select all, invert the selection, toggle the cursor row |
 | Ctrl+Plus, Ctrl+Minus | Select / deselect by pattern |
 | Ctrl+Shift+S | Select the same names as in the other lister |
-| Ctrl+Shift+6, 5, 3, 2, 1 | View Details, List, Medium icons, Large icons, Extra large icons |
+| Ctrl+Shift+6, 5, 4, 3, 2, 1 | View Details, List, Power, Medium icons, Large icons, Extra large icons |
 | Ctrl+mouse wheel | Next larger / smaller view (up to Huge icons, down to Details) |
 | F3 | [Viewer](viewer.md) on/off |
 | Shift+F3 | Next [mode of the viewer](viewer.md#modes): Auto, Text, Hex |
@@ -190,7 +190,7 @@ These keys run commands. Fixed and not changeable: Esc, Backspace while a filter
 | Ctrl+Minus | `Select PROMPT DESELECT` |
 | Ctrl+F | `Search PANEL` |
 | Ctrl+Shift+F | `Filter PANEL` |
-| Ctrl+Shift+1, 2, 3, 5, 6 | `Set VIEW=xlarge`, `large`, `medium`, `list`, `details` (`huge` has no default key) |
+| Ctrl+Shift+1, 2, 3, 4, 5, 6 | `Set VIEW=xlarge`, `large`, `medium`, `power`, `list`, `details` (`huge` has no default key) |
 | F3 | `Set VIEWER=toggle` |
 | Shift+F3 | `Set VIEWERMODE=cycle` |
 | Ctrl+H | `Set HIDDEN=toggle` |

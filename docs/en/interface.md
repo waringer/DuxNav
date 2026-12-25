@@ -39,11 +39,12 @@ On exit DuxNav saves the tabs, layout, window position and tree width, and resto
 
 ### Views
 
-Six views, set per tab:
+Seven views, set per tab:
 
 | View | Key | Shows |
 |---|---|---|
 | Details | Ctrl+Shift+6 | One row per entry with columns |
+| Power | Ctrl+Shift+4 | Like Details, with 48 dp icons or [thumbnails](#thumbnails) in higher rows |
 | List | Ctrl+Shift+5 | Names in columns from top to bottom, scrolled sideways |
 | Medium icons | Ctrl+Shift+3 | Tiles with a 48 dp icon and a two-line name |
 | Large icons | Ctrl+Shift+2 | Tiles with a 96 dp icon |
@@ -51,6 +52,8 @@ Six views, set per tab:
 | Huge icons | – | Tiles with a 256 dp icon |
 
 Ctrl+mouse wheel steps through the views, from Details up to Huge icons. “View” in the tab context menu, the context menu of the free area or the default toolbar “View” also switches them, and “Sort by” there sorts even without column headers.
+
+What is said about Details in this documentation also holds for Power: columns, sorting by the column headers, and the settings “Selection in Details view” and “Right click in Details view”.
 
 The tiles fill the width of the list: as many as fit go into a row, and the space left over is spread evenly. A name that does not fit into two lines shows “…” and its end in the second line, for example the number and the extension.
 
@@ -71,9 +74,9 @@ Two [settings](settings.md#lister) switch the brackets off: one those before the
 
 ### Thumbnails
 
-In the tile views, images (JPEG, PNG, GIF, BMP, TIFF, WebP) show a thumbnail instead of the icon of their type, in folders and in search results.
-- The visible tiles come first; until its thumbnail is ready, a tile shows the icon. Photos from phones are turned the right way up.
-- Each row of tiles is only as high as its tallest picture: rows of landscape pictures are flatter. The pictures of a row stand on one line at the bottom, the names directly below. A click hits only the picture and its name.
+In the tile views and in Power, images (JPEG, PNG, GIF, BMP, TIFF, WebP) show a thumbnail instead of the icon of their type, in folders and in search results.
+- The visible entries come first; until its thumbnail is ready, an entry shows the icon. Photos from phones are turned the right way up.
+- Each row of tiles is only as high as its tallest picture: rows of landscape pictures are flatter. The pictures of a row stand on one line at the bottom, the names directly below. A click hits only the picture and its name. In Power all rows are equally high.
 - Not for folders, not in the Recycle Bin and in This PC, and not for files that are only online (OneDrive): reading them would download them. A file that cannot be read keeps its icon.
 - Thumbnails are cached on disk and are there at once the next time; a changed file gets a new one. Switch them off, choose the cache folder and its size in the [settings](settings.md#thumbnails).
 
@@ -126,6 +129,7 @@ If your rights are not enough for a folder, the list shows a lock, “Access den
   - DuxNav never does this on its own, not at start and not with F5. A new tab shows the notice again.
   - The [viewer](viewer.md) works there. Folder tree, folder sizes, search and thumbnails keep using your normal rights.
   - Copying, moving and deleting there ask with [Retry as admin](file-operations.md#retry-as-admin).
+  - If a policy of your organization blocks administrator rights for DuxNav, the notice says so after the attempt.
 - **Grant access…** (`Go GRANT`) permanently gives your account the right to read the folder and everything that inherits its access rights, and to run programs there, after a question. All programs you run get this right too, so for folders of Windows “Open as admin” is the better choice.
   - At the root of a drive or network share, the right holds for the whole drive or share; the question warns of this.
   - If the path leads through a junction or link, the question also names the place where the folder really lies. Only this folder is changed; if another one has taken its place, the job reports an error.
