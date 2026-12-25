@@ -190,3 +190,111 @@ func TestKeepHardLinksUndoRetry(t *testing.T) {
 	}
 	sameFile(t, 2, a, b)
 }
+
+// TestKeepHardLinksMove: a move to another volume keeps the hard links too,
+// also of the last name, whose file has no other name left by then. With one
+// slot the source of a name is gone before the job looks at the next.
+func TestKeepHardLinksMove(t *testing.T) {
+	for _, n := range []int{2, 3} {
+		t.Run(fmt.Sprint(n), func(t *testing.T) {
+			root := t.TempDir()
+			dst := filepath.Join(root, "b")
+			var srcs, dsts []string
+			for i := range n {
+				name := fmt.Sprintf("n%d.txt", i)
+				srcs = append(srcs, filepath.Join(root, "a", name))
+				dsts = append(dsts, filepath.Join(dst, name))
+			}
+			linked(t, srcs[0], "a", srcs[1:]...)
+			os.Mkdir(dst, 0o755)
+			q := newQueue(t, Config{Volume: byTop(root), Slots: oneSlot})
+			noErrors(t, run(t, q, Spec{Kind: Move, Sources: srcs, Dest: dst, KeepHardLinks: true}))
+			sameFile(t, uint32(n), dsts...)
+			if got := tree(t, filepath.Join(root, "a")); len(got) != 0 {
+				t.Fatalf("sources left: %v", got)
+			}
+		})
+	}
+}
+
+// editFS changes the file next once the source first was removed, or, with
+// linked, once next was linked in the target.
+type editFS struct {
+	local.FS
+	t           *testing.T
+	first, next string
+	linked      bool
+}
+
+func (f editFS) edit() {
+	if err := os.WriteFile(f.next, []byte("edited"), 0o644); err != nil {
+		f.t.Error(err)
+	}
+}
+
+func (f editFS) Remove(path string) error {
+	err := f.FS.Remove(path)
+	if err == nil && path == f.first && !f.linked {
+		f.edit()
+	}
+	return err
+}
+
+func (f editFS) HardLink(src, dst string) error {
+	err := f.FS.HardLink(src, dst)
+	if err == nil && f.linked {
+		f.edit()
+	}
+	return err
+}
+
+// TestKeepHardLinksMoveEdited: a file changed after its first name was moved
+// is not lost with a further name: that is copied anew or, changed only
+// after it was linked, its source stays.
+func TestKeepHardLinksMoveEdited(t *testing.T) {
+	for _, after := range []bool{false, true} {
+		t.Run(fmt.Sprintf("linked %v", after), func(t *testing.T) {
+			root := t.TempDir()
+			a, b, dst := filepath.Join(root, "a", "a.txt"), filepath.Join(root, "a", "b.txt"), filepath.Join(root, "b")
+			linked(t, a, "a", b)
+			os.Mkdir(dst, 0o755)
+			q := newQueue(t, Config{FS: editFS{t: t, first: a, next: b, linked: after}, Volume: byTop(root), Slots: oneSlot})
+			i := run(t, q, Spec{Kind: Move, Sources: []string{a, b}, Dest: dst, KeepHardLinks: true})
+			if !after {
+				noErrors(t, i)
+				if got := tree(t, dst); !slices.Equal(got, []string{"a.txt=a", "b.txt=edited"}) {
+					t.Fatalf("target %v", got)
+				}
+				return
+			}
+			if len(i.Errors) != 1 || !errors.Is(i.Errors[0].Err, errSourceChanged) {
+				t.Fatalf("errors %v", i.Errors)
+			}
+			if data, _ := os.ReadFile(b); string(data) != "edited" {
+				t.Fatalf("source %q", data)
+			}
+		})
+	}
+}
+
+// TestKeepHardLinksReusedID: a file with one name that has the number of a
+// file whose names were all seen is another one.
+func TestKeepHardLinksReusedID(t *testing.T) {
+	root := t.TempDir()
+	a, b, c, dst := filepath.Join(root, "a", "a.txt"), filepath.Join(root, "a", "b.txt"), filepath.Join(root, "a", "c.txt"), filepath.Join(root, "b")
+	linked(t, a, "a", b)
+	write(t, c, "c")
+	os.Mkdir(dst, 0o755)
+	id := func(p string) (platform.FileIdentity, uint32, error) {
+		if p == c {
+			id, _, err := platform.FileID(a)
+			return id, 1, err
+		}
+		return platform.FileID(p)
+	}
+	q := newQueue(t, Config{FileID: id, Slots: oneSlot})
+	noErrors(t, run(t, q, Spec{Kind: Copy, Sources: []string{a, b, c}, Dest: dst, KeepHardLinks: true}))
+	if got := tree(t, dst); !slices.Equal(got, []string{"a.txt=a", "b.txt=a", "c.txt=c"}) {
+		t.Fatalf("target %v", got)
+	}
+}

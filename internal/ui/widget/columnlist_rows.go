@@ -9,6 +9,7 @@ import (
 	"gioui.org/op"
 	"gioui.org/op/clip"
 	"gioui.org/text"
+	"gioui.org/unit"
 	"gioui.org/widget/material"
 
 	"github.com/waringer/DuxNav/internal/ui/theme"
@@ -22,6 +23,19 @@ func (c Cell) draw(gtx layout.Context, th *theme.Theme, align text.Alignment) {
 	}
 	s, marks := c.shown()
 	th.TextMarked(gtx, s, marks, align, c.Color, font.Normal, style)
+}
+
+// iconSize is the size of the icons in ModeDetails.
+func (rows Rows) iconSize(th *theme.Theme) unit.Dp {
+	if rows.IconSize > 0 {
+		return rows.IconSize
+	}
+	return th.IconSize
+}
+
+// iconSlot is the width of the slot of the icon in ModeDetails.
+func (rows Rows) iconSlot(gtx layout.Context, th *theme.Theme) int {
+	return gtx.Dp(th.Pad) + gtx.Dp(rows.iconSize(th))
 }
 
 // nameSlot returns the indent of row i in the first column, px, and
@@ -41,7 +55,7 @@ func (rows Rows) nameSlot(gtx layout.Context, th *theme.Theme, i int) (int, bool
 func (rows Rows) TextX(gtx layout.Context, th *theme.Theme, i int) int {
 	x, icon := rows.nameSlot(gtx, th, i)
 	if icon {
-		x += iconSlot(gtx, th)
+		x += rows.iconSlot(gtx, th)
 	}
 	return x
 }
@@ -122,7 +136,7 @@ func (c *ColumnList) layoutRows(gtx layout.Context, th *theme.Theme, rows Rows) 
 				}
 				if icon {
 					// The icon slot: text and rename editor follow it.
-					px := gtx.Dp(th.IconSize)
+					px := gtx.Dp(rows.iconSize(th))
 					drawIcon(cgtx, rows.Icon(i, px), indent+gtx.Dp(th.Pad), px)
 				}
 				slot = rows.TextX(gtx, th, i)
@@ -133,7 +147,11 @@ func (c *ColumnList) layoutRows(gtx layout.Context, th *theme.Theme, rows Rows) 
 			tst := op.Offset(image.Pt(slot, 0)).Push(gtx.Ops)
 			if j == c.EditCol && i == c.renameRow {
 				c.editX = x + slot
+				// One line of text high, also in a higher row.
+				est := op.Offset(image.Pt(0, c.textTop())).Push(gtx.Ops)
+				cgtx.Constraints = layout.Exact(image.Pt(cgtx.Constraints.Max.X, c.textH))
 				c.layoutEditor(cgtx, th, cl)
+				est.Pop()
 			} else {
 				cl.draw(cgtx, th, col.Align)
 				if cl.Frame {

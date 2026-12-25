@@ -207,7 +207,8 @@ type ColumnList struct {
 	band    rubberBand
 	drag    edgeScroll // DragScroll
 	rowTag  int
-	rowH    int
+	rowH    int          // height of a row, px (Rows.IconSize included)
+	textH   int          // height of a row with small icons, px: editor, tips, scroll steps
 	width   int          // rows area of the last layout, px
 	barW    int          // scrollbar width, px
 	anchor  scrollAnchor // AnchorItem
@@ -329,6 +330,9 @@ type Rows struct {
 	// Icon returns the icon of row i at px×px pixels. With Icon set the
 	// first column reserves a slot for it.
 	Icon func(i, px int) Icon
+	// IconSize is the size of the icons in ModeDetails, 0 for that of the
+	// theme. Larger ones make all rows higher.
+	IconSize unit.Dp
 	// IconHeight returns the height of the picture of row i in a px×px
 	// icon (1..px), as far as it is known, without asking for anything
 	// (nil: px for all). The rows of tiles are as high as their highest
@@ -365,9 +369,34 @@ func (c *ColumnList) Layout(gtx layout.Context, th *theme.Theme, rows Rows) layo
 	return dims
 }
 
+// rowIconPad is the space above and below the icons of Rows.IconSize.
+const rowIconPad unit.Dp = 2
+
+// setRowHeight sets the heights of the rows for this layout. If the rows
+// get higher or lower, the first one on screen stays there; a rubber band,
+// whose start is in px, ends.
+func (c *ColumnList) setRowHeight(gtx layout.Context, th *theme.Theme, rows Rows) {
+	c.textH = gtx.Dp(th.RowHeight)
+	h := c.textH
+	if c.Mode == ModeDetails && rows.IconSize > 0 {
+		h = max(h, gtx.Dp(rows.IconSize)+2*gtx.Dp(rowIconPad))
+	}
+	if c.rowH > 0 && h != c.rowH && c.Mode == ModeDetails {
+		c.band = rubberBand{}
+		if !c.anchor.on {
+			c.list.Position.Offset = min(c.list.Position.Offset, h-1)
+		}
+	}
+	c.rowH = h
+}
+
+// textTop is where the line of text starts in a row, px: it stands in the
+// middle of a row made higher by its icon.
+func (c *ColumnList) textTop() int { return (c.rowH - c.textH) / 2 }
+
 func (c *ColumnList) layout(gtx layout.Context, th *theme.Theme, rows Rows) layout.Dimensions {
 	c.setMode(c.Mode)
-	c.rowH = gtx.Dp(th.RowHeight)
+	c.setRowHeight(gtx, th, rows)
 	c.selected = rows.Selected
 	c.focused = rows.Focused
 	c.lastRows, c.lastTheme = rows, th

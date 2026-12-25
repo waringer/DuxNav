@@ -408,6 +408,7 @@ func (u *Window) layoutPane(gtx layout.Context, i int) layout.Dimensions {
 				MarkExt:       u.settings.Lister.MarksExtBlanks(),
 				Cell:          func(i, j int) widget.Cell { return u.cell(l, tv.list.Columns, i, j) },
 				Icon:          func(i, px int) widget.Icon { return u.rowIcon(l, i, px) },
+				IconSize:      rowIconSize(l.View),
 				IconHeight:    func(i, px int) int { return u.rowIconHeight(l, i, px) },
 				IconHeightVer: u.thumbHeightVer(),
 			})

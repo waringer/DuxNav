@@ -76,6 +76,12 @@ func TestIconBadge(t *testing.T) {
 	if !is(at(img, 0, px-1), green) || !is(at(img, px-1, px-1), green) {
 		t.Errorf("mark and badge: %v at the bottom left, %v at the bottom right", at(img, 0, px-1), at(img, px-1, px-1))
 	}
+	// Raised by 4 px; the badge keeps its place.
+	img = draw(Icon{Op: solid(px, red), Ok: true, Raise: 4, Badge: solid(bs, green), BadgeBg: blue})
+	if !is(at(img, 0, -4), red) || !is(at(img, 0, px-5), red) || is(at(img, 0, px-4), red) || !is(at(img, px-1, px-1), green) {
+		t.Errorf("raised: %v at the new top, %v and %v at the new bottom, badge %v",
+			at(img, 0, -4), at(img, 0, px-5), at(img, 0, px-4), at(img, px-1, px-1))
+	}
 }
 
 // TestToolButtonNotice: a button with Notice has the dot in the accent

@@ -45,6 +45,7 @@ var defaultListBindings = append([]binding{
 	{"1", key.ModShortcut | key.ModShift, 0, "Set VIEW=xlarge"}, // as in Explorer
 	{"2", key.ModShortcut | key.ModShift, 0, "Set VIEW=large"},  // as in Explorer
 	{"3", key.ModShortcut | key.ModShift, 0, "Set VIEW=medium"},
+	{"4", key.ModShortcut | key.ModShift, 0, "Set VIEW=power"},
 	{"5", key.ModShortcut | key.ModShift, 0, "Set VIEW=list"},
 	{"6", key.ModShortcut | key.ModShift, 0, "Set VIEW=details"},
 	{"H", key.ModShortcut, 0, "Set HIDDEN=toggle"},

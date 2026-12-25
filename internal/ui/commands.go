@@ -365,7 +365,7 @@ func switched(cur bool, v string) bool {
 
 // viewArgs maps the values of Set VIEW to the views.
 var viewArgs = map[string]app.ViewMode{
-	"details": app.ViewDetails, "list": app.ViewList, "medium": app.ViewIcons, "large": app.ViewLargeIcons,
+	"details": app.ViewDetails, "power": app.ViewPower, "list": app.ViewList, "medium": app.ViewIcons, "large": app.ViewLargeIcons,
 	"xlarge": app.ViewXLargeIcons, "huge": app.ViewHugeIcons,
 }
 

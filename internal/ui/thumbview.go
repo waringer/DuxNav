@@ -22,10 +22,10 @@ const (
 	thumbWorkers   = 4
 )
 
-// thumbView holds the thumbnails of the tile views: the loader that makes
-// them (with the disk cache, once it is open), those drawn lately in
-// memory and the files that have none. All of it belongs to the UI
-// goroutine.
+// thumbView holds the thumbnails of the tile views and Power: the loader
+// that makes them (with the disk cache, once it is open), those drawn
+// lately in memory and the files that have none. All of it belongs to the
+// UI goroutine.
 type thumbView struct {
 	loader *thumbs.Loader
 	mem    *thumbLRU
@@ -151,10 +151,10 @@ func (u *Window) rowIconHeight(l *app.Lister, i, px int) int {
 func (t *thumbView) idle() bool { return t.loader.Idle() }
 
 // thumbable reports whether row i of l shows a thumbnail: a picture file
-// of a folder or of search results in a tile view, with thumbnails on.
-// Not files only online (reading would download them), not placeholders.
+// of a folder or of search results in a tile view or Power, with thumbnails
+// on. Not files only online (reading would download them), not placeholders.
 func (u *Window) thumbable(l *app.Lister, i int, e *vfs.Entry) bool {
-	if !u.settings.Thumbnails.ShowOf() || !listMode(l.View).Tiles() {
+	if !u.settings.Thumbnails.ShowOf() || l.View != app.ViewPower && !listMode(l.View).Tiles() {
 		return false
 	}
 	if l.Path == app.ThisPC || app.VirtualKind(l.Path) != app.KindNone && !app.IsSearch(l.Path) {

@@ -60,6 +60,11 @@ func (j *job) transfer(move bool) {
 			}
 			isDir := se.IsDir()
 			target = j.freeName(parent, func(n int) string { return copyName(name, isDir, n) })
+		} else if se.IsDir() && j.isSame(src, target) {
+			// There already, by another path (a share, a junction): merged with
+			// itself, a move would remove its empty folders.
+			j.fail(target, errSameFolder, Item{})
+			return
 		}
 		it := item{src: src, dst: target, root: src, e: se, top: true, sv: j.volume(src)}
 		j.markPlan(it)
@@ -402,13 +407,14 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 	if !ok {
 		return
 	}
-	shared := "" // the copy, for further names of a file with more
+	shared := ""                       // the copy, for further names of a file with more
+	pre := sourceMark{unchecked: true} // the source before the copy, for a move
 	if f, first := j.sharedFile(it); first {
-		defer func() { f.finish(shared) }() // after a panic too: no one waits for ever
-	} else if f != nil && j.linkShared(f, dst, replace, rights) {
+		defer func() { f.finish(shared, pre) }() // after a panic too: no one waits for ever
+	} else if f != nil && j.linkShared(f, it.src, dst, replace, rights) {
 		j.bytesDone.Add(it.e.Size)
 		j.filesDone.Add(1)
-		j.copied(it, dst, replace, move, kept, sourceMark{unchecked: true}) // checked with the first name
+		j.copied(it, dst, replace, move, kept, f.mark) // still what the first name was copied from
 		return
 	}
 	target, overwrite := dst, false
@@ -422,7 +428,6 @@ func (j *job) copyEntry(it item, dv platform.Volume, move bool, kept *keeper) {
 		j.big.Lock() // before the slots, or two workers could wait for each other
 		defer j.big.Unlock()
 	}
-	pre := sourceMark{unchecked: true} // the source before the copy, for a move
 	var err error
 	release := func() {}
 	defer func() { release() }() // after a panic too; releasing twice is harmless
@@ -712,7 +717,9 @@ func (j *job) moveRename(src, dst string, se vfs.Entry, top bool, copies *[]item
 		}
 		return false
 	}
-	if srcTree || dstTree {
+	// A folder link does not replace a file either, as in place: the file
+	// would have to go before the rename.
+	if srcTree || dstTree || se.IsDir() && !de.IsDir() {
 		j.fail(dst, errTypeClash, Item{src, dst})
 		return false
 	}

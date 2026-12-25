@@ -45,7 +45,7 @@ func (c *ColumnList) autoScroll(gtx layout.Context, evs []ListEvent) []ListEvent
 	case v >= float32(limit):
 		d = v - float32(limit-1)
 	}
-	scrolling, moved := b.scroll.step(gtx.Now, d, c.rowH, &c.list.Position, bandSpeed)
+	scrolling, moved := b.scroll.step(gtx.Now, d, c.textH, &c.list.Position, bandSpeed)
 	if moved {
 		evs = c.bandEvent(gtx, evs, BandChanged, false)
 	}
@@ -73,8 +73,8 @@ func (c *ColumnList) DragScroll(now time.Time, pt f32.Point) bool {
 		return false
 	}
 	pt.Y -= float32(c.headerH)
-	d := zoneDepth(c.mainOf(pt), c.mainLimit(), c.rowH)
-	scrolling, _ := c.drag.step(now, d, c.rowH, &c.list.Position, dragSpeed)
+	d := zoneDepth(c.mainOf(pt), c.mainLimit(), c.textH)
+	scrolling, _ := c.drag.step(now, d, c.textH, &c.list.Position, dragSpeed)
 	return scrolling
 }
 
@@ -89,8 +89,8 @@ func (c *ColumnList) dragRowsScroll(gtx layout.Context, evs []ListEvent) []ListE
 	if !c.DragRows || c.DragOut || !p.active || !p.dragged || c.rowH <= 0 {
 		return evs
 	}
-	d := zoneDepth(c.mainOf(p.cur), c.mainLimit(), c.rowH)
-	scrolling, moved := c.drag.step(gtx.Now, d, c.rowH, &c.list.Position, dragSpeed)
+	d := zoneDepth(c.mainOf(p.cur), c.mainLimit(), c.textH)
+	scrolling, moved := c.drag.step(gtx.Now, d, c.textH, &c.list.Position, dragSpeed)
 	if moved {
 		evs = append(evs, ListEvent{Kind: RowDragMoved, Index: p.row, Secondary: p.secondary, Pos: p.cur})
 	}
@@ -117,7 +117,7 @@ func (c *ColumnList) wheelEvents(gtx layout.Context, evs []ListEvent) []ListEven
 		}
 		if pe.Modifiers.Contain(key.ModShortcut) {
 			c.zoomAcc += pe.Scroll.Y
-			if step := float32(max(c.rowH, 1)); c.zoomAcc <= -step || c.zoomAcc >= step {
+			if step := float32(max(c.textH, 1)); c.zoomAcc <= -step || c.zoomAcc >= step {
 				to := 1
 				if c.zoomAcc > 0 {
 					to = -1

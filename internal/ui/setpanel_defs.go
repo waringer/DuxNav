@@ -569,7 +569,7 @@ var settingDefs = []settingDef{
 		switchTo: func(s *app.Settings, on bool) { s.Jobs.KeepHardLinks = on },
 	},
 	{
-		page: setPageLister, section: sectionThumbs, path: "thumbnails.show", label: "Show thumbnails in the icon views",
+		page: setPageLister, section: sectionThumbs, path: "thumbnails.show", label: "Show thumbnails in the icon and Power views",
 		help:     "Pictures (JPEG, PNG, GIF, BMP, TIFF, WebP) show their content instead of the icon of their type. Not in Details and List, not in the recycle bin.",
 		isOn:     func(s *app.Settings) bool { return s.Thumbnails.ShowOf() },
 		switchTo: func(s *app.Settings, on bool) { s.Thumbnails.Show = &on },

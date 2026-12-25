@@ -512,7 +512,7 @@ func (c *ColumnList) layoutCompletions(gtx layout.Context, th *theme.Theme) {
 		below += cellH // the error tooltip has the height of the cell
 	}
 	p := c.list.Position
-	top := (c.renameRow-p.First)*c.rowH - p.Offset // of the row in the rows area
+	top := (c.renameRow-p.First)*c.rowH - p.Offset + c.textTop() // of the editor in the rows area
 	y := below
 	if top+below+size.Y > c.rowsH && top-size.Y >= 0 {
 		y = -size.Y

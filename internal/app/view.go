@@ -10,9 +10,10 @@ const (
 	ViewLargeIcons                  // tiles with large icons
 	ViewXLargeIcons                 // tiles with extra large icons (M10a)
 	ViewHugeIcons                   // tiles with huge icons (M10a)
+	ViewPower                       // as ViewDetails, with large icons in higher rows (M10d)
 )
 
-var viewModeNames = [...]string{"details", "list", "icons", "largeIcons", "xlargeIcons", "hugeIcons"}
+var viewModeNames = [...]string{"details", "list", "icons", "largeIcons", "xlargeIcons", "hugeIcons", "power"}
 
 // String is the name of v in the session ("details", "list", …).
 func (v ViewMode) String() string {

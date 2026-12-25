@@ -9,6 +9,7 @@ import (
 	"gioui.org/op/clip"
 	"gioui.org/op/paint"
 	"gioui.org/text"
+	"gioui.org/widget/material"
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/icons"
@@ -22,6 +23,7 @@ type missingNotice struct {
 	btns    [len(missingButtons)]widget.Button
 	enabled [len(missingButtons)]bool // of the last layout; a greyed out button does nothing
 	btnsAt  image.Point               // top left of the buttons in the list area (tests)
+	reasonH int                       // height of the reason (tests)
 }
 
 // missingButton is a button of the notice and its command.
@@ -43,6 +45,16 @@ func missingFirst(l *app.Lister) int {
 		return 0
 	}
 	return deniedButtons
+}
+
+// missingMain is the button framed as the main one in the notice of l, by its
+// place in missingLabels: the first, but "Retry" once a policy blocked "Open
+// as admin".
+func missingMain(l *app.Lister) int {
+	if l.AdminBlocked() {
+		return deniedButtons - missingFirst(l)
+	}
+	return 0
 }
 
 // missingLabels are the labels of the buttons in the notice of l.
@@ -77,7 +89,7 @@ func missingIcon(l *app.Lister) string {
 	return uiicons.ListMissing
 }
 
-// missingReason is the reason line of the notice of l: why it is not
+// missingReason is the reason in the notice of l: why it is not
 // reachable or administrator rights did not help, the target of a broken
 // link, or the link that led to a denied folder; "" for none.
 func missingReason(l *app.Lister) string {
@@ -127,12 +139,25 @@ func (u *Window) layoutMissing(gtx layout.Context, p paneParts) {
 	labels := missingLabels(p.l)
 	bw := min(widget.ButtonsWidth(gtx, th, labels), w)
 	bh := widget.ButtonsHeight(gtx, th, labels, bw)
-	lines := 2
-	if reason != "" {
-		lines++
-	}
 	// icon, gap, title, path (, reason), gap, buttons
-	h := icon + pad + lines*row + 2*pad + bh
+	h := icon + pad + 2*row + 2*pad + bh
+	var drawReason op.CallOp
+	reasonY := 0
+	n.reasonH = 0
+	if reason != "" {
+		// As many lines as it needs and as fit above the buttons.
+		g := gtx
+		g.Constraints = layout.Constraints{Min: image.Pt(w, 0), Max: image.Pt(w, size.Y)}
+		lbl := material.Label(th.Theme, th.TextSize, reason)
+		lbl.Color, lbl.Alignment = th.FgDim, text.Middle
+		lbl.MaxLines = max((size.Y-header-2*pad-h)/row, 1)
+		m := op.Record(gtx.Ops)
+		d := lbl.Layout(g)
+		drawReason = m.Stop()
+		n.reasonH = max(d.Size.Y, row)
+		reasonY = (n.reasonH - d.Size.Y) / 2 // a single line stands in its row like the path
+		h += n.reasonH
+	}
 	y := header + max((size.Y-header-h)/2, pad)
 
 	at := func(x, y, w, h int, f func(gtx layout.Context)) {
@@ -166,14 +191,12 @@ func (u *Window) layoutMissing(gtx layout.Context, p paneParts) {
 	})
 	y += row
 	if reason != "" {
-		at(pad, y, w, row, func(gtx layout.Context) {
-			th.Text(gtx, reason, text.Middle, th.FgDim)
-		})
-		y += row
+		at(pad, y+reasonY, w, n.reasonH, func(gtx layout.Context) { drawReason.Add(gtx.Ops) })
+		y += n.reasonH
 	}
 	y += 2 * pad
 	n.btnsAt = image.Pt((size.X-bw)/2, y)
 	at(n.btnsAt.X, y, bw, bh, func(gtx layout.Context) {
-		widget.ButtonsWrapped(gtx, th, labels, n.btns[first:], 0, n.enabled[first:])
+		widget.ButtonsWrapped(gtx, th, labels, n.btns[first:], missingMain(p.l), n.enabled[first:])
 	})
 }

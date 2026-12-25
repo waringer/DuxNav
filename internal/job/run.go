@@ -32,6 +32,7 @@ var (
 	errJunctionFile    = errors.New("junctions only point to folders")
 	errJunctionNet     = errors.New("junctions cannot point to a network folder")
 	errSameFile        = errors.New("source and target are the same file")
+	errSameFolder      = errors.New("source and target are the same folder")
 	errSourceChanged   = errors.New("source changed since the copy started; it was kept")
 	errSourceUnchecked = errors.New("cannot tell whether the source changed since the copy started; it was kept")
 	errChangedSince    = errors.New("changed since the job")

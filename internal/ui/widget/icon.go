@@ -31,6 +31,10 @@ type Icon struct {
 	// middle of the px×px place (in the icon modes: a file icon standing
 	// for a picture lower than the place, until its thumbnail is made).
 	Size int
+	// Raise draws Op that many px higher, not Badge and Mark (rows of a
+	// list: a thumbnail stands at the bottom of its square, in a row it
+	// belongs in the middle).
+	Raise int
 }
 
 // BadgeSize is the side of the badge of an icon of px×px pixels.
@@ -58,7 +62,9 @@ func drawIcon(gtx layout.Context, ic Icon, x, px int) {
 	defer cell.Pop()
 	st := op.Offset(image.Pt(x, (size.Y-px)/2)).Push(gtx.Ops)
 	defer st.Pop()
+	up := op.Offset(image.Pt(0, -ic.Raise)).Push(gtx.Ops)
 	drawImage(gtx, ic.Op, px, ic.Faded)
+	up.Pop()
 	bs := BadgeSize(px)
 	ms := MarkSize(px)
 	drawBadge(gtx, ic.Mark, ic.BadgeBg, image.Pt(0, px-ms), ms)

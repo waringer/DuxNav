@@ -1,13 +1,28 @@
 package ui
 
 import (
+	"gioui.org/unit"
+
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
-// viewSteps are the views Ctrl+wheel steps through, from the densest.
-var viewSteps = []app.ViewMode{app.ViewDetails, app.ViewList, app.ViewIcons, app.ViewLargeIcons, app.ViewXLargeIcons, app.ViewHugeIcons}
+// powerIcon is the size of the icons of ViewPower.
+const powerIcon unit.Dp = 48
+
+// rowIconSize is the size of the icons in the rows of view v (widget.Rows),
+// 0 for that of the theme.
+func rowIconSize(v app.ViewMode) unit.Dp {
+	if v == app.ViewPower {
+		return powerIcon
+	}
+	return 0
+}
+
+// viewSteps are the views Ctrl+wheel steps through: those with columns,
+// then those without, each from the densest.
+var viewSteps = []app.ViewMode{app.ViewDetails, app.ViewPower, app.ViewList, app.ViewIcons, app.ViewLargeIcons, app.ViewXLargeIcons, app.ViewHugeIcons}
 
 // zoomView returns the view after v one step towards larger items (dir
 // +1) or smaller ones (-1); it stays at the ends.
@@ -20,7 +35,8 @@ func zoomView(v app.ViewMode, dir int) app.ViewMode {
 	return v
 }
 
-// listMode is how the list widget arranges the entries of view v.
+// listMode is how the list widget arranges the entries of view v; ViewPower
+// is ModeDetails with larger icons (rowIconSize).
 func listMode(v app.ViewMode) widget.Mode {
 	switch v {
 	case app.ViewList:
@@ -45,6 +61,7 @@ func (u *Window) viewMenu(b *menuBuilder, x cmdTarget) {
 		view       app.ViewMode
 	}{
 		{"Details", "details", app.ViewDetails},
+		{"Power", "power", app.ViewPower},
 		{"List", "list", app.ViewList},
 		{"Medium icons", "medium", app.ViewIcons},
 		{"Large icons", "large", app.ViewLargeIcons},

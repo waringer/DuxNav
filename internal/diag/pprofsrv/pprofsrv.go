@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"net/http/pprof"
 	"strconv"
+	"strings"
 	"sync"
 )
 
@@ -34,13 +35,37 @@ func CheckLoopback(addr string) error {
 	if err != nil {
 		return err
 	}
-	if host == "localhost" {
-		return nil
-	}
-	if ip := net.ParseIP(host); ip == nil || !ip.IsLoopback() {
+	if !isLoopback(host) {
 		return fmt.Errorf("%s: only loopback addresses (127.0.0.1, [::1], localhost) are allowed", addr)
 	}
 	return nil
+}
+
+// isLoopback reports whether host, without a port, names the loopback
+// interface.
+func isLoopback(host string) bool {
+	if strings.EqualFold(host, "localhost") {
+		return true
+	}
+	ip := net.ParseIP(host)
+	return ip != nil && ip.IsLoopback()
+}
+
+// loopbackOnly refuses requests for another host than the loopback
+// interface: a web page can make its own name lead to it (DNS rebinding) and
+// would read the profiles in the browser of the user.
+func loopbackOnly(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host, _, err := net.SplitHostPort(r.Host)
+		if err != nil { // no port
+			host = strings.TrimSuffix(strings.TrimPrefix(r.Host, "["), "]")
+		}
+		if !isLoopback(host) {
+			http.Error(w, "only for this computer", http.StatusForbidden)
+			return
+		}
+		h.ServeHTTP(w, r)
+	})
 }
 
 // Mux serves the pprof handlers under /debug/pprof/.
@@ -123,7 +148,7 @@ func (s *Server) start(addr string) error {
 	if err != nil {
 		return err
 	}
-	srv := &http.Server{Handler: Mux()}
+	srv := &http.Server{Handler: loopbackOnly(Mux())}
 	go srv.Serve(ln)
 	s.srv, s.addr = srv, ln.Addr().String()
 	return nil

@@ -115,9 +115,25 @@ func HardLinkNames(path string, limit int) ([]string, error) {
 	root := strings.TrimRight(winpath.Plain(windows.UTF16ToString(vol)), `\`)
 	buf := make([]uint16, 1024)
 	n := uint32(len(buf))
-	h, _, e := procFindFirstFileNameW.Call(uintptr(unsafe.Pointer(p)), 0, uintptr(unsafe.Pointer(&n)), uintptr(unsafe.Pointer(&buf[0])))
-	if windows.Handle(h) == windows.InvalidHandle {
-		return nil, e
+	// grow makes room for a name that did not fit, for another try: n is then
+	// the length it needs.
+	grow := func(e error) bool {
+		if e != windows.ERROR_MORE_DATA || int(n) <= len(buf) {
+			return false
+		}
+		buf = make([]uint16, n)
+		return true
+	}
+	var h uintptr
+	for {
+		var e error
+		h, _, e = procFindFirstFileNameW.Call(uintptr(unsafe.Pointer(p)), 0, uintptr(unsafe.Pointer(&n)), uintptr(unsafe.Pointer(&buf[0])))
+		if windows.Handle(h) != windows.InvalidHandle {
+			break
+		}
+		if !grow(e) {
+			return nil, e
+		}
 	}
 	defer windows.FindClose(windows.Handle(h))
 	var out []string
@@ -131,6 +147,9 @@ func HardLinkNames(path string, limit int) ([]string, error) {
 		}
 		n = uint32(len(buf))
 		ok, _, e := procFindNextFileNameW.Call(h, uintptr(unsafe.Pointer(&n)), uintptr(unsafe.Pointer(&buf[0])))
+		if ok == 0 && grow(e) {
+			ok, _, e = procFindNextFileNameW.Call(h, uintptr(unsafe.Pointer(&n)), uintptr(unsafe.Pointer(&buf[0])))
+		}
 		if ok == 0 {
 			if e == windows.ERROR_HANDLE_EOF {
 				break

@@ -82,3 +82,33 @@ func TestHardLinkNamesSymlink(t *testing.T) {
 	}
 	wantOther(t, a, b)
 }
+
+// TestHardLinkNamesLong: names longer than 1024 characters, as the first one
+// and as a further one.
+func TestHardLinkNamesLong(t *testing.T) {
+	deep := t.TempDir()
+	short := filepath.Join(deep, "short.txt")
+	for range 6 {
+		deep = filepath.Join(deep, strings.Repeat("d", 200))
+	}
+	if err := os.MkdirAll(deep, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	a, b := filepath.Join(deep, "a.txt"), filepath.Join(deep, "b.txt")
+	if err := os.WriteFile(a, []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{short, b} {
+		if err := os.Link(a, p); err != nil {
+			t.Skipf("hard links not supported here: %v", err)
+		}
+	}
+	for path, want := range map[string][]string{a: {b, short}, short: {a, b}} {
+		got, err := HardLinkNames(path, 10)
+		slices.Sort(got)
+		slices.Sort(want)
+		if err != nil || !slices.EqualFunc(got, want, strings.EqualFold) {
+			t.Errorf("%d names, %v; want %d", len(got), err, len(want))
+		}
+	}
+}

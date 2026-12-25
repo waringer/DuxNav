@@ -576,7 +576,7 @@ func failureQuestion(id int, k job.Kind, f *job.Failure) jobQuestion {
 		text = f.Path + "\n\n" + why + " can only be deleted permanently. This cannot be undone."
 	}
 	if f.ElevateErr != nil {
-		text += "\n\nRunning as administrator failed: " + f.ElevateErr.Error() + "."
+		text += "\n\nRunning as administrator failed: " + strings.TrimSuffix(f.ElevateErr.Error(), ".") + "." // texts of Windows end with one
 	}
 	return jobQuestion{id: id, key: f, def: def,
 		dlg: widget.Dialog{

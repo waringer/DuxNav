@@ -12,6 +12,9 @@ import (
 var (
 	// ErrAdminDeclined: the user declined the prompt.
 	ErrAdminDeclined = errors.New("administrator rights declined")
+	// ErrAdminBlocked: a policy forbids administrator rights; trying again
+	// will hardly help.
+	ErrAdminBlocked = errors.New("blocked by a policy of your organization")
 	// ErrAdminEnded: the file system works no longer (the helper ended).
 	// Like ErrAdminOutside it counts as missing rights.
 	ErrAdminEnded error = adminError("the administrator rights have ended")
@@ -72,6 +75,10 @@ func (l *Lister) AsAdmin() bool { return !l.Missing && l.grant.covers(l.Path) }
 func (l *Lister) CanRetryAsAdmin() bool {
 	return l.OpenAdmin != nil && l.Denied && !l.DeniedAdmin && !l.Loading
 }
+
+// AdminBlocked reports whether the last RetryAsAdmin failed with
+// ErrAdminBlocked.
+func (l *Lister) AdminBlocked() bool { return l.AdminError == ErrAdminBlocked.Error() }
 
 // RetryAsAdmin lists the denied location with administrator rights
 // (OpenAdmin). They hold for the folders below too, until the tab leaves it

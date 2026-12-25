@@ -181,7 +181,7 @@ func (st Stage) Install(exe string) error {
 		}
 		return err
 	}
-	if err := os.Remove(oldExe); err != nil && !errors.Is(err, os.ErrNotExist) {
+	if err := clearOld(exe); err != nil {
 		os.Remove(newExe)
 		return err
 	}
@@ -219,6 +219,44 @@ func (st Stage) Install(exe string) error {
 	return nil
 }
 
+// maxOld bounds the old executables kept because they still run.
+const maxOld = 9
+
+// oldNames are the names of old executables of exe: exe.old, then exe.old2
+// and so on for those clearOld moved out of the way.
+func oldNames(exe string) []string {
+	names := []string{exe + ".old"}
+	for n := 2; n <= maxOld; n++ {
+		names = append(names, fmt.Sprintf("%s.old%d", exe, n))
+	}
+	return names
+}
+
+// clearOld makes the name exe.old free. A second DuxNav started before the
+// last update still runs from that file: Windows does not remove it then, but
+// renames it.
+func clearOld(exe string) error {
+	names := oldNames(exe)
+	err := removeFile(names[0])
+	if err == nil {
+		return nil
+	}
+	for _, name := range names[1:] {
+		if removeFile(name) == nil && os.Rename(names[0], name) == nil {
+			return nil
+		}
+	}
+	return err
+}
+
+// removeFile removes path; that there is none is no error.
+func removeFile(path string) error {
+	if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
+	return nil
+}
+
 // Cleanup tries to remove the old executable again after cleanupPause,
 // doubled each time up to cleanupMaxPause, for cleanupTimeout in all.
 // Variables for tests.
@@ -229,7 +267,7 @@ var (
 )
 
 // Cleanup removes what an update left next to exe: a copy that was not
-// renamed, and the old executable once it no longer runs. After Update the
+// renamed, and the old executables once they no longer run. After Update the
 // old process still ends while the new one starts, and Windows does not
 // remove a running program, so Cleanup waits for it (call it on a goroutine
 // of its own). What is left then goes at the next start.
@@ -240,8 +278,13 @@ func Cleanup(exe string) {
 	}
 	deadline := time.Now().Add(cleanupTimeout)
 	for pause := cleanupPause; ; pause = min(2*pause, cleanupMaxPause) {
-		err := os.Remove(exe + ".old")
-		if err == nil || errors.Is(err, os.ErrNotExist) {
+		var err error
+		for _, name := range oldNames(exe) {
+			if rerr := removeFile(name); err == nil {
+				err = rerr
+			}
+		}
+		if err == nil {
 			return
 		}
 		left := time.Until(deadline)

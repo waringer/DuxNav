@@ -71,6 +71,7 @@ func defaultViewBar() []toolButton {
 		}},
 		{Icon: "tabler:layout-grid", Tip: "View", Menu: []toolButton{
 			defItem("Details", "Set VIEW=details"),
+			defItem("Power", "Set VIEW=power"),
 			defItem("List", "Set VIEW=list"),
 			defItem("Medium icons", "Set VIEW=medium"),
 			defItem("Large icons", "Set VIEW=large"),

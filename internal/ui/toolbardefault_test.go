@@ -444,7 +444,7 @@ func TestSetViewLockCycle(t *testing.T) {
 	x := u.toolbarTarget()
 	l := u.lister()
 	d.run("Set VIEW=details")
-	for _, want := range []string{"list", "medium", "large", "xlarge", "huge", "details"} {
+	for _, want := range []string{"power", "list", "medium", "large", "xlarge", "huge", "details"} {
 		d.run("Set VIEW=cycle")
 		if got := viewName(l.View); got != want {
 			t.Fatalf("VIEW=cycle: %q, want %q", got, want)

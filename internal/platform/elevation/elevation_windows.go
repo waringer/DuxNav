@@ -107,7 +107,7 @@ func launchWith(ctx context.Context, start starter) (*elevate.Client, error) {
 	name, token := pipePrefix+randomHex(), randomHex()
 	h, err := createPipe(name)
 	if err != nil {
-		return nil, fmt.Errorf("elevation: pipe: %w", err)
+		return nil, fmt.Errorf("the pipe to the helper cannot be created: %w", err)
 	}
 	proc, err := start(name, token)
 	if err != nil {
@@ -133,7 +133,7 @@ func launchWith(ctx context.Context, start starter) (*elevate.Client, error) {
 	if err != nil || got != want {
 		windows.DisconnectNamedPipe(h)
 		windows.CloseHandle(h)
-		return nil, fmt.Errorf("elevation: unexpected client of the pipe (process %d, want %d)", got, want)
+		return nil, fmt.Errorf("unexpected client of the pipe (process %d, want %d)", got, want)
 	}
 	f := os.NewFile(uintptr(h), name) // overlapped: reads and writes go on at once
 	f.SetReadDeadline(time.Now().Add(tokenTimeout))
@@ -142,7 +142,7 @@ func launchWith(ctx context.Context, start starter) (*elevate.Client, error) {
 		f.Close()
 		watched = true
 		go logExit(proc)
-		return nil, errors.New("elevation: the helper did not identify itself")
+		return nil, errors.New("the helper did not identify itself")
 	}
 	f.SetReadDeadline(time.Time{})
 	// The helper shows the questions of the shell (delete permanently?);
@@ -242,13 +242,13 @@ func connect(ctx context.Context, h, proc windows.Handle) error {
 	case r == windows.WAIT_OBJECT_0+1:
 		var code uint32
 		if err := windows.GetExitCodeProcess(proc, &code); err != nil {
-			return fmt.Errorf("elevation: the helper ended before it connected (exit code unknown: %w)", err)
+			return fmt.Errorf("the helper ended before it connected (exit code unknown: %w)", err)
 		}
-		err := fmt.Errorf("elevation: the helper ended before it connected (exit code %d)", code)
-		dlog.Errorf("%v", err)
+		err := fmt.Errorf("the helper ended before it connected (exit code %d)", code)
+		dlog.Errorf("elevation: %v", err)
 		return err
 	}
-	return errors.New("elevation: the helper did not connect")
+	return errors.New("the helper did not connect")
 }
 
 // shellExecute starts something by the shell (a variable for tests: the real
@@ -277,10 +277,13 @@ func runasSelf(owner uintptr, args ...string) (windows.Handle, error) {
 	switch {
 	case errors.Is(err, platform.ErrDeclined):
 		return 0, ErrDeclined
+	case errors.Is(err, windows.ERROR_ACCESS_DISABLED_BY_POLICY):
+		dlog.Errorf("elevation: %v", err)
+		return 0, ErrBlocked
 	case err != nil:
-		return 0, fmt.Errorf("elevation: %w", err)
+		return 0, err
 	case proc == 0:
-		return 0, errors.New("elevation: the helper did not start")
+		return 0, errors.New("the helper did not start")
 	}
 	return proc, nil
 }

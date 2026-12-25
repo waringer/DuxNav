@@ -174,6 +174,59 @@ func TestThumbable(t *testing.T) {
 			t.Errorf("view %v has thumbnails", v)
 		}
 	}
+	l.View = app.ViewPower
+	if !u.thumbable(l, a, e) {
+		t.Error("Power has no thumbnails")
+	}
+	l.Path = app.RecycleBin
+	if u.thumbable(l, a, e) {
+		t.Error("Power has thumbnails in the recycle bin")
+	}
+}
+
+// TestThumbnailsInPower (M10d2): the rows of Power show thumbnails, a wide
+// picture raised to the middle of the row; other files keep their icon at
+// full size, also with thumbnails off.
+func TestThumbnailsInPower(t *testing.T) {
+	d, _ := thumbDriver(t)
+	u, tv := d.u, &d.u.thumbView
+	l := u.lister()
+	a := thumbRow(t, l, "a.png")
+	d.runLine("Set VIEW=power")
+	d.waitFor("thumbnails", func() bool { return tv.idle() && len(tv.asked()) == 2 })
+	if got := tv.asked(); !slices.Equal(got, []string{"a.png", "bad.png"}) {
+		t.Fatalf("asked for %v", got)
+	}
+	const px = 48
+	// 64×32 is 48×24 in the square: 12 px above and below.
+	ic := u.rowIcon(l, a, px)
+	if !ic.Ok || ic.Op.Size() != image.Pt(px, px) || ic.Raise != 12 || ic.Size != 0 {
+		t.Fatalf("a.png: ok %v, size %v, raised %d, Size %d", ic.Ok, ic.Op.Size(), ic.Raise, ic.Size)
+	}
+	for _, name := range []string{"bad.png", "c.txt", "d.png"} {
+		if ic := u.rowIcon(l, thumbRow(t, l, name), px); ic.Raise != 0 || ic.Size != 0 {
+			t.Errorf("%s: raised %d, Size %d", name, ic.Raise, ic.Size)
+		}
+	}
+	// Known size, no thumbnail yet: the icon at full size, in place.
+	tv.mem.reset()
+	if ic := u.rowIcon(l, a, px); ic.Ok || ic.Raise != 0 || ic.Size != 0 {
+		t.Errorf("while made: ok %v, raised %d, Size %d", ic.Ok, ic.Raise, ic.Size)
+	}
+	d.waitFor("the thumbnail again", func() bool { return u.rowIcon(l, a, px).Ok })
+
+	// The tiles stand at the bottom: not raised.
+	d.runLine("Set VIEW=medium")
+	d.waitFor("the thumbnail in the tiles", func() bool { return u.rowIcon(l, a, px).Ok })
+	if ic := u.rowIcon(l, a, px); ic.Raise != 0 {
+		t.Errorf("tiles: raised %d", ic.Raise)
+	}
+
+	d.runLine("Set VIEW=power")
+	d.runLine("Settings thumbnails.show=off")
+	if ic := u.rowIcon(l, a, px); ic.Ok || ic.Raise != 0 {
+		t.Errorf("off: ok %v, raised %d", ic.Ok, ic.Raise)
+	}
 }
 
 // TestThumbCacheSettings: the cache opens in the cache folder of the
