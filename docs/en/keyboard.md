@@ -38,6 +38,7 @@ Keys inside the panels (Settings, Rename, Filter, Search, Toolbars) are describe
 | Slow double click on a selected name | Rename |
 | Ctrl+N | New folder |
 | Ctrl+Z | Undo |
+| Ctrl+J, click on the jobs in the status bar | Show the [job windows](file-operations.md#job-window): reopen closed ones, bring all to the front |
 | Shift+F10, right click | Context menu of the entry; on the free area, the menu of the folder. With Shift: extended shell entries |
 | Ctrl+Shift+P | Command line |
 | Ctrl+, | Panel “Settings” |
@@ -51,12 +52,19 @@ Keys inside the panels (Settings, Rename, Filter, Search, Toolbars) are describe
 |---|---|
 | Click on a column header | Sort; click again to reverse |
 | Shift+click on a column header | Add a sort level (up to three) or reverse it |
-| Right click on a column header | Choose columns, “Fill width”, “Size column to fit”, “Size all columns to fit”, “Reset columns” |
+| Right click on a column header | Choose columns, “Group by this column”, “Fill width”, “Size column to fit”, “Size all columns to fit”, “Reset columns” |
 | Drag a column header | Move the column (Name stays first) |
 | Drag the edge of a header | Change the width |
 | Double click on the edge of a header | Fit this column to its content (`Column FIT=<column>`) |
 | Ctrl+double click on the edge of a header | Fit all columns to their content (`Column FIT=all`) |
 | Drag outside the Name column | Rubber band selection; Shift adds, Ctrl inverts |
+
+### Groups
+
+| Mouse | Action |
+|---|---|
+| Click on a group header | [Collapse or expand](grouping.md#collapsing-and-expanding) the group; by key with the command `Group`, which has no default key |
+| Right click on a group header | Menu: collapse or expand this group or all, “Group by” |
 
 ## Tabs and layout
 
@@ -110,6 +118,7 @@ Keys inside the panels (Settings, Rename, Filter, Search, Toolbars) are describe
 | Drag | Copy, move or link a folder (drives can only be linked) |
 | F5 | Reload the node |
 | Ctrl+D | Add the folder to the favorites or remove it |
+| Ctrl+J | Show the job windows |
 | Shift+F10, right click | Context menu of the node |
 | Esc, Tab, Ctrl+Shift+E | Focus back to the list |
 
@@ -167,7 +176,7 @@ Applies to all text fields: path bar, filter field, command line, dialogs, renam
 |---|---|
 | Alt+M | “Multiple folders, one per line” in “New folders” |
 | Alt+A | “Do this for all further conflicts of this job” in “File already exists” |
-| Alt+V, Alt+C, Alt+S | “View”, “Columns”, “Sort” in “Save as preset” |
+| Alt+V, Alt+C, Alt+S, Alt+G | “View”, “Columns”, “Sort”, “Group” in “Save as preset” |
 
 ## Default bindings
 
@@ -219,6 +228,7 @@ These keys run commands. Fixed and not changeable: Esc, Backspace while a filter
 | Ctrl+Tab, Ctrl+Shift+Tab | `Tab NEXT`, `Tab PREV` |
 | Ctrl+Shift+Q | `Tab QUESTION` |
 | Ctrl+D | `Favorite TOGGLE` |
+| Ctrl+J | `Jobs` |
 | Ctrl+K | `Keymap` |
 | Ctrl+Shift+B | `Toolbars` |
 | Ctrl+, | `Settings` |
@@ -245,6 +255,7 @@ They act on the node at the cursor. Typing to jump is fixed.
 | Del | `Tree DELETE` |
 | Shift+Del | `Tree DELETE PERMANENT` |
 | Ctrl+D | `Favorite TOGGLE` |
+| Ctrl+J | `Jobs` |
 | Ctrl+K | `Keymap` |
 | Ctrl+Shift+B | `Toolbars` |
 | Ctrl+, | `Settings` |
@@ -280,6 +291,7 @@ Clicks without a command in this table can be bound as well, as can `Button4` an
 
 **Fixed** and not changeable:
 - A click on an entry, also with Ctrl or Shift (selection), and a click or drag on the free area of the list (selection, rubber band).
+- A click and a right click on a group header.
 - A click on a tab (choose, drag), on × and +, and on ▸ in the tree.
 - Dragging, the drop menu, the column headers, the mouse wheel, and renaming with a slow double click.
 - The path bar, the status bar and the toolbars.

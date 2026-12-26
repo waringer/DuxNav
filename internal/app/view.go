@@ -34,4 +34,10 @@ func ViewOf(name string) ViewMode {
 }
 
 // SetView switches how the lister shows its entries.
-func (l *Lister) SetView(v ViewMode) { l.View = v }
+func (l *Lister) SetView(v ViewMode) {
+	regroup := l.Sort.Group != GroupNone && v.ShowsGroups() != l.View.ShowsGroups()
+	l.View = v
+	if regroup {
+		l.setSortSpec(l.Sort)
+	}
+}

@@ -27,6 +27,7 @@ While you type, a list above the bar suggests command names, the flags and `KEY=
 - **Values and names:** after `KEY=` the list also offers
   - for `Settings <path>=` the options of that setting, plus `next`, `prev` and `cycle`; for yes/no settings also `on`, `off` and `toggle`;
   - your own names for `Preset APPLY=`, `RENAME=`, `DELETE=`, `Filter PRESET=`, `FilterPreset RENAME=`, `DELETE=`, `Rename PRESET=`, `RenamePreset RENAME=`, `DELETE=`, `TabGroup LOAD=`, `RENAME=`, `DELETE=` and `Toolbar NAME=`;
+  - the jobs for `Jobs … ID=`;
   - `all`, `files` and `folders` for `SHOW=` of `Filter` and `Search`.
   - Names with spaces, `"`, `{`, `}` or `=` are inserted in quotes, for example `Preset APPLY="Wide view"`. Free values (patterns, criteria such as `SIZE=`, the folder of `Settings thumbnails.cacheDir=`) have no suggestions.
 - **Placeholders:** typing `{` in a value lists the [placeholders](#placeholders) with a short description.
@@ -96,7 +97,7 @@ Set VIEW=list HIDDEN=on
 
 - A command with nothing to do reports `not available here`, for example Paste with an empty clipboard, `Undo` with no history or `Tab CLOSE` on the last tab. The command line shows this; a key stays silent.
 - Menu entries are greyed out when their command has nothing to do. The key shown next to an entry is its default key.
-- While a tab is waiting for an answer to a [question](interface.md#questions-in-a-tab), commands that act on its folder or entries do nothing for that tab; commands such as `Tab`, `Focus`, `Settings` or `Undo` still work.
+- While a tab is waiting for an answer to a [question](interface.md#questions-in-a-tab), commands that act on its folder or entries do nothing for that tab; commands such as `Tab`, `Focus`, `Jobs`, `Settings` or `Undo` still work, as do `Set DUAL`, `Set VIEWER` and `Set VIEWERMODE` without further arguments.
 - If a command from a key, menu or toolbar fails, a “Command failed” message appears in the tab it was meant for, until you press “OK”.
 
 ## When a command has to wait
@@ -107,7 +108,7 @@ Set VIEW=list HIDDEN=on
 
 ## `Set` or `Settings`
 
-- `Set` changes the state of the tab and the window: view, sort, second lister, folder tree, viewer. It is stored in the session and in presets.
+- `Set` changes the state of the tab and the window: view, sort, grouping, second lister, folder tree, viewer. It is stored in the session and in presets.
 - `Settings <path>=<value>` changes `settings.json`, like the [Settings panel](settings.md#the-settings-panel); `Settings` without a path opens that panel.
 - Until version `Alpha-2026-12-13.02` the command with paths was called `Setting`. In your own `keymap.json`, `toolbars.json` and `contextmenu.json`, replace `Setting` with `Settings`; old lines report “unknown command” when loaded.
 
@@ -158,10 +159,13 @@ Set VIEW=list HIDDEN=on
 | `Set HIDDEN=…`, `SYSTEM=…` | Hidden or system files: `toggle`, `on` or `off` |
 | `Set SORT=name\|size\|type\|modified\|created\|ext\|attr\|origin\|deleted\|folder\|free\|used\|fs` | Sort by this column; the direction stays, further sort levels are dropped. `origin` and `deleted` only in the Recycle Bin, `folder` only in search results, `free`, `used` and `fs` only in This PC (there `size` sorts by the total size) |
 | `Set SORTORDER=asc\|desc\|toggle` | Sort direction |
+| `Set GROUP=none\|name\|size\|type\|modified\|created\|ext\|origin\|deleted\|folder\|fs` | [Group](grouping.md) the tab by this column, `none` removes the grouping; the sort stays and applies within the groups. `origin` and `deleted` only in the Recycle Bin, `folder` only in search results, `fs` only in This PC (there otherwise only `name` and `type`). Greyed out in the view `list`, which shows no groups |
 | `Set FOLDERSIZES=…` | Calculate folder sizes automatically (local drives only): `toggle`, `on` or `off` |
 | `Set DUAL=…`, `HORIZONTAL=…`, `TREE=…`, `VIEWER=…` | Second lister, stacked vertically, folder tree, [viewer](viewer.md): `toggle`, `on` or `off`. The place of the viewer is set by `Settings viewer.position=bottom\|between\|right\|left\|other` |
 | `Set VIEWERMODE=auto\|text\|hex\|cycle` | [Mode of the viewer](viewer.md#modes): `auto` (images as image, binary files as hex, otherwise text), `text`, `hex`, or `cycle` (round). Opens the viewer if it is closed; the mode applies to all following files and stays after a restart |
 | `Set TOOLBAR=…` | Show or hide all toolbars: `toggle`, `on` or `off` |
+| `Group COLLAPSE`, `EXPAND`, `TOGGLE` | Collapse the [group](grouping.md#collapsing-and-expanding) at the cursor; `EXPAND` and `TOGGLE` reopen the one last collapsed this way, as long as the cursor has not moved since |
+| `Group COLLAPSE ALL`, `EXPAND ALL`, `TOGGLE ALL` | Collapse or expand all groups; `TOGGLE` collapses as long as one is still open |
 | `Column SHOW=<col>`, `HIDE=<col>`, `TOGGLE=<col>` | Show or hide a column: `size`, `type`, `modified`, `created`, `ext`, `attr`, `links` (only in folders, see [Links](links.md#recognizing-hard-links)); in the Recycle Bin also `origin` and `deleted`, in search results `folder`. In This PC only `type`, `total`, `free`, `used` and `fs`. `name` always stays |
 | `Column FIT=<col>`, `FIT=all` | Fit one column or all columns to their content (like a double click or Ctrl+double click on the edge of a header) |
 | `Column FILL=<col>`, `FILL=none` | This column fills the width of the list: it grows and shrinks with the list, never below its own width. `none`: no column fills. Default is `name`; if the fill column is hidden, `name` fills |
@@ -223,6 +227,20 @@ Set VIEW=list HIDDEN=on
   - If Windows reports that the server or drive cannot be reached, the command fails at once with “Server not reachable” or “Drive not connected” and the reason.
   - Changing only the case of a name does not work with `Move`; use `Rename`.
 
+### Jobs
+
+| Command | Effect |
+|---|---|
+| `Jobs` | Show the [job windows](file-operations.md#job-window), like a click on the jobs in the status bar: reopens closed windows of running jobs and of jobs with errors and brings all to the front |
+| `Jobs PAUSE [ID=<n>]`, `RESUME [ID=<n>]` | Pause or resume all jobs, with `ID` only one. A waiting job keeps its place in the queue and stops when its turn comes; the jobs behind it wait until it is resumed |
+| `Jobs ABORT [ID=<n>]` | Cancel all jobs, with `ID` only one; what is done stays. With two or more jobs it asks first, and then cancels only the jobs that were there when it asked |
+| `Jobs SKIP ID=<n>` | Like “Skip” in the job window: leave out the file the job is copying |
+| `Jobs RETRY ID=<n>` | Like “Retry failed”: repeat what failed in a finished job, as a new job with a new number |
+| `Jobs START ID=<n>` | Like ▶ on the page “Queue”: start a waiting job at once, next to the running one |
+| `Jobs UP ID=<n>`, `DOWN ID=<n>` | Move a waiting job up or down one place in its queue |
+
+After `ID=` the command line suggests the jobs the action applies to, with number, state and path. An unknown number is an error.
+
 ### Programs
 
 | Command | Effect |
@@ -264,8 +282,8 @@ Run PATH=%SystemRoot%\regedit.exe ADMIN
 | `TabGroup SAVE [BOTH]` | Save the tabs of this lister (`BOTH`: of both listers) as a group; asks for the name |
 | `TabGroup LOAD=<name>` | Load a group; asks first whether to save the current tabs |
 | `TabGroup RENAME=<name>`, `DELETE=<name>` | Rename or delete a group |
-| `Preset APPLY=<name>` | Apply a [view preset](presets.md) to the tab: view, columns, fill column and sort, as far as the preset contains them. Only a preset for this kind of place; otherwise it says which place the preset is for |
-| `Preset SAVE` | Save the tab's view, columns and sort as a preset for this kind of place; asks for the name and the parts |
+| `Preset APPLY=<name>` | Apply a [view preset](presets.md) to the tab: view, columns, fill column, sort and grouping, as far as the preset contains them. Only a preset for this kind of place; otherwise it says which place the preset is for |
+| `Preset SAVE` | Save the tab's view, columns, sort and grouping as a preset for this kind of place; asks for the name and the parts |
 | `Preset RENAME=<name>`, `DELETE=<name>` | Rename or delete a preset |
 
 Names of groups and presets are compared without regard to case. An unknown name gives `not available here`.

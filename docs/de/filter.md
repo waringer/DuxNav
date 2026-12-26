@@ -11,7 +11,7 @@ Neben dem [Schnellfilter](interface.md#schnellfilter) (einfach in der Liste tipp
 - **Felder:** Name, Extensions, Size, Attributes, Modified und Created, mit derselben Syntax wie die Kriterien von `Filter` (`NAME`, `EXT`, `SIZE`, `ATTR`, `MODIFIED`, `CREATED`); darunter Show (All · Files · Folders). Eine Zeile zeigt die Syntax des Felds mit dem Fokus.
 - **Änderungen wirken sofort.** Ein ungültiger Wert ändert nichts; den Grund zeigt das Feld nach Enter oder Tab. Ein leeres Feld entfernt sein Kriterium.
 - **„Filters ▾“** wendet einen [benannten Filter](#benannte-filter) an, speichert den aktuellen Filter als einen („Save as named filter…“), benennt benannte Filter um oder löscht sie.
-- **„Clear“** leert alle Felder und hebt den Filter auf; das Panel bleibt offen.
+- **„Clear“** leert alle Felder und hebt den Filter und den Schnellfilter auf (`Filter CLEAR`); das Panel bleibt offen.
 - **Tasten:** Tab / Shift+Tab gehen durch Felder und Buttons; in Show wählen ← →. Enter geht in die Liste und lässt das Panel offen. Esc oder × schließt das Panel; der Filter bleibt.
 - Das Panel gehört zum Tab und bleibt beim Ordnerwechsel offen. Von den Panels „Filter“ und „Search“ ist immer nur eines offen.
 

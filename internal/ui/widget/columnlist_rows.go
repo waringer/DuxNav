@@ -82,7 +82,15 @@ func (c *ColumnList) layoutRows(gtx layout.Context, th *theme.Theme, rows Rows) 
 	c.anchorBefore()
 	defer c.anchorAfter()
 	nameOnly := c.nameOnly()
-	return ls.Layout(gtx, rows.N, func(gtx layout.Context, i int) layout.Dimensions {
+	lines := rows.N
+	if c.grouped() {
+		lines += len(c.Groups)
+	}
+	return ls.Layout(gtx, lines, func(gtx layout.Context, line int) layout.Dimensions {
+		i, header := c.itemOfLine(line)
+		if header {
+			return c.layoutGroupHeader(gtx, th, c.groupAtLine(line))
+		}
 		size := image.Pt(gtx.Constraints.Max.X, c.rowH)
 		// The selection and the cursor cover the row, or with NameOnly its
 		// icon and name (over the stripes).

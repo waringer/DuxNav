@@ -180,17 +180,22 @@ func (r *jobWindows) remove(jw *jobWindow) {
 	}
 }
 
-// retry starts a job for the failed steps of the job of jw
-// (job.Queue.RetryFailed) and binds jw to it; under r.mu, so that sync
-// never sees jw without its job. It reports whether a job was started.
-func (r *jobWindows) retry(jw *jobWindow, q *job.Queue) bool {
+// retry starts a job for the failed steps of job id (job.Queue.RetryFailed)
+// and binds the window showing id, if any, to it; under r.mu, so that sync
+// never sees a window without its job. It reports whether a job was started.
+func (r *jobWindows) retry(id int, q *job.Queue) bool {
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	id, ok := q.RetryFailed(jw.job)
-	if ok {
-		jw.job, jw.lane = id, ""
+	next, ok := q.RetryFailed(id)
+	if !ok {
+		return false
 	}
-	return ok
+	for _, jw := range r.open {
+		if jw.job == id && !jw.closing {
+			jw.job, jw.lane = next, ""
+		}
+	}
+	return true
 }
 
 // syncJobWindows hands each window whose job ended over to the next job of
@@ -277,7 +282,7 @@ func successor(snap []job.Info, lane string, bound func(int) bool) (int, bool) {
 
 // showJobs opens windows for the unfinished jobs that have none (jobs
 // waiting behind a shown one of their lane excepted) and brings all job
-// windows to the front. It answers a click on the jobs in the status bar.
+// windows to the front. It is the command Jobs.
 func (u *Window) showJobs() {
 	if u.jobs.q == nil {
 		return
@@ -288,7 +293,7 @@ func (u *Window) showJobs() {
 		return boolCmp(a.State == job.Waiting, b.State == job.Waiting)
 	})
 	for _, i := range snap {
-		if !i.State.Finished() || failed(i) {
+		if jobShowable(i) {
 			u.showJob(i, false)
 		}
 	}
@@ -493,7 +498,7 @@ func (u *Window) runJobWindow(jw *jobWindow, q *job.Queue, place *WindowPlacemen
 			}
 			if view.retry {
 				view.retry = false
-				if r.retry(jw, q) {
+				if r.retry(id, q) {
 					view.tab = tabProgress
 					w.Invalidate()
 					u.post(u.jobsChanged)
@@ -623,12 +628,19 @@ func (u *Window) autoOpenDue(snap []job.Info, now time.Time) (due []int, next ti
 	return autoShowDue(snap, now, after, u.jobs.autoShown, u.jobs.quiet)
 }
 
+// autoOpenLaneWait is how long the window of a copy or move that still checks
+// its sources waits for the job to run or to join the queue of its drive
+// (job.Info.Lane): behind a shown job it needs no window. A check that hangs
+// shows the job after all.
+const autoOpenLaneWait = 5 * time.Second
+
 // autoShowDue returns the jobs in snap that became due for a window at now:
 // long-running kinds of jobs unfinished after (jobs.autoOpen) once
 // they were queued, not due before. Due jobs are marked in shown; jobs gone from
 // snap are forgotten. next is when the next job becomes due (zero if none).
 // quiet (may be nil) moves the start of a job later, e.g. to the answer of
-// a question asked in the main window.
+// a question asked in the main window. A copy or move whose drive is not known
+// yet waits for it, up to autoOpenLaneWait.
 func autoShowDue(snap []job.Info, now time.Time, after time.Duration, shown map[int]bool, quiet map[int]time.Time) (due []int, next time.Time) {
 	present := map[int]bool{}
 	for _, i := range snap {
@@ -645,7 +657,11 @@ func autoShowDue(snap []job.Info, now time.Time, after time.Duration, shown map[
 		if t := quiet[i.ID]; t.After(from) {
 			from = t
 		}
-		at := from.Add(after)
+		wait := after
+		if i.State == job.Waiting && i.Lane == "" && (i.Spec.Kind == job.Copy || i.Spec.Kind == job.Move) {
+			wait = max(wait, autoOpenLaneWait)
+		}
+		at := from.Add(wait)
 		if !now.Before(at) {
 			shown[i.ID] = true
 			due = append(due, i.ID)

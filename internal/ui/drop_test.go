@@ -324,7 +324,7 @@ func TestDropStageError(t *testing.T) {
 
 	tg.Drop([]string{x}, dnd.Alt, free, dnd.Link, dnd.Copy|dnd.Move|dnd.Link)
 	d.waitFor("link job", func() bool {
-		jobs := d.u.jobs.q.Snapshot()
+		jobs := d.allJobs()
 		return len(jobs) == 1 && jobs[0].Spec.Kind == job.Link
 	})
 	if d.u.dlg.IsOpen() {
@@ -441,6 +441,8 @@ func TestDropFromArchiver(t *testing.T) {
 	os.MkdirAll(src, 0o755)
 	m1 := filepath.Join(src, "m1.txt")
 	os.WriteFile(m1, []byte("m1"), 0o644)
+	// The new folder "dir" moves the row of "sub" down.
+	d.waitFor("dir listed", func() bool { return d.u.lister().IndexOf("dir") >= 0 })
 	sub := pt(d.rowPoint(d.u.lister().IndexOf("sub")))
 	tg.Drop([]string{m1}, 0, sub, dnd.Move, dnd.Copy|dnd.Move|dnd.Link)
 	if err := os.RemoveAll(src); err != nil {

@@ -128,13 +128,14 @@ func TestGrantAccessFails(t *testing.T) {
 	d.tabDialogIs("Grant permanent access?")
 	d.key(key.NameLeftArrow, 0)
 	d.key(key.NameReturn, 0)
-	d.waitFor("the error", func() bool { d.frame(); return d.tq().IsOpen() && d.tq().Title == "Cannot grant access" })
+	d.tabDialogIs("Cannot grant access")
 	d.key(key.NameRightArrow, 0) // from Retry to Skip: the job ends with the error
 	d.key(key.NameReturn, 0)
-	d.waitFor("the end of the question", func() bool { d.frame(); return !d.tq().IsOpen() })
+	// The question closes at once, the job ends after it.
+	d.waitFor("the end of the job", func() bool { return len(d.u.jobs.q.Snapshot()) == 0 })
 	d.settle()
-	if !d.u.lister().Denied || f.granted.Load() != 1 || len(d.u.jobs.q.Snapshot()) != 0 {
-		t.Errorf("denied %v, granted %d", d.u.lister().Denied, f.granted.Load())
+	if !d.u.lister().Denied || f.granted.Load() != 1 || d.tq().IsOpen() {
+		t.Errorf("denied %v, granted %d, question %v", d.u.lister().Denied, f.granted.Load(), d.tq().IsOpen())
 	}
 }
 

@@ -37,6 +37,7 @@ const (
 // tabView is the UI state of one tab (one lister).
 type tabView struct {
 	list          *widget.ColumnList
+	groups        shownGroups // of list (syncGroups)
 	crumb         widget.Breadcrumb
 	pattern       widget.InputBar
 	filter        widget.FilterField // quick filter (Rj)
@@ -268,6 +269,8 @@ func (u *Window) listEvents(gtx layout.Context, p paneParts) {
 			default:
 				l.Click(ev.Index, ctrl, shift)
 			}
+		case widget.GroupClicked:
+			u.groupClicked(p, ev.Text, ev.Secondary)
 		case widget.RowDragged:
 			u.dragRow(l, ev.Index, ev.Secondary)
 		case widget.BandChanged:
@@ -341,6 +344,7 @@ func (u *Window) layoutPane(gtx layout.Context, i int) layout.Dimensions {
 	l, tv, th := p.l, p.tv, u.th
 	active := i == u.ws.Active
 	tv.list.Mode = listMode(l.View)
+	tv.syncGroups(l)
 	tv.list.SlowWindow = u.slowWindow()
 	// Where the line of the cursor was drawn last: the history keeps it.
 	l.CursorTop, l.HasCursorTop = tv.list.ItemTop(l.Cursor)
@@ -349,6 +353,7 @@ func (u *Window) layoutPane(gtx layout.Context, i int) layout.Dimensions {
 	u.filterEvents(gtx, p)
 	u.filterBannerEvents(gtx, p)
 	u.followRename(p)
+	tv.syncGroups(l) // the events may have changed them
 	editing, patternOpen, cmdOpen, promptOpen, advOpen := tv.crumb.Editing, tv.pattern.Open, tv.cmdBar.Open, tv.promptBar.Open, tv.adv.open || tv.search.open
 	if l.ScrollTo >= 0 {
 		if l.Anchored {
@@ -394,9 +399,10 @@ func (u *Window) layoutPane(gtx layout.Context, i int) layout.Dimensions {
 			// Again: Ctrl+wheel (listEvents above) may have switched the
 			// view in this frame; else it showed only with the next event.
 			tv.list.Mode = listMode(l.View)
+			tv.syncGroups(l)
 			defer u.layoutLoading(gtx, p) // over the list and the notice
 			defer u.layoutMissing(gtx, p) // over the list
-			return tv.list.Layout(gtx, th, widget.Rows{
+			dims := tv.list.Layout(gtx, th, widget.Rows{
 				N:             l.Len(),
 				Cursor:        cursor,
 				Focused:       tv.listFocused,
@@ -412,6 +418,9 @@ func (u *Window) layoutPane(gtx layout.Context, i int) layout.Dimensions {
 				IconHeight:    func(i, px int) int { return u.rowIconHeight(l, i, px) },
 				IconHeightVer: u.thumbHeightVer(),
 			})
+			l.Place.Row, _ = tv.list.VisibleRows()
+			l.Place.Top, l.Place.OK = tv.list.ItemTop(l.Place.Row)
+			return dims
 		})),
 		layout.Rigid(measure(&advH, func(gtx layout.Context) layout.Dimensions {
 			if tv.search.open {
@@ -426,7 +435,7 @@ func (u *Window) layoutPane(gtx layout.Context, i int) layout.Dimensions {
 		layout.Rigid(measure(&tabsH, func(gtx layout.Context) layout.Dimensions { return u.layoutTabBar(gtx, p, active) })),
 		layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			if widget.StatusClicked(gtx, &p.pv.jobs) {
-				u.showJobs()
+				u.runReported(gtx, cmdTarget{p: p, via: viaMouse}, "Jobs")
 			}
 			if widget.StatusClicked(gtx, &p.pv.filterBtn) {
 				p.pv.filterOpen = true // opened next frame, when the pane origins are known
@@ -587,7 +596,7 @@ func (u *Window) layoutFilterBar(gtx layout.Context, l *app.Lister, tv *tabView)
 	}
 	tv.filter.Clear = true // × clears by mouse
 	tv.filter.MarkBlanks = u.settings.Lister.MarksBlanks()
-	return tv.filter.Layout(gtx, u.th, fmt.Sprintf("%d of %d", l.Len(), l.Dirs+l.Files))
+	return tv.filter.Layout(gtx, u.th, fmt.Sprintf("%d of %d", l.Matching(), l.Dirs+l.Files))
 }
 
 // filterEvents keeps the filter field of pane p in step with its filter
@@ -940,10 +949,11 @@ func tabLabel(path string, drive bool) string {
 }
 
 // setBand lets the rubber band of l span the rows of ev (BandChanged,
-// BandEnded), only those it hits if the list says so (NameOnly).
+// BandEnded), only those it hits if the list says so (NameOnly, tiles in
+// groups).
 func setBand(l *app.Lister, ev widget.ListEvent) {
 	if ev.Hit != nil {
-		l.SetBandHit(ev.Index, ev.To, ev.Hit)
+		l.SetBandHit(ev.Span[0], ev.Span[1], ev.Hit)
 		return
 	}
 	l.SetBandGrid(ev.Index, ev.To, ev.PerLine)

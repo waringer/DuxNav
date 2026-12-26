@@ -161,8 +161,8 @@ func (u *Window) layoutAdvPanel(gtx layout.Context, p paneParts) layout.Dimensio
 		a.set(l, "SHOW", advShow[a.show.Value].value)
 	}
 	if a.clear.Clicked(gtx) {
-		l.SetAdvFilter(app.AdvFilter{})
-		a.load(app.AdvFilter{}, true)
+		u.runReported(gtx, cmdTarget{p: p, via: viaButton}, "Filter CLEAR")
+		a.load(l.AdvFilter(), true) // also a field with a bad text
 	}
 	if a.close.Clicked(gtx) {
 		u.closeAdvPanel(p)

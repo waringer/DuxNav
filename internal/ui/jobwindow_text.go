@@ -15,21 +15,24 @@ import (
 )
 
 // jobTitle is the window title for job i, e.g. "PAUSED: (2%) Copying".
-func jobTitle(i job.Info) string {
+func jobTitle(i job.Info) string { return jobSummary(i) + " – DuxNav" }
+
+// jobSummary says what job i does and how far it is, e.g. "PAUSED: (2%) Copying".
+func jobSummary(i job.Info) string {
 	prefix := ""
 	switch {
 	case failed(i):
-		return "ERRORS: " + jobGerund(i) + " – DuxNav"
+		return "ERRORS: " + jobGerund(i)
 	case i.Cancelling:
 		prefix = "CANCELLING: "
 	case i.Conflict != nil || i.Failure != nil:
 		prefix = "QUESTION: "
+	case i.Paused:
+		prefix = "PAUSED: "
 	case i.State == job.Waiting:
 		prefix = "QUEUED: "
-	case i.State == job.Paused:
-		prefix = "PAUSED: "
 	}
-	return fmt.Sprintf("%s(%d%%) %s – DuxNav", prefix, int(100*i.Progress()), jobGerund(i))
+	return fmt.Sprintf("%s(%d%%) %s", prefix, int(100*i.Progress()), jobGerund(i))
 }
 
 // jobGerund names what job i does, marked if it runs elevated.
@@ -98,6 +101,15 @@ func jobCount(s job.Spec) string {
 	return fmt.Sprintf("%d items", len(s.Sources))
 }
 
+// queueCount is jobCount for a row of the Queue page, which also says that
+// the job is paused.
+func queueCount(i job.Info) string {
+	if i.Paused {
+		return jobCount(i.Spec) + " · Paused"
+	}
+	return jobCount(i.Spec)
+}
+
 // jobItems is the counter left of the overall bar, e.g. "3 / 40 items".
 func jobItems(i job.Info) string {
 	if i.Scanning {
@@ -145,12 +157,12 @@ func jobStateLine(i job.Info) string {
 		return "Cancelling…"
 	case i.Conflict != nil || i.Failure != nil:
 		return "Waiting for your answer"
+	case i.Paused:
+		return "Paused"
 	case i.State == job.Waiting && i.Lane != "":
 		return "Queued behind another job on the target drive"
 	case i.State == job.Waiting:
 		return "Queued"
-	case i.State == job.Paused:
-		return "Paused"
 	case i.Scanning:
 		return "Counting files…"
 	case i.DriveBusy:

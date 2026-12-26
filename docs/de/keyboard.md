@@ -38,6 +38,7 @@ Die Tasten innerhalb der Panels (Settings, Rename, Filter, Search, Toolbars) ste
 | Langsamer Doppelklick auf einen ausgewählten Namen | Umbenennen |
 | Strg+N | Neuer Ordner |
 | Strg+Z | Rückgängig |
+| Strg+J, Klick auf die Jobs in der Statusleiste | [Job-Fenster](file-operations.md#job-fenster) zeigen: geschlossene wieder öffnen, alle nach vorn holen |
 | Shift+F10, Rechtsklick | Kontextmenü des Eintrags; auf der freien Fläche das Menü des Ordners. Mit Shift: erweiterte Einträge von Windows |
 | Strg+Shift+P | Befehlszeile |
 | Strg+, | Panel „Settings“ |
@@ -51,12 +52,19 @@ Die Tasten innerhalb der Panels (Settings, Rename, Filter, Search, Toolbars) ste
 |---|---|
 | Klick auf einen Spaltenkopf | Sortieren; erneuter Klick kehrt die Richtung um |
 | Shift+Klick auf einen Spaltenkopf | Sortierstufe anhängen (bis zu drei) bzw. umkehren |
-| Rechtsklick auf einen Spaltenkopf | Spalten wählen, „Fill width“, „Size column to fit“, „Size all columns to fit“, „Reset columns“ |
+| Rechtsklick auf einen Spaltenkopf | Spalten wählen, „Group by this column“, „Fill width“, „Size column to fit“, „Size all columns to fit“, „Reset columns“ |
 | Spaltenkopf ziehen | Spalte verschieben (Name bleibt vorn) |
 | Rand eines Kopfes ziehen | Breite ändern |
 | Doppelklick auf den Rand eines Kopfes | Diese Spalte an den Inhalt anpassen (`Column FIT=<Spalte>`) |
 | Strg+Doppelklick auf den Rand eines Kopfes | Alle Spalten an den Inhalt anpassen (`Column FIT=all`) |
 | Außerhalb der Spalte Name ziehen | Auswahl per Gummiband; Shift fügt hinzu, Strg kehrt um |
+
+### Gruppen
+
+| Maus | Aktion |
+|---|---|
+| Klick auf die Kopfzeile einer Gruppe | Gruppe [zu- bzw. aufklappen](grouping.md#auf--und-zuklappen); per Taste mit dem Befehl `Group`, der keine Standardtaste hat |
+| Rechtsklick auf die Kopfzeile einer Gruppe | Menü: diese oder alle Gruppen zu- bzw. aufklappen, „Group by“ |
 
 ## Tabs und Layout
 
@@ -110,6 +118,7 @@ Die Tasten innerhalb der Panels (Settings, Rename, Filter, Search, Toolbars) ste
 | Ziehen | Ordner kopieren, verschieben oder verknüpfen (Laufwerke nur verknüpfen) |
 | F5 | Knoten neu laden |
 | Strg+D | Ordner in die Favoriten aufnehmen bzw. entfernen |
+| Strg+J | Job-Fenster zeigen |
 | Shift+F10, Rechtsklick | Kontextmenü des Knotens |
 | Esc, Tab, Strg+Shift+E | Fokus zurück in die Liste |
 
@@ -167,7 +176,7 @@ Gilt in allen Eingabefeldern: Pfadleiste, Filterfeld, Befehlszeile, Dialoge, Umb
 |---|---|
 | Alt+M | „Multiple folders, one per line“ in „New folders“ |
 | Alt+A | „Do this for all further conflicts of this job“ in „File already exists“ |
-| Alt+V, Alt+C, Alt+S | „View“, „Columns“, „Sort“ in „Save as preset“ |
+| Alt+V, Alt+C, Alt+S, Alt+G | „View“, „Columns“, „Sort“, „Group“ in „Save as preset“ |
 
 ## Standardbelegung
 
@@ -219,6 +228,7 @@ Diese Tasten führen Befehle aus. Fest und nicht änderbar sind Esc, die Rückta
 | Strg+Tab, Strg+Shift+Tab | `Tab NEXT`, `Tab PREV` |
 | Strg+Shift+Q | `Tab QUESTION` |
 | Strg+D | `Favorite TOGGLE` |
+| Strg+J | `Jobs` |
 | Strg+K | `Keymap` |
 | Strg+Shift+B | `Toolbars` |
 | Strg+, | `Settings` |
@@ -245,6 +255,7 @@ Sie wirken auf den Knoten am Cursor. Das Tippen zum Springen ist fest.
 | Entf | `Tree DELETE` |
 | Shift+Entf | `Tree DELETE PERMANENT` |
 | Strg+D | `Favorite TOGGLE` |
+| Strg+J | `Jobs` |
 | Strg+K | `Keymap` |
 | Strg+Shift+B | `Toolbars` |
 | Strg+, | `Settings` |
@@ -280,6 +291,7 @@ Klicks ohne Befehl in dieser Tabelle lassen sich ebenfalls belegen, ebenso `Butt
 
 **Fest** und nicht änderbar:
 - Ein Klick auf einen Eintrag, auch mit Strg oder Shift (Auswahl), sowie Klicken und Ziehen auf der freien Fläche der Liste (Auswahl, Gummiband).
+- Klick und Rechtsklick auf die Kopfzeile einer Gruppe.
 - Ein Klick auf einen Tab (wählen, ziehen), auf × und + sowie auf ▸ im Baum.
 - Ziehen, das Drop-Menü, die Spaltenköpfe, das Mausrad und das Umbenennen per langsamem Doppelklick.
 - Pfadleiste, Statusleiste und Toolbars.

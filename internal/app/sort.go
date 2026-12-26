@@ -49,6 +49,12 @@ type SortSpec struct {
 	Desc  bool
 	Then  [maxSortLevels - 1]SortLevel
 	NThen uint8
+	// Group is the column the entries are grouped by: the groups come before
+	// everything else, folders first and the levels order each of them.
+	Group GroupKey
+	// dates are the groups if Group is a date column. Only the order the rows
+	// are in has them (orderSpec), not a sort that was chosen.
+	dates *dateSteps
 }
 
 // Levels returns all levels, the first one first.
@@ -87,9 +93,9 @@ func (s SortSpec) Single() bool { return s.NThen == 0 }
 // key, its direction flipped if it already was the first level.
 func (s SortSpec) Clicked(key SortKey) SortSpec {
 	if s.Key == key {
-		return SortSpec{Key: key, Desc: !s.Desc}
+		return SortSpec{Key: key, Desc: !s.Desc}.keepGroup(s)
 	}
-	return SortSpec{Key: key}
+	return SortSpec{Key: key}.keepGroup(s)
 }
 
 // Added returns the sort after a Shift click on the header of key: a key
@@ -100,18 +106,23 @@ func (s SortSpec) Added(key SortKey) SortSpec {
 	for i := range ls {
 		if ls[i].Key == key {
 			ls[i].Desc = !ls[i].Desc
-			return withLevels(ls)
+			return withLevels(ls).keepGroup(s)
 		}
 	}
 	if len(ls) == maxSortLevels {
 		ls = ls[:maxSortLevels-1]
 	}
-	return withLevels(append(ls, SortLevel{Key: key}))
+	return withLevels(append(ls, SortLevel{Key: key})).keepGroup(s)
 }
 
 // Compare orders two entries according to s; ka and kb are the sort keys
 // of their names (see EntryKey).
 func Compare(a, b *vfs.Entry, ka, kb NameKey, s SortSpec) int {
+	if s.Group != GroupNone {
+		if c := compareGroup(a, b, s); c != 0 {
+			return c
+		}
+	}
 	if ad, bd := a.IsDir(), b.IsDir(); ad != bd {
 		if ad {
 			return -1

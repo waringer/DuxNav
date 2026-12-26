@@ -273,6 +273,7 @@ func (u *Window) columnMenu(p paneParts, at int) {
 	b.sep()
 	if at >= 0 && at < len(list.Columns) {
 		c := list.Columns[at]
+		u.groupColumnItem(&b, x, c.ID)
 		fill := "Column FILL=" + c.ID
 		if c.Fill {
 			fill = "Column FILL=" + fillNone
@@ -379,8 +380,8 @@ func runColumn(c *cmdCtx, a command.Args) error {
 }
 
 // addTab opens path in a new tab like Workspace.AddTab; the tab takes the
-// columns and the folder sizes switch of src (the tab it was opened from),
-// if any.
+// columns, the view, the grouping and the folder sizes switch of src (the tab
+// it was opened from), if any.
 func (u *Window) addTab(pane int, path string, after int, activate bool, src *app.Lister) *app.Lister {
 	var cs []widget.Column
 	if src != nil {
@@ -389,7 +390,9 @@ func (u *Window) addTab(pane int, path string, after int, activate bool, src *ap
 	l := u.ws.AddTab(pane, path, after, activate)
 	if cs != nil {
 		u.view(l).list.Columns = cs
-		l.FolderSizes, l.View = src.FolderSizes, src.View
+		l.FolderSizes = src.FolderSizes
+		l.SetView(src.View)
+		l.InheritGroup(src)
 	}
 	return l
 }

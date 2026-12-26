@@ -11,7 +11,8 @@ import (
 
 // RowAt returns the row at y (relative to the rows, as ListEvent.Pos) in
 // ModeDetails and where y lies in it, from 0 at its top to 1 at its
-// bottom. The row may be out of range.
+// bottom. The row may be out of range; not for lists with
+// Groups.
 func (c *ColumnList) RowAt(y float32) (int, float32) {
 	if c.rowH <= 0 {
 		return -1, 0
@@ -25,16 +26,24 @@ func (c *ColumnList) RowAt(y float32) (int, float32) {
 // and whether the row is visible.
 func (c *ColumnList) RowTop(i int, th *theme.Theme, gtx layout.Context) (int, bool) {
 	p := c.list.Position
-	if c.rowH <= 0 || i < p.First || (p.Count > 0 && i >= p.First+p.Count) {
+	line := c.lineOf(i)
+	if c.rowH <= 0 || line < p.First || (p.Count > 0 && line >= p.First+p.Count) {
 		return 0, false
 	}
 	header := gtx.Dp(th.RowHeight) + gtx.Dp(4)
-	return header + (i-p.First)*c.rowH - p.Offset, true
+	return header + c.lineTop(line) - c.lineTop(p.First) - p.Offset, true
 }
 
 // rowAt returns the row at y (relative to the rows area); it may be out of
-// range.
+// range, -1 on the header of a group.
 func (c *ColumnList) rowAt(y float32) int {
+	if c.grouped() {
+		row, header := c.itemOfLine(c.rowOf(c.contentMain(y)))
+		if header {
+			return -1
+		}
+		return row
+	}
 	return c.list.Position.First + (int(y)+c.list.Position.Offset)/c.rowH
 }
 
@@ -67,6 +76,14 @@ func (c *ColumnList) hoverAt(gtx layout.Context, n int) int {
 		return -1
 	}
 	return c.itemAt(gtx, p, n)
+}
+
+// hoverHeadAt is hoverAt for the headers of groups.
+func (c *ColumnList) hoverHeadAt() int {
+	if !c.ptrIn || c.press.active || c.band.active || onScrollbar(&c.list, c.ptr.X, c.width, c.barW) {
+		return -1
+	}
+	return c.headerAt(c.ptr.Y)
 }
 
 // Hovered returns the item drawn under the mouse, -1 if none.

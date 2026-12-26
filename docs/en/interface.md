@@ -83,11 +83,15 @@ In the tile views and in Power, images (JPEG, PNG, GIF, BMP, TIFF, WebP) show a 
 ### Columns and sorting
 
 - Click a column header to sort, click again to reverse. **Shift+click** adds a second and third sort level.
-- Folders always come first. Names are sorted by the rules of a language (by default the system language; selectable in the panel “Settings”), with numbers by value: `file2` before `file10`.
+- Folders always come first, in a [grouped](#grouping) list within their group. Names are sorted by the rules of a language (by default the system language; selectable in the panel “Settings”), with numbers by value: `file2` before `file10`.
 - Right-click a header to choose columns: Name, Size, Type, Modified, Created, Extension, Attributes, Hard links (column “Links”, see [Links](links.md#recognizing-hard-links)). “Reset columns” restores the defaults. The Recycle Bin, search results and This PC have columns of their own, shared by all tabs there.
 - Drag a header to move the column (Name stays first), drag the edge of a header to change the width. A double click on the edge fits that column to its content, Ctrl+double click fits all columns (also “Size all columns to fit” in the header menu).
 - **Fill column:** one column fills the width of the list, Name by default. It grows and shrinks with the window, but never below its own width; below that the list scrolls sideways. “Fill width” in the header menu chooses the column; chosen again, no column fills.
 - Dates can be shown as “Today”, “Yesterday” and “2 days ago” (panel “Settings”).
+
+### Grouping
+
+“Group by” in the tab context menu or the menu of the free area, or “Group by this column” on a column header, shows the entries in groups, for example by type, size or date (“Today”, “Yesterday”, “Last week” …). A click on a group header collapses or expands the group. Groups appear in all views except List. More under [Grouping](grouping.md).
 
 ### Selecting
 
@@ -153,7 +157,7 @@ A program that is already running with normal rights and allows only one instanc
 
 ## Status bar
 
-Below each list: the number of folders and files, the total size, and the free space of the drive. The free space is read again every 10 seconds, on network drives every 30 seconds; two [settings](settings.md#lister) change that. Running jobs show their progress and throughput there; a click opens the job window. An active advanced filter shows as “Filter: … ▾”, with a menu to edit, save or clear it.
+Below each list: the number of folders and files, the total size, and the free space of the drive. The free space is read again every 10 seconds, on network drives every 30 seconds; two [settings](settings.md#lister) change that. Running jobs show their progress and throughput there; a click or Ctrl+J opens the job window. An active advanced filter shows as “Filter: … ▾”, with a menu to edit, save or clear it.
 
 Errors never appear in the status bar: they come as a dialog.
 

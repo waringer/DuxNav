@@ -77,7 +77,7 @@ func (c *ColumnList) textAt(gtx layout.Context, th *theme.Theme, rows Rows) (row
 			r.Min.X = min(r.Min.X+rows.TextX(gtx, th, row), r.Max.X)
 		}
 		pos := c.list.Position
-		return row, col, r.Add(image.Pt(0, c.headerH+(row-pos.First)*c.rowH-pos.Offset)), true
+		return row, col, r.Add(image.Pt(0, c.headerH+c.lineTop(c.lineOf(row))-c.lineTop(pos.First)-pos.Offset)), true
 	case ModeList:
 		if onScrollbar(&c.list, p.Y, c.rowsH, c.barW) {
 			return 0, 0, r, false
@@ -102,7 +102,7 @@ func (c *ColumnList) textAt(gtx layout.Context, th *theme.Theme, rows Rows) (row
 			return 0, 0, r, false
 		}
 		pad, h := gtx.Dp(tilePad), tileNameLines*tileLineH(gtx, th)
-		y := o.Y + 2*pad + c.bandH(row/c.PerLine())
+		y := o.Y + 2*pad + c.bandH(c.lineOf(row))
 		y = max(min(y, c.rowsH-h-pad), pad)
 		return row, 0, image.Rect(o.X+pad, y, o.X+c.cellSize(row).X-pad, y+h), true
 	}

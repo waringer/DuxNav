@@ -764,3 +764,45 @@ func TestViewerHexUIThread(t *testing.T) {
 		t.Fatalf("reads %v", reads())
 	}
 }
+
+// The viewer belongs to the window: while the tab asks a question, the
+// commands work like the buttons of its modes. With another argument Set
+// stays disabled there.
+func TestViewerTabQuestion(t *testing.T) {
+	d := viewerDriver(t)
+	u, v := d.u, &d.u.viewer
+	l := u.lister()
+	u.askTab(l, widget.Dialog{Title: "Q", Buttons: []string{"Yes", "No"}, Cancel: 1}, 0, nil)
+	d.settleFocus()
+	x := cmdTarget{p: u.pane(u.ws.Active)}
+	run := func(line string) {
+		t.Helper()
+		if u.commandDisabled(x, line) {
+			t.Errorf("%s is disabled", line)
+		}
+		if err := u.runCommandOn(d.gtx(), x, line, nil); err != nil {
+			t.Errorf("%s: %v", line, err)
+		}
+		d.settle()
+	}
+	run("Set VIEWER=on")
+	if !v.show {
+		t.Error("Set VIEWER=on did not open the viewer")
+	}
+	run("Set viewermode=hex")
+	if v.modeOf() != viewerModeHex {
+		t.Errorf("Set viewermode=hex: %s", v.modeOf())
+	}
+	run("Set VIEWER=toggle")
+	if v.show {
+		t.Error("Set VIEWER=toggle did not close the viewer")
+	}
+	for _, line := range []string{"Set VIEW=list VIEWER=on", "Set VIEWERMODE=text HIDDEN=toggle"} {
+		if !u.commandDisabled(x, line) {
+			t.Errorf("%s should be disabled", line)
+		}
+	}
+	if !u.tabAsking(l) || !d.questionFocused(l) {
+		t.Error("the question lost the focus")
+	}
+}

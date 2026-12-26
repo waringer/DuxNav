@@ -4,6 +4,18 @@
 
 Was sich für Nutzer ändert, neueste oben. Versionen heißen `Alpha-<Datum>.<Nummer>`, etwa `Alpha-2026-12-09.01` für die erste Version dieses Tages.
 
+## Alpha-2026-12-26.01: Gruppieren in den Listen, Jobs per Befehl steuern
+
+- **Gruppieren:** Ein Tab kann seine Einträge in Gruppen mit Kopfzeile und Anzahl zeigen: nach Name, Typ, Endung, Größe oder Datum („Today“, „Yesterday“, „Last week“ …), im Papierkorb auch nach Ursprungsort und Löschdatum, in Suchergebnissen nach Ordner, in This PC nach Typ oder Dateisystem. Dafür gibt es „Group by“ im Tab-Menü und im Menü der freien Fläche, „Group by this column“ am Spaltenkopf und `Set GROUP=type`. Gruppen erscheinen in allen Ansichten außer List; ein Klick auf einen Spaltenkopf sortiert innerhalb der Gruppen ([Gruppieren](grouping.md)).
+- **Gruppen zuklappen:** Ein Klick auf eine Kopfzeile klappt die Gruppe zu bzw. auf, ein Rechtsklick bietet das für alle Gruppen an. Der neue Befehl `Group COLLAPSE`, `EXPAND` oder `TOGGLE`, mit `ALL` für alle Gruppen, hat keine Standardtaste. Einträge in zugeklappten Gruppen sind nicht ausgewählt; Strg+A, Kopieren und Löschen lassen sie also aus.
+- **Ansichts-Presets** speichern auch die Gruppierung bzw. dass es keine gibt: Häkchen „Group“ (Alt+G) bei „Save as preset…“, Feld `group` in `presets.json`. Vorhandene Presets lassen die Gruppierung des Tabs, wie sie ist ([Ansichts-Presets](presets.md)).
+- **Strg+J** (`Jobs`) holt die Job-Fenster nach vorn und öffnet geschlossene wieder, in der Liste und im Ordnerbaum. Bisher ging das nur mit einem Klick auf die Jobs in der Statusleiste. Wer Strg+J selbst belegt hat, behält seine Belegung.
+- **Jobs per Befehl steuern:** `Jobs PAUSE`, `RESUME` und `ABORT` wirken auf alle Jobs, mit `ID=` auf einen; `Jobs SKIP`, `RETRY`, `START`, `UP` und `DOWN` wirken auf einen Job wie die Knöpfe im Job-Fenster. Nach `ID=` schlägt die Befehlszeile die passenden Jobs vor. `Jobs ABORT` fragt vorher, wenn es zwei oder mehr Jobs abbrechen würde ([Jobs](commands.md#jobs)).
+- **Angehaltene Jobs in der Warteschlange** erscheinen jetzt als „Paused“.
+- **Viewer:** Zeigt ein Tab eine Frage, lässt sich der Viewer jetzt auch über Toolbar, Menüs und Befehle umschalten.
+- **Log:** Mit der Log-Stufe „Debug“ stehen die Knöpfe im Job-Fenster als der Befehl im Log, dem sie entsprechen.
+- **Behoben:** Die Liste sprang nach dem Scrollen mit dem Mausrad zurück zum Cursor, im Papierkorb sogar von selbst, sonst mit F5 oder bei der Rückkehr zu einem Tab; „Clear“ im Panel „Filter“ ließ den Schnellfilter stehen; eine Kopie, die auf dasselbe Laufwerk wartet wie eine andere, bekam manchmal ein eigenes Fenster, obwohl sie schon auf der Seite „Queue“ der ersten stand; „Pause“ bei einem wartenden Job ließ sich im Job-Fenster nicht zurücknehmen, solange er wartete; manche BMP-Bilder mit falschem oder ungewöhnlichem Beginn der Pixel im Dateikopf zeigten weder Thumbnail noch Bild im Viewer; Dateien, deren Name auf einen Punkt endet, hatten den Typ „ File“ statt „File“; beim Bearbeiten von `presets.json` in Editoren wie VS Code hatten die Ansichten ab `power` falsche Beschreibungen.
+
 ## Alpha-2026-12-25.01: Ansicht Power, sicherere Verknüpfungen in als Administrator geöffneten Ordnern, Korrekturen beim Verschieben und bei Updates
 
 - **Neue Ansicht „Power“** (Strg+Shift+4, `Set VIEW=power`): die Spalten von Details mit 48-dp-Icons in höheren Zeilen; Bilder zeigen Thumbnails. Es gibt sie auch in den Menüs, in Presets, mit Strg+Mausrad und in der Standard-Toolbar „View“. `Set VIEW=cycle` geht von `details` jetzt zuerst zu `power`. Die Einstellung für Thumbnails heißt jetzt „Show thumbnails in the icon and Power views“ ([Ansichten](interface.md#ansichten)).

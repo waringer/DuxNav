@@ -90,12 +90,14 @@ func (v *jobView) queueKey(q *job.Queue, ke key.Event, queue []job.Info) ([]job.
 	move := func(dir int) {
 		to := k + dir
 		if k >= 0 && to >= 0 && to < len(queue) && q.MoveQueued(queue[k].ID, queue[to].ID) {
+			logJobMove(queue[k].ID, dir)
 			queue = moveQueued(queue, queue[k].ID, queue[to].ID)
 			v.queueIdx, v.queueShow = to, true
 		}
 	}
 	start := func() {
 		if k >= 0 && q.StartNow(queue[k].ID) {
+			logJobButton("START", queue[k].ID)
 			v.started = append(v.started, queue[k].ID)
 			queue = slices.Delete(queue, k, k+1)
 			v.fixQueueSel(queue)
@@ -104,6 +106,7 @@ func (v *jobView) queueKey(q *job.Queue, ke key.Event, queue []job.Info) ([]job.
 	cancel := func() {
 		if k >= 0 {
 			q.Cancel(queue[k].ID)
+			logJobButton("ABORT", queue[k].ID)
 			queue = slices.Delete(queue, k, k+1)
 			v.fixQueueSel(queue)
 		}
@@ -174,6 +177,15 @@ func (v *jobView) queueKey(q *job.Queue, ke key.Event, queue []job.Info) ([]job.
 	return queue, true
 }
 
+// logJobMove logs a move of job id by one place (logJobButton).
+func logJobMove(id, dir int) {
+	what := "DOWN"
+	if dir < 0 {
+		what = "UP"
+	}
+	logJobButton(what, id)
+}
+
 // showQueueSel scrolls the queue list so that the selected row is visible.
 func (v *jobView) showQueueSel() {
 	if !v.queueShow || v.queueSel == 0 {
@@ -232,7 +244,7 @@ func (v *jobView) layoutQueue(gtx layout.Context, th *theme.Theme, q *job.Queue,
 		}
 		layoutGrip(gtx, th, g, !v.dragging)
 		from, to := jobFromTo(i.Spec)
-		rows := [][2]string{{jobKindName(i.Spec) + ":", jobCount(i.Spec)}, {"From:", from}}
+		rows := [][2]string{{jobKindName(i.Spec) + ":", queueCount(i)}, {"From:", from}}
 		if to != "" {
 			rows = append(rows, [2]string{"To:", to})
 		}
@@ -324,10 +336,12 @@ func (g queueGeometry) btnAt(d int) image.Point {
 // of the same frame and the layout see them before the next snapshot does.
 func (v *jobView) updateQueue(gtx layout.Context, q *job.Queue, queue []job.Info, g queueGeometry) []job.Info {
 	queue = slices.Clone(queue)
-	move := func(id, target int) {
-		if q.MoveQueued(id, target) {
-			queue = moveQueued(queue, id, target)
+	move := func(id, target int) bool {
+		if !q.MoveQueued(id, target) {
+			return false
 		}
+		queue = moveQueued(queue, id, target)
+		return true
 	}
 	drop := func(id int) {
 		queue = slices.DeleteFunc(queue, func(i job.Info) bool { return i.ID == id })
@@ -352,16 +366,22 @@ func (v *jobView) updateQueue(gtx layout.Context, q *job.Queue, queue []job.Info
 		case k < 0:
 		case cancel:
 			q.Cancel(i.ID)
+			logJobButton("ABORT", i.ID)
 			drop(i.ID)
 		case now:
 			if q.StartNow(i.ID) {
+				logJobButton("START", i.ID)
 				v.started = append(v.started, i.ID)
 				drop(i.ID)
 			}
 		case up && k > 0:
-			move(i.ID, queue[k-1].ID)
+			if move(i.ID, queue[k-1].ID) {
+				logJobMove(i.ID, -1)
+			}
 		case down && k < len(queue)-1:
-			move(i.ID, queue[k+1].ID)
+			if move(i.ID, queue[k+1].ID) {
+				logJobMove(i.ID, +1)
+			}
 		}
 	}
 	rowAt := func(y float32) int {

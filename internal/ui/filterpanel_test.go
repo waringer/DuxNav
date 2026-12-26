@@ -270,3 +270,37 @@ func TestFilterPanelListEsc(t *testing.T) {
 		t.Fatalf("2nd Esc: selected %v", l.SelectedNames())
 	}
 }
+
+// Clear in the panel is Filter CLEAR: it clears the quick filter too, also
+// if that is the only one, and empties a field with a text that is not
+// valid; the panel stays open and the button keeps the focus.
+func TestFilterPanelClearQuick(t *testing.T) {
+	for _, line := range []string{"Filter EXT=md", ""} {
+		d := filterDriver(t)
+		l := d.u.lister()
+		all := l.Len()
+		d.typeText("b")
+		if line != "" {
+			d.runLine(line)
+		}
+		a := &d.tv().adv
+		d.runLine("Filter PANEL")
+		d.settleFocus()
+		d.click(d.advField(0, 2)) // Size
+		d.settleFocus()
+		d.typeText("x")
+		d.settle()
+		if l.Filter != "b" || !d.tv().filter.Open() || a.bad[2] == "" {
+			t.Fatalf("%q: quick filter %q, open %v, size %q", line, l.Filter, d.tv().filter.Open(), a.bad[2])
+		}
+		d.tabTo(&a.clear.Clickable)
+		d.key(key.NameSpace, 0)
+		d.settle()
+		if l.Filter != "" || d.tv().filter.Open() || !l.AdvFilter().Empty() || l.Len() != all {
+			t.Errorf("%q: Clear: quick filter %q, open %v, filter %q, %v", line, l.Filter, d.tv().filter.Open(), filterText(l.AdvFilter()), listNames(l))
+		}
+		if !a.open || a.fields[2].Text() != "" || a.bad[2] != "" || !d.focusedOn(&a.clear.Clickable) {
+			t.Errorf("%q: Clear: panel open %v, size %q (%s), focused %v", line, a.open, a.fields[2].Text(), a.bad[2], d.focusedOn(&a.clear.Clickable))
+		}
+	}
+}

@@ -120,6 +120,9 @@ func TestFormat(t *testing.T) {
 	if got := TypeName(&vfs.Entry{Name: "x.tar.gz"}); got != "GZ File" {
 		t.Errorf("TypeName = %q", got)
 	}
+	if got := TypeName(&vfs.Entry{Name: "a."}); got != "File" {
+		t.Errorf("TypeName of a dot at the end = %q", got)
+	}
 }
 
 func TestChildOf(t *testing.T) {

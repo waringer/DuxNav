@@ -599,6 +599,7 @@ func (j *job) info() Info {
 		Started: j.started, Running: j.running, Ended: j.ended, Lane: j.lane, Queued: int(j.queuePos.Load()),
 		DriveBusy:  j.slotWaits.Load() > 0 && j.slotHolds.Load() == 0,
 		SystemBusy: j.systemBusy(),
+		Paused:     j.paused && !st.Finished(),
 		Cancelling: j.ctx.Err() != nil && !st.Finished(),
 		History:    j.historyCopy(), Elevated: j.elevated != nil,
 	}

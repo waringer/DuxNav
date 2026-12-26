@@ -14,16 +14,16 @@ If you close DuxNav while jobs are running, it asks first.
 
 ## Job window
 
-A job that takes longer than about a second gets a window of its own, as in Directory Opus. A click on the job display in the status bar opens it as well. The setting “Open job window” (page “Jobs” in [Settings](settings.md#jobs)) changes when the window opens by itself: never, at once, or after 1 (default), 3 or 10 seconds. A job that ends with errors always opens its window.
+A job that takes longer than about a second gets a window of its own, as in Directory Opus. **Ctrl+J** or a click on the job display in the status bar opens it as well. The setting “Open job window” (page “Jobs” in [Settings](settings.md#jobs)) changes when the window opens by itself: never, at once, or after 1 (default), 3 or 10 seconds. A job that ends with errors always opens its window.
 
 - **Progress:** current file (with several at once, the one that started first) and overall progress with bars, elapsed and remaining time, a throughput graph. Counting files and bytes runs ahead of the work, so the totals and the remaining time are known early, even for large trees.
 - **Skip** skips the current file, **Pause** pauses and resumes, **Cancel** stops the job.
-- **Queue** lists the jobs waiting for the same target drive, in the order they will run. Reorder them by dragging the handle or with Ctrl+↑ / Ctrl+↓, start one at once in parallel with ▶ (Ctrl+Enter), cancel one with × (Del).
+- **Queue** lists the jobs waiting for the same target drive, in the order they will run. Reorder them by dragging the handle or with Ctrl+↑ / Ctrl+↓, start one at once in parallel with ▶ (Ctrl+Enter), cancel one with × (Del). A paused job in the queue shows “Paused”: it keeps its place and stops when its turn comes; the jobs behind it wait until it is resumed or cancelled.
 - **Errors** lists what failed once the job is done. **Retry failed** repeats only the failed entries in the same window, **Close** dismisses the job.
 
 The window stays on top of DuxNav. Closing it only hides it; the job continues. Its position is saved. When a job ends, the window takes over the next waiting job.
 
-Keys in the job window are listed in [Keys and mouse](keyboard.md#job-window).
+Jobs can also be controlled without the window, with the command [`Jobs`](commands.md#jobs), for example `Jobs PAUSE` for all jobs. Keys in the job window are listed in [Keys and mouse](keyboard.md#job-window).
 
 ## Conflicts
 

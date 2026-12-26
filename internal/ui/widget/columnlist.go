@@ -82,6 +82,9 @@ const (
 	// RowToggled: a primary press on the expander of row Index (Rows.Expander):
 	// collapse or expand it. The press does nothing else.
 	RowToggled
+	// GroupClicked: a primary or secondary click on the header of group Index
+	// (Groups), Text its label; reported at the release.
+	GroupClicked
 )
 
 // ListEvent is reported by ColumnList.Update.
@@ -95,12 +98,14 @@ type ListEvent struct {
 	Extra     pointer.Buttons // RowClicked: mouse button 4 or 5 on a row (only with ExtraButtons)
 	PerLine   int             // BandChanged, BandEnded: items per line (see ColumnList.PerLine)
 	// Hit, for BandChanged and BandEnded, reports whether the band hits row
-	// i of its span (NameOnly: it meets the icon or name); nil: all rows.
+	// i of Span (NameOnly: it meets the icon or name; tiles with Groups:
+	// their cell); nil: all rows from Index to To.
 	// Valid only while the events of this frame are handled.
 	Hit    func(i int) bool
+	Span   [2]int    // the first and last row Hit is for, in any order
 	Pos    f32.Point // RowClicked, RowActivated, RowSlowClick, RowDragged…: position relative to the rows
 	Cancel bool      // RowDragEnded: the drag was cancelled
-	Text   string    // RowRenamed: the new name
+	Text   string    // RowRenamed: the new name; GroupClicked: the label
 	Move   int       // RowRenamed: +1/-1 continues with the next/previous entry (Tab, arrows)
 	Col    int       // EditCell: the column to edit next
 	Key    key.Event // EditKey: the key
@@ -129,6 +134,10 @@ type ColumnList struct {
 	// (ModeList) or tiles (the icon modes).
 	Mode    Mode
 	Columns []Column
+	// Groups are the groups of the items in order, together all items; nil:
+	// none. Only ModeDetails shows them. The owner sets them before Update
+	// and Layout.
+	Groups []RowGroup
 	// Sorts are the sort levels shown in the header; a level whose column
 	// is hidden is left out by the owner.
 	Sorts []SortMark
@@ -208,6 +217,7 @@ type ColumnList struct {
 	drag    edgeScroll // DragScroll
 	rowTag  int
 	rowH    int          // height of a row, px (Rows.IconSize included)
+	groupH  int          // height of the header of a group, px
 	textH   int          // height of a row with small icons, px: editor, tips, scroll steps
 	width   int          // rows area of the last layout, px
 	barW    int          // scrollbar width, px
@@ -218,10 +228,11 @@ type ColumnList struct {
 	press    rowPress
 
 	// Hover: the mouse over the rows and the item drawn under it.
-	ptr   f32.Point // relative to the rows area, valid while ptrIn
-	ptrIn bool
-	hov   int // item under the pointer plus one, 0 for none
-	tip   TextTip
+	ptr     f32.Point // relative to the rows area, valid while ptrIn
+	ptrIn   bool
+	hov     int // item under the pointer plus one, 0 for none
+	hovHead int // the same for the group whose header is under it
+	tip     TextTip
 
 	// NameOnly: the rows and theme of the last layout, to find the icon
 	// and name of rows (also those not drawn), and the text widths of the
@@ -241,7 +252,7 @@ type ColumnList struct {
 // NewColumnList creates a list with the given columns.
 func NewColumnList(cols []Column) *ColumnList {
 	c := &ColumnList{Columns: cols, CompleteCol: -1,
-		clickState: newClickState(), headerState: newHeaderState(), renameState: newRenameState()}
+		gridState: gridState{groupedFirst: -1}, clickState: newClickState(), headerState: newHeaderState(), renameState: newRenameState()}
 	c.list.Axis = layout.Vertical
 	return c
 }
@@ -256,7 +267,11 @@ func (c *ColumnList) PageRows() int { return max(c.list.Position.Count-1, 1) }
 func (c *ColumnList) EnsureVisible(i int) {
 	c.setMode(c.Mode)
 	c.anchor.on = false // the cursor moved: it decides now
-	i /= c.PerLine()
+	line := c.lineOf(i)
+	first := c.firstLineOf(i) // with the header of its group
+	if view := c.mainLimit(); view > 0 && c.lineTop(line+1)-c.lineTop(first) > view {
+		first = line // no room for both
+	}
 	p := &c.list.Position
 	if view := c.mainLimit(); view > 0 {
 		// By content px: only a line that is cut off scrolls, a line at
@@ -265,9 +280,9 @@ func (c *ColumnList) EnsureVisible(i int) {
 		// next layout took it back, and the fill column lost the strip of
 		// the scrollbar for a frame.)
 		top := c.lineTop(p.First) + p.Offset
-		switch lt, lb := c.lineTop(i), c.lineTop(i+1); {
+		switch lt, lb := c.lineTop(first), c.lineTop(line+1); {
 		case lt < top:
-			c.list.ScrollTo(i)
+			c.list.ScrollTo(first)
 		case lb > top+view:
 			to := max(lb-view, 0)
 			if lb-lt > view {
@@ -280,10 +295,10 @@ func (c *ColumnList) EnsureVisible(i int) {
 		return
 	}
 	switch {
-	case i < p.First || (i == p.First && p.Offset > 0):
-		c.list.ScrollTo(i)
-	case p.Count > 0 && i >= p.First+p.Count-1:
-		p.First = i - p.Count + 2
+	case first < p.First || (first == p.First && p.Offset > 0):
+		c.list.ScrollTo(first)
+	case p.Count > 0 && line >= p.First+p.Count-1:
+		p.First = line - p.Count + 2
 		p.Offset = 0
 		p.BeforeEnd = true
 	}
@@ -357,6 +372,10 @@ type Rows struct {
 // Layout draws header and rows.
 func (c *ColumnList) Layout(gtx layout.Context, th *theme.Theme, rows Rows) layout.Dimensions {
 	dims := c.layout(gtx, th, rows)
+	c.groupedFirst = -1
+	if c.grouped() {
+		c.groupedFirst, _ = c.VisibleRows()
+	}
 	c.layoutTextTip(gtx, th, rows)
 	// The vertical wheel goes to the list itself, before the scrolling list
 	// sees it: it scrolls the lines (also those of ModeList, which scroll
@@ -377,6 +396,7 @@ const rowIconPad unit.Dp = 2
 // whose start is in px, ends.
 func (c *ColumnList) setRowHeight(gtx layout.Context, th *theme.Theme, rows Rows) {
 	c.textH = gtx.Dp(th.RowHeight)
+	c.groupH = c.textH + gtx.Dp(groupHeadPad)
 	h := c.textH
 	if c.Mode == ModeDetails && rows.IconSize > 0 {
 		h = max(h, gtx.Dp(rows.IconSize)+2*gtx.Dp(rowIconPad))
@@ -403,9 +423,10 @@ func (c *ColumnList) layout(gtx layout.Context, th *theme.Theme, rows Rows) layo
 	// The hover as of the last layout; if drawing moved the items (the
 	// wheel scrolls in the layout), the next frame draws the new one.
 	c.hov = c.hoverAt(gtx, rows.N) + 1
+	c.hovHead = c.hoverHeadAt() + 1
 	defer func() {
-		if h := c.hoverAt(gtx, rows.N) + 1; h != c.hov {
-			c.hov = h
+		if h, g := c.hoverAt(gtx, rows.N)+1, c.hoverHeadAt()+1; h != c.hov || g != c.hovHead {
+			c.hov, c.hovHead = h, g
 			gtx.Execute(op.InvalidateCmd{})
 		}
 	}()

@@ -11,8 +11,9 @@ type tileRows struct {
 	key    tileRowsKey
 	iconH  func(i, px int) int // nil: all rows are tileH high
 	n      int
-	tops   []int // tops[l] is the top of row l, content px; tops[0] is 0
-	fixedH int   // height of a row without its band of pictures
+	groups *RowGroup // the first of Groups the tops are for, nil: none
+	tops   []int     // tops[l] is the top of line l, content px; tops[0] is 0
+	fixedH int       // height of a row without its band of pictures
 }
 
 // tileRowsKey is what the tops depend on.
@@ -27,20 +28,25 @@ type tileRowsKey struct {
 func (c *ColumnList) setTileRows(rows Rows, px int) {
 	t := &c.tileRows
 	k := tileRowsKey{rows.Content, rows.IconHeightVer, rows.N, c.tilePer, px, c.tileH, rows.IconHeight != nil}
-	if k == t.key && t.tops != nil {
+	if k == t.key && t.tops != nil && t.groups == c.firstGroup() {
 		return
 	}
 	t.key, t.iconH, t.n = k, rows.IconHeight, rows.N
 	t.fixedH = c.tileH - px
-	t.tops = append(t.tops[:0], 0)
+	t.groups, t.tops = c.firstGroup(), append(t.tops[:0], 0)
 }
 
 // variable reports whether the lines differ in height (rows of tiles
-// with IconHeight).
-func (c *ColumnList) variable() bool { return c.Mode.Tiles() && c.tileRows.iconH != nil }
+// with IconHeight or below headers).
+func (c *ColumnList) variable() bool {
+	return c.Mode.Tiles() && (c.tileRows.iconH != nil || c.grouped())
+}
 
-// tileLines is the number of rows of tiles.
+// tileLines is the number of rows of tiles, with the headers of Groups.
 func (c *ColumnList) tileLines() int {
+	if c.grouped() {
+		return c.linesOfGroups().lines
+	}
 	pl := c.PerLine()
 	return (c.tileRows.n + pl - 1) / pl
 }
@@ -53,9 +59,9 @@ func (c *ColumnList) bandH(l int) int {
 	if t.iconH == nil {
 		return px
 	}
-	pl := c.PerLine()
+	first, n := c.lineItems(l)
 	h := 0
-	for i := l * pl; i < min((l+1)*pl, t.n) && h < px; i++ {
+	for i := first; i < min(first+n, t.n) && h < px; i++ {
 		h = max(h, min(max(t.iconH(i, px), 1), px))
 	}
 	if h == 0 {
@@ -67,14 +73,24 @@ func (c *ColumnList) bandH(l int) int {
 // lineTop is the top of line l along the scroll axis, content px. Beyond
 // the last row of tiles the rows are tileH high.
 func (c *ColumnList) lineTop(l int) int {
+	if c.grouped() && c.Mode == ModeDetails {
+		return c.groupedTop(l)
+	}
 	if !c.variable() || l <= 0 {
 		return l * c.lineSize()
 	}
 	t := &c.tileRows
+	if g := c.firstGroup(); g != t.groups || len(t.tops) == 0 { // changed since the last layout
+		t.groups, t.tops = g, append(t.tops[:0], 0)
+	}
 	n := min(l, c.tileLines())
 	for len(t.tops) <= n {
 		k := len(t.tops) - 1
-		t.tops = append(t.tops, t.tops[k]+t.fixedH+c.bandH(k))
+		h := c.groupH
+		if !c.isHeader(k) {
+			h = t.fixedH + c.bandH(k)
+		}
+		t.tops = append(t.tops, t.tops[k]+h)
 	}
 	return t.tops[n] + (l-n)*c.tileH
 }
@@ -93,6 +109,9 @@ func (c *ColumnList) rowOf(y int) int {
 	ls := max(c.lineSize(), 1)
 	if y < 0 {
 		return (y+1)/ls - 1
+	}
+	if c.grouped() && c.Mode == ModeDetails {
+		return c.groupedLineAt(y)
 	}
 	if !c.variable() {
 		return y / ls

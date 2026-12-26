@@ -30,6 +30,7 @@ var defaultTreeBindings = append([]binding{
 	{key.NameDeleteForward, 0, 0, "Tree DELETE"},
 	{key.NameDeleteForward, key.ModShift, 0, "Tree DELETE PERMANENT"},
 	{"D", key.ModShortcut, 0, "Favorite TOGGLE"},
+	{"J", key.ModShortcut, 0, "Jobs"},
 	{"K", key.ModShortcut, 0, "Keymap"},
 	{"B", key.ModShortcut | key.ModShift, 0, "Toolbars"},
 	{",", key.ModShortcut, 0, "Settings"},

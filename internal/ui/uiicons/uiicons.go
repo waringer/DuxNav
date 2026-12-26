@@ -103,6 +103,7 @@ const (
 	MenuGroupBoth       = "menu.group.both"
 	MenuView            = "menu.view"
 	MenuSort            = "menu.sort"
+	MenuGroupBy         = "menu.groupby"
 	MenuFilter          = "menu.filter"
 	MenuFilterClear     = "menu.filter.clear"
 	MenuSearch          = "menu.search"
@@ -130,7 +131,7 @@ var All = []string{NavBack, NavForward, NavUp, NavRefresh, NavFavorite, NavFavor
 	MenuTabLock, MenuTabDuplicate, MenuTabClose,
 	MenuFavoriteAdd, MenuFavoriteRemove, MenuFavoriteManage, MenuFavoriteIcon, MenuMoveUp, MenuMoveDown, MenuTreeHide,
 	MenuGroupOne, MenuGroupBoth,
-	MenuView, MenuSort, MenuFilter, MenuFilterClear, MenuSearch, MenuPresets, MenuSave, MenuTabGroups,
+	MenuView, MenuSort, MenuGroupBy, MenuFilter, MenuFilterClear, MenuSearch, MenuPresets, MenuSave, MenuTabGroups,
 	MenuSize, MenuExpand, MenuCollapse, MenuRemove, MenuReset, MenuDownload, MenuColumnFit}
 
 // FavoriteIcons are the built-in Tabler icons a favorite can show (see

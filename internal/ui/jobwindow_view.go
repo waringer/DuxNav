@@ -96,24 +96,18 @@ func (v *jobView) rowButtons(q *job.Queue, i job.Info) []jobRowBtn {
 	if i.State.Finished() {
 		var b []jobRowBtn
 		if canRetry(i) {
-			b = append(b, jobRowBtn{&v.retryBtn, "Retry failed", true, func() { v.retry = true }})
+			b = append(b, jobRowBtn{&v.retryBtn, "Retry failed", true, func() { v.retry = true; logJobButton("RETRY", i.ID) }})
 		}
 		return append(b, jobRowBtn{&v.close, "Close", true, func() { v.closed = true }})
 	}
-	pause := "Pause"
-	if i.State == job.Paused {
-		pause = "Resume"
+	pause, press := "Pause", func() { q.Pause(i.ID); logJobButton("PAUSE", i.ID) }
+	if i.Paused {
+		pause, press = "Resume", func() { q.Resume(i.ID); logJobButton("RESUME", i.ID) }
 	}
 	return []jobRowBtn{
-		{&v.skip, "Skip", canSkip(i), func() { q.Skip(i.ID) }},
-		{&v.pause, pause, !i.Cancelling, func() {
-			if i.State == job.Paused {
-				q.Resume(i.ID)
-			} else {
-				q.Pause(i.ID)
-			}
-		}},
-		{&v.abort, "Abort", !i.Cancelling, func() { q.Cancel(i.ID) }},
+		{&v.skip, "Skip", canSkip(i), func() { q.Skip(i.ID); logJobButton("SKIP", i.ID) }},
+		{&v.pause, pause, jobActive(i), press},
+		{&v.abort, "Abort", jobActive(i), func() { q.Cancel(i.ID); logJobButton("ABORT", i.ID) }},
 	}
 }
 

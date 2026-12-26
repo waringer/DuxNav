@@ -28,6 +28,7 @@ Beim Tippen schlägt eine Liste über der Leiste Befehlsnamen vor, die noch nich
 - **Werte und Namen:** Nach `KEY=` bietet die Liste außerdem an:
   - bei `Settings <Pfad>=` die Optionen dieser Einstellung, dazu `next`, `prev` und `cycle`; bei Ja/Nein-Einstellungen auch `on`, `off` und `toggle`;
   - die eigenen Namen bei `Preset APPLY=`, `RENAME=`, `DELETE=`, `Filter PRESET=`, `FilterPreset RENAME=`, `DELETE=`, `Rename PRESET=`, `RenamePreset RENAME=`, `DELETE=`, `TabGroup LOAD=`, `RENAME=`, `DELETE=` und `Toolbar NAME=`;
+  - die Jobs bei `Jobs … ID=`;
   - `all`, `files` und `folders` bei `SHOW=` von `Filter` und `Search`.
   - Namen mit Leerzeichen, `"`, `{`, `}` oder `=` kommen in Anführungszeichen, z. B. `Preset APPLY="Wide view"`. Freie Werte (Muster, Kriterien wie `SIZE=`, der Ordner von `Settings thumbnails.cacheDir=`) haben keine Vorschläge.
 - Dieselben Vorschläge gibt es in der Spalte „Command“ der [Seiten „Keyboard“ und „Mouse“](keymap.md#seiten-keyboard-und-mouse) und im Toolbar-Editor.
@@ -96,7 +97,7 @@ Set VIEW=list HIDDEN=on
 
 - Hat ein Befehl nichts zu tun, meldet er `not available here`, z. B. Einfügen bei leerer Zwischenablage, `Undo` ohne Verlauf oder `Tab CLOSE` beim letzten Tab. Die Befehlszeile zeigt das an; eine Taste bleibt still.
 - Menüeinträge sind ausgegraut, wenn ihr Befehl nichts zu tun hätte. Die Taste neben einem Eintrag ist seine Standardtaste.
-- Wartet ein Tab auf die Antwort auf eine [Frage](interface.md#fragen-im-tab), tun Befehle, die auf seinen Ordner oder seine Einträge wirken, für diesen Tab nichts; Befehle wie `Tab`, `Focus`, `Settings` oder `Undo` wirken weiter.
+- Wartet ein Tab auf die Antwort auf eine [Frage](interface.md#fragen-im-tab), tun Befehle, die auf seinen Ordner oder seine Einträge wirken, für diesen Tab nichts; Befehle wie `Tab`, `Focus`, `Jobs`, `Settings` oder `Undo` wirken weiter, ebenso `Set DUAL`, `Set VIEWER` und `Set VIEWERMODE` ohne weitere Argumente.
 - Scheitert ein Befehl aus Taste, Menü oder Toolbar, erscheint „Command failed“ im Tab, für den er gedacht war, bis man „OK“ drückt.
 
 ## Wenn ein Befehl warten muss
@@ -107,7 +108,7 @@ Set VIEW=list HIDDEN=on
 
 ## `Set` oder `Settings`
 
-- `Set` ändert den Zustand von Tab und Fenster: Ansicht, Sortierung, zweiter Lister, Ordnerbaum, Viewer. Er steht in der Sitzung und in Presets.
+- `Set` ändert den Zustand von Tab und Fenster: Ansicht, Sortierung, Gruppierung, zweiter Lister, Ordnerbaum, Viewer. Er steht in der Sitzung und in Presets.
 - `Settings <Pfad>=<Wert>` ändert `settings.json`, wie das [Panel „Settings“](settings.md#panel-settings); `Settings` ohne Pfad öffnet dieses Panel.
 - Bis Version `Alpha-2026-12-13.02` hieß der Befehl mit Pfaden `Setting`. In eigenen `keymap.json`, `toolbars.json` und `contextmenu.json` `Setting` durch `Settings` ersetzen; alte Zeilen melden beim Laden „unknown command“.
 
@@ -158,10 +159,13 @@ Set VIEW=list HIDDEN=on
 | `Set HIDDEN=…`, `SYSTEM=…` | Versteckte bzw. System-Dateien: `toggle`, `on` oder `off` |
 | `Set SORT=name\|size\|type\|modified\|created\|ext\|attr\|origin\|deleted\|folder\|free\|used\|fs` | Nach dieser Spalte sortieren; die Richtung bleibt, weitere Sortierstufen entfallen. `origin` und `deleted` nur im Papierkorb, `folder` nur in Suchergebnissen, `free`, `used` und `fs` nur in This PC (dort sortiert `size` nach der Gesamtgröße) |
 | `Set SORTORDER=asc\|desc\|toggle` | Sortierrichtung |
+| `Set GROUP=none\|name\|size\|type\|modified\|created\|ext\|origin\|deleted\|folder\|fs` | Den Tab nach dieser Spalte [gruppieren](grouping.md), `none` hebt die Gruppierung auf; die Sortierung bleibt und gilt innerhalb der Gruppen. `origin` und `deleted` nur im Papierkorb, `folder` nur in Suchergebnissen, `fs` nur in This PC (dort sonst nur `name` und `type`). Ausgegraut in der Ansicht `list`, die keine Gruppen zeigt |
 | `Set FOLDERSIZES=…` | Ordnergrößen automatisch berechnen (nur lokale Laufwerke): `toggle`, `on` oder `off` |
 | `Set DUAL=…`, `HORIZONTAL=…`, `TREE=…`, `VIEWER=…` | Zweiter Lister, übereinander, Ordnerbaum, [Viewer](viewer.md): `toggle`, `on` oder `off`. Den Ort des Viewers bestimmt `Settings viewer.position=bottom\|between\|right\|left\|other` |
 | `Set VIEWERMODE=auto\|text\|hex\|cycle` | [Modus des Viewers](viewer.md#modi): `auto` (Bilder als Bild, Binärdateien als Hex, sonst Text), `text`, `hex` oder `cycle` (im Kreis). Öffnet den Viewer, wenn er zu ist; der Modus gilt für alle folgenden Dateien und bleibt nach einem Neustart |
 | `Set TOOLBAR=…` | Alle Toolbars ein- bzw. ausblenden: `toggle`, `on` oder `off` |
+| `Group COLLAPSE`, `EXPAND`, `TOGGLE` | Die [Gruppe](grouping.md#auf--und-zuklappen) am Cursor zuklappen; `EXPAND` und `TOGGLE` öffnen die so zuletzt zugeklappte wieder, solange der Cursor seitdem nicht bewegt wurde |
+| `Group COLLAPSE ALL`, `EXPAND ALL`, `TOGGLE ALL` | Alle Gruppen zu- bzw. aufklappen; `TOGGLE` klappt zu, solange noch eine offen ist |
 | `Column SHOW=<Spalte>`, `HIDE=<Spalte>`, `TOGGLE=<Spalte>` | Spalte ein- bzw. ausblenden: `size`, `type`, `modified`, `created`, `ext`, `attr`, `links` (nur in Ordnern, siehe [Links](links.md#hardlinks-erkennen)); im Papierkorb auch `origin` und `deleted`, in Suchergebnissen `folder`. In This PC nur `type`, `total`, `free`, `used` und `fs`. `name` bleibt immer |
 | `Column FIT=<Spalte>`, `FIT=all` | Eine Spalte bzw. alle Spalten an den Inhalt anpassen (wie ein Doppelklick bzw. Strg+Doppelklick auf den Rand eines Kopfes) |
 | `Column FILL=<Spalte>`, `FILL=none` | Diese Spalte füllt die Breite der Liste: Sie wächst und schrumpft mit der Liste, aber nie unter ihre eigene Breite. `none`: Keine Spalte füllt. Standard ist `name`; wird die Füllspalte ausgeblendet, füllt `name` |
@@ -223,6 +227,20 @@ Set VIEW=list HIDDEN=on
   - Meldet Windows, dass der Server oder das Laufwerk nicht erreichbar ist, scheitert der Befehl sofort mit „Server not reachable“ bzw. „Drive not connected“ und dem Grund.
   - Nur die Groß- und Kleinschreibung eines Namens ändern geht mit `Move` nicht; dafür `Rename`.
 
+### Jobs
+
+| Befehl | Wirkung |
+|---|---|
+| `Jobs` | Die [Job-Fenster](file-operations.md#job-fenster) zeigen, wie ein Klick auf die Jobs in der Statusleiste: öffnet geschlossene Fenster laufender Jobs und von Jobs mit Fehlern wieder und holt alle nach vorn |
+| `Jobs PAUSE [ID=<n>]`, `RESUME [ID=<n>]` | Alle Jobs anhalten bzw. fortsetzen, mit `ID` nur einen. Ein wartender Job behält seinen Platz in der Warteschlange und hält an, sobald er an der Reihe ist; die Jobs dahinter warten, bis er fortgesetzt wird |
+| `Jobs ABORT [ID=<n>]` | Alle Jobs abbrechen, mit `ID` nur einen; was fertig ist, bleibt. Ab zwei Jobs kommt vorher eine Rückfrage; abgebrochen werden dann nur die Jobs, die es bei der Frage schon gab |
+| `Jobs SKIP ID=<n>` | Wie „Skip“ im Job-Fenster: die Datei auslassen, die der Job gerade kopiert |
+| `Jobs RETRY ID=<n>` | Wie „Retry failed“: wiederholen, was in einem beendeten Job fehlgeschlagen ist, als neuer Job mit neuer Nummer |
+| `Jobs START ID=<n>` | Wie ▶ auf der Seite „Queue“: einen wartenden Job sofort neben dem laufenden starten |
+| `Jobs UP ID=<n>`, `DOWN ID=<n>` | Einen wartenden Job in seiner Warteschlange um einen Platz nach oben bzw. unten schieben |
+
+Nach `ID=` schlägt die Befehlszeile die Jobs vor, auf die die Aktion passt, mit Nummer, Stand und Pfad. Eine unbekannte Nummer ist ein Fehler.
+
 ### Programme
 
 | Befehl | Wirkung |
@@ -264,8 +282,8 @@ Run PATH=%SystemRoot%\regedit.exe ADMIN
 | `TabGroup SAVE [BOTH]` | Tabs dieses Listers (`BOTH`: beider Lister) als Gruppe speichern; fragt nach dem Namen |
 | `TabGroup LOAD=<Name>` | Gruppe laden; fragt vorher, ob die bisherigen Tabs gespeichert werden sollen |
 | `TabGroup RENAME=<Name>`, `DELETE=<Name>` | Gruppe umbenennen bzw. löschen |
-| `Preset APPLY=<Name>` | [Ansichts-Preset](presets.md) auf den Tab anwenden: Ansicht, Spalten, Füllspalte und Sortierung, soweit das Preset sie enthält. Nur ein Preset für diese Art von Ort; sonst sagt eine Meldung, für welchen Ort es ist |
-| `Preset SAVE` | Ansicht, Spalten und Sortierung des Tabs als Preset für diese Art von Ort speichern; fragt nach dem Namen und den Teilen |
+| `Preset APPLY=<Name>` | [Ansichts-Preset](presets.md) auf den Tab anwenden: Ansicht, Spalten, Füllspalte, Sortierung und Gruppierung, soweit das Preset sie enthält. Nur ein Preset für diese Art von Ort; sonst sagt eine Meldung, für welchen Ort es ist |
+| `Preset SAVE` | Ansicht, Spalten, Sortierung und Gruppierung des Tabs als Preset für diese Art von Ort speichern; fragt nach dem Namen und den Teilen |
 | `Preset RENAME=<Name>`, `DELETE=<Name>` | Preset umbenennen bzw. löschen |
 
 Namen von Gruppen und Presets werden ohne Rücksicht auf Groß- und Kleinschreibung verglichen. Ein unbekannter Name ergibt `not available here`.

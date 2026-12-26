@@ -76,10 +76,7 @@ func Make(path string, px int) (img *image.RGBA, err error) {
 		return nil, err
 	}
 	defer f.Close()
-	if _, err := f.Seek(0, 0); err != nil {
-		return nil, err
-	}
-	src, _, err := image.Decode(f)
+	src, _, err := image.Decode(imageReader(f, h.size))
 	if err != nil {
 		return nil, decodeErr(err)
 	}
@@ -123,7 +120,7 @@ func FitReader(name string, r io.ReaderAt, size int64, w, h int) (img *image.RGB
 	if err != nil {
 		return nil, image.Point{}, err
 	}
-	src, _, err := image.Decode(io.NewSectionReader(r, 0, size))
+	src, _, err := image.Decode(imageReader(r, size))
 	if err != nil {
 		return nil, image.Point{}, decodeErr(err)
 	}
@@ -174,7 +171,8 @@ func Size(path string) (w, h int, err error) {
 // head is the header of an image file.
 type head struct {
 	cfg    image.Config
-	orient int // EXIF orientation, 1 if none
+	orient int   // EXIF orientation, 1 if none
+	size   int64 // of the file
 }
 
 // openHead opens path and reads its header, checking the limits; the
@@ -203,7 +201,7 @@ func readHead(name string, r io.ReaderAt, size int64) (hd head, err error) {
 	if size > maxFileSize {
 		return head{}, ErrTooLarge
 	}
-	cfg, format, err := image.DecodeConfig(io.NewSectionReader(r, 0, size))
+	cfg, format, err := image.DecodeConfig(imageReader(r, size))
 	if err != nil {
 		return head{}, decodeErr(err)
 	}
@@ -213,7 +211,7 @@ func readHead(name string, r io.ReaderAt, size int64) (hd head, err error) {
 	if int64(cfg.Width)*int64(cfg.Height) > maxPixels {
 		return head{}, ErrTooLarge
 	}
-	h := head{cfg: cfg, orient: 1}
+	h := head{cfg: cfg, orient: 1, size: size}
 	switch format {
 	case "jpeg":
 		h.orient = jpegOrientation(r)

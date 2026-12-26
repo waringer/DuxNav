@@ -23,7 +23,8 @@ Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Kn�
 - [Mehrere Einträge umbenennen](rename.md): Rename-Muster, Panel „Rename“, `rename-presets.json`
 - [Filter](filter.md): Panel „Filter“, benannte Filter, `filters.json`
 - [Suche](search.md): rekursive Suche und Inhaltssuche, Panel „Search“, mit Treffern arbeiten
-- [Ansichts-Presets](presets.md): Ansicht, Spalten und Sortierung mit Namen, `presets.json`
+- [Gruppieren](grouping.md): Gruppen nach Typ, Datum, Größe und mehr, auf- und zuklappen
+- [Ansichts-Presets](presets.md): Ansicht, Spalten, Sortierung und Gruppierung mit Namen, `presets.json`
 - [Explorer ersetzen](explorer.md): Ordner, Laufwerke und Win+E in DuxNav, andere Dateimanager, was eingetragen wird
 - [Updates](updates.md): Prüfung auf neue Versionen, Installieren, Datenschutz
 - [Fehlersuche](troubleshooting.md): Log, Hänger, Fehler melden

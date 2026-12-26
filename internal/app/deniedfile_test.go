@@ -72,12 +72,23 @@ func TestDeniedFolderOfFile(t *testing.T) {
 			h.settle(t)
 			wantMissing(t, h.l, sub)
 			a.err = nil
+			h.l.ScrollTo, h.l.Place = -1, Place{OK: true} // the empty list was drawn
 			open(h.l, sub)
 			h.settle(t)
 			if h.l.Missing || h.l.Path != sub || h.l.Len() != 3 {
 				t.Fatalf("missing %v, path %q, rows %d", h.l.Missing, h.l.Path, h.l.Len())
 			}
 			wantCursor(t, h.l, "z.txt")
+			if h.l.ScrollTo != h.l.Cursor || h.l.Anchored {
+				t.Errorf("scroll to %d, anchored %v, want the cursor", h.l.ScrollTo, h.l.Anchored)
+			}
+			// Drawn before with more rows than there are now.
+			h.l.ScrollTo, h.l.Place = -1, Place{Row: 99, Top: -3, OK: true}
+			h.l.Refresh()
+			h.settle(t)
+			if h.l.ScrollTo != 2 || !h.l.Anchored || h.l.ScrollAnchor != -3 {
+				t.Errorf("refreshed: scroll to %d, anchored %v at %d", h.l.ScrollTo, h.l.Anchored, h.l.ScrollAnchor)
+			}
 		})
 	}
 }

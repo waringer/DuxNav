@@ -83,11 +83,15 @@ In den Kachelansichten und in Power zeigen Bilder (JPEG, PNG, GIF, BMP, TIFF, We
 ### Spalten und Sortierung
 
 - Ein Klick auf einen Spaltenkopf sortiert, ein weiterer kehrt die Richtung um. **Shift+Klick** hängt eine zweite und dritte Sortierstufe an.
-- Ordner stehen immer vorn. Namen werden nach den Regeln einer Sprache sortiert (Standard: die Systemsprache; wählbar im Panel „Settings“), Zahlen nach ihrem Wert: `file2` vor `file10`.
+- Ordner stehen immer vorn, in einer [gruppierten](#gruppieren) Liste innerhalb ihrer Gruppe. Namen werden nach den Regeln einer Sprache sortiert (Standard: die Systemsprache; wählbar im Panel „Settings“), Zahlen nach ihrem Wert: `file2` vor `file10`.
 - Ein Rechtsklick auf einen Spaltenkopf wählt die Spalten: Name, Size, Type, Modified, Created, Extension, Attributes, Hard links (Spalte „Links“, siehe [Links](links.md#hardlinks-erkennen)). „Reset columns“ stellt den Standard her. Papierkorb, Suchergebnisse und This PC haben eigene Spalten, geteilt von allen Tabs dort.
 - Einen Spaltenkopf ziehen verschiebt die Spalte (Name bleibt vorn), den Rand eines Kopfes ziehen ändert die Breite. Ein Doppelklick auf den Rand passt diese Spalte an den Inhalt an, Strg+Doppelklick alle Spalten (auch „Size all columns to fit“ im Kopfmenü).
 - **Füllspalte:** Eine Spalte füllt die Breite der Liste, standardmäßig Name. Sie wächst und schrumpft mit dem Fenster, aber nie unter ihre eigene Breite; danach scrollt die Liste waagrecht. „Fill width“ im Kopfmenü wählt die Spalte; erneut gewählt füllt keine.
 - Datumsangaben lassen sich als „Today“, „Yesterday“ und „2 days ago“ zeigen (Panel „Settings“).
+
+### Gruppieren
+
+„Group by“ im Tab-Kontextmenü oder im Menü der freien Fläche oder „Group by this column“ am Spaltenkopf zeigt die Einträge in Gruppen, etwa nach Typ, Größe oder Datum („Today“, „Yesterday“, „Last week“ …). Ein Klick auf die Kopfzeile einer Gruppe klappt sie zu bzw. auf. Gruppen erscheinen in allen Ansichten außer List. Mehr unter [Gruppieren](grouping.md).
 
 ### Auswählen
 
@@ -153,7 +157,7 @@ Läuft ein Programm schon mit normalen Rechten und erlaubt nur eine Instanz, kan
 
 ## Statusleiste
 
-Unter jeder Liste: die Zahl der Ordner und Dateien, die Gesamtgröße und der freie Platz des Laufwerks. Der freie Platz wird alle 10 Sekunden neu gelesen, auf Netzlaufwerken alle 30 Sekunden; zwei [Einstellungen](settings.md#lister) ändern das. Laufende Jobs zeigen dort Fortschritt und Durchsatz; ein Klick öffnet das Job-Fenster. Ein aktiver erweiterter Filter erscheint als „Filter: … ▾“, mit einem Menü zum Bearbeiten, Speichern oder Aufheben.
+Unter jeder Liste: die Zahl der Ordner und Dateien, die Gesamtgröße und der freie Platz des Laufwerks. Der freie Platz wird alle 10 Sekunden neu gelesen, auf Netzlaufwerken alle 30 Sekunden; zwei [Einstellungen](settings.md#lister) ändern das. Laufende Jobs zeigen dort Fortschritt und Durchsatz; ein Klick oder Strg+J öffnet das Job-Fenster. Ein aktiver erweiterter Filter erscheint als „Filter: … ▾“, mit einem Menü zum Bearbeiten, Speichern oder Aufheben.
 
 Fehler erscheinen nie in der Statusleiste, sondern als Dialog.
 

@@ -30,13 +30,13 @@ var presetsMigrations = []config.Migration{
 // maxPresetSort is the number of sort levels a preset can hold, as a tab.
 const maxPresetSort = len(app.SortSpec{}.Then) + 1
 
-// viewPreset is a named combination of view, columns and sort applied to a
-// tab on request (Preset APPLY). Each part may be missing; the tab keeps
-// it then. The names are those of the commands: Set VIEW, Set SORT and
-// Column. Location is the kind of location it is for (presetLocations);
+// viewPreset is a named combination of view, columns, sort and grouping
+// applied to a tab on request (Preset APPLY). Each part may be missing; the
+// tab keeps it then. The names are those of the commands: Set VIEW, Set
+// SORT, Set GROUP and Column. Location is the kind of location it is for (presetLocations);
 // missing: folders. Fill is the column of Columns filling the list width,
 // presetNoFill for none; missing: the tab keeps its fill column if the
-// preset shows it.
+// preset shows it. Group is groupNone for no grouping.
 type viewPreset struct {
 	Name     string         `json:"name"`
 	Location string         `json:"location,omitempty"`
@@ -44,6 +44,7 @@ type viewPreset struct {
 	Columns  []presetColumn `json:"columns,omitempty"`
 	Fill     string         `json:"fill,omitempty"`
 	Sort     []presetSort   `json:"sort,omitempty"`
+	Group    string         `json:"group,omitempty"`
 }
 
 // presetNoFill is the Fill of a preset where no column fills the width.
@@ -251,16 +252,19 @@ func checkPresets(ps []viewPreset) error {
 
 // checkPreset reports why the parts of p cannot be used.
 func checkPreset(p viewPreset) error {
-	if p.View == "" && len(p.Columns) == 0 && len(p.Sort) == 0 {
-		return errors.New("it has no view, columns or sort")
+	if p.View == "" && len(p.Columns) == 0 && len(p.Sort) == 0 && p.Group == "" {
+		return errors.New("it has no view, columns, sort or group")
 	}
 	if p.View != "" && !slices.Contains(viewNames, p.View) {
 		return fmt.Errorf(`unknown view "%s" (%s)`, p.View, joinOr(viewNames))
 	}
-	// The columns and sorts of the kind of location the preset is for.
+	// The columns, sorts and groups of the kind of location the preset is for.
 	kind, ok := presetKind(p)
 	if !ok {
 		return fmt.Errorf(`unknown location "%s" (%s)`, p.Location, joinOr(presetLocationNames()))
+	}
+	if groups := groupNamesIn(kind); p.Group != "" && !slices.Contains(groups, p.Group) {
+		return fmt.Errorf(`unknown group "%s" for %s (%s)`, p.Group, presetLocationLabel(kind), joinOr(groups))
 	}
 	ids, sorts := columnIDsIn(kind), sortNamesIn(kind)
 	for i, c := range p.Columns {
@@ -317,10 +321,10 @@ func (u *Window) setPresets(ps []viewPreset) {
 	u.presetsSaver.save(doc)
 }
 
-// presetOf returns the view, the columns and the sort of the tab of p as
-// a preset called name, for the kind of location it shows.
+// presetOf returns the view, the columns, the sort and the grouping of
+// the tab of p as a preset called name, for the kind of location it shows.
 func presetOf(name string, p paneParts) viewPreset {
-	vp := viewPreset{Name: name, Location: presetLocationOf(colKind(p.l.Path)), View: viewName(p.l.View)}
+	vp := viewPreset{Name: name, Location: presetLocationOf(colKind(p.l.Path)), View: viewName(p.l.View), Group: groupName(p.l.Sort.Group)}
 	for _, c := range p.tv.list.Columns {
 		vp.Columns = append(vp.Columns, presetColumn{ID: c.ID, Width: float32(c.Width)})
 	}
@@ -333,8 +337,9 @@ func presetOf(name string, p paneParts) viewPreset {
 	return vp
 }
 
-// presetParts returns vp with only the parts chosen: view, columns, sort.
-func presetParts(vp viewPreset, view, cols, sort bool) viewPreset {
+// presetParts returns vp with only the parts chosen: view, columns, sort,
+// grouping.
+func presetParts(vp viewPreset, view, cols, sort, group bool) viewPreset {
 	if !view {
 		vp.View = ""
 	}
@@ -344,12 +349,15 @@ func presetParts(vp viewPreset, view, cols, sort bool) viewPreset {
 	if !sort {
 		vp.Sort = nil
 	}
+	if !group {
+		vp.Group = ""
+	}
 	return vp
 }
 
 // applyPreset sets the parts vp has on the tab of p; the others stay. In
-// the recycle bin, search results and This PC, columns and sort are those
-// shared by all tabs there (syncBinColumns, Lister.VirtualSort).
+// the recycle bin, search results and This PC, columns, sort and grouping
+// are those shared by all tabs there (syncBinColumns, Lister.VirtualSort).
 func applyPreset(p paneParts, vp viewPreset) {
 	kind, _ := presetKind(vp)
 	if vp.View != "" {
@@ -381,6 +389,9 @@ func applyPreset(p paneParts, vp viewPreset) {
 			ls[i] = app.SortLevel{Key: sortKey(s.By), Desc: s.Desc}
 		}
 		p.l.SetSortSpec(app.SortOf(ls))
+	}
+	if vp.Group != "" {
+		p.l.SetGroup(groupOf(vp.Group))
 	}
 }
 
@@ -423,7 +434,7 @@ func (u *Window) presetsMenu(b *menuBuilder, x cmdTarget) {
 }
 
 // savePresetDialog asks for a name and the parts and saves the view, the
-// columns and the sort of the tab of p as they are now as a preset.
+// columns, the sort and the grouping of the tab of p as they are now as a preset.
 func (u *Window) savePresetDialog(p paneParts) {
 	vp := presetOf("", p)
 	name := u.lastPreset
@@ -436,6 +447,7 @@ func (u *Window) savePresetDialog(p paneParts) {
 			{Label: "View", Key: "V", Checked: true},
 			{Label: "Columns", Key: "C", Checked: true},
 			{Label: "Sort", Key: "S", Checked: true},
+			{Label: "Group", Key: "G", Checked: true},
 		},
 		Validate: func(d *widget.Dialog, r widget.DialogResult) string {
 			if !slices.Contains(r.Options, true) {
@@ -454,10 +466,10 @@ func (u *Window) savePresetDialog(p paneParts) {
 		},
 	}, 0, func(r widget.DialogResult) {
 		vp.Name = strings.TrimSpace(r.Text)
-		if r.Button != 0 || vp.Name == "" || len(r.Options) != 3 {
+		if r.Button != 0 || vp.Name == "" || len(r.Options) != 4 {
 			return
 		}
-		vp = presetParts(vp, r.Options[0], r.Options[1], r.Options[2])
+		vp = presetParts(vp, r.Options[0], r.Options[1], r.Options[2], r.Options[3])
 		if u.presetsErr != nil {
 			u.showError("Save as preset", "The presets cannot be read, so the preset is not saved:\n"+u.presetsErr.Error())
 			return

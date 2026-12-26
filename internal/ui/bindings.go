@@ -81,6 +81,7 @@ var defaultListBindings = append([]binding{
 	{key.NameTab, key.ModShortcut | key.ModShift, 0, "Tab PREV"},
 	{"Q", key.ModShortcut | key.ModShift, 0, "Tab QUESTION"},
 	{"D", key.ModShortcut, 0, "Favorite TOGGLE"},
+	{"J", key.ModShortcut, 0, "Jobs"},
 	{"K", key.ModShortcut, 0, "Keymap"},
 	{"B", key.ModShortcut | key.ModShift, 0, "Toolbars"},
 	{",", key.ModShortcut, 0, "Settings"},

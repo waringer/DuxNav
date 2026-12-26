@@ -117,7 +117,7 @@ func TestPresetBinAndSearch(t *testing.T) {
 	d := searchDriver(t, root)
 	u := d.u
 	presetDir(t, `{"version": 1, "presets": [
-		{"name": "Bin", "location": "recycleBin", "columns": [{"id": "name"}, {"id": "deleted", "width": 200}, {"id": "origin"}], "sort": [{"by": "origin"}]},
+		{"name": "Bin", "location": "recycleBin", "columns": [{"id": "name"}, {"id": "deleted", "width": 200}, {"id": "origin"}], "sort": [{"by": "origin"}], "group": "deleted"},
 		{"name": "Found", "location": "search", "columns": [{"id": "name"}, {"id": "folder"}, {"id": "ext"}], "sort": [{"by": "ext", "desc": true}]},
 		{"name": "F", "view": "list"}
 	]}`)
@@ -132,7 +132,7 @@ func TestPresetBinAndSearch(t *testing.T) {
 	d.runLine("Preset APPLY=Bin")
 	d.settle()
 	cs := d.tv().list.Columns
-	if got := colIDs(cs); !slices.Equal(got, []string{idName, idDeleted, idOrigin}) || cs[1].Width != 200 || u.lister().Sort != (app.SortSpec{Key: app.ByOrigin}) {
+	if got := colIDs(cs); !slices.Equal(got, []string{idName, idDeleted, idOrigin}) || cs[1].Width != 200 || u.lister().Sort != (app.SortSpec{Key: app.ByOrigin, Group: app.GroupBy(app.ByDeleted)}) {
 		t.Fatalf("bin: columns %v, sort %+v", got, u.lister().Sort)
 	}
 	if u.bin.sort != u.lister().Sort || !slices.Equal(colIDs(u.bin.cols), colIDs(cs)) {
@@ -182,7 +182,7 @@ func TestPresetFill(t *testing.T) {
 	if vp.Fill != idSize || checkPreset(vp) != nil {
 		t.Fatalf("saved %+v", vp)
 	}
-	if presetParts(vp, true, false, true).Fill != "" {
+	if presetParts(vp, true, false, true, true).Fill != "" {
 		t.Fatal("fill kept without columns")
 	}
 	d.runLine("Column FILL=NONE")

@@ -41,6 +41,17 @@ func listState(l *Lister, exact bool) string {
 	return b.String()
 }
 
+// collapsedState is listState without selection and cursor, with the groups.
+func collapsedState(l *Lister) string {
+	var b strings.Builder
+	for _, id := range l.rows {
+		e := &l.st.entries[id]
+		fmt.Fprintf(&b, "%s %d %d|", e.Name, e.Size, e.ModTime)
+	}
+	fmt.Fprintf(&b, "\n%v\n%d %d %d %v", l.Groups(), l.Dirs, l.Files, l.Bytes, l.ghosts)
+	return b.String()
+}
+
 // randomLister returns a listing of files and folders (some with a known
 // size), sorted, filtered and with a selection by r.
 func randomLister(r *rand.Rand) *Lister {
@@ -61,9 +72,19 @@ func randomLister(r *rand.Rand) *Lister {
 	}
 	l.appendEntries(es, newNameCollator().keys(es))
 	l.Sort = SortOf([]SortLevel{{Key: SortKey(r.IntN(int(ByCreated))), Desc: r.IntN(2) == 0}, {Key: BySize}})
+	if keys := []SortKey{ByName, BySize, ByType, ByExt, ByModified}; r.IntN(2) == 0 {
+		l.Sort.Group = GroupBy(keys[r.IntN(len(keys))])
+	}
 	l.recompute(true)
 	if r.IntN(3) == 0 {
 		l.SetFilter("1")
+	}
+	if gs := l.Groups(); r.IntN(2) == 0 {
+		for _, g := range gs {
+			if r.IntN(2) == 0 {
+				l.Collapse(g.Label, true)
+			}
+		}
 	}
 	for i := range l.Len() {
 		if r.IntN(4) == 0 {
@@ -96,6 +117,7 @@ func randomChanges(r *rand.Rand, n int) []watchItem {
 // same changes applied one by one, whatever its sort, filter, selection,
 // placeholders and known folder sizes.
 func TestBulkEqualsSingly(t *testing.T) {
+	folded := 0 // listings with something in collapsed groups
 	for seed := range uint64(400) {
 		var ls [2]*Lister
 		for i := range ls { // the same twice
@@ -119,14 +141,37 @@ func TestBulkEqualsSingly(t *testing.T) {
 			}
 			ls[i] = l
 		}
-		if a, b := listState(ls[0], false), listState(ls[1], false); a != b {
+		state := func(l *Lister) string { return listState(l, false) }
+		if len(ls[0].shut) > 0 {
+			// One by one an entry may pass through a collapsed group, which
+			// deselects it.
+			state = collapsedState
+		}
+		if a, b := state(ls[0]), state(ls[1]); a != b {
 			t.Fatalf("seed %d\ntogether:\n%s\n\none by one:\n%s", seed, a, b)
 		}
 		l := ls[0]
 		sorted := slices.Clone(l.order)
-		sortIDs(sorted, l.st.entries, l.st.keys, l.Sort)
-		if !slices.Equal(sorted, l.order) || !slices.Equal(filterIDs(sorted, l.st.entries, l.filter), l.view) {
-			t.Fatalf("seed %d: order or view is not sorted", seed)
+		sortIDs(sorted, l.st.entries, l.st.keys, l.by)
+		if !slices.Equal(sorted, l.order) || !slices.Equal(filterIDs(sorted, l.st.entries, l.filter), l.rows) {
+			t.Fatalf("seed %d: order or rows are not sorted", seed)
 		}
+		var open []int32 // the rows of the groups that are not collapsed
+		for _, id := range l.rows {
+			if l.by.Group == GroupNone || !l.shut[foldKey(groupLabel(&l.st.entries[id], l.by))] {
+				open = append(open, id)
+			} else if l.st.selected(id) {
+				t.Fatalf("seed %d: selected in a collapsed group", seed)
+			}
+		}
+		if !slices.Equal(open, l.view) {
+			t.Fatalf("seed %d: %d rows shown, want %d", seed, len(l.view), len(open))
+		}
+		if len(open) < len(l.rows) {
+			folded++
+		}
+	}
+	if folded < 20 {
+		t.Fatalf("only %d listings with collapsed groups", folded)
 	}
 }

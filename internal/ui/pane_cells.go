@@ -192,7 +192,7 @@ func (u *Window) status(l *app.Lister) widget.Status {
 	s := widget.Status{LeftColor: th.Fg}
 	switch {
 	case l.Path == app.ThisPC:
-		s.Left = fmt.Sprintf("%d drives", l.Len())
+		s.Left = fmt.Sprintf("%d drives", l.Matching())
 	case l.Unreachable != "":
 		s.Left = "not connected"
 	case l.Denied:

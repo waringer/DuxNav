@@ -15,9 +15,9 @@ import (
 var menuIconSkip = []string{"Show hidden files", "Show system files", "Folder sizes", "Fill width"}
 
 // menuNameSubs are the submenus whose items are names or choices with a
-// check, without icons: views, sort keys, lock modes, presets to rename or
+// check, without icons: views, sort keys, groups, lock modes, presets to rename or
 // delete.
-var menuNameSubs = []string{"View", "Sort by", "Lock", "Rename", "Delete"}
+var menuNameSubs = []string{"View", "Sort by", "Group by", "Lock", "Rename", "Delete"}
 
 // checkMenuIcons fails for every item of items and their submenus without
 // an icon that is no separator, hint, switch or one of names (named
@@ -73,6 +73,7 @@ func TestMenuItemIcons(t *testing.T) {
 	names := []string{"vp", "tg", "fp"}
 	folderWant := map[string]string{
 		"View":            uiicons.MenuView,
+		"Group by":        uiicons.MenuGroupBy,
 		"Sort by":         uiicons.MenuSort,
 		"Presets":         uiicons.MenuPresets,
 		"Save as preset…": uiicons.MenuSave,

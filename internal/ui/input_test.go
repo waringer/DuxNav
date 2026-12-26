@@ -21,6 +21,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/icons"
+	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -36,6 +37,7 @@ type uiDriver struct {
 	skew   time.Duration // added to the frame time (tooltip delays)
 	wider  int           // added to the width of the window, 1000
 	taller int           // added to the height of the window, 600
+	ended  []job.Info    // by the queue of useQueueFS, see allJobs
 }
 
 func newDriver(t *testing.T) *uiDriver {

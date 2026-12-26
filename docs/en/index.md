@@ -21,7 +21,8 @@ English | [Deutsch](../de/index.md)
 - [Renaming many entries](rename.md): rename patterns, the Rename panel, `rename-presets.json`
 - [Filter](filter.md): the Filter panel, named filters, `filters.json`
 - [Search](search.md): recursive and content search, the Search panel, working with hits
-- [View presets](presets.md): view, columns and sort by name, `presets.json`
+- [Grouping](grouping.md): groups by type, date, size and more, collapsing them
+- [View presets](presets.md): view, columns, sort and grouping by name, `presets.json`
 - [Replacing the Explorer](explorer.md): folders, drives and Win+E in DuxNav, other file managers, what is registered
 - [Updates](updates.md): checking for new versions, installing them, privacy
 - [Troubleshooting](troubleshooting.md): log, hangs, bug reports

@@ -20,19 +20,24 @@ import (
 
 // gridState are the sizes of ModeList and the icon modes as last laid out.
 type gridState struct {
-	shownMode  Mode // the mode of the list position
-	perLine    int  // items per column (ModeList)
-	itemW      int  // width of a column, px (gap included)
-	gapW       int  // gap after each cell, px
-	itemWKey   listWidthKey
-	itemWFor   int // itemW measured for itemWKey
-	tilePer    int // tiles per row (icon modes)
-	tileW      int // tile pitch, px (gap included)
-	tileH      int
-	labelFirst int               // item of handles[0], -1 if none drawn
-	handles    []image.Rectangle // icon and name of the items drawn, relative to their cell
-	nameCuts   map[tileNameKey]tileNameCut
-	tileRows   tileRows
+	shownMode Mode // the mode of the list position
+	// groupedFirst is the first item on screen in the last layout, if that had
+	// Groups (else -1): the groups may have changed since.
+	groupedFirst int
+	perLine      int // items per column (ModeList)
+	itemW        int // width of a column, px (gap included)
+	gapW         int // gap after each cell, px
+	itemWKey     listWidthKey
+	itemWFor     int // itemW measured for itemWKey
+	tilePer      int // tiles per row (icon modes)
+	tileW        int // tile pitch, px (gap included)
+	tileH        int
+	labelFirst   int               // item of handles[0], -1 if none drawn
+	handles      []image.Rectangle // icon and name of the items drawn, relative to their cell
+	nameCuts     map[tileNameKey]tileNameCut
+	tileRows     tileRows
+	groupLines   groupLines
+	kept         keptSlot
 }
 
 // Mode is how a ColumnList arranges its items.
@@ -57,7 +62,8 @@ const (
 
 // The items lie in lines along the scroll axis: rows in ModeDetails,
 // columns in ModeList, rows of tiles in the icon modes. The widget.List
-// scrolls over the lines; item i is in line i/PerLine at place i%PerLine.
+// scrolls over the lines; item i is in line i/PerLine at place i%PerLine
+// (with Groups see lineOf and slotOf).
 // Outside ModeDetails every item has a cell (selection and cursor fill it)
 // and in it a handle, icon and name: clicks and drags start there, beside
 // it the rubber band.
@@ -105,7 +111,7 @@ func (c *ColumnList) cellW() int { return max(c.itemW-c.gapW, 1) }
 // cellSize is the size of the cell of item i outside ModeDetails.
 func (c *ColumnList) cellSize(i int) image.Point {
 	if c.Mode.Tiles() {
-		return image.Pt(max(c.tileW-c.gapW, 1), max(c.lineH(i/c.PerLine())-c.gapW, 1))
+		return image.Pt(max(c.tileW-c.gapW, 1), max(c.lineH(c.lineOf(i))-c.gapW, 1))
 	}
 	return image.Pt(c.cellW(), c.rowH)
 }
@@ -167,15 +173,21 @@ func (c *ColumnList) mainLimit() int {
 	return c.rowsH
 }
 
-// PageItems is the number of items a page key moves by: the fully visible
-// lines (at least one) of items.
+// PageItems is the number of items a page key moves by without
+// Groups (see PageFrom): the fully visible lines (at least one) of items.
 func (c *ColumnList) PageItems() int { return c.PageRows() * c.PerLine() }
 
 // VisibleRows returns the first item on screen and how many follow (at
 // most; the last line may be partly filled).
 func (c *ColumnList) VisibleRows() (first, n int) {
+	p := c.list.Position
+	if c.grouped() {
+		first, _ = c.itemOfLine(p.First)
+		end, _ := c.itemOfLine(p.First + p.Count)
+		return first, end - first
+	}
 	pl := c.PerLine()
-	return c.list.Position.First * pl, c.list.Position.Count * pl
+	return p.First * pl, p.Count * pl
 }
 
 // HeaderHeight returns the height of the header in the last layout (0
@@ -186,13 +198,12 @@ func (c *ColumnList) HeaderHeight() int { return c.headerH }
 // the rows area and whether its line is on screen (outside ModeDetails).
 func (c *ColumnList) cellOrigin(i int) (image.Point, bool) {
 	p := c.list.Position
-	pl := c.PerLine()
-	line := i / pl
+	line := c.lineOf(max(i, 0))
 	if c.lineSize() <= 0 || i < 0 || line < p.First || (p.Count > 0 && line >= p.First+p.Count) {
 		return image.Point{}, false
 	}
 	main := c.lineTop(line) - c.lineTop(p.First) - p.Offset
-	cross := (i % pl) * c.slotSize()
+	cross := c.slotOf(i) * c.slotSize()
 	if c.Mode == ModeList {
 		return image.Pt(main, cross), true
 	}
@@ -253,11 +264,12 @@ func (c *ColumnList) gridItemAt(p f32.Point, n int) int {
 	main := c.contentMain(c.mainOf(p))
 	cross := int(c.crossOf(p))
 	line, slot := c.rowOf(main), cross/ss
-	if main < 0 || slot >= c.PerLine() {
+	if main < 0 {
 		return -1
 	}
-	i := line*c.PerLine() + slot
-	if i >= n {
+	first, cnt := c.lineItems(line)
+	i := first + slot
+	if slot >= cnt || i >= n {
 		return -1
 	}
 	in := image.Pt(cross-slot*ss, main-c.lineTop(line)) // in the cell
@@ -272,7 +284,8 @@ func (c *ColumnList) gridItemAt(p f32.Point, n int) int {
 
 // itemOfContent returns the item at the content point (main, cross) for a
 // rubber band corner: it may lie outside the items; outside ModeDetails
-// the place in the line is clamped to the line.
+// the place in the line is clamped to the line. With Groups in the icon
+// modes it is no item but line*PerLine + place (see tileBand).
 func (c *ColumnList) itemOfContent(main int, cross float32) int {
 	line := c.rowOf(main)
 	if c.Mode == ModeDetails {
@@ -340,12 +353,26 @@ func (c *ColumnList) setMode(m Mode) {
 		return
 	}
 	first := c.list.Position.First * c.PerLineOf(c.shownMode)
+	if c.groupedFirst >= 0 {
+		first = c.groupedFirst
+	}
 	c.shownMode = m
 	c.list.Axis = layout.Vertical
 	if m == ModeList {
 		c.list.Axis = layout.Horizontal
 	}
-	c.list.Position = layout.Position{First: first / c.PerLineOf(m)}
+	line := first / c.PerLineOf(m)
+	if c.grouped() {
+		line = c.firstLineOf(first)
+		if m.Tiles() { // the tiles per row are known in the layout only
+			top := 0
+			if c.Groups[c.groupOf(first)].First == first {
+				top = c.groupH
+			}
+			c.anchor = scrollAnchor{on: true, item: first, top: top}
+		}
+	}
+	c.list.Position = layout.Position{First: line}
 	c.band = rubberBand{}
 }
 
@@ -468,21 +495,23 @@ func (c *ColumnList) layoutTiles(gtx layout.Context, th *theme.Theme, rows Rows)
 	c.tilePer, c.tileW = tileGrid(c.width-c.barW, gtx.Dp(spec.width)+c.gapW)
 	c.tileH = 3*pad + iconPx + tileNameLines*lineH + pad + c.gapW
 	c.setTileRows(rows, iconPx)
-	pl := c.tilePer
-	lines := (rows.N + pl - 1) / pl
 	c.labelFirst, c.handles = -1, c.handles[:0]
 	editLine, editSlot, editY, editW := -1, 0, 0, 0
 	defer c.layoutBand(gtx, th)
 	c.anchorBefore()
 	defer c.anchorAfter()
-	dims := ls.Layout(gtx, lines, func(gtx layout.Context, line int) layout.Dimensions {
+	dims := ls.Layout(gtx, c.tileLines(), func(gtx layout.Context, line int) layout.Dimensions {
+		if c.isHeader(line) {
+			return c.layoutGroupHeader(gtx, th, c.groupAtLine(line))
+		}
+		first, cnt := c.lineItems(line)
 		// The band of the pictures is as high as the highest one; each
 		// stands at its bottom, the names follow right below it.
 		band := c.bandH(line)
 		cell := image.Pt(max(c.tileW-c.gapW, 1), c.lineH(line)-c.gapW)
 		nameY := 2*pad + band
-		for s := range pl {
-			i := line*pl + s
+		for s := range cnt {
+			i := first + s
 			if i >= rows.N {
 				break
 			}

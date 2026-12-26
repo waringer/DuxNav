@@ -11,7 +11,7 @@ Besides the [quick filter](interface.md#quick-filter) (just type in the list), e
 - **Fields:** Name, Extensions, Size, Attributes, Modified and Created, with the same syntax as the criteria of `Filter` (`NAME`, `EXT`, `SIZE`, `ATTR`, `MODIFIED`, `CREATED`); below them Show (All · Files · Folders). A line shows the syntax of the field with the focus.
 - **Changes apply at once.** An invalid value changes nothing; the field shows the reason after Enter or Tab. An empty field removes its criterion.
 - **“Filters ▾”** applies a [named filter](#named-filters), saves the current filter as one (“Save as named filter…”), renames or deletes named filters.
-- **“Clear”** empties all fields and removes the filter; the panel stays open.
+- **“Clear”** empties all fields and removes the filter and the quick filter (`Filter CLEAR`); the panel stays open.
 - **Keys:** Tab / Shift+Tab go through the fields and buttons; in Show ← → choose. Enter goes to the list and leaves the panel open. Esc or × closes the panel; the filter stays.
 - The panel belongs to the tab and stays open when you change folders. Only one of the panels “Filter” and “Search” is open at a time.
 

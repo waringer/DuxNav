@@ -122,11 +122,11 @@ func TestDrivesFreeSort(t *testing.T) {
 		if moved {
 			l.Click(0, false, false)
 		}
-		l.ScrollTo = -1
+		l.ScrollTo, l.Anchored = -1, true
 		f.set(`N:\`, 10)
 		l.RefreshFreeOf(true)
 		h.waitFor(t, "N: last", func() bool { return l.IndexOf(`N:\`) == 2 })
-		if e, _ := l.CursorEntry(); e.Name != `N:\` || l.ScrollTo != -1 {
+		if e, _ := l.CursorEntry(); e.Name != `N:\` || l.ScrollTo != -1 || !l.Anchored {
 			t.Errorf("moved %v: cursor on %s, scroll to %d", moved, e.Name, l.ScrollTo)
 		}
 		if (l.cursorID >= 0) != moved {
