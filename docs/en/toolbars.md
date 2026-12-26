@@ -81,7 +81,7 @@ Buttons and menu entries show their state, see [Check marks and pressed buttons]
 A menu entry with exactly one command line that already holds shows a check mark. A button with such a line is shown as pressed while it holds; for a split button only the main part, a greyed-out button never. This also applies to your own entries and to the [context menu](contextmenu.md).
 
 - **Switches** (`on`, `off`, `toggle`): `on` and `toggle` hold when the switch is on, `off` when it is off. Examples: `Set HIDDEN=toggle` while hidden files are shown, `Set TREE=toggle` while the folder tree is visible, `Set SORTORDER=toggle` for a descending sort.
-- **Values** hold when they apply: `Set VIEW=…`, `Set SORT=…`, `Set SORTORDER=asc|desc`, `Set VIEWERMODE=…`, `Tab LOCK=…`, `Filter PRESET=…` (without further arguments), `Settings <path>=<value>`.
+- **Values** hold when they apply: `Set VIEW=…`, `Set SORT=…`, `Set SORTORDER=asc|desc`, `Set GROUP=…`, `Set VIEWERMODE=…`, `Tab LOCK=…`, `Filter PRESET=…` (without further arguments), `Settings <path>=<value>`.
 - **Columns:** `Column SHOW=…` and `TOGGLE=…` while the column is visible, `HIDE=…` while it is hidden, `FILL=…` while this column (`none`: no column) fills.
 - **Several arguments** on one line hold only if all of them do.
 - **Never** checked: command sequences, `next`, `prev` and `cycle`, lists with `Settings`, lines with `{prompt:…}`, and all actions (copy, go, `Column RESET` and so on).

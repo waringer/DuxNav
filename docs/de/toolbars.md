@@ -81,7 +81,7 @@ Buttons und Menüeinträge zeigen ihren Zustand, siehe [Haken und gedrückte But
 Ein Menüeintrag mit genau einer Befehlszeile, die schon zutrifft, zeigt einen Haken. Ein Button mit einer solchen Zeile erscheint gedrückt, solange sie zutrifft; bei einem geteilten Button nur der Hauptteil, ein ausgegrauter Button nie. Das gilt auch für eigene Einträge und das [Kontextmenü](contextmenu.md).
 
 - **Schalter** (`on`, `off`, `toggle`): `on` und `toggle` treffen zu, wenn der Schalter an ist, `off`, wenn er aus ist. Beispiele: `Set HIDDEN=toggle`, solange versteckte Dateien zu sehen sind, `Set TREE=toggle`, solange der Ordnerbaum sichtbar ist, `Set SORTORDER=toggle` bei absteigender Sortierung.
-- **Werte** treffen zu, wenn sie gelten: `Set VIEW=…`, `Set SORT=…`, `Set SORTORDER=asc|desc`, `Set VIEWERMODE=…`, `Tab LOCK=…`, `Filter PRESET=…` (ohne weitere Argumente), `Settings <Pfad>=<Wert>`.
+- **Werte** treffen zu, wenn sie gelten: `Set VIEW=…`, `Set SORT=…`, `Set SORTORDER=asc|desc`, `Set GROUP=…`, `Set VIEWERMODE=…`, `Tab LOCK=…`, `Filter PRESET=…` (ohne weitere Argumente), `Settings <Pfad>=<Wert>`.
 - **Spalten:** `Column SHOW=…` und `TOGGLE=…`, solange die Spalte sichtbar ist, `HIDE=…`, solange sie ausgeblendet ist, `FILL=…`, solange diese Spalte (`none`: keine) füllt.
 - **Mehrere Argumente** in einer Zeile treffen nur zu, wenn alle zutreffen.
 - **Nie** mit Haken: Befehlsfolgen, `next`, `prev` und `cycle`, Listen bei `Settings`, Zeilen mit `{prompt:…}` und alle Aktionen (Kopieren, Go, `Column RESET` usw.).

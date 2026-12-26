@@ -14,16 +14,16 @@ Beim Schließen von DuxNav mit laufenden Jobs kommt eine Nachfrage.
 
 ## Job-Fenster
 
-Ein Job, der länger als etwa eine Sekunde dauert, bekommt ein eigenes Fenster, wie bei Directory Opus. Ein Klick auf die Job-Anzeige in der Statusleiste öffnet es ebenfalls. Die Einstellung „Open job window“ (Seite „Jobs“ in den [Einstellungen](settings.md#jobs)) ändert, wann sich das Fenster von selbst öffnet: nie, sofort oder nach 1 (Standard), 3 oder 10 Sekunden. Ein Job, der mit Fehlern endet, öffnet sein Fenster immer.
+Ein Job, der länger als etwa eine Sekunde dauert, bekommt ein eigenes Fenster, wie bei Directory Opus. **Strg+J** oder ein Klick auf die Job-Anzeige in der Statusleiste öffnet es ebenfalls. Die Einstellung „Open job window“ (Seite „Jobs“ in den [Einstellungen](settings.md#jobs)) ändert, wann sich das Fenster von selbst öffnet: nie, sofort oder nach 1 (Standard), 3 oder 10 Sekunden. Ein Job, der mit Fehlern endet, öffnet sein Fenster immer.
 
 - **Progress:** aktuelle Datei (bei mehreren gleichzeitig die zuerst begonnene) und Gesamtfortschritt mit Balken, verstrichene und verbleibende Zeit, ein Durchsatz-Graph. Das Zählen der Dateien und Bytes läuft der Arbeit voraus; Summen und Restzeit stehen so früh fest, auch bei großen Bäumen.
 - **Skip** überspringt die aktuelle Datei, **Pause** hält an und setzt fort, **Cancel** bricht den Job ab.
-- **Queue** listet die Jobs, die auf dasselbe Ziel-Laufwerk warten, in der Reihenfolge, in der sie laufen. Umsortieren per Ziehen am Griff oder mit Strg+↑ / Strg+↓, mit ▶ (Strg+Enter) sofort parallel starten, mit × (Entf) abbrechen.
+- **Queue** listet die Jobs, die auf dasselbe Ziel-Laufwerk warten, in der Reihenfolge, in der sie laufen. Umsortieren per Ziehen am Griff oder mit Strg+↑ / Strg+↓, mit ▶ (Strg+Enter) sofort parallel starten, mit × (Entf) abbrechen. Ein angehaltener Job in der Warteschlange zeigt „Paused“: Er behält seinen Platz und hält an, sobald er an der Reihe ist; die Jobs dahinter warten, bis er fortgesetzt oder abgebrochen wird.
 - **Errors** listet nach dem Ende, was fehlgeschlagen ist. **Retry failed** wiederholt nur die fehlgeschlagenen Einträge im selben Fenster, **Close** räumt den Job weg.
 
 Das Fenster liegt immer über DuxNav. Schließen blendet es nur aus; der Job läuft weiter. Seine Position wird gespeichert. Endet ein Job, übernimmt das Fenster den nächsten wartenden.
 
-Die Tasten im Job-Fenster stehen unter [Tastatur und Maus](keyboard.md#job-fenster).
+Jobs lassen sich auch ohne das Fenster steuern, mit dem Befehl [`Jobs`](commands.md#jobs), etwa `Jobs PAUSE` für alle Jobs. Die Tasten im Job-Fenster stehen unter [Tastatur und Maus](keyboard.md#job-fenster).
 
 ## Konflikte
 

@@ -20,7 +20,7 @@ Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Kn�
 ## Funktionen
 
 - **Zwei Lister** nebeneinander oder übereinander, jeder mit Tabs. Tabs lassen sich sperren, in den anderen Lister ziehen und als Tab-Gruppen speichern.
-- **Schnelle Dateilisten:** Einträge erscheinen, während ein Ordner noch gelesen wird; auch Hunderttausende Einträge scrollen flüssig. Ansichten Details, List und vier Icon-Ansichten bis Huge icons, mit **Thumbnails** von Bildern (auf der Platte zwischengespeichert); Sortierung über bis zu drei Spalten; Live-Aktualisierung, auch auf Netzlaufwerken.
+- **Schnelle Dateilisten:** Einträge erscheinen, während ein Ordner noch gelesen wird; auch Hunderttausende Einträge scrollen flüssig. Ansichten Details, Power, List und vier Icon-Ansichten bis Huge icons, mit **Thumbnails** von Bildern (auf der Platte zwischengespeichert); Sortierung über bis zu drei Spalten; auf- und zuklappbare **Gruppen**, etwa nach Typ oder Datum; Live-Aktualisierung, auch auf Netzlaufwerken.
 - **Viewer** neben den Listen für Bilder, Text (mit Erkennung der Kodierung) und Hex, auch bei sehr großen Dateien.
 - **Ordnerbaum** mit Favoriten, Benutzerordnern, This PC und Netzwerk, der dem aktiven Lister folgt. Pfadleiste mit klickbaren Segmenten und Ordnermenüs sowie ein Pfadeditor mit Vervollständigung.
 - **Dateioperationen als Jobs im Hintergrund:** Kopieren, Verschieben, Löschen und Papierkorb laufen parallel, mit einem Job-Fenster je längerem Job (Fortschritt, Durchsatz-Graph, Pause, Überspringen, Warteschlange), Konfliktfragen, Wiederholen, **Rückgängig** für die letzten 20 Jobs und **Retry as admin** bei „Access denied“.
@@ -46,7 +46,7 @@ Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Kn�
 - [Eigene Tasten und Klicks](docs/de/keymap.md)
 - [Einstellungen](docs/de/settings.md)
 - [Themes und Icons](docs/de/theme.md), [Toolbars](docs/de/toolbars.md), [Kontextmenü](docs/de/contextmenu.md), [Favoriten](docs/de/favorites.md)
-- [Umbenennen](docs/de/rename.md), [Filter](docs/de/filter.md), [Suche](docs/de/search.md), [Ansichts-Presets](docs/de/presets.md)
+- [Umbenennen](docs/de/rename.md), [Filter](docs/de/filter.md), [Suche](docs/de/search.md), [Gruppieren](docs/de/grouping.md), [Ansichts-Presets](docs/de/presets.md)
 - [Explorer ersetzen](docs/de/explorer.md): Ordner, Laufwerke und Win+E in DuxNav
 - [Updates](docs/de/updates.md): Prüfung auf neue Versionen, Installieren, Datenschutz
 - [Fehlersuche](docs/de/troubleshooting.md): Log, Hänger, Fehler melden

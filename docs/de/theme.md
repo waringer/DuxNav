@@ -120,7 +120,7 @@ Die IDs nennen das Element, zu dem das Icon gehört; das Schema schlägt sie mit
 | `menu.move.up`, `menu.move.down` | `tabler:arrow-up`, `arrow-down` |
 | `menu.tree.hide` | `tabler:layout-sidebar-left-collapse` |
 | `menu.group.one`, `menu.group.both` | `tabler:square`, `layout-columns` |
-| `menu.view`, `menu.sort` | `tabler:layout-grid`, `arrows-sort` |
+| `menu.view`, `menu.sort`, `menu.groupby` | `tabler:layout-grid`, `arrows-sort`, `layout-rows` |
 | `menu.filter`, `menu.filter.clear` | `tabler:filter`, `filter-off` |
 | `menu.search` | `tabler:search` |
 | `menu.presets`, `menu.save` | `tabler:bookmark`, `device-floppy` |

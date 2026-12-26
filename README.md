@@ -18,7 +18,7 @@ An open-source file manager for Windows, built as a replacement for Explorer and
 ## Features
 
 - **Two listers** side by side or one above the other, each with tabs. Tabs can be locked, dragged to the other lister and saved as tab groups.
-- **Fast file lists:** entries appear while a folder is still being read; hundreds of thousands of entries scroll smoothly. Details, List and four icon views up to Huge icons, with **thumbnails** of images (cached on disk); sorting by up to three columns; live updates, also on network drives.
+- **Fast file lists:** entries appear while a folder is still being read; hundreds of thousands of entries scroll smoothly. Details, Power, List and four icon views up to Huge icons, with **thumbnails** of images (cached on disk); sorting by up to three columns; **groups** that can be collapsed, for example by type or date; live updates, also on network drives.
 - **Viewer** next to the lists for images, text (with encoding detection) and hex, also for very large files.
 - **Folder tree** with favorites, user folders, This PC and network, following the active lister. Breadcrumb path bar with folder menus and a path editor with completion.
 - **File operations as background jobs:** copy, move, delete and recycle run in parallel, with a job window per long job (progress, throughput graph, pause, skip, queue), conflict questions, retry, **undo** of the last 20 jobs and **Retry as admin** on “Access denied”.
@@ -44,7 +44,7 @@ An open-source file manager for Windows, built as a replacement for Explorer and
 - [Custom keys and clicks](docs/en/keymap.md)
 - [Settings](docs/en/settings.md)
 - [Themes and icons](docs/en/theme.md), [Toolbars](docs/en/toolbars.md), [Context menu](docs/en/contextmenu.md), [Favorites](docs/en/favorites.md)
-- [Rename](docs/en/rename.md), [Filter](docs/en/filter.md), [Search](docs/en/search.md), [View presets](docs/en/presets.md)
+- [Rename](docs/en/rename.md), [Filter](docs/en/filter.md), [Search](docs/en/search.md), [Grouping](docs/en/grouping.md), [View presets](docs/en/presets.md)
 - [Replacing the Explorer](docs/en/explorer.md): folders, drives and Win+E in DuxNav
 - [Updates](docs/en/updates.md): checking for new versions, installing them, privacy
 - [Troubleshooting](docs/en/troubleshooting.md): log, hangs, bug reports

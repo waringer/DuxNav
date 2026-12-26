@@ -4,9 +4,8 @@ English | [Deutsch](../de/roadmap.md)
 
 What is planned, roughly in this order. Plans can change; nothing here is a promise of a date.
 
-## Lister: columns and grouping
+## Lister: columns
 
-- Grouping as in Explorer: by a column such as type, date in steps (“Today”, “Yesterday”, …) or size in steps; groups with a header that can be collapsed; set per tab.
 - More columns: file metadata, images and media, documents, checksums.
 
 ## Scripting and plugins

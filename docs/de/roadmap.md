@@ -4,9 +4,8 @@
 
 Was geplant ist, ungefähr in dieser Reihenfolge. Pläne können sich ändern; nichts hier ist ein Terminversprechen.
 
-## Lister: Spalten und Gruppieren
+## Lister: Spalten
 
-- Gruppieren wie im Explorer: nach einer Spalte wie Typ, Datum in Stufen („Today“, „Yesterday“, …) oder Größe in Stufen; Gruppen mit Kopfzeile, auf- und zuklappbar; je Tab einstellbar.
 - Weitere Spalten: Datei-Metadaten, Bilder und Medien, Dokumente, Prüfsummen.
 
 ## Skripting und Plugins

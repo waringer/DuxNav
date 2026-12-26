@@ -4,6 +4,18 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
+## Alpha-2026-12-26.01: grouping in the lists, controlling jobs by command
+
+- **Grouping:** a tab can show its entries in groups with a header and a count: by name, type, extension, size or date (“Today”, “Yesterday”, “Last week” …), in the Recycle Bin also by original location and date deleted, in search results by folder, in This PC by type or file system. Use “Group by” in the tab menu and the menu of the free area, “Group by this column” on a column header, or `Set GROUP=type`. Groups appear in all views except List; a click on a column header sorts within them ([Grouping](docs/en/grouping.md)).
+- **Collapsing groups:** a click on a header collapses or expands the group, a right click offers this for all groups. The new command `Group COLLAPSE`, `EXPAND` or `TOGGLE`, with `ALL` for all groups, has no default key. Entries in collapsed groups are not selected, so Ctrl+A, copying and deleting leave them out.
+- **View presets** also store the grouping, or that there is none: checkbox “Group” (Alt+G) in “Save as preset…”, field `group` in `presets.json`. Existing presets leave the grouping of the tab as it is ([View presets](docs/en/presets.md)).
+- **Ctrl+J** (`Jobs`) brings the job windows to the front and reopens closed ones, in the list and in the folder tree. Before, only a click on the jobs in the status bar did this. If you have assigned Ctrl+J yourself, your key stays.
+- **Controlling jobs by command:** `Jobs PAUSE`, `RESUME` and `ABORT` act on all jobs, or on one with `ID=`; `Jobs SKIP`, `RETRY`, `START`, `UP` and `DOWN` act on one job like the buttons in the job window. After `ID=` the command line suggests the jobs that fit. `Jobs ABORT` asks first if it would abort two or more jobs ([Jobs](docs/en/commands.md#jobs)).
+- **Paused jobs in the queue** are now shown as “Paused”.
+- **Viewer:** while a tab shows a question, the viewer can now also be switched with the toolbar, the menus and commands.
+- **Log:** with the log level “Debug”, the buttons in the job window are logged as the command they correspond to.
+- **Fixed:** the list jumped back to the cursor after scrolling with the mouse wheel, in the Recycle Bin even by itself, otherwise with F5 or on returning to a tab; “Clear” in the panel “Filter” left the quick filter in place; a copy waiting for the same drive as another one sometimes got a window of its own although it was already listed on the page “Queue” of the first; “Pause” on a waiting job could not be undone in the job window while it was waiting; some BMP images with a wrong or unusual start of the pixels in their header showed neither a thumbnail nor a picture in the viewer; files whose name ends with a dot had the type “ File” instead of “File”; when editing `presets.json` in editors such as VS Code, the views from `power` on had wrong descriptions.
+
 ## Alpha-2026-12-25.01: Power view, safer shortcuts in folders opened as admin, fixes for moving and updates
 
 - **New view “Power”** (Ctrl+Shift+4, `Set VIEW=power`): the columns of Details with 48 dp icons in higher rows; images show thumbnails. It is also in the menus, in presets, with Ctrl+mouse wheel and in the default toolbar “View”. `Set VIEW=cycle` now goes from `details` to `power` first. The setting for thumbnails is now called “Show thumbnails in the icon and Power views” ([Views](docs/en/interface.md#views)).
