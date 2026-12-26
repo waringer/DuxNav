@@ -66,9 +66,12 @@ func TestPresetFile(t *testing.T) {
 		`{"name": "x", "sort": [{"by":"name"},{"by":"size"},{"by":"type"},{"by":"ext"}]}`: "4 sort levels, at most 3",
 		`{"name": "x", "veiw": "list"}`:                                                   `preset 1: json: unknown field "veiw"`,
 		`{"name": "x", "columns": [{"id": "size", "widht": 3}]}`:                          `unknown field "widht"`,
-		`{"name": "x"}`:    "no view, columns or sort",
+		`{"name": "x"}`:    "no view, columns, sort or group",
 		`{"view": "list"}`: "preset 1: the name is missing",
 		`{"name": "x", "view": "list"}, {"name": "X", "view": "list"}`: `"X": the name is used twice`,
+		`{"name": "x", "group": "colour"}`:                             `unknown group "colour" for folders`,
+		`{"name": "x", "group": "origin"}`:                             `unknown group "origin" for folders`,
+		`{"name": "x", "location": "thisPC", "group": "size"}`:         `unknown group "size" for This PC`,
 	} {
 		presetDir(t, `{"version": 1, "presets": [`+body+`]}`)
 		if _, err := loadPresets(); err == nil || !strings.Contains(err.Error(), want) {
@@ -268,6 +271,7 @@ func TestPresetSave(t *testing.T) {
 	d.key("V", key.ModAlt)
 	d.key("C", key.ModAlt)
 	d.key("S", key.ModAlt)
+	d.key("G", key.ModAlt)
 	d.key("A", key.ModShortcut)
 	d.typeText("None")
 	d.key(key.NameReturn, 0)
@@ -283,7 +287,7 @@ func TestPresetSave(t *testing.T) {
 	d.frame()
 	d.settle()
 	ps = saved()
-	if i := presetIndex(ps, "None"); i < 0 || ps[i].View != "" || len(ps[i].Columns) != 0 || len(ps[i].Sort) != 2 || u.dlg.IsOpen() {
+	if i := presetIndex(ps, "None"); i < 0 || ps[i].View != "" || len(ps[i].Columns) != 0 || len(ps[i].Sort) != 2 || ps[i].Group != "" || u.dlg.IsOpen() {
 		t.Fatalf("sort only %+v, open %v", ps, u.dlg.IsOpen())
 	}
 }
@@ -434,5 +438,56 @@ func TestPresetMenu(t *testing.T) {
 	want = []string{"~Save as preset…", "-", "~Presets cannot be read"}
 	if got := tabMenu(); !slices.Equal(got, want) {
 		t.Fatalf("unreadable at the start %q", got)
+	}
+}
+
+// TestPresetGroup (L1b5): a preset keeps the grouping or that there is none,
+// and sets it when applied; without group the tab keeps its own.
+func TestPresetGroup(t *testing.T) {
+	presetDir(t, `{"version": 1, "presets": [
+		{"name": "By type", "group": "type"},
+		{"name": "Old", "view": "large", "sort": [{"by": "size"}]},
+		{"name": "Flat", "view": "details", "group": "none"}
+	]}`)
+	d := newFileDriver(t, "a.txt", "b.jpg")
+	u, l := d.u, d.u.lister()
+	readPresets(t, u)
+	is := func(when, groups string) {
+		t.Helper()
+		if got := d.groupLabels(); got != groups {
+			t.Fatalf("%s: groups %q, want %q", when, got, groups)
+		}
+	}
+	d.runLine(`Preset APPLY="By type"`)
+	is("By type", "JPG File|TXT File")
+	if vp := presetOf("x", u.pane(0)); vp.Group != "type" || checkPreset(vp) != nil {
+		t.Fatalf("saved grouped %+v", vp)
+	}
+	d.runLine("Preset APPLY=Old")
+	is("Old", "JPG File|TXT File")
+	if l.Sort != (app.SortSpec{Key: app.BySize, Group: app.GroupBy(app.ByType)}) {
+		t.Fatalf("Old: sort %+v", l.Sort)
+	}
+	d.runLine("Preset APPLY=Flat")
+	is("Flat", "")
+	if vp := presetOf("x", u.pane(0)); vp.Group != groupNone || checkPreset(vp) != nil {
+		t.Fatalf("saved ungrouped %+v", vp)
+	}
+
+	// Alt+S leaves only the grouping to the preset besides view and columns.
+	d.runLine("Set GROUP=ext")
+	d.runLine("Preset SAVE")
+	d.frame()
+	d.dialogIs("Save as preset")
+	d.key("S", key.ModAlt)
+	d.key("A", key.ModShortcut)
+	d.answer("Save as preset", "Ext", 0)
+	u.presetsSaver.wait()
+	ps, err := loadPresets()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if i := presetIndex(ps, "Ext"); i < 0 || ps[i].Group != "ext" || ps[i].Sort != nil {
+		t.Fatalf("saved %+v", ps)
 	}
 }

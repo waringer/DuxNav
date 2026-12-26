@@ -67,15 +67,15 @@ func TestReloadKeymapWaits(t *testing.T) {
 	if u.keyPanel.mode != keyCapture {
 		t.Fatal("not recording")
 	}
-	reloadKeymapFile(t, u, `{"version": 1, "list": {"Ctrl+J": "Go UP"}}`)
+	reloadKeymapFile(t, u, `{"version": 1, "list": {"Ctrl+G": "Go UP"}}`)
 	d.frame()
-	if l := lineOf(u.keys.list, "J", key.ModCtrl); l != "" || u.keymapPending == nil {
+	if l := lineOf(u.keys.list, "G", key.ModCtrl); l != "" || u.keymapPending == nil {
 		t.Fatalf("applied while recording: %q", l)
 	}
 	d.key(key.NameEscape, 0)
 	d.frame()
-	if l := lineOf(u.keys.list, "J", key.ModCtrl); l != "Go UP" || u.keymapPending != nil {
-		t.Fatalf("after Esc: Ctrl+J runs %q", l)
+	if l := lineOf(u.keys.list, "G", key.ModCtrl); l != "Go UP" || u.keymapPending != nil {
+		t.Fatalf("after Esc: Ctrl+G runs %q", l)
 	}
 	// A row edited meanwhile: committed on top of the file.
 	d.cursorTo("List", "F8", keySrcDefault)
@@ -83,7 +83,7 @@ func TestReloadKeymapWaits(t *testing.T) {
 	if !u.keyPanel.edit.on {
 		t.Fatal("F2 does not edit")
 	}
-	reloadKeymapFile(t, u, `{"version": 1, "list": {"Ctrl+J": "Go UP", "Ctrl+Alt+J": "Go BACK"}}`)
+	reloadKeymapFile(t, u, `{"version": 1, "list": {"Ctrl+G": "Go UP", "Ctrl+Alt+J": "Go BACK"}}`)
 	d.frame()
 	if l := lineOf(u.keys.list, "J", key.ModCtrl|key.ModAlt); l != "" {
 		t.Fatalf("applied while editing: %q", l)

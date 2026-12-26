@@ -68,7 +68,7 @@ func TestDropSourceDenied(t *testing.T) {
 
 	tg.Drop([]string{x}, dnd.Shift, pt(d.rowPoint(10)), dnd.Move, dnd.Copy|dnd.Move|dnd.Link)
 	d.waitFor("moved", func() bool { return exists(filepath.Join(root, "x.txt")) && !exists(x) })
-	jobs := d.u.jobs.q.Snapshot()
+	jobs := d.allJobs()
 	if len(jobs) != 1 {
 		t.Fatalf("%d jobs", len(jobs))
 	}
@@ -101,7 +101,7 @@ func TestDropPlaces(t *testing.T) {
 
 	tg.Drop([]string{x}, dnd.Shift, pt(d.rowPoint(10)), dnd.Move, dnd.Copy|dnd.Move|dnd.Link)
 	d.waitFor("moved", func() bool { return exists(filepath.Join(root, "x.txt")) && !exists(x) })
-	jobs := d.u.jobs.q.Snapshot()
+	jobs := d.allJobs()
 	if len(jobs) != 1 || jobs[0].Spec.Staged == "" || !slices.Equal(jobs[0].Spec.Origins, want) {
 		t.Errorf("jobs %+v, want the originals %q", jobs, want)
 	}

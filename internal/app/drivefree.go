@@ -91,7 +91,7 @@ func (l *Lister) applyDrives(results map[string]freeResult) {
 	if !changed {
 		return
 	}
-	scrollTo, unmoved := l.ScrollTo, l.cursorID < 0
+	scrollTo, anchored, unmoved := l.ScrollTo, l.Anchored, l.cursorID < 0
 	if unmoved && l.Cursor >= 0 && l.Cursor < len(l.view) {
 		l.cursorID = l.view[l.Cursor]
 	}
@@ -99,5 +99,5 @@ func (l *Lister) applyDrives(results map[string]freeResult) {
 	if unmoved {
 		l.cursorID = -1
 	}
-	l.ScrollTo = scrollTo
+	l.ScrollTo, l.Anchored = scrollTo, anchored
 }

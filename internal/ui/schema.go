@@ -588,7 +588,7 @@ func presetsSchema() *config.Schema {
 			"desc": {Type: "boolean", Description: "true sorts descending."},
 		},
 	}).Closed()
-	// The columns and sorts of each location. Without "required" an "if"
+	// The columns, sorts and groups of each location. Without "required" an "if"
 	// holds when the location is missing: so for folders, not the others.
 	var byLocation []*config.Schema
 	for _, l := range presetLocations {
@@ -602,6 +602,7 @@ func presetsSchema() *config.Schema {
 				"columns": {Items: &config.Schema{Properties: map[string]*config.Schema{"id": {Enum: enumOf(columnIDsIn(l.kind))}}}},
 				"fill":    {Enum: enumOf(append(columnIDsIn(l.kind), presetNoFill))},
 				"sort":    {Items: &config.Schema{Properties: map[string]*config.Schema{"by": {Enum: enumOf(sortNamesIn(l.kind))}}}},
+				"group":   {Enum: enumOf(groupNamesIn(l.kind))},
 			}},
 		})
 	}
@@ -611,26 +612,28 @@ func presetsSchema() *config.Schema {
 		Type:        "object",
 		Description: "A view preset: the parts it has are set on the tab it is applied to, the others stay.",
 		Required:    []string{"name"},
-		AnyOf:       []*config.Schema{schemaRequired("view"), schemaRequired("columns"), schemaRequired("sort")},
+		AnyOf:       []*config.Schema{schemaRequired("view"), schemaRequired("columns"), schemaRequired("sort"), schemaRequired("group")},
 		AllOf:       byLocation,
 		Properties: map[string]*config.Schema{
 			"name": {Type: "string", Pattern: `\S`, Description: "The name of the preset (Preset APPLY=<name>), used once over all locations, ignoring case.", Examples: []any{"Photos"}},
 			"location": {Type: "string", Enum: enumOf(presetLocationNames()), Description: "Where the preset can be applied; missing: folders.",
 				EnumDescriptions: []string{"Folders", "The recycle bin", "Search results", "This PC (the drives)"}},
 			"view": {Type: "string", Enum: enumOf(viewNames), Description: "The view, as in Set VIEW.",
-				EnumDescriptions: []string{"Details with columns", "A list of names", "Medium icons", "Large icons"}},
+				EnumDescriptions: []string{"Details with columns", "Details with large icons in higher rows", "A list of names", "Medium icons", "Large icons", "Extra large icons", "Huge icons"}},
 			"columns": {Type: "array", Items: column, Description: "The columns of the details view, with their widths.",
 				Examples: []any{[]any{map[string]any{"id": "name", "width": 320}, map[string]any{"id": "modified"}}}},
 			"fill": {Type: "string", Enum: enumOf(append(presetValues(columnIDsIn), presetNoFill)),
 				Description: fmt.Sprintf("The column filling the list width, one of columns (or name); %q: none. Missing: the tab keeps its own if the preset shows it.", presetNoFill)},
 			"sort": {Type: "array", Items: level, MaxItems: &levels, Description: fmt.Sprintf("The sort, at most %d levels.", levels),
 				Examples: []any{[]any{map[string]any{"by": "modified", "desc": true}, map[string]any{"by": "name"}}}},
+			"group": {Type: "string", Enum: enumOf(groupArgs()),
+				Description: fmt.Sprintf("What the entries are grouped by, as in Set GROUP, only what the location has; %q: not grouped. Missing: the tab keeps its grouping.", groupNone)},
 		},
 	}).Closed()
 	root := &config.Schema{
 		Draft:       config.SchemaDraft,
 		Title:       "DuxNav " + presetsFile,
-		Description: "The view presets of DuxNav: named views, columns and sorts applied to a tab on request (Preset APPLY=<name>).",
+		Description: "The view presets of DuxNav: named views, columns, sorts and groupings applied to a tab on request (Preset APPLY=<name>).",
 		Type:        "object",
 		Properties: map[string]*config.Schema{
 			"$schema": schemaRefProperty(presetsFile),

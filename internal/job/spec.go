@@ -302,6 +302,9 @@ type Info struct {
 	// SystemBusy: the job has been waiting for the system for a while (a
 	// move into the recycle bin without progress, a shortcut).
 	SystemBusy bool
+	// Paused: Queue.Pause holds the job. One that waits for its lane stays
+	// Waiting and holds as soon as it begins (State Paused).
+	Paused bool
 	// Cancelling: the job was cancelled but has not ended yet; the file
 	// system may take a while to give up the file being copied.
 	Cancelling bool

@@ -38,6 +38,13 @@ type anchor struct {
 	on  bool
 }
 
+// Place is a scroll position: the line of row Row is Top px below the top
+// of the list (mostly 0 or less). Not OK: unknown.
+type Place struct {
+	Row, Top int
+	OK       bool
+}
+
 // inbox is written by background goroutines and drained by Update.
 type inbox struct {
 	gen         uint64
@@ -315,6 +322,7 @@ func (l *Lister) Update() {
 	if l.shared != nil && l.Sort != *l.shared { // another tab there sorted anew
 		l.setSortSpec(*l.shared)
 	}
+	l.updateDates()
 	l.applySizes()
 	l.mu.Lock()
 	in := l.inbox
@@ -394,6 +402,9 @@ func (l *Lister) Update() {
 	if (l.wantSelect != "" || l.wantRow >= 0) && !l.Loading && !l.Sorting {
 		pos := -1
 		if l.wantSelect != "" {
+			if l.wantRow < 0 { // not the cursor after a refresh
+				l.expose([]string{l.wantSelect}, new(uint64))
+			}
 			pos = l.findName(l.wantSelect)
 		}
 		named := pos >= 0
@@ -410,7 +421,11 @@ func (l *Lister) Update() {
 				l.ScrollTo, l.ScrollAnchor, l.Anchored = pos, l.wantAnchor.top, true
 			}
 		}
-		l.wantSelect, l.wantRow, l.wantAnchor = "", -1, anchor{}
+		if l.wantPlace.OK && len(l.view) > 0 {
+			// By row, not by entry: at the top, new entries show at once.
+			l.ScrollTo, l.ScrollAnchor, l.Anchored = min(l.wantPlace.Row, len(l.view)-1), l.wantPlace.Top, true
+		}
+		l.wantSelect, l.wantRow, l.wantAnchor, l.wantPlace = "", -1, anchor{}, Place{}
 	}
 	if len(l.renamed) > 0 && !l.Loading && !l.Sorting {
 		l.showRenamed()
@@ -508,6 +523,7 @@ func (l *Lister) switchToTarget() {
 	if t.path != l.Path || !l.hasPath {
 		l.Filter = "" // the quick filter goes, the advanced one stays
 		l.filter.m = matcher{}
+		l.unfold()
 	}
 	l.filter.now = filterNow()
 	l.Path = t.path
@@ -520,8 +536,20 @@ func (l *Lister) switchToTarget() {
 		l.setGrant(nil) // the tab left the folder opened as admin
 	}
 	l.switchSort()
+	// A refresh leaves the list where it is now: the user may have scrolled
+	// while it was read. Not if it is about to scroll anyway or showed
+	// nothing (Retry): then it goes to the cursor. A place still wanted is
+	// that of a refresh this one interrupted: the list may be short now.
+	switch {
+	case !t.refresh:
+		l.wantPlace = Place{}
+	case !l.wantPlace.OK && len(l.view) > 0 && l.ScrollTo < 0:
+		l.wantPlace = l.Place
+	}
 	l.st = store{}
-	l.order, l.view = nil, nil
+	l.order, l.rows, l.view = nil, nil, nil
+	l.last = lastFold{} // its ids are gone
+	l.by, l.unsorted = l.orderSpec(), false
 	l.Content++
 	l.byName = nil
 	l.ghosts, l.ghostKey = nil, 0
@@ -534,7 +562,10 @@ func (l *Lister) switchToTarget() {
 	if t.refresh {
 		l.wantRow = l.Cursor
 	}
-	l.Cursor, l.ScrollTo = 0, 0
+	l.Cursor, l.ScrollTo, l.Anchored = 0, 0, false
+	if l.wantPlace.OK {
+		l.ScrollTo = -1
+	}
 	l.cursorID, l.anchorID = -1, -1
 	l.drives, l.driveAsks = nil, nil
 	l.Sorting, l.sortDue = false, false
@@ -547,6 +578,7 @@ func (l *Lister) switchToTarget() {
 
 func (l *Lister) appendEntries(b []vfs.Entry, keys []NameKey) {
 	reselect := l.target.reselect
+	l.unsorted = l.unsorted || len(b) > 0
 	for i := range b {
 		e := &b[i]
 		var sized bool
@@ -564,10 +596,11 @@ func (l *Lister) appendEntries(b []vfs.Entry, keys []NameKey) {
 		}
 		l.order = append(l.order, id)
 		if l.filter.keep(e) {
-			l.view = append(l.view, id)
+			l.rows = append(l.rows, id)
 			l.Content++
 		}
 	}
+	l.fold()
 }
 
 func (l *Lister) count(e *vfs.Entry, sign int) {

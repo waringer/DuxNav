@@ -78,7 +78,7 @@ func TestColumnChoice(t *testing.T) {
 	d.frame()
 	items := d.u.menu.Menu(0).Items
 	// Without the columns of the recycle bin.
-	if len(items) != len(columnIDsIn(app.KindNone))+5 || !items[0].Checked || !items[0].Disabled || items[4].Checked || !items[3].Checked {
+	if len(items) != len(columnIDsIn(app.KindNone))+6 || !items[0].Checked || !items[0].Disabled || items[4].Checked || !items[3].Checked {
 		t.Fatalf("menu %+v", items)
 	}
 	d.key(key.NameEscape, 0)

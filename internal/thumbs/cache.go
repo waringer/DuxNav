@@ -308,6 +308,12 @@ func key(path string, size int64, mod time.Time, px int) string {
 	binary.LittleEndian.PutUint64(b[8:], uint64(mod.UnixNano()))
 	binary.LittleEndian.PutUint64(b[16:], uint64(px))
 	h.Write(b[:])
+	switch strings.ToLower(filepath.Ext(p)) {
+	case ".bmp", ".dib":
+		// Since F26a more of these can be decoded: failures remembered before
+		// must not count. Raise it when that happens again.
+		h.Write([]byte{1})
+	}
 	return hex.EncodeToString(h.Sum(nil))
 }
 

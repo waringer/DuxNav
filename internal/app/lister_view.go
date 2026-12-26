@@ -4,9 +4,10 @@ import "slices"
 
 type viewResult struct {
 	gen, viewGen uint64
-	n            int     // store length at the snapshot
-	removed      int     // store tombstones at the snapshot
-	order        []int32 // nil if only the filter changed
+	n            int      // store length at the snapshot
+	removed      int      // store tombstones at the snapshot
+	order        []int32  // nil if only the filter changed
+	by           SortSpec // the sort of order
 	view         []int32
 }
 
@@ -26,7 +27,8 @@ func (l *Lister) recompute(resort bool) {
 	}
 	if len(l.order) <= limit {
 		if resort {
-			sortIDs(l.order, l.st.entries, l.st.keys, l.Sort)
+			l.by, l.unsorted = l.orderSpec(), false
+			sortIDs(l.order, l.st.entries, l.st.keys, l.by)
 		}
 		l.setView(filterIDs(l.order, l.st.entries, l.filter))
 		l.Sorting, l.sortDue = false, false
@@ -35,7 +37,7 @@ func (l *Lister) recompute(resort bool) {
 	n := len(l.st.entries)
 	es, ks := l.st.entries[:n:n], l.st.keys[:n:n]
 	ids := slices.Clone(l.order)
-	spec, f := l.Sort, l.filter
+	spec, f := l.orderSpec(), l.filter
 	gen, viewGen, removed := l.gen, l.viewGen, l.st.removed
 	l.Sorting, l.sortDue = true, resort
 	go func() {
@@ -44,7 +46,7 @@ func (l *Lister) recompute(resort bool) {
 		}
 		r := &viewResult{gen: gen, viewGen: viewGen, n: n, removed: removed, view: filterIDs(ids, es, f)}
 		if resort {
-			r.order = ids
+			r.order, r.by = ids, spec
 		}
 		l.mu.Lock()
 		// An older rebuild finishing late must not overwrite a newer result.
@@ -62,7 +64,7 @@ func (l *Lister) applyView(r *viewResult) {
 	}
 	resorted := r.order != nil
 	if resorted {
-		l.order = r.order
+		l.order, l.by, l.unsorted = r.order, r.by, false
 	}
 	view := r.view
 	if l.st.removed != r.removed { // entries removed since the snapshot
@@ -70,7 +72,7 @@ func (l *Lister) applyView(r *viewResult) {
 		l.order = slices.DeleteFunc(l.order, live)
 		view = slices.DeleteFunc(view, live)
 	}
-	l.view = view
+	l.rows = view
 	l.Content++
 	var added []int32
 	for id := int32(r.n); int(id) < len(l.st.entries); id++ { // appended since
@@ -79,14 +81,15 @@ func (l *Lister) applyView(r *viewResult) {
 		}
 	}
 	l.insertIDs(added, resorted)
-	l.setView(l.view)
+	l.setView(l.rows)
 	l.Sorting, l.sortDue = false, false
 }
 
-// setView installs a new view, drops the selection of entries that are no
-// longer visible and keeps the cursor on its entry.
+// setView installs new rows and the view of them, drops the selection of
+// entries that are no longer visible and keeps the cursor on its entry.
 func (l *Lister) setView(v []int32) {
-	l.view = v
+	l.rows = v
+	l.fold()
 	l.Content++
 	if l.SelDirs+l.SelFiles > 0 && len(l.view) < l.Dirs+l.Files+len(l.ghosts) {
 		visible := make([]bool, len(l.st.entries))
@@ -110,7 +113,7 @@ func (l *Lister) fixCursor() {
 	if l.cursorID >= 0 {
 		if pos := slices.Index(l.view, l.cursorID); pos >= 0 {
 			if pos != l.Cursor {
-				l.Cursor, l.ScrollTo = pos, pos
+				l.Cursor, l.ScrollTo, l.Anchored = pos, pos, false
 			}
 			return
 		}
@@ -140,12 +143,14 @@ func (l *Lister) insertIDs(ids []int32, intoOrder bool) {
 	if len(ids) == 0 {
 		return
 	}
-	sortIDs(ids, l.st.entries, l.st.keys, l.Sort)
+	sortIDs(ids, l.st.entries, l.st.keys, l.by)
 	if intoOrder {
-		l.order = mergeIDs(l.order, ids, &l.st, l.Sort)
+		l.order = mergeIDs(l.order, ids, &l.st, l.by)
 	}
 	if ids = filterIDs(ids, l.st.entries, l.filter); len(ids) > 0 {
-		l.view = mergeIDs(l.view, ids, &l.st, l.Sort)
+		l.rows = mergeIDs(l.rows, ids, &l.st, l.by)
+		l.keepShown(ids)
+		l.fold()
 		l.Content++
 	}
 }
@@ -179,14 +184,15 @@ func (l *Lister) unlistIDs(ids []int32) {
 		return
 	case len(ids) <= unlistSingly:
 		for _, id := range ids {
-			l.order = deleteID(l.order, id, &l.st, l.Sort)
-			l.view = deleteID(l.view, id, &l.st, l.Sort)
+			l.order = deleteID(l.order, id, &l.st, l.by)
+			l.rows = deleteID(l.rows, id, &l.st, l.by)
 		}
 	default:
 		removed := func(id int32) bool { return !l.st.live(id) }
 		l.order = slices.DeleteFunc(l.order, removed)
-		l.view = slices.DeleteFunc(l.view, removed)
+		l.rows = slices.DeleteFunc(l.rows, removed)
 	}
+	l.fold()
 	l.Content++
 }
 
@@ -233,7 +239,9 @@ func (l *Lister) compact() {
 	ns, remap := l.st.compact()
 	l.st = ns
 	l.order = remapIDs(l.order, remap)
-	l.view = remapIDs(l.view, remap)
+	l.rows = remapIDs(l.rows, remap)
+	l.last = lastFold{} // its ids are gone
+	l.fold()
 	l.cursorID = remapID(l.cursorID, remap)
 	l.anchorID = remapID(l.anchorID, remap)
 	if l.byName != nil {

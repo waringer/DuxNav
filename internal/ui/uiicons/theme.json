@@ -79,6 +79,7 @@
     "menu.tree.hide": "tabler/layout-sidebar-left-collapse.svg",
     "menu.view": "tabler/layout-grid.svg",
     "menu.sort": "tabler/arrows-sort.svg",
+    "menu.groupby": "tabler/layout-rows.svg",
     "menu.filter": "tabler/filter.svg",
     "menu.filter.clear": "tabler/filter-off.svg",
     "menu.search": "tabler/search.svg",

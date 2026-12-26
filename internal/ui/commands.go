@@ -402,6 +402,7 @@ func newCommands() *command.Registry[*cmdCtx] {
 			{Name: "TOOLBAR", Kind: command.Enum, Values: switchArg},
 			{Name: "SORT", Kind: command.Enum, Values: sortNames[:]}, // as saved in the session
 			{Name: "SORTORDER", Kind: command.Enum, Values: []string{"asc", "desc", "toggle"}},
+			{Name: "GROUP", Kind: command.Enum, Values: groupArgs()},
 			{Name: "FOLDERSIZES", Kind: command.Enum, Values: switchArg},
 		},
 		CheckArgs: setArgs,
@@ -417,7 +418,7 @@ func newCommands() *command.Registry[*cmdCtx] {
 			if v := a.String("SORT"); v != "" && !sortIn(sortKey(v), colKind(c.p.l.Path)) {
 				return notHere("Set SORT")
 			}
-			return nil
+			return groupEnabled(c, a)
 		},
 	})
 	r.Register(command.Spec[*cmdCtx]{
@@ -462,6 +463,7 @@ func newCommands() *command.Registry[*cmdCtx] {
 	registerTabCommands(r)
 	registerTreeCommands(r)
 	registerCursorCommands(r)
+	registerGroupCommand(r)
 	registerKeymapCommand(r)
 	registerToolbarsCommand(r)
 	registerToolbarCommand(r)
@@ -474,6 +476,7 @@ func newCommands() *command.Registry[*cmdCtx] {
 	registerFilterPresetCommand(r)
 	registerSearchCommand(r)
 	registerFilterCommand(r)
+	registerJobsCommand(r)
 	return r
 }
 
@@ -648,7 +651,7 @@ func runSelect(c *cmdCtx, a command.Args) error {
 // setArgs checks the arguments of Set: several settings at once are fine,
 // none is not.
 func setArgs(a command.Args) error {
-	names := []string{"VIEW", "HIDDEN", "SYSTEM", "DUAL", "HORIZONTAL", "TREE", "VIEWER", "VIEWERMODE", "TOOLBAR", "SORT", "SORTORDER", "FOLDERSIZES"}
+	names := []string{"VIEW", "HIDDEN", "SYSTEM", "DUAL", "HORIZONTAL", "TREE", "VIEWER", "VIEWERMODE", "TOOLBAR", "SORT", "SORTORDER", "GROUP", "FOLDERSIZES"}
 	if !slices.ContainsFunc(names, a.Has) {
 		return errors.New("Set needs one of " + joinOr(names))
 	}
@@ -682,6 +685,9 @@ func runSet(c *cmdCtx, a command.Args) error {
 			v = nextView(l.View)
 		}
 		l.SetView(viewArgs[v])
+	}
+	if v := a.String("GROUP"); v != "" {
+		l.SetGroup(groupOf(v))
 	}
 	if v := a.String("HIDDEN"); v != "" {
 		l.SetShowHidden(switched(l.ShowHidden, v))

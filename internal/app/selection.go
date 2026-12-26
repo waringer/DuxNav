@@ -253,7 +253,7 @@ func (l *Lister) setAll(ids []int32, on bool) {
 func (l *Lister) setCursorPos(pos int) {
 	l.Cursor = pos
 	l.cursorID = l.view[pos]
-	l.ScrollTo = pos
+	l.ScrollTo, l.Anchored = pos, false
 }
 
 func (l *Lister) setSelected(id int32, on bool) {

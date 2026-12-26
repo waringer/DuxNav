@@ -211,7 +211,7 @@ func (l *Lister) AutoSizes(first, n int) {
 	}
 	l.autoAll = true
 	queued := 0
-	for i, id := range l.view {
+	for i, id := range l.rows {
 		if queued == AutoQueueMax {
 			break
 		}

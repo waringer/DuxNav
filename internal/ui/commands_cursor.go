@@ -92,24 +92,25 @@ func runCursor(c *cmdCtx, a command.Args) error {
 		switch {
 		case tiles:
 			// A row up; from the first row nothing, as in Explorer.
-			if l.Cursor >= pl {
-				move(l.Cursor - pl)
+			if to := tv.list.RowFrom(l.Cursor, -1, l.Len()); to != l.Cursor {
+				move(to)
 			}
 		default:
 			move(l.Cursor - 1)
 		}
 	case "DOWN":
-		switch {
-		case !tiles:
+		if !tiles {
 			move(l.Cursor + 1)
-		case l.Cursor/pl < (l.Len()-1)/pl:
-			// A row down; into a shorter last row to its last entry.
-			move(min(l.Cursor+pl, l.Len()-1))
+			break
+		}
+		// A row down; into a shorter row to its last entry.
+		if to := tv.list.RowFrom(l.Cursor, 1, l.Len()); to != l.Cursor {
+			move(to)
 		}
 	case "PAGEUP":
-		move(l.Cursor - tv.list.PageItems())
+		move(tv.list.PageFrom(l.Cursor, -1))
 	case "PAGEDOWN":
-		move(l.Cursor + tv.list.PageItems())
+		move(tv.list.PageFrom(l.Cursor, 1))
 	case "HOME":
 		move(0)
 	case "END":

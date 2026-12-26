@@ -72,16 +72,15 @@ func TypeName(e *vfs.Entry) string {
 		}
 		return "File Folder"
 	}
-	name := e.DisplayName()
-	ext := filepath.Ext(name)
-	if ext == "" || ext == name {
+	ext := Extension(e)
+	if ext == "" {
 		return "File"
 	}
-	return strings.ToUpper(ext[1:]) + " File"
+	return strings.ToUpper(ext) + " File"
 }
 
 // Extension returns the extension of a file without the dot; empty for
-// folders and names without one (".gitignore" has none, as for TypeName).
+// folders and names without one (".gitignore" and "a." have none).
 func Extension(e *vfs.Entry) string {
 	if e.IsDir() {
 		return ""

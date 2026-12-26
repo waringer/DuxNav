@@ -166,11 +166,11 @@ const presetsExample = `{
   "presets": [
     { "name": "Photos", "view": "large",
       "columns": [{"id": "name", "width": 320}, {"id": "modified"}], "fill": "modified",
-      "sort": [{"by": "modified", "desc": true}, {"by": "name"}] },
+      "sort": [{"by": "modified", "desc": true}, {"by": "name"}], "group": "none" },
     { "name": "By size", "sort": [{"by": "size", "desc": true}] },
     { "name": "Bin by origin", "location": "recycleBin",
       "columns": [{"id": "name"}, {"id": "origin", "width": 300}, {"id": "deleted"}],
-      "sort": [{"by": "origin"}, {"by": "deleted", "desc": true}] }
+      "sort": [{"by": "origin"}, {"by": "deleted", "desc": true}], "group": "deleted" }
   ]
 }`
 
@@ -211,6 +211,9 @@ func TestPresetsSchemaValid(t *testing.T) {
 		{Name: "Huge", View: "huge"},
 		{Name: "XL", View: "xlarge"},
 		{Name: "Power", View: "power"},
+		{Name: "Group", Group: "modified"},
+		{Name: "No group", Group: groupNone},
+		{Name: "Drives by fs", Location: "thisPC", Group: "fs"},
 	})
 	written := func() string {
 		t.Helper()
@@ -260,6 +263,9 @@ func TestPresetsSchemaRejects(t *testing.T) {
 		presetsWith(t, obj{"name": "x", "columns": []any{obj{"id": "size"}}, "fill": "nope"}),
 		presetsWith(t, obj{"name": "x", "columns": []any{obj{"id": "size"}}, "fill": "free"}),
 		presetsWith(t, obj{"name": "x", "view": "list", "fill": "none"}),
+		presetsWith(t, obj{"name": "x", "group": "colour"}),
+		presetsWith(t, obj{"name": "x", "group": "folder"}),
+		presetsWith(t, obj{"name": "x", "location": "thisPC", "group": "size"}),
 	} {
 		if err := validate(t, sch, f); err == nil {
 			t.Errorf("%s is valid", f)
@@ -283,6 +289,12 @@ func TestPresetsSchemaCovers(t *testing.T) {
 	}
 	if got := enum(p["view"]); !slices.Equal(got, viewNames) {
 		t.Errorf("views %v", got)
+	}
+	if got := p["view"].EnumDescriptions; len(got) != len(viewNames) {
+		t.Errorf("%d descriptions for %d views", len(got), len(viewNames))
+	}
+	if got := enum(p["group"]); !slices.Equal(got, groupArgs()) {
+		t.Errorf("groups %v", got)
 	}
 	// The columns and sorts of all locations, and per location only theirs.
 	if got := enum(p["columns"].Items.Properties["id"]); !slices.Equal(got, presetValues(columnIDsIn)) || len(got) != len(columnDefs) {
@@ -311,6 +323,9 @@ func TestPresetsSchemaCovers(t *testing.T) {
 		}
 		if got := enum(all[i].Then.Properties["sort"].Items.Properties["by"]); !slices.Equal(got, sortNamesIn(l.kind)) {
 			t.Errorf("%s: sorts %v", l.name, got)
+		}
+		if got := enum(all[i].Then.Properties["group"]); !slices.Equal(got, groupNamesIn(l.kind)) || got[0] != groupNone {
+			t.Errorf("%s: groups %v", l.name, got)
 		}
 	}
 	if _, ok := configSchemas[presetsFile]; !ok {

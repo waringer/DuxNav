@@ -50,9 +50,12 @@ type Lister struct {
 	// list, px, as the UI drew it last (HasCursorTop); the history keeps it.
 	CursorTop    int
 	HasCursorTop bool
-	Filter       string
-	ShowHidden   bool // entries with the hidden attribute
-	ShowSystem   bool // entries with the system attribute
+	// Place is what the list shows at its top, as the UI drew it last; a
+	// refresh keeps it.
+	Place      Place
+	Filter     string
+	ShowHidden bool // entries with the hidden attribute
+	ShowSystem bool // entries with the system attribute
 	// FolderSizes computes the sizes of the folders shown automatically
 	// (AutoSizes), on local drives.
 	FolderSizes bool
@@ -164,11 +167,23 @@ type Lister struct {
 	drives     map[string]platform.Drive
 	driveAsks  map[string]driveAsk // rereads of the free space of drives, by root
 
-	st       store
-	order    []int32
-	view     []int32
-	cursorID int32 // entry under the cursor, -1 while the user did not move it
-	anchorID int32 // start of range selections, -1 if none
+	st    store
+	order []int32
+	// rows are the entries the filter lets through; view, the rows shown,
+	// leaves out those of collapsed groups (fold). Mostly both are the same
+	// slice: only rows is changed, then fold sets view.
+	rows []int32
+	view []int32
+	foldState
+	// by is the sort order and view are in now: another than orderSpec
+	// while a sort in the background runs. unsorted: they are in no order
+	// yet (a large listing that still loads).
+	by       SortSpec
+	unsorted bool
+	groups   groupCache // Groups
+	dates    *dateSteps // of the day the listing was last grouped by date, else nil (orderSpec)
+	cursorID int32      // entry under the cursor, -1 while the user did not move it
+	anchorID int32      // start of range selections, -1 if none
 	band     *bandState
 	selSeq   uint64     // counts the changes of the selection (setSelected)
 	free     freeAnswer // of HasTarget
@@ -196,15 +211,18 @@ type Lister struct {
 	// while suspended), not as Missing.
 	resumeFallback bool
 
-	target     loadTarget
-	switched   bool
-	wantSelect string
-	wantRow    int    // row for the cursor if wantSelect is gone (refresh), -1 if none
-	wantAnchor anchor // ScrollAnchor once wantSelect is found
-	keepSel    bool
-	await      []string // names to select once they appear (SelectWhenAppears)
-	awaitUntil time.Time
-	renamed    []renamedEntry // ShowRenamed, waiting for the watcher
+	target      loadTarget
+	switched    bool
+	wantSelect  string
+	wantRow     int    // row for the cursor if wantSelect is gone (refresh), -1 if none
+	wantAnchor  anchor // ScrollAnchor once wantSelect is found
+	wantPlace   Place  // where the list goes once loaded (refresh)
+	keepSel     bool
+	await       []string // names to select once they appear (SelectWhenAppears)
+	awaitUntil  time.Time
+	awaitSeen   uint64         // of expose
+	renamed     []renamedEntry // ShowRenamed, waiting for the watcher
+	renamedSeen uint64
 
 	// RefreshFree: a reread of the free space is wanted (freeDue), when the
 	// last one began, and until when a timer is set to wake the list.
@@ -279,7 +297,7 @@ func (l *Lister) IsSelected(pos int) bool { return l.st.selected(l.view[pos]) }
 
 // FilteredOut is the number of live entries hidden by the filter or the
 // hidden-files setting.
-func (l *Lister) FilteredOut() int { return l.Dirs + l.Files + len(l.ghosts) - len(l.view) }
+func (l *Lister) FilteredOut() int { return l.Dirs + l.Files + len(l.ghosts) - len(l.rows) }
 
 // LoadStart is when the current load began; it means something only while
 // Loading.
@@ -547,8 +565,8 @@ func (l *Lister) SetSort(key SortKey) { l.setSortSpec(l.Sort.Clicked(key)) }
 // SortSpec.Added).
 func (l *Lister) AddSort(key SortKey) { l.setSortSpec(l.Sort.Added(key)) }
 
-// SetSortSpec sorts by s (the "Sort by" menu).
-func (l *Lister) SetSortSpec(s SortSpec) { l.setSortSpec(s) }
+// SetSortSpec sorts by s; the grouping stays (SetGroup).
+func (l *Lister) SetSortSpec(s SortSpec) { l.setSortSpec(s.keepGroup(l.Sort)) }
 
 func (l *Lister) setSortSpec(s SortSpec) {
 	l.Sort = s
@@ -783,7 +801,7 @@ const awaitTimeout = 3 * time.Second
 // those that are there. An entry hidden by the filter is not waited for.
 func (l *Lister) SelectWhenAppears(names []string) {
 	l.await = slices.Clone(names)
-	l.awaitUntil = time.Now().Add(awaitTimeout)
+	l.awaitUntil, l.awaitSeen = time.Now().Add(awaitTimeout), 0
 	if !l.Loading && !l.Sorting {
 		l.selectAwaited()
 	}
@@ -803,12 +821,18 @@ type renamedEntry struct {
 // may wait at the same time (renaming one entry after the other).
 func (l *Lister) ShowRenamed(name string, selected, cursor bool) {
 	l.renamed = append(l.renamed, renamedEntry{name, selected, cursor, time.Now().Add(awaitTimeout)})
+	l.renamedSeen = 0
 	if !l.Loading && !l.Sorting {
 		l.showRenamed()
 	}
 }
 
 func (l *Lister) showRenamed() {
+	names := make([]string, len(l.renamed))
+	for i, r := range l.renamed {
+		names[i] = r.name
+	}
+	l.expose(names, &l.renamedSeen)
 	now := time.Now()
 	l.renamed = slices.DeleteFunc(l.renamed, func(r renamedEntry) bool {
 		pos := l.findName(r.name)
@@ -821,6 +845,7 @@ func (l *Lister) showRenamed() {
 		if r.cursor {
 			l.setCursorPos(pos)
 		}
+		l.noteShown(r.name)
 		return true
 	})
 }
@@ -829,10 +854,13 @@ func (l *Lister) showRenamed() {
 func (l *Lister) Awaiting() bool { return len(l.await) > 0 || len(l.renamed) > 0 }
 
 func (l *Lister) selectAwaited() {
+	l.expose(l.await, &l.awaitSeen)
 	first, found := -1, 0
-	for _, pos := range l.IndexesOf(l.await) {
+	var shown []string
+	for i, pos := range l.IndexesOf(l.await) {
 		if pos >= 0 {
 			found++
+			shown = append(shown, l.await[i])
 			if first < 0 {
 				first = pos
 			}
@@ -849,6 +877,7 @@ func (l *Lister) selectAwaited() {
 	if found == 0 {
 		return
 	}
+	l.noteShown(shown...)
 	l.ClearSelection()
 	l.selectNames(names, l.setAll) // the job's results, maybe still busy
 	l.setCursorPos(first)

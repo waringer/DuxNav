@@ -20,6 +20,7 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 
+	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/ui/theme"
@@ -200,7 +201,7 @@ func TestJobViewRetry(t *testing.T) {
 	jw := &jobWindow{job: id, lane: "v"}
 	r.open = []*jobWindow{jw}
 	fsys.fix("a.txt")
-	if !r.retry(jw, q) {
+	if !r.retry(id, q) {
 		t.Fatal("nothing retried")
 	}
 	if jw.job == id || jw.lane != "" {
@@ -219,7 +220,7 @@ func TestJobViewRetry(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(dst, "a.txt")); err != nil {
 		t.Fatalf("not copied on retry: %v", err)
 	}
-	if r.retry(jw, q) {
+	if r.retry(jw.job, q) {
 		t.Fatal("retried a job without errors")
 	}
 	// The retried job gone (cancelled, forgotten): even an empty snapshot
@@ -247,7 +248,7 @@ func TestErrorNote(t *testing.T) {
 
 func TestJobTexts(t *testing.T) {
 	copying := job.Spec{Kind: job.Copy, Sources: []string{`C:\a\x.txt`}, Dest: `D:\b`}
-	if s := jobTitle(job.Info{Spec: copying, State: job.Paused, Bytes: 100, BytesDone: 2}); s != "PAUSED: (2%) Copying – DuxNav" {
+	if s := jobTitle(job.Info{Spec: copying, State: job.Paused, Paused: true, Bytes: 100, BytesDone: 2}); s != "PAUSED: (2%) Copying – DuxNav" {
 		t.Errorf("title %q", s)
 	}
 	if s := jobTitle(job.Info{Spec: copying, State: job.Running, Conflict: &job.Conflict{}}); !strings.HasPrefix(s, "QUESTION: ") {
@@ -477,6 +478,8 @@ func TestStatusBarOpensJobs(t *testing.T) {
 	d.frame()
 	// The jobs text sits right-aligned in the status bar at the bottom.
 	y := float32(600) - float32(d.u.th.BarHeight)/2
+	b := captureLog(t)
+	dlog.SetLevel(dlog.Debug)
 	for x := float32(995); x > 0 && len(opened) == 0; x -= 10 {
 		d.click(f32.Pt(x, y))
 	}
@@ -485,6 +488,9 @@ func TestStatusBarOpensJobs(t *testing.T) {
 	}
 	if !slices.Equal(opened, []int{id}) {
 		t.Fatalf("opened = %v, want [%d]", opened, id)
+	}
+	if s := b.take(); !strings.Contains(s, "command: Jobs (mouse)") {
+		t.Errorf("the click did not run Jobs:\n%s", s)
 	}
 	d.u.jobs.q.Cancel(id)
 }

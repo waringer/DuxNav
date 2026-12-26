@@ -16,6 +16,7 @@ const (
 	suggestTabGroup = "tabgroup" // the names of the tab groups
 	suggestToolbar  = "toolbar"  // the names of the toolbars
 	suggestShow     = "show"     // the values of SHOW of Filter and Search
+	suggestJob      = "job"      // the numbers of the jobs (jobCandidates)
 )
 
 // showValues are the values of SHOW of Filter and Search.
@@ -93,6 +94,10 @@ func (u *Window) completeCmd(line string, caret int) command.Completion {
 		return c
 	}
 	c.From, c.To = q.From, q.To
+	if q.Key == suggestJob {
+		c.Items = append(c.Items, u.jobCandidates(line, q.Value)...)
+		return c
+	}
 	for _, v := range u.suggestValues(q) {
 		if v != "" {
 			c.Items = append(c.Items, command.Candidate{Text: command.PathValue(v, false), Label: v})

@@ -45,9 +45,9 @@ type rowPress struct {
 	bandable  bool      // a drag draws a rubber band (see ColumnList.Band)
 	mods      key.Modifiers
 	// deferred is reported at the release unless the row was dragged: a
-	// right click, a plain click on a selected row (which keeps a multiple
-	// selection for dragging, as in Explorer), or a click that may start a
-	// rubber band.
+	// right click, a click on the header of a group, a plain click on a
+	// selected row (which keeps a multiple selection for dragging, as in
+	// Explorer), or a click that may start a rubber band.
 	deferred *ListEvent
 }
 
@@ -58,6 +58,7 @@ type rubberBand struct {
 	x0       float32 // start, px from the left of the content
 	cur      f32.Point
 	from, to int     // rows last reported
+	none     bool    // they were none: only headers of groups
 	curX     float32 // the pointer x last reported (NameOnly)
 	mods     key.Modifiers
 	scroll   edgeScroll
@@ -80,13 +81,23 @@ func (c *ColumnList) bandEvent(gtx layout.Context, evs []ListEvent, kind ListEve
 	b := &c.band
 	from := c.itemOfContent(b.y0, b.x0)
 	to := c.itemOfContent(c.contentMain(c.mainOf(b.cur)), c.crossOf(b.cur))
+	none := false // only headers of groups
+	tiles := c.grouped() && c.Mode.Tiles()
+	if c.grouped() && !tiles {
+		from, to, none = c.bandRows(b.y0, c.contentMain(b.cur.Y))
+	}
 	nameOnly := c.nameOnly()
-	if !always && from == b.from && to == b.to && (!nameOnly || b.cur.X == b.curX) {
+	if !always && from == b.from && to == b.to && none == b.none && (!nameOnly || b.cur.X == b.curX) {
 		return evs
 	}
-	b.from, b.to, b.curX = from, to, b.cur.X
-	ev := ListEvent{Kind: kind, Index: from, To: to, Mods: b.mods, PerLine: c.PerLine()}
-	if nameOnly {
+	b.from, b.to, b.none, b.curX = from, to, none, b.cur.X
+	ev := ListEvent{Kind: kind, Index: from, To: to, Mods: b.mods, PerLine: c.PerLine(), Span: [2]int{from, to}}
+	switch {
+	case tiles:
+		c.tileBand(&ev, from, to)
+	case none:
+		ev.Hit = func(int) bool { return false }
+	case nameOnly:
 		x0 := int(b.x0)
 		x1 := int(b.cur.X) + c.scrollX
 		lo, hi := min(x0, x1), max(x0, x1)
@@ -317,7 +328,17 @@ func (c *ColumnList) rowPress(gtx layout.Context, pe pointer.Event, n int, evs [
 			c.cellClick = col // updateEditor ends renaming with EditCell
 		}
 	}
+	head := -1
+	if !middle {
+		head = c.headerAt(pe.Position.Y)
+	}
+	if head >= 0 {
+		c.anchor.on = false // the items it counts by are about to change
+	}
 	click := ListEvent{Kind: RowClicked, Index: row, Mods: pe.Modifiers, Secondary: secondary, Middle: middle, Pos: pe.Position}
+	if head >= 0 {
+		click.Kind, click.Index, click.Text = GroupClicked, head, c.Groups[head].Label
+	}
 	// Any press ends the wait for a slow click; one on the waiting row
 	// does not start another.
 	waiting := c.slowRow
@@ -336,22 +357,22 @@ func (c *ColumnList) rowPress(gtx layout.Context, pe pointer.Event, n int, evs [
 	switch {
 	case c.press.secondary:
 		c.press.deferred = &click // the menu opens at the release
-	case c.press.bandable && row >= 0:
+	case head >= 0 || c.press.bandable && row >= 0:
 		c.press.deferred = &click
 	case row >= 0 && plain && c.selected != nil && c.selected(row):
 		c.press.deferred = &click
 	default:
 		evs = append(evs, click)
 	}
-	if c.FreeActivate && primary && !secondary && row < 0 {
+	if c.FreeActivate && primary && !secondary && row < 0 && head < 0 {
 		if c.lastFreeTime > 0 && pe.Time-c.lastFreeTime < DoubleClickTime {
 			evs = append(evs, ListEvent{Kind: RowActivated, Index: -1, Mods: pe.Modifiers, Pos: pe.Position})
 			c.lastFreeTime = 0
 		} else {
 			c.lastFreeTime = pe.Time
 		}
-	} else if row >= 0 {
-		c.lastFreeTime = 0 // a click on an entry in between
+	} else if row >= 0 || head >= 0 {
+		c.lastFreeTime = 0 // a click on an entry or header in between
 	}
 	if row < 0 {
 		c.lastClickRow = -1 // a click on a row and one beside it are no double click

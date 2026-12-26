@@ -154,7 +154,8 @@ type TabState struct {
 	Locked     bool        `json:"locked,omitempty"`
 	Sort       string      `json:"sort"`
 	Desc       bool        `json:"desc,omitempty"`
-	Then       []SortState `json:"then,omitempty"` // further sort levels
+	Then       []SortState `json:"then,omitempty"`  // further sort levels
+	Group      string      `json:"group,omitempty"` // grouped by this column (Set GROUP); missing: not grouped
 	ShowHidden bool        `json:"showHidden"`
 	// ShowSystem: system files shown; missing (older sessions): as ShowHidden.
 	ShowSystem *bool `json:"showSystem,omitempty"`
@@ -180,6 +181,7 @@ type BinState struct {
 	Sort   string      `json:"sort"`
 	Desc   bool        `json:"desc,omitempty"`
 	Then   []SortState `json:"then,omitempty"`
+	Group  string      `json:"group,omitempty"`
 	Cols   []ColState  `json:"cols,omitempty"`
 	NoFill bool        `json:"noFill,omitempty"`
 }
@@ -282,7 +284,7 @@ func (u *Window) Snapshot() Session {
 // sharedState is the shared view v as saved in a session.
 func sharedState(v sharedView) *BinState {
 	ts := sortState(v.sort, v.cols)
-	return &BinState{Sort: ts.Sort, Desc: ts.Desc, Then: ts.Then, Cols: ts.Cols, NoFill: ts.NoFill}
+	return &BinState{Sort: ts.Sort, Desc: ts.Desc, Then: ts.Then, Group: ts.Group, Cols: ts.Cols, NoFill: ts.NoFill}
 }
 
 // restoreShared sets the shared view v of kind from b, if saved.
@@ -290,7 +292,7 @@ func restoreShared(v *sharedView, kind int, b *BinState) {
 	if b == nil {
 		return
 	}
-	ts := TabState{Sort: b.Sort, Desc: b.Desc, Then: b.Then, Cols: b.Cols, NoFill: b.NoFill}
+	ts := TabState{Sort: b.Sort, Desc: b.Desc, Then: b.Then, Group: b.Group, Cols: b.Cols, NoFill: b.NoFill}
 	v.sort = tabSort(ts)
 	v.cols = binColumnsOf(kind, ts)
 	v.gen++
@@ -299,6 +301,9 @@ func restoreShared(v *sharedView, kind int, b *BinState) {
 // sortState is a TabState with only the sort s and the columns cs.
 func sortState(s app.SortSpec, cs []widget.Column) TabState {
 	ts := TabState{Sort: sortNames[s.Key], Desc: s.Desc}
+	if s.Group != app.GroupNone {
+		ts.Group = groupName(s.Group)
+	}
 	for _, lv := range s.Levels()[1:] {
 		ts.Then = append(ts.Then, SortState{Sort: sortNames[lv.Key], Desc: lv.Desc})
 	}
@@ -704,8 +709,8 @@ func (u *Window) loadSettings() []string {
 	return append(problems, cp...)
 }
 
-// tabSort returns the sort of a saved tab; unknown further levels are
-// dropped.
+// tabSort returns the sort and the grouping of a saved tab; unknown further
+// levels are dropped.
 func tabSort(ts TabState) app.SortSpec {
 	ls := []app.SortLevel{{Key: sortKey(ts.Sort), Desc: ts.Desc}}
 	for _, t := range ts.Then {
@@ -713,7 +718,9 @@ func tabSort(ts TabState) app.SortSpec {
 			ls = append(ls, app.SortLevel{Key: sortKey(t.Sort), Desc: t.Desc})
 		}
 	}
-	return app.SortOf(ls)
+	s := app.SortOf(ls)
+	s.Group = groupOf(ts.Group)
+	return s
 }
 
 // tabColumns returns the columns of a saved tab: by ID, or from the

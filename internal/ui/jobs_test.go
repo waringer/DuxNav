@@ -93,9 +93,21 @@ func (d *uiDriver) useQueueFS(rec *fakeRecycle, fsys job.FS) {
 		Link:     platform.CreateLink,
 		Slots:    func(platform.VolumeKind) int { return 1 }, // a fixed order
 		OnChange: func() { u.post(u.jobsChanged) },
-		OnDone:   func(i job.Info) { u.post(func() { u.jobDone(i) }) },
+		OnDone:   func(i job.Info) { u.post(func() { d.ended = append(d.ended, i); u.jobDone(i) }) },
 	})
 	d.t.Cleanup(func() { u.jobs.q.Close(5 * time.Second) })
+}
+
+// allJobs returns the jobs of the queue of useQueueFS, also those that ended:
+// without errors they leave the queue at once, maybe before a test looks.
+func (d *uiDriver) allJobs() []job.Info {
+	all := slices.Clone(d.ended)
+	for _, i := range d.u.jobs.q.Snapshot() {
+		if !slices.ContainsFunc(all, func(e job.Info) bool { return e.ID == i.ID }) {
+			all = append(all, i)
+		}
+	}
+	return all
 }
 
 func exists(p string) bool {
@@ -274,9 +286,12 @@ func TestCopyToOtherListerAndConflict(t *testing.T) {
 	d.key(key.NameLeftArrow, 0)
 	d.key(key.NameReturn, 0)
 	d.waitFor("both overwritten", func() bool {
+		if d.u.queue().Active() != 0 {
+			return false // reading a file would keep the job from replacing it
+		}
 		a, _ := os.ReadFile(filepath.Join(dst, "a.txt"))
 		b, _ := os.ReadFile(filepath.Join(dst, "b.txt"))
-		return string(a) == "new" && string(b) == "new b" && d.u.queue().Active() == 0
+		return string(a) == "new" && string(b) == "new b"
 	})
 	if d.tq().IsOpen() {
 		t.Fatal("asked again despite \"for all\"")
@@ -301,9 +316,12 @@ func TestCopyToOtherListerAndConflict(t *testing.T) {
 	d.key(key.NameLeftArrow, 0)
 	d.key(key.NameReturn, 0)
 	d.waitFor("only b overwritten", func() bool {
+		if d.u.queue().Active() != 0 {
+			return false // reading a file would keep the job from replacing it
+		}
 		a, _ := os.ReadFile(filepath.Join(dst, "a.txt"))
 		b, _ := os.ReadFile(filepath.Join(dst, "b.txt"))
-		return string(a) == "new" && string(b) == "newer b" && d.u.queue().Active() == 0
+		return string(a) == "new" && string(b) == "newer b"
 	})
 	if d.tq().IsOpen() {
 		t.Fatal("asked again despite \"for all\"")
@@ -955,9 +973,12 @@ func TestConflictAllByCtrlEnter(t *testing.T) {
 	}
 	d.key(key.NameReturn, key.ModShortcut)
 	d.waitFor("both overwritten", func() bool {
+		if d.u.queue().Active() != 0 {
+			return false // reading a file would keep the job from replacing it
+		}
 		a, _ := os.ReadFile(filepath.Join(dst, "a.txt"))
 		b, _ := os.ReadFile(filepath.Join(dst, "b.txt"))
-		return string(a) == "new a.txt" && string(b) == "new b.txt" && d.u.queue().Active() == 0
+		return string(a) == "new a.txt" && string(b) == "new b.txt"
 	})
 	if d.tq().IsOpen() {
 		t.Fatal("asked again after Ctrl+Enter")

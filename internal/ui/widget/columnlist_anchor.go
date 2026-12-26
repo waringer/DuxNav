@@ -33,7 +33,7 @@ func (c *ColumnList) ItemTop(i int) (top int, ok bool) {
 		return 0, false
 	}
 	p := c.list.Position
-	return c.lineTop(max(i, 0)/c.PerLine()) - (c.lineTop(p.First) + p.Offset), true
+	return c.lineTop(c.lineOf(max(i, 0))) - (c.lineTop(p.First) + p.Offset), true
 }
 
 // anchorBefore sets the position of the list for the anchor, right before
@@ -48,7 +48,7 @@ func (c *ColumnList) anchorBefore() {
 		a.on = false // moved since: by the wheel, the scrollbar, the cursor
 		return
 	}
-	y := max(c.lineTop(a.item/c.PerLine())-a.top, 0)
+	y := max(c.lineTop(c.lineOf(a.item))-a.top, 0)
 	p.First = max(c.rowOf(y), 0)
 	p.Offset = y - c.lineTop(p.First)
 	p.BeforeEnd = true

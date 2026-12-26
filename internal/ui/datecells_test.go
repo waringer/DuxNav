@@ -12,10 +12,20 @@ import (
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
+// notAtMidnight skips a test that needs the day of its files to last until
+// its end.
+func notAtMidnight(t *testing.T) {
+	t.Helper()
+	if now := time.Now(); app.NextMidnight(now).Sub(now) < 2*time.Minute {
+		t.Skip("the day is about to change")
+	}
+}
+
 // With lister.relativeDates the date columns show Yesterday instead of the
 // date, at once and saved; without it the date; a timer waits for midnight
 // only while the setting is on.
 func TestRelativeDates(t *testing.T) {
+	notAtMidnight(t)
 	d, file := setPanelDriver(t, `{"version": 1}`, "a.txt")
 	u := d.u
 	l := u.lister()

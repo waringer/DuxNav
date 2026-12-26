@@ -1387,3 +1387,57 @@ func TestConflictBetweenSources(t *testing.T) {
 		})
 	}
 }
+
+// TestPausedWaiting: a job paused while it waits for its lane says so, holds
+// once it is its turn and copies after Resume.
+func TestPausedWaiting(t *testing.T) {
+	root := t.TempDir()
+	write(t, filepath.Join(root, "a", "1.txt"), "x")
+	write(t, filepath.Join(root, "a", "2.txt"), "x")
+	dst := filepath.Join(root, "b")
+	os.Mkdir(dst, 0o755)
+	fsys := &gateFS{open: make(chan struct{})}
+	q := newQueue(t, Config{FS: fsys, Volume: byTop(root)})
+	until := func(what string, ok func() bool) {
+		t.Helper()
+		for deadline := time.Now().Add(10 * time.Second); !ok(); time.Sleep(5 * time.Millisecond) {
+			if time.Now().After(deadline) {
+				t.Fatal("no " + what)
+			}
+		}
+	}
+	id1 := q.Add(Spec{Kind: Copy, Sources: []string{filepath.Join(root, "a", "1.txt")}, Dest: dst})
+	until("first copy", func() bool { return snapshot(q, id1).CurrentDone == 500 })
+	id2 := q.Add(Spec{Kind: Copy, Sources: []string{filepath.Join(root, "a", "2.txt")}, Dest: dst})
+	until("second job in the queue", func() bool { return snapshot(q, id2).Queued == 1 })
+
+	q.Pause(id1)
+	if i := snapshot(q, id1); !i.Paused || i.State != Paused {
+		t.Errorf("running: paused %v, state %v", i.Paused, i.State)
+	}
+	q.Resume(id1)
+	if i := snapshot(q, id1); i.Paused || i.State != Running {
+		t.Errorf("resumed: paused %v, state %v", i.Paused, i.State)
+	}
+	q.Pause(id2)
+	if i := snapshot(q, id2); !i.Paused || i.State != Waiting {
+		t.Errorf("waiting: paused %v, state %v", i.Paused, i.State)
+	}
+	close(fsys.open)
+	noErrors(t, wait(t, q, id1))
+	until("turn of the second job", func() bool { return snapshot(q, id2).State == Paused })
+	time.Sleep(50 * time.Millisecond)
+	if i := snapshot(q, id2); i.FilesDone != 0 {
+		t.Errorf("copied while paused: %+v", i)
+	}
+	q.Resume(id2)
+	if i := wait(t, q, id2); i.Paused || i.FilesDone != 1 {
+		t.Errorf("after Resume: paused %v, %d files", i.Paused, i.FilesDone)
+	}
+	id := q.Add(Spec{Kind: Copy, Sources: []string{filepath.Join(root, "a", "1.txt")}, Dest: filepath.Join(root, "c")})
+	q.Pause(id)
+	q.Cancel(id)
+	if i := wait(t, q, id); i.Paused {
+		t.Error("a cancelled job is still paused")
+	}
+}

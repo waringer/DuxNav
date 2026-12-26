@@ -140,6 +140,9 @@ func (u *Window) thumbHeightVer() uint64 {
 // rowIconHeight is the height of the picture of row i of l in a px×px
 // icon (Rows.IconHeight).
 func (u *Window) rowIconHeight(l *app.Lister, i, px int) int {
+	if i >= l.Len() {
+		return px // asked between frames: the listing got shorter since the last one
+	}
 	e := l.Entry(i)
 	if l.Path == app.ThisPC || !u.thumbable(l, i, e) {
 		return px
