@@ -15,7 +15,6 @@ import (
 
 	"github.com/waringer/DuxNav/internal/elevate"
 	"github.com/waringer/DuxNav/internal/platform"
-	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
@@ -74,6 +73,7 @@ func TestRemoveAtPlace(t *testing.T) {
 				cfg.Volume = byTop(filepath.Dir(secret))
 				s.Kind, s.Dest = Move, dst
 			case "origin":
+				cfg.Stamp = platform.Stamp
 				s = stagedMove(t, secret, dst)
 				s.Sources, s.Origins = s.Sources[:1], s.Origins[:1]
 			}
@@ -93,24 +93,8 @@ func TestRemoveAtPlace(t *testing.T) {
 	}
 }
 
-// swapListFS makes the folder dir a junction to out once it was listed.
-type swapListFS struct {
-	local.FS
-	dir string
-	do  func()
-}
-
-func (f *swapListFS) List(ctx context.Context, dir string, out func([]vfs.Entry)) error {
-	err := f.FS.List(ctx, dir, out)
-	if samePath(dir, f.dir) && f.do != nil {
-		f.do()
-		f.do = nil
-	}
-	return err
-}
-
 // TestOriginSwapped: also without the helper an original is not removed behind
-// a junction that takes its place.
+// a junction that takes its place, even right after it was found unchanged.
 func TestOriginSwapped(t *testing.T) {
 	root := t.TempDir()
 	if r, err := platform.FinalPath(root); err == nil {
@@ -122,9 +106,15 @@ func TestOriginSwapped(t *testing.T) {
 	os.Mkdir(dst, 0o755)
 	s := stagedMove(t, secret, dst)
 	s.Sources, s.Origins = s.Sources[:1], s.Origins[:1]
-	f := &swapListFS{dir: s.Origins[0]}
-	f.do = func() { swapped(t, s.Origins[0], filepath.Join(out, "dir")) }
-	q := newQueue(t, Config{FS: f})
+	done := false
+	q := newQueue(t, Config{Stamp: func(p string) (platform.FileStamp, error) {
+		st, err := platform.Stamp(p)
+		if !done && samePath(p, filepath.Join(s.Origins[0], "a.txt")) {
+			done = true
+			swapped(t, s.Origins[0], filepath.Join(out, "dir"))
+		}
+		return st, err
+	}})
 	i := wait(t, q, q.Add(s))
 	if len(i.Errors) != 1 || !errors.Is(i.Errors[0].Err, platform.ErrNotThere) {
 		t.Errorf("errors %v, want ErrNotThere", i.Errors)
@@ -145,11 +135,11 @@ func (noPlaceFS) RemoveExact(p string) error {
 // known stays, and the job says so.
 func TestOriginNoPlace(t *testing.T) {
 	f, secret, dst := lockedDir(t)
-	cfg := f.config(t)
+	cfg := f.originConfig(t)
 	cfg.Elevate = pipeElevateFS(t, noPlaceFS{})
 	q := newQueue(t, cfg)
 	s := stagedMove(t, secret, dst)
-	s.Sources, s.Origins = s.Sources[1:], s.Origins[1:] // f.txt
+	s.Sources, s.Origins, s.OriginMarks = s.Sources[1:], s.Origins[1:], s.OriginMarks[1:] // f.txt
 	id := q.Add(s)
 	failure(t, q, id)
 	q.Answer(id, RetryElevated)

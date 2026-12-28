@@ -117,10 +117,13 @@ func (j *job) transfer(move bool) {
 				return
 			}
 			j.setCurrent(src)
-			if l, ok := j.spec.left[pathKey(src)]; ok {
-				j.removeSource(src, l.dst, l.mark, true)
-			} else { // a folder: goes only if it is empty
+			switch l, ok := j.spec.left[pathKey(src)]; {
+			case !ok: // a folder: goes only if it is empty
 				j.removeRetry(src, Item{Src: src})
+			case l.folder:
+				j.removeMoved(src, l.dst)
+			default:
+				j.removeSource(src, l.dst, l.mark, true)
 			}
 			j.filesDone.Add(1)
 		}
@@ -324,7 +327,7 @@ func (j *job) copyTree(tops []item, dv platform.Volume, move bool) {
 	}
 	for i := len(moved) - 1; i >= 0; i-- {
 		if src := moved[i].src; !kept.has(src) {
-			j.removeRetry(src, Item{Src: src})
+			j.removeMoved(src, moved[i].dst)
 		}
 	}
 }
@@ -559,6 +562,9 @@ func (j *job) copied(it item, dst string, overwrite, move bool, kept *keeper, pr
 		}
 	case j.settled(it, dst, pre) && j.removeSource(it.src, dst, pre, false):
 		j.addUndo(UndoStep{Op: UndoMove, From: it.src, To: dst})
+		if it.e.IsDir() { // a link
+			j.folderMoved(it.src, dst)
+		}
 	default:
 		kept.add(it.src)
 		if !overwrite { // only copied: the source is still there
@@ -649,6 +655,23 @@ func (j *job) removeRetry(p string, redo Item) bool {
 	}
 }
 
+// removeMoved removes the folder src, whose contents a move brought to dst,
+// asking about errors; one that stays is noted for Queue.RetryFailed.
+func (j *job) removeMoved(src, dst string) {
+	if j.removeRetry(src, Item{Src: src}) {
+		j.folderMoved(src, dst)
+	} else {
+		j.noteLeft(src, leftSource{dst: dst, folder: true})
+	}
+}
+
+// folderMoved records for Info.Moved that the folder src is now at dst.
+func (j *job) folderMoved(src, dst string) {
+	j.mu.Lock()
+	j.moved = append(j.moved, Item{src, dst})
+	j.mu.Unlock()
+}
+
 // listRetry lists the folder p, asking about errors; ok is false if it stays
 // unreadable. redo repeats the step later (Error.Redo).
 func (j *job) listRetry(p string, redo Item) (es []vfs.Entry, ok bool) {
@@ -682,6 +705,9 @@ func (j *job) moveRename(src, dst string, se vfs.Entry, top bool, copies *[]item
 	if err == nil {
 		j.sourceRemoved(src)
 		j.addUndo(UndoStep{Op: UndoMove, From: src, To: dst})
+		if se.IsDir() {
+			j.folderMoved(src, dst)
+		}
 		if top {
 			j.addResult(dst)
 		}
@@ -712,7 +738,7 @@ func (j *job) moveRename(src, dst string, se vfs.Entry, top bool, copies *[]item
 		}
 		if j.ctx.Err() == nil {
 			if left, ok := j.listRetry(src, Item{src, dst}); ok && len(left) == 0 {
-				j.removeRetry(src, Item{Src: src})
+				j.removeMoved(src, dst)
 			}
 		}
 		return false
@@ -759,6 +785,9 @@ func (j *job) moveRename(src, dst string, se vfs.Entry, top bool, copies *[]item
 	}
 	j.sourceRemoved(src)
 	j.addUndo(UndoStep{Op: UndoMove, From: src, To: dst})
+	if se.IsDir() {
+		j.folderMoved(src, dst)
+	}
 	if top {
 		j.addResult(dst)
 	}

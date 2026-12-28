@@ -8,6 +8,8 @@ import (
 	"time"
 
 	xdraw "golang.org/x/image/draw"
+
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // maxWaiting is how many requests wait at most; the ones asked least
@@ -38,41 +40,43 @@ type Result struct {
 
 // lreq is the state of a waiting or running request.
 type lreq struct {
+	vol     string // winpath.VolumeKey of the file
 	frame   uint64 // last frame that asked
 	seq     uint64 // order of the asks within the frame
 	running bool
 }
 
 // Loader makes thumbnails with a few workers, the request asked most
-// recently first: those on screen, top down. Want and Take belong to one
-// goroutine (the UI's), the rest to any.
+// recently first: those on screen, top down. Each volume has workers of its
+// own: a network drive that does not answer holds up only its own pictures.
+// Want and Take belong to one goroutine (the UI's), the rest to any.
 type Loader struct {
 	invalidate func()
+	load       func(*Cache, Req) Result // loadReq; tests replace it
 
 	mu      sync.Mutex
-	cond    *sync.Cond
 	cache   *Cache
 	frame   uint64
 	seq     uint64
 	pending map[Req]*lreq
 	results []Result
-	workers int
-	live    int
+	workers int            // at most, for each volume
+	live    map[string]int // running workers by volume, none with 0
 	closed  bool
 }
 
-// NewLoader returns a loader with at most workers workers (at least one,
-// at most the number of CPUs), without a disk cache until SetCache.
+// NewLoader returns a loader with at most workers workers for each volume (at
+// least one, at most the number of CPUs), without a disk cache until SetCache.
 // invalidate (any goroutine) asks for a frame when results wait for Take.
 func NewLoader(workers int, invalidate func()) *Loader {
-	l := &Loader{
+	return &Loader{
 		invalidate: invalidate,
+		load:       loadReq,
 		cache:      Open("", 0),
 		pending:    map[Req]*lreq{},
 		workers:    max(1, min(workers, runtime.NumCPU())),
+		live:       map[string]int{},
 	}
-	l.cond = sync.NewCond(&l.mu)
-	return l
 }
 
 // SetCache makes the loader use c for the requests that start from now
@@ -115,15 +119,15 @@ func (l *Loader) want(r Req) {
 		}
 		return
 	}
-	l.pending[r] = &lreq{frame: l.frame, seq: l.seq}
+	vol := winpath.VolumeKey(r.Path)
+	l.pending[r] = &lreq{vol: vol, frame: l.frame, seq: l.seq}
 	if len(l.pending) > maxWaiting {
 		l.dropOldest()
 	}
-	if l.live < l.workers {
-		l.live++
-		go l.work()
+	if l.live[vol] < l.workers {
+		l.live[vol]++
+		go l.work(vol)
 	}
-	l.cond.Signal()
 }
 
 // Take returns the results since the last call and starts a new frame;
@@ -152,7 +156,6 @@ func (l *Loader) Idle() bool {
 func (l *Loader) Close() {
 	l.mu.Lock()
 	l.closed = true
-	l.cond.Broadcast()
 	l.mu.Unlock()
 }
 
@@ -171,13 +174,14 @@ func (l *Loader) dropOldest() {
 	}
 }
 
-// next returns the waiting request asked most recently, the first one of
-// its frame, a size before any thumbnail; mu is held.
-func (l *Loader) next() (Req, *lreq) {
+// next returns the request waiting on the volume vol that was asked most
+// recently, the first one of its frame, a size before any thumbnail; mu is
+// held.
+func (l *Loader) next(vol string) (Req, *lreq) {
 	var best Req
 	var bq *lreq
 	for r, q := range l.pending {
-		if q.running {
+		if q.running || q.vol != vol {
 			continue
 		}
 		size, bsize := r.Px == 0, bq != nil && best.Px == 0
@@ -191,32 +195,22 @@ func (l *Loader) next() (Req, *lreq) {
 	return best, bq
 }
 
-func (l *Loader) work() {
+// work runs the requests of the volume vol until none waits.
+func (l *Loader) work(vol string) {
 	for {
 		l.mu.Lock()
-		r, q := l.next()
-		for q == nil && !l.closed {
-			l.cond.Wait()
-			r, q = l.next()
-		}
-		if l.closed {
-			l.live--
+		r, q := l.next(vol)
+		if q == nil || l.closed {
+			if l.live[vol]--; l.live[vol] == 0 {
+				delete(l.live, vol)
+			}
 			l.mu.Unlock()
 			return
 		}
 		c := l.cache
 		l.mu.Unlock()
 
-		res := Result{Req: r}
-		if r.Px == 0 {
-			res.W, res.H, res.Err = Size(r.Path)
-		} else if img, err := c.Get(r.Path, r.Size, time.Unix(r.Mod, 0), stepOf(r.Px)); err != nil {
-			res.Err = err
-		} else {
-			var in image.Point
-			res.Img, in = square(img, r.Px)
-			res.W, res.H = in.X, in.Y
-		}
+		res := l.load(c, r)
 
 		l.mu.Lock()
 		l.results = append(l.results, res) // Take removes it from pending
@@ -226,6 +220,21 @@ func (l *Loader) work() {
 			l.invalidate()
 		}
 	}
+}
+
+// loadReq answers r with the pictures of c.
+func loadReq(c *Cache, r Req) Result {
+	res := Result{Req: r}
+	if r.Px == 0 {
+		res.W, res.H, res.Err = Size(r.Path)
+	} else if img, err := c.Get(r.Path, r.Size, time.Unix(r.Mod, 0), stepOf(r.Px)); err != nil {
+		res.Err = err
+	} else {
+		var in image.Point
+		res.Img, in = square(img, r.Px)
+		res.W, res.H = in.X, in.Y
+	}
+	return res
 }
 
 // stepOf is the size of the cached thumbnail for a square of px: 256 up to

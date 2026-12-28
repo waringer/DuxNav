@@ -391,7 +391,7 @@ func newCommands() *command.Registry[*cmdCtx] {
 	r.Register(command.Spec[*cmdCtx]{
 		Name: "Set",
 		Args: []command.ArgSpec{
-			{Name: "VIEW", Kind: command.Enum, Values: append(slices.Clone(viewNames), settingCycle)},
+			{Name: "VIEW", Kind: command.Enum, Values: append(slices.Clone(viewNames), settingCycle, viewLarger, viewSmaller)},
 			{Name: "HIDDEN", Kind: command.Enum, Values: switchArg},
 			{Name: "SYSTEM", Kind: command.Enum, Values: switchArg},
 			{Name: "DUAL", Kind: command.Enum, Values: switchArg},
@@ -401,6 +401,7 @@ func newCommands() *command.Registry[*cmdCtx] {
 			{Name: "VIEWERMODE", Kind: command.Enum, Values: append(slices.Clone(viewerModes), settingCycle)},
 			{Name: "TOOLBAR", Kind: command.Enum, Values: switchArg},
 			{Name: "SORT", Kind: command.Enum, Values: sortNames[:]}, // as saved in the session
+			{Name: "THEN", Kind: command.Enum, Values: sortNames[:]},
 			{Name: "SORTORDER", Kind: command.Enum, Values: []string{"asc", "desc", "toggle"}},
 			{Name: "GROUP", Kind: command.Enum, Values: groupArgs()},
 			{Name: "FOLDERSIZES", Kind: command.Enum, Values: switchArg},
@@ -417,6 +418,9 @@ func newCommands() *command.Registry[*cmdCtx] {
 			// only in search results.
 			if v := a.String("SORT"); v != "" && !sortIn(sortKey(v), colKind(c.p.l.Path)) {
 				return notHere("Set SORT")
+			}
+			if v := a.String("THEN"); v != "" && !sortIn(sortKey(v), colKind(c.p.l.Path)) {
+				return notHere("Set THEN")
 			}
 			return groupEnabled(c, a)
 		},
@@ -584,7 +588,7 @@ func runGo(c *cmdCtx, a command.Args) error {
 		case "PATH":
 			// Relative to the lister of the command also with OTHER, as the
 			// suggestions of the command bar are.
-			if path, err = goPath(c.p.l.Path, a.String("PATH")); err != nil {
+			if path, err = goPath(c.p.l.Path, a.Marked("PATH")); err != nil {
 				return err
 			}
 		case "RECYCLEBIN":
@@ -651,16 +655,19 @@ func runSelect(c *cmdCtx, a command.Args) error {
 // setArgs checks the arguments of Set: several settings at once are fine,
 // none is not.
 func setArgs(a command.Args) error {
-	names := []string{"VIEW", "HIDDEN", "SYSTEM", "DUAL", "HORIZONTAL", "TREE", "VIEWER", "VIEWERMODE", "TOOLBAR", "SORT", "SORTORDER", "GROUP", "FOLDERSIZES"}
+	names := []string{"VIEW", "HIDDEN", "SYSTEM", "DUAL", "HORIZONTAL", "TREE", "VIEWER", "VIEWERMODE", "TOOLBAR", "SORT", "THEN", "SORTORDER", "GROUP", "FOLDERSIZES"}
 	if !slices.ContainsFunc(names, a.Has) {
 		return errors.New("Set needs one of " + joinOr(names))
+	}
+	if v := a.String("THEN"); v != "" && v == a.String("SORT") {
+		return errors.New("SORT and THEN need different columns")
 	}
 	return nil
 }
 
 func runSet(c *cmdCtx, a command.Args) error {
 	u, l := c.u, c.p.l
-	if a.Has("SORT") || a.Has("SORTORDER") {
+	if a.Has("SORT") || a.Has("SORTORDER") || a.Has("THEN") {
 		s := l.Sort
 		if v := a.String("SORT"); v != "" {
 			// A new key sorts by it alone, like a click on a column header;
@@ -675,16 +682,16 @@ func runSet(c *cmdCtx, a command.Args) error {
 		case "toggle":
 			s.Desc = !s.Desc
 		}
+		if v := a.String("THEN"); v != "" {
+			s = s.Added(sortKey(v))
+		}
 		l.SetSortSpec(s)
 	}
 	if v := a.String("FOLDERSIZES"); v != "" {
 		l.SetFolderSizes(switched(l.FolderSizes, v))
 	}
 	if v := a.String("VIEW"); v != "" {
-		if v == settingCycle {
-			v = nextView(l.View)
-		}
-		l.SetView(viewArgs[v])
+		l.SetView(viewAfter(l.View, v))
 	}
 	if v := a.String("GROUP"); v != "" {
 		l.SetGroup(groupOf(v))

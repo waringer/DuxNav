@@ -2,8 +2,6 @@ package app
 
 import (
 	"context"
-	"errors"
-	"io/fs"
 	"slices"
 	"sync"
 
@@ -36,7 +34,7 @@ const (
 // maxRecentServers is the number of visited servers the network group keeps.
 const maxRecentServers = 10
 
-// probeWorkers limits the concurrent subfolder probes.
+// probeWorkers limits the concurrent subfolder probes on each volume.
 const probeWorkers = 4
 
 // Node is one entry of the folder tree. Nodes belong to the UI goroutine.
@@ -59,7 +57,9 @@ type Node struct {
 	Attr     vfs.Attr // listed folders: attributes (for the icon)
 	Mod      int64    // listed folders: modification time
 
-	gen uint64 // load generation; older results are dropped
+	gen     uint64     // load generation; older results are dropped
+	listing *treeList  // the running listing, nil if none
+	probing *treeProbe // the running or waiting probe, nil if none
 }
 
 // Expandable reports whether the node shows an expander.
@@ -117,7 +117,7 @@ type Tree struct {
 
 	ctx    context.Context
 	cancel context.CancelFunc
-	probes chan struct{}
+	probes map[string]chan struct{} // places for probes by volume (winpath.VolumeKey)
 
 	mu    sync.Mutex
 	inbox []treeResult
@@ -135,7 +135,10 @@ type treeItem struct {
 type treeResult struct {
 	node   *Node
 	gen    uint64
-	list   bool // a listing (items, err); else a probe (sub, err)
+	list   bool       // a listing (items, err); else a probe (sub, err)
+	from   *treeList  // the listing that ended
+	probe  *treeProbe // the probe that ended
+	skip   bool       // not probed after all: nothing to apply
 	items  []treeItem
 	sub    Sub
 	err    error
@@ -159,7 +162,7 @@ func NewTree(p vfs.Provider, invalidate func(), s TreeSettings, known []platform
 		invalidate:  invalidate,
 		ctx:         ctx,
 		cancel:      cancel,
-		probes:      make(chan struct{}, probeWorkers),
+		probes:      map[string]chan struct{}{},
 		dirty:       true,
 		userFolders: s.UserFolders,
 		binPlace:    s.BinPlace(),
@@ -294,9 +297,59 @@ func (t *Tree) SetFavorites(items []Favorite) {
 			}
 			g.Children = append(g.Children, n)
 		}
+		for _, o := range old {
+			if o != nil {
+				o.Index = -1 // no favorite any more, for a command that still has the node
+			}
+		}
 		t.probe(fresh)
 	}
 	t.rebuildServers()
+}
+
+// MoveFavorite points the node of favorite i at to, where its folder was
+// moved. It keeps the cursor and the folders open below; SetFavorites, which
+// must follow, finds it there.
+func (t *Tree) MoveFavorite(i int, to string) {
+	g := t.Group(GroupFavorites)
+	if g == nil {
+		return
+	}
+	k := slices.IndexFunc(g.Children, func(n *Node) bool { return n.Index == i })
+	if k < 0 {
+		return
+	}
+	top := g.Children[k]
+	from := top.Path
+	var loading, below []*Node
+	var walk func(n *Node)
+	walk = func(n *Node) {
+		if np, ok := movedPath(n.Path, from, to); ok {
+			n.Path = np
+		}
+		n.gen++ // drops an answer about the old place
+		if n.Loading {
+			loading = append(loading, n)
+		} else if n != top {
+			below = append(below, n)
+		}
+		for _, c := range n.Children {
+			walk(c)
+		}
+	}
+	walk(top)
+	for _, n := range loading {
+		t.load(n)
+	}
+	if !top.Loading { // it may have been missing
+		if top.Loaded && top.Err != "" {
+			t.load(top)
+		} else {
+			t.reprobe([]*Node{top})
+		}
+	}
+	t.probe(below) // those whose answer was dropped
+	t.dirty = true
 }
 
 // AddRecentServer records a visited server (`\\server`).
@@ -776,208 +829,6 @@ func (t *Tree) advanceReveal() {
 		n, t.keep = t.keep, nil
 	}
 	t.setCursorNode(n)
-}
-
-// load lists the children of n in the background.
-func (t *Tree) load(n *Node) {
-	if IsVirtual(n.Path) {
-		return // no folders below (the recycle bin)
-	}
-	n.gen++
-	n.Loading = true
-	gen, path, kind := n.gen, n.Path, n.Kind
-	vis := Visibility{Hidden: t.ShowHidden, System: t.ShowSystem}
-	p, drivesFor := t.fs, t.drivesFor
-	var bin *treeItem // of This PC, after the drives
-	if kind == NodeGroup {
-		bin = t.binItem(GroupThisPC)
-	}
-	ctx := t.ctx
-	go func() {
-		r := treeResult{node: n, gen: gen, list: true}
-		switch {
-		case kind == NodeGroup: // This PC
-			for _, d := range drivesFor() {
-				sub := SubNo
-				// Expanding connects it, or waits until it answers.
-				if d.Ready || d.Disconnected || d.Pending {
-					sub = SubYes
-				}
-				r.items = append(r.items, treeItem{label: d.DisplayName(), path: d.Root, kind: NodeDrive, sub: sub})
-			}
-			if bin != nil {
-				r.items = append(r.items, *bin)
-			}
-		default:
-			child := NodeDir
-			if kind == NodeServer {
-				child = NodeShare
-			}
-			sub := SubUnknown
-			if isNetworkPath(path) {
-				sub = SubYes // probing over the network is too slow
-			}
-			var fs []Folder
-			fs, r.err = ListFolders(ctx, p, path, vis)
-			if r.err != nil && !errors.Is(r.err, context.Canceled) {
-				r.errMsg = describeError(path, r.err) // reads the disk: here, not in applyList
-			}
-			for _, f := range fs {
-				r.items = append(r.items, treeItem{label: f.Name, path: f.Path, kind: child, sub: sub, attr: f.Attr, mod: f.Mod})
-			}
-		}
-		if ctx.Err() != nil {
-			return
-		}
-		t.post(r)
-	}()
-}
-
-// probe finds out in the background whether nodes have subfolders. For
-// favorites it also notices missing targets.
-func (t *Tree) probe(ns []*Node) { t.probeNodes(ns, false) }
-
-// reprobe probes nodes again whose folders may have changed; until the
-// answer they keep what was known (no flickering expander).
-func (t *Tree) reprobe(ns []*Node) { t.probeNodes(ns, true) }
-
-// isNetworkPath is platform.IsNetworkPath (a variable for tests). It can
-// wait for a drive: never call it on the UI goroutine.
-var isNetworkPath = platform.IsNetworkPath
-
-// nodeProbe is a node to probe, as it was when asked for.
-type nodeProbe struct {
-	node *Node
-	gen  uint64
-	path string
-}
-
-func (t *Tree) probeNodes(ns []*Node, again bool) {
-	pr, ok := t.fs.(vfs.SubdirProber)
-	if !ok {
-		return
-	}
-	byVolume := map[string][]nodeProbe{}
-	for _, n := range ns {
-		if n.Loaded || (!again && n.Sub != SubUnknown) || IsVirtual(n.Path) {
-			continue
-		}
-		if again {
-			n.gen++ // drops an answer still on its way
-		}
-		v := volumeKey(n.Path)
-		byVolume[v] = append(byVolume[v], nodeProbe{n, n.gen, n.Path})
-	}
-	// The type of a drive is asked once for all its nodes, and before they
-	// take a place in t.probes: a drive that hangs holds up only its own.
-	ctx := t.ctx
-	for _, ps := range byVolume {
-		go func() {
-			if isNetworkPath(ps[0].path) {
-				return // probing over the network is too slow
-			}
-			for _, p := range ps {
-				go t.probeNode(ctx, pr, p)
-			}
-		}()
-	}
-}
-
-// probeNode finds out whether the folder of p has subfolders.
-func (t *Tree) probeNode(ctx context.Context, pr vfs.SubdirProber, p nodeProbe) {
-	select {
-	case t.probes <- struct{}{}:
-	case <-ctx.Done():
-		return
-	}
-	has, err := pr.HasSubdirs(ctx, p.path)
-	<-t.probes
-	if ctx.Err() != nil {
-		return
-	}
-	r := treeResult{node: p.node, gen: p.gen, sub: SubNo, err: err}
-	if has {
-		r.sub = SubYes
-	}
-	t.post(r)
-}
-
-func (t *Tree) post(r treeResult) {
-	t.mu.Lock()
-	t.inbox = append(t.inbox, r)
-	t.mu.Unlock()
-	t.invalidate()
-}
-
-// Update applies background results. Call once per frame before layout.
-func (t *Tree) Update() {
-	t.mu.Lock()
-	in := t.inbox
-	t.inbox = nil
-	t.mu.Unlock()
-	if len(in) == 0 {
-		return
-	}
-	for _, r := range in {
-		if r.gen != r.node.gen {
-			continue
-		}
-		if r.list {
-			t.applyList(r)
-		} else if !r.node.Loaded {
-			r.node.Sub = r.sub
-			r.node.Err = ""
-			if errors.Is(r.err, fs.ErrNotExist) {
-				r.node.Err = "Not found: " + r.node.Path
-			}
-		}
-		t.dirty = true
-	}
-	if t.revealing {
-		t.advanceReveal()
-	}
-}
-
-func (t *Tree) applyList(r treeResult) {
-	n := r.node
-	n.Loading = false
-	n.Loaded = true
-	n.Err = ""
-	if r.err != nil && !errors.Is(r.err, context.Canceled) {
-		n.Err = r.errMsg
-	}
-	// By path, not a search per child: folders with tens of thousands of
-	// subfolders are reloaded on every change the watcher reports.
-	old := make(map[string]*Node, len(n.Children))
-	for _, o := range n.Children {
-		if k := samePathKey(o.Path); old[k] == nil {
-			old[k] = o
-		}
-	}
-	n.Children = make([]*Node, 0, len(r.items))
-	var fresh []*Node
-	for _, it := range r.items {
-		c := old[samePathKey(it.path)]
-		if c != nil {
-			c.Label = it.label
-			c.Attr, c.Mod = it.attr, it.mod
-			if !c.Loaded {
-				c.Sub = it.sub
-			}
-		} else {
-			c = &Node{Label: it.label, Path: it.path, Kind: it.kind, Parent: n, Depth: n.Depth + 1, Sub: it.sub, Attr: it.attr, Mod: it.mod}
-			c.Loaded = IsVirtual(it.path) // the recycle bin: no folders below
-			fresh = append(fresh, c)
-		}
-		n.Children = append(n.Children, c)
-	}
-	if len(n.Children) == 0 {
-		n.Sub = SubNo
-		n.Expanded = false
-	} else {
-		n.Sub = SubYes
-	}
-	t.probe(fresh)
 }
 
 // CollapsedGroups returns the ids of the groups the user collapsed.

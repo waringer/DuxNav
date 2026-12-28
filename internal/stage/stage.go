@@ -6,9 +6,9 @@
 package stage
 
 import (
+	"context"
 	"errors"
 	"fmt"
-	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -17,6 +17,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -27,6 +28,9 @@ const prefix = "DuxNav-drop-"
 
 // tempDir is the temp folder (replaced in tests).
 var tempDir = os.TempDir
+
+// link is winpath.Link (replaced in tests).
+var link = winpath.Link
 
 var seq atomic.Int64
 
@@ -75,24 +79,30 @@ func readErr(err error) error {
 	return err
 }
 
+// Marks are the stamps of a source and of everything in it, read just before
+// each entry was staged, by the path relative to the source ("" is the source
+// itself). They tell later whether an original is still what was staged. A
+// zero stamp could not be read.
+type Marks map[string]platform.FileStamp
+
 // Stage puts paths into a new staging folder dir and returns their staged
-// paths, in the same order and with the same names. Files are hard links
-// (copied where that fails), folders are created anew with the times of the
-// originals, links are recreated. On an error (ErrSourceDenied if a source
-// may not be read) nothing stays behind.
-func Stage(paths []string) (staged []string, dir string, err error) {
+// paths and the marks of the originals, in the same order; the staged paths
+// have the same names. Files are hard links (copied where that fails), folders
+// are created anew with the times and attributes of the originals, links are recreated. On an
+// error (ErrSourceDenied if a source may not be read) nothing stays behind.
+func Stage(paths []string) (staged []string, marks []Marks, dir string, err error) {
 	root := filepath.Join(tempDir(), prefix+strconv.Itoa(os.Getpid()))
 	dir = filepath.Join(root, strconv.FormatInt(seq.Add(1), 10))
 	rootMu.Lock()
 	err = winpath.MkdirAll(dir, 0o755)
 	rootMu.Unlock()
 	if err != nil {
-		return nil, "", err
+		return nil, nil, "", err
 	}
 	defer func() {
 		if err != nil {
 			Remove(dir)
-			staged, dir = nil, ""
+			staged, marks, dir = nil, nil, ""
 		}
 	}()
 	for i, p := range paths {
@@ -100,23 +110,27 @@ func Stage(paths []string) (staged []string, dir string, err error) {
 		// a name.
 		sub := filepath.Join(dir, strconv.Itoa(i))
 		if err := winpath.Mkdir(sub, 0o755); err != nil {
-			return nil, dir, err
+			return nil, nil, dir, err
 		}
 		to := filepath.Join(sub, filepath.Base(p))
-		if err := put(p, to); err != nil {
-			return nil, dir, fmt.Errorf("stage %s: %w", p, err)
+		m := Marks{}
+		if err := put(p, to, "", m); err != nil {
+			return nil, nil, dir, fmt.Errorf("stage %s: %w", p, err)
 		}
-		staged = append(staged, to)
+		staged, marks = append(staged, to), append(marks, m)
 	}
-	return staged, dir, nil
+	return staged, marks, dir, nil
 }
 
-// put stages the entry from at to.
-func put(from, to string) error {
+// put stages the entry from at to and notes its stamp in marks as rel.
+func put(from, to, rel string, marks Marks) error {
 	fi, err := winpath.Lstat(from)
 	if err != nil {
 		return readErr(err)
 	}
+	// Before its content is linked, read or listed: a change after this makes
+	// the original differ from its mark.
+	marks[rel], _ = platform.Stamp(from)
 	switch {
 	case fi.Mode()&(fs.ModeSymlink|fs.ModeIrregular) != 0:
 		target, err := winpath.Readlink(from)
@@ -128,7 +142,8 @@ func put(from, to string) error {
 	case fi.IsDir():
 		// Owner rwx is forced on purpose: the folder must be writable to be
 		// filled and later removed, so a read-only original (0o555) would
-		// break both. Folder permissions are not part of the staged copy.
+		// break both. Folder permissions are not part of the staged copy,
+		// the attributes of Windows are (folderMeta).
 		if err := winpath.Mkdir(to, fi.Mode().Perm()|0o700); err != nil {
 			return err
 		}
@@ -137,39 +152,31 @@ func put(from, to string) error {
 			return readErr(err)
 		}
 		for _, e := range ents {
-			if err := put(filepath.Join(from, e.Name()), filepath.Join(to, e.Name())); err != nil {
+			if err := put(filepath.Join(from, e.Name()), filepath.Join(to, e.Name()), filepath.Join(rel, e.Name()), marks); err != nil {
 				return err
 			}
 		}
-		return winpath.Chtimes(to, fi.ModTime(), fi.ModTime())
+		return folderMeta(from, to, fi)
 	default:
-		if winpath.Link(from, to) == nil {
+		if link(from, to) == nil {
 			return nil
 		}
-		return copyFile(from, to, fi)
+		return copyFile(from, to)
 	}
 }
 
-// copyFile copies the file from to the new file to, for volumes without
-// hard links.
-func copyFile(from, to string, fi fs.FileInfo) error {
-	src, err := winpath.Open(from)
-	if err != nil {
-		return readErr(err)
+// copyFile copies the file from to the new file to where a hard link fails, as
+// a job copies: with its attributes and other streams (the mark as downloaded).
+func copyFile(from, to string) error {
+	err := winpath.Err(local.FS{}.CopyFile(context.Background(), from, to, false, nil))
+	if errors.Is(err, fs.ErrPermission) { // which side is denied?
+		src, rerr := winpath.Open(from)
+		if rerr != nil {
+			return readErr(rerr)
+		}
+		src.Close()
 	}
-	defer src.Close()
-	dst, err := winpath.OpenFile(to, os.O_WRONLY|os.O_CREATE|os.O_EXCL, fi.Mode().Perm())
-	if err != nil {
-		return err
-	}
-	_, err = io.Copy(dst, src)
-	if cerr := dst.Close(); err == nil {
-		err = cerr
-	}
-	if err != nil {
-		return err
-	}
-	return winpath.Chtimes(to, fi.ModTime(), fi.ModTime())
+	return err
 }
 
 // Remove removes the staging folder dir from Stage, and the process's

@@ -218,12 +218,14 @@ func TestSearchPanelStop(t *testing.T) {
 	if !searching(l) {
 		t.Fatal("not searching")
 	}
+	logged := logsCommands(t)
 	d.tabTo(&s.run.Clickable)
 	d.key(key.NameSpace, 0)
 	d.settle()
 	if !l.Stopped || l.Loading || !s.open {
 		t.Fatalf("stopped %v loading %v open %v", l.Stopped, l.Loading, s.open)
 	}
+	logged("Search STOP (button)")
 }
 
 // fromSuggested returns the texts of the completions of From.

@@ -147,7 +147,7 @@ func (s *pathSuggest) dirOf(parent string) string {
 	if parent == "" {
 		return s.base
 	}
-	d := expandPath(parent)
+	d := expandIn(s.base, parent)
 	if filepath.IsAbs(d) {
 		return d
 	}
@@ -169,12 +169,17 @@ func folderOf(p string) string {
 }
 
 // notFull is the error for a typed path that winpath.Resolve cannot tell.
-func notFull(p string) error { return errors.New(quoteName(p) + " is not a full path") }
+// p may have marks (command.Args.Marked).
+func notFull(p string) error {
+	return errors.New(quoteName(command.Unmark(p)) + " is not a full path")
+}
 
-// goPath returns the location that p, typed by the user, means in a lister
-// at the location at: variables expanded, a relative path from folderOf(at).
+// goPath returns the location that p, typed by the user or a value with
+// marks, means in a lister at the location at: variables expanded
+// (expandIn), a relative path from folderOf(at).
 func goPath(at, p string) (string, error) {
-	full, ok := app.Location(folderOf(at), expandPath(p))
+	base := folderOf(at)
+	full, ok := app.Location(base, expandIn(base, p))
 	if !ok {
 		return "", notFull(p)
 	}
@@ -219,8 +224,27 @@ func searchEditPath(p string) string {
 	return q.From
 }
 
-// expandPath expands %VAR% and a leading ~ in a typed path.
-func expandPath(s string) string {
+// expandIn is expandPath for a path typed in the folder base ("": none). A
+// path that begins with base, as the path bar and the field From show it,
+// means that folder, also if its name looks like a variable; only the rest is
+// expanded.
+func expandIn(base, p string) string {
+	if base == "" {
+		return expandPath(p)
+	}
+	rest, ok := winpath.Rest(p, base)
+	if !ok {
+		return expandPath(p)
+	}
+	return p[:len(p)-len(rest)] + command.Unmark(platform.ExpandEnv(rest))
+}
+
+// expandPath expands %VAR% and a leading ~ in a typed path, but not in what
+// a placeholder stands for if s has marks (command.Args.Marked). The result
+// has none.
+func expandPath(s string) string { return command.Unmark(expandMarked(s)) }
+
+func expandMarked(s string) string {
 	s = platform.ExpandEnv(s)
 	if s == "~" || strings.HasPrefix(s, `~\`) || strings.HasPrefix(s, "~/") {
 		if home, err := os.UserHomeDir(); err == nil {

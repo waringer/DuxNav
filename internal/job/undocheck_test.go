@@ -235,6 +235,9 @@ func TestRetryFailedUndo(t *testing.T) {
 	}
 	r := wait(t, q, id)
 	noErrors(t, r)
+	if r.RetryOf != u.ID || !r.RetryAll {
+		t.Fatalf("retry of %d, all %v", r.RetryOf, r.RetryAll)
+	}
 	if r.Spec.Kind != Undo || len(r.Spec.Undo) != 1 || !samePath(r.Spec.Undo[0].To, fail) || r.Spec.Undo[0].Stamp == nil {
 		t.Fatalf("retried %+v", r.Spec.Undo)
 	}

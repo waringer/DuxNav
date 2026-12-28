@@ -504,7 +504,7 @@ func (u *Window) editKeys(area, cursorKey string, f func()) {
 	}
 	st.exists, st.plain = true, true
 	doc := st.doc()
-	noteOwn(&u.keymapOwn, canonKey(doc))
+	u.keymapOwn.Note(canonKey(doc))
 	u.keymapSaver.save(doc)
 	u.refreshKeyRows(area, cursorKey)
 }

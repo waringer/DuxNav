@@ -343,12 +343,17 @@ func (p *toolPanel) cursorTo(place toolRow) bool {
 // toolNewMenu fills the menu "New" of the cursor row of panel p.
 func (u *Window) toolNewMenu(p *toolPanel, b *menuBuilder) { u.toolNewMenuEnd(p, b, false) }
 
-// toolNewMenuEnd is toolNewMenu, with end for entries at the end.
+// toolNewMenuEnd is toolNewMenu, with end for entries at the end: not as
+// commands, which add at the cursor.
 func (u *Window) toolNewMenuEnd(p *toolPanel, b *menuBuilder, end bool) {
 	for _, kind := range p.doc.newKinds() {
-		_, err := u.toolNewPlace(p, kind, end)
+		if !end {
+			u.pageItem(b, dwidget.MenuItem{Label: toolNewLabel(p.doc, kind)}, u.keys.menus, "Toolbars NEW="+toolNewArgs[kind])
+			continue
+		}
+		_, err := u.toolNewPlace(p, kind, true)
 		b.add(dwidget.MenuItem{Label: toolNewLabel(p.doc, kind), Disabled: err != nil},
-			func(gtx layout.Context) { u.toolNewActionAt(gtx, p, kind, end) })
+			func(gtx layout.Context) { u.toolNewActionAt(gtx, p, kind, true) })
 	}
 	b.sep()
 	p.doc.newMenu(b, end)
@@ -359,17 +364,15 @@ func (u *Window) toolNewMenuEnd(p *toolPanel, b *menuBuilder, end bool) {
 // pos: New at the end, and the command list.
 func (u *Window) toolFreeMenu(p *toolPanel, pos image.Point) {
 	var b menuBuilder
-	keyOf := func(flag string) string { return shortcutIn(u.keys.menus, "Toolbars "+flag) }
 	first := p.doc.newKinds()[0] // goes wherever any can
 	_, err := u.toolNewPlace(p, first, true)
 	b.subItem(dwidget.MenuItem{Label: "New", Disabled: err != nil},
 		func(b *menuBuilder) { u.toolNewMenuEnd(p, b, true) })
 	p.doc.freeMenu(&b)
-	p.foldMenu(&b, false)
+	u.foldMenu(p, &b, false)
 	if !noCommands(p.doc) {
 		b.sep()
-		b.add(dwidget.MenuItem{Label: "Commands", Shortcut: keyOf("COMMANDS"), Checked: u.toolCmds.show},
-			func(layout.Context) { u.toggleToolCmds() })
+		u.pageItem(&b, dwidget.MenuItem{Label: "Commands", Checked: u.toolCmds.show}, u.keys.menus, "Toolbars COMMANDS")
 	}
 	u.openMenu(&b, pos)
 }

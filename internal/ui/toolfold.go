@@ -4,8 +4,6 @@ import (
 	"strconv"
 	"strings"
 
-	"gioui.org/layout"
-
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -231,20 +229,20 @@ func (p *toolPanel) foldKeyPress(right bool) {
 
 // foldMenu adds the entries for folding to a menu of panel p: Collapse or
 // Expand for the cursor row (row), Collapse all and Expand all.
-func (p *toolPanel) foldMenu(b *menuBuilder, row bool) {
+func (u *Window) foldMenu(p *toolPanel, b *menuBuilder, row bool) {
+	add := func(label, v string) {
+		u.pageItem(b, dwidget.MenuItem{Label: label}, u.keys.menus, "Toolbars FOLD="+v)
+	}
 	b.sep()
 	if row {
 		label, v := "Collapse", foldCollapse
 		if k, ok := p.cursorIndex(); ok && p.isCollapsed(k) {
 			label, v = "Expand", foldExpand
 		}
-		b.add(dwidget.MenuItem{Label: label, Disabled: !p.foldEnabled(v)},
-			func(layout.Context) { p.fold(v) })
+		add(label, v)
 	}
-	b.add(dwidget.MenuItem{Label: "Collapse all", Disabled: !p.foldEnabled(foldAll)},
-		func(layout.Context) { p.fold(foldAll) })
-	b.add(dwidget.MenuItem{Label: "Expand all", Disabled: !p.foldEnabled(foldNone)},
-		func(layout.Context) { p.fold(foldNone) })
+	add("Collapse all", foldAll)
+	add("Expand all", foldNone)
 }
 
 // cursorIndex returns the index into rows of the cursor row.

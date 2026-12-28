@@ -44,9 +44,10 @@ type PathQuery struct {
 // PathValue returns path p as a value of a command line: quoted when it
 // holds a space or a character the parser would read otherwise. A file
 // (not dir) gets a space after it, a folder none: its entries may follow.
+// Variables stay, as p may begin with what was typed.
 func PathValue(p string, dir bool) string {
 	if strings.ContainsAny(p, " \t\"{}=") {
-		p = Quote(p)
+		p = quoteTyped(p)
 	}
 	if !dir {
 		p += " "

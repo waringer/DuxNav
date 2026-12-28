@@ -18,7 +18,7 @@ import (
 // panelToolbars has every kind of row and entries left out: an unknown
 // field, a button whose submenu item fails, one that cannot be decoded and
 // a toolbar that cannot be decoded.
-const panelToolbars = `{"version": 1, "extra": 1, "toolbars": [
+const panelToolbars = `{"version": 2, "extra": 1, "toolbars": [
 	{"name": "Main", "buttons": [
 		{"text": "Copy", "icon": "tabler:copy", "tip": "Copy it", "command": "Copy"},
 		{"separator": true},

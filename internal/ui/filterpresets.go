@@ -128,7 +128,7 @@ func (u *Window) setFilterPresets(ps []filterPreset) {
 	sortFilterPresets(ps)
 	u.filterPresets = ps
 	doc := filterPresetsDocOf(ps)
-	noteOwn(&u.filterPresetsOwn, canonKey(doc))
+	u.filterPresetsOwn.Note(canonKey(doc))
 	u.filterPresetsSaver.save(doc)
 	u.invalidate()
 }
@@ -214,14 +214,14 @@ func (u *Window) filterPresetMissing(name string) {
 // changes nothing. Tabs keep their filters either way (they are copies).
 func (u *Window) reloadFilterPresets(r filterPresetsRead) {
 	switch {
-	case r.exists && r.err == nil && u.filterPresetsErr == nil && slices.Contains(u.filterPresetsOwn, r.key):
+	case r.exists && r.err == nil && u.filterPresetsErr == nil && u.filterPresetsOwn.Read(r.key, u.filterPresetsSaver.idle()):
 		return
 	case r.err != nil:
 		dlog.Errorf("filters: %v", r.err)
 		u.filterPresetsErr = r.err
 		u.showConfigError(filterPresetsFile, configErrRead, "Filters", fmt.Sprintf("%s cannot be read:\n%v\nThe named filters stay as they were; saving, renaming and deleting them are off until the file can be read again.", filterPresetsFile, r.err))
 	default:
-		u.filterPresets, u.filterPresetsErr = r.ps, nil
+		u.filterPresets, u.filterPresetsErr, u.filterPresetsOwn = r.ps, nil, nil
 		u.closeConfigError(filterPresetsFile)
 	}
 	u.invalidate()

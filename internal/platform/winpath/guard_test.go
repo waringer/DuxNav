@@ -45,6 +45,7 @@ var allowed = []struct{ path, pkgs, why string }{
 	{"internal/platform/elevation/", "windows", "names of pipes, the shell"},
 	{"internal/platform/exactdir_windows.go", "windows", "a name in an open folder, for the NT calls, which take it exactly"},
 
+	{"internal/platform/hdrop/", "windows", "the list of files for other programs, as Explorer writes it"},
 	{"internal/platform/icon_windows.go", "syscall", "the shell"},
 	{"internal/platform/instance/", "os windows", "names of pipes and mutexes"},
 	{"internal/platform/link_windows.go", "syscall", "texts with variables"},

@@ -5,8 +5,6 @@ import (
 	"slices"
 	"strings"
 
-	"gioui.org/layout"
-
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -237,10 +235,11 @@ func setButtonField(b *toolButton, path []int, name, text string) error {
 func (d toolbarsDoc) rowMenu(b *menuBuilder) {
 	u := d.u
 	bar, err := u.toolCursorBar("SHOW")
-	b.add(dwidget.MenuItem{Label: "Shown", Disabled: err != nil,
-		Checked: err == nil && !u.toolbarsState.bars[bar].hidden},
-		func(layout.Context) { u.toggleToolShown() })
-	u.toolbarLayoutMenu(b, bar, err != nil, func(change func(tb *toolbarState)) { u.setToolLayout("POSITION", change) })
+	u.pageItem(b, dwidget.MenuItem{Label: "Shown", Checked: err == nil && !u.toolbarsState.bars[bar].hidden},
+		u.keys.menus, "Toolbars SHOW")
+	u.toolbarLayoutMenu(b, bar, err != nil, func(b *menuBuilder, it dwidget.MenuItem, arg string, _ func(tb *toolbarState)) {
+		u.pageItem(b, it, u.keys.menus, "Toolbars "+arg)
+	})
 	u.toolResetMenu(b, true)
 }
 

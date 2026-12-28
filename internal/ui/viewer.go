@@ -15,6 +15,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/thumbs"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -45,6 +46,8 @@ var (
 		}
 		return thumbs.FitReader(f.path, r, r.Size(), w, h)
 	}
+	// viewerVolume is the volume of a file: each is read from on its own.
+	viewerVolume = winpath.VolumeKey
 )
 
 // viewerFile is a file for the viewer: read through src if set (a folder
@@ -92,6 +95,7 @@ type viewerJob struct {
 	key  viewerKey
 	src  vfs.RangeReader // see viewerFile
 	name string          // of the file
+	vol  string          // viewerVolume of the file
 	gen  uint64
 }
 
@@ -118,9 +122,9 @@ type viewerView struct {
 	asked   viewerKey
 	askedAt time.Time
 	gen     uint64
-	busy    bool       // a decode runs
-	queued  *viewerJob // to run when it ends: only the last one counts
-	jobs    int        // decodes started, for the tests
+	busy    map[string]bool // volumes a decode runs on: a drive that hangs holds up only its own
+	queued  *viewerJob      // to run when the one on its volume ends: only the last one counts
+	jobs    int             // decodes started, for the tests
 
 	// What is shown: the picture of shown, or note.
 	shown   viewerKey
@@ -131,9 +135,9 @@ type viewerView struct {
 	note    string
 	name    string // of the file shown
 	bytes   int64
-	text    *viewerText // the text of shown, if it is one
-	hex     *hexDoc     // the bytes of shown, if shown as hex
-	hexBusy bool        // a block of a hex view is read
+	text    *viewerText     // the text of shown, if it is one
+	hex     *hexDoc         // the bytes of shown, if shown as hex
+	hexBusy map[string]bool // volumes a block of a hex view is read from
 	modeBtn viewerModeButtons
 	// modeRects are the buttons of the modes in the info line (for the
 	// tests).
@@ -147,6 +151,7 @@ func newViewerView() viewerView {
 		side:  widget.Splitter{Axis: layout.Horizontal, Bar: 4, MinSize: viewerMinSize, Size: viewerDefaultSide},
 		mid:   widget.Splitter{Bar: 4, MinSize: viewerMinSize, MinSecond: viewerMinSize},
 		below: widget.Splitter{Axis: layout.Vertical, Bar: 4, MinSize: viewerMinSize, Size: viewerDefaultLow, SizeSecond: true},
+		busy:  map[string]bool{}, hexBusy: map[string]bool{},
 	}
 }
 
@@ -257,20 +262,21 @@ func (u *Window) updateViewer(box image.Point) {
 	}
 	v.asked, v.askedAt = k, now
 	v.gen++
-	j := viewerJob{key: k, src: viewerSource(u.lister()), name: e.Name, gen: v.gen}
-	if v.busy {
+	j := viewerJob{key: k, src: viewerSource(u.lister()), name: e.Name, vol: viewerVolume(path), gen: v.gen}
+	time.AfterFunc(viewerLoadingDelay, u.invalidate)
+	v.queued = nil // left by the cursor
+	if v.busy[j.vol] {
 		v.queued = &j
 		return
 	}
 	u.runViewerJob(j)
-	time.AfterFunc(viewerLoadingDelay, u.invalidate)
 }
 
 // runViewerJob decodes the picture or reads the text of j on a goroutine;
-// one at a time.
+// one at a time on each volume.
 func (u *Window) runViewerJob(j viewerJob) {
 	v := &u.viewer
-	v.busy = true
+	v.busy[j.vol] = true
 	v.jobs++
 	file := viewerFile{j.key.path, j.src}
 	go func() {
@@ -290,7 +296,7 @@ func (u *Window) runViewerJob(j viewerJob) {
 			img, full, err = viewerDecode(file, j.key.box.X, j.key.box.Y)
 		}
 		u.post(func() {
-			v.busy = false
+			delete(v.busy, j.vol)
 			if j.gen == v.gen {
 				if !j.key.sameFile(v.shown) || j.key.mode != v.shown.mode {
 					v.tv.reset() // a new file starts at the top
@@ -310,7 +316,7 @@ func (u *Window) runViewerJob(j viewerJob) {
 					v.imgSz, v.full = img.Bounds().Size(), full
 				}
 			}
-			if q := v.queued; q != nil {
+			if q := v.queued; q != nil && !v.busy[q.vol] {
 				v.queued = nil
 				if q.gen == v.gen {
 					u.runViewerJob(*q)

@@ -20,9 +20,6 @@ import (
 // (toolbardefault.go).
 const toolbarsFile = "toolbars.json"
 
-// toolbarMigrations of toolbars.json; version 1 is the first.
-var toolbarMigrations = []config.Migration{func(map[string]any) error { return nil }}
-
 // toolbarDef is a toolbar as written in toolbars.json.
 type toolbarDef struct {
 	Name string `json:"name,omitempty"`
@@ -260,18 +257,22 @@ func (s *toolbarsState) defs() []toolbarDef {
 // savedToolbar is a toolbar as saved: entries that cannot be read stay as
 // written.
 type savedToolbar struct {
-	Name     string `json:"name,omitempty"`
+	Name string `json:"name,omitempty"`
+	// Default stands for the buttons of a default toolbar that are not
+	// changed (restoreArgs); Buttons is nil then.
+	Default  string `json:"default,omitempty"`
 	Hidden   bool   `json:"hidden,omitempty"`
 	Position string `json:"position,omitempty"`
 	Row      string `json:"row,omitempty"`
 	Align    string `json:"align,omitempty"`
 	Offset   *int   `json:"offset,omitempty"`
-	Buttons  []any  `json:"buttons"`
+	Buttons  *[]any `json:"buttons,omitempty"`
 }
 
 // doc returns toolbars.json to save: the reference to its schema, the
 // entries that cannot be read and the unknown fields as written, the
-// others from their definitions.
+// others from their definitions. A toolbar with the buttons of a default
+// toolbar only refers to it, so that it follows changes of the default.
 func (s *toolbarsState) doc() map[string]any {
 	d := map[string]any{}
 	for k, v := range s.rawOther {
@@ -286,13 +287,17 @@ func (s *toolbarsState) doc() map[string]any {
 			continue
 		}
 		st := savedToolbar{Name: tb.name, Hidden: tb.hidden, Position: positionOf(tb.bottom),
-			Row: rowOf(tb.sameRow), Align: alignOf(tb.right), Offset: offsetOf(tb.placed, tb.offset), Buttons: make([]any, 0, len(tb.buttons))}
-		for _, b := range tb.buttons {
-			if b.decoded {
-				st.Buttons = append(st.Buttons, b.def)
-			} else {
-				st.Buttons = append(st.Buttons, b.raw)
+			Row: rowOf(tb.sameRow), Align: alignOf(tb.right), Offset: offsetOf(tb.placed, tb.offset)}
+		if st.Default = defaultButtonsOf(tb.buttons); st.Default == "" {
+			bs := make([]any, 0, len(tb.buttons))
+			for _, b := range tb.buttons {
+				if b.decoded {
+					bs = append(bs, b.def)
+				} else {
+					bs = append(bs, b.raw)
+				}
 			}
+			st.Buttons = &bs
 		}
 		bars = append(bars, st)
 	}
@@ -454,6 +459,8 @@ func parseToolbars(raws []json.RawMessage) ([]toolbarDef, []toolbarState, []stri
 			Row      string `json:"row"`
 			Align    string `json:"align"`
 			Offset   *int   `json:"offset"`
+			// Default is a default toolbar whose buttons it has (restoreArgs).
+			Default *string `json:"default"`
 			// Gap and Over (U1f1, U1f2 drafts) are read and dropped.
 			Gap     json.RawMessage   `json:"gap"`
 			Over    json.RawMessage   `json:"over"`
@@ -472,6 +479,10 @@ func parseToolbars(raws []json.RawMessage) ([]toolbarDef, []toolbarState, []stri
 		if err == nil {
 			err = checkOffset(tb.Offset)
 		}
+		var std toolbarDef
+		if err == nil && tb.Default != nil {
+			std, err = defaultReferred(*tb.Default, tb.Buttons != nil)
+		}
 		if err != nil {
 			ps = append(ps, fmt.Sprintf("toolbar %d: %v", i+1, err))
 			bars = append(bars, toolbarState{raw: raw, err: err})
@@ -488,6 +499,10 @@ func parseToolbars(raws []json.RawMessage) ([]toolbarDef, []toolbarState, []stri
 		bs := toolbarState{name: tb.Name, hidden: tb.Hidden, bottom: bottom, sameRow: same, right: right, placed: tb.Offset != nil, raw: raw}
 		if tb.Offset != nil {
 			bs.offset = *tb.Offset
+		}
+		if tb.Default != nil {
+			def.Buttons = std.Buttons
+			bs.buttons = barsOf([]toolbarDef{std})[0].buttons
 		}
 		for k, rb := range tb.Buttons {
 			var b toolButton

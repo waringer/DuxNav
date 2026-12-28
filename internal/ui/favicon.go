@@ -412,6 +412,10 @@ func (u *Window) setTargetIcon(icon string) {
 		if i < 0 {
 			return
 		}
+		if err := u.favorites.Err; err != nil {
+			u.showError("Favorites", fmt.Sprintf("%s cannot be read, so the icon is not changed:\n%v", app.FavoritesFile, err))
+			return
+		}
 		u.favorites.SetIcon(i, icon)
 	}
 	if file, _, ok := app.ParseFileIcon(icon); ok {

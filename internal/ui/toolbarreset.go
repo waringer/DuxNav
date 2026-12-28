@@ -1,6 +1,9 @@
 package ui
 
 import (
+	"encoding/json"
+	"errors"
+	"fmt"
 	"slices"
 	"strings"
 
@@ -37,6 +40,59 @@ func defaultToolbarNamed(name string) (toolbarDef, bool) {
 	return toolbarDef{}, false
 }
 
+// defaultReferred returns the default toolbar that "default": name of a
+// toolbar refers to, or why it cannot; buttons is whether the toolbar
+// lists buttons too.
+func defaultReferred(name string, buttons bool) (toolbarDef, error) {
+	def, ok := defaultToolbarNamed(name)
+	if !ok {
+		return def, fmt.Errorf(`unknown default toolbar "%s" (%s)`, name, strings.Join(restoreArgs, ", "))
+	}
+	if buttons {
+		return def, errors.New("default or buttons, not both")
+	}
+	return def, nil
+}
+
+// defaultButtonsOf returns the default toolbar (as in restoreArgs) that has
+// just the buttons bs, "" if none has.
+func defaultButtonsOf(bs []buttonState) string {
+	defs := make([]toolButton, len(bs))
+	for i, b := range bs {
+		if !b.decoded || b.err != nil {
+			return ""
+		}
+		defs[i] = b.def
+	}
+	key := buttonsKey(defs)
+	if key == "" {
+		return ""
+	}
+	for _, tb := range defaultToolbars() {
+		if buttonsKey(tb.Buttons) == key {
+			return strings.ToLower(tb.Name)
+		}
+	}
+	return ""
+}
+
+// followedName returns the name of the default toolbar whose buttons bs
+// are, "" if none: the toolbar with them follows it.
+func followedName(bs []buttonState) string {
+	def, _ := defaultToolbarNamed(defaultButtonsOf(bs))
+	return def.Name
+}
+
+// buttonsKey returns bs as JSON, for comparing: missing and empty fields
+// are the same.
+func buttonsKey(bs []toolButton) string {
+	data, err := json.Marshal(bs)
+	if err != nil {
+		return ""
+	}
+	return string(data)
+}
+
 // hasBar reports whether a toolbar called name (any case) is in s.
 func (s *toolbarsState) hasBar(name string) bool {
 	return slices.ContainsFunc(s.bars, func(tb toolbarState) bool {
@@ -44,8 +100,9 @@ func (s *toolbarsState) hasBar(name string) bool {
 	})
 }
 
-// resetBar makes toolbar bar its default toolbar again: buttons and
-// place, shown; with apply false it only reports whether it can.
+// resetBar gives toolbar bar the buttons of its default toolbar again; its
+// name, place and whether it is shown stay. With apply false it only
+// reports whether it can.
 func (s *toolbarsState) resetBar(bar int, apply bool) error {
 	if bar < 0 || bar >= len(s.bars) || s.bars[bar].err != nil {
 		return errToolOutside
@@ -55,7 +112,7 @@ func (s *toolbarsState) resetBar(bar int, apply bool) error {
 		return errToolNotDefault
 	}
 	if apply {
-		s.bars[bar] = barsOf([]toolbarDef{def})[0]
+		s.bars[bar].buttons = barsOf([]toolbarDef{def})[0].buttons
 	}
 	return nil
 }
@@ -97,8 +154,8 @@ func (u *Window) resetToolbarEnabled() error {
 	return u.toolbarsState.resetBar(bar, false)
 }
 
-// resetToolbar resets the toolbar of the cursor row to its default
-// toolbar; why it cannot is said in the status row.
+// resetToolbar gives the toolbar of the cursor row its default buttons
+// again; why it cannot is said in the status row.
 func (u *Window) resetToolbar() {
 	p := &u.toolPanel
 	if err := u.resetToolbarEnabled(); err != nil {
@@ -176,14 +233,11 @@ func (u *Window) restoreToolbar(name string, end bool) {
 // toolResetMenu adds the resets to b, the menu of the cursor row or (row
 // false) of the free area of the page "Toolbars".
 func (u *Window) toolResetMenu(b *menuBuilder, row bool) {
-	keyOf := func(flag string) string { return shortcutIn(u.keys.menus, "Toolbars "+flag) }
 	b.sep()
 	if row {
-		b.add(dwidget.MenuItem{Label: "Reset to default", Shortcut: keyOf("RESET"),
-			Disabled: u.resetToolbarEnabled() != nil}, func(layout.Context) { u.resetToolbar() })
+		u.pageItem(b, dwidget.MenuItem{Label: "Reset to default"}, u.keys.menus, "Toolbars RESET")
 	}
-	b.add(dwidget.MenuItem{Label: "Reset all toolbars…", Shortcut: keyOf("RESETALL"),
-		Disabled: u.resetAllToolbarsEnabled() != nil}, func(layout.Context) { u.resetAllToolbarsAsk() })
+	u.pageItem(b, dwidget.MenuItem{Label: "Reset all toolbars…"}, u.keys.menus, "Toolbars RESETALL")
 }
 
 // toolRestoreMenu adds the submenu "Default toolbar" to b, the menu New
@@ -191,9 +245,13 @@ func (u *Window) toolResetMenu(b *menuBuilder, row bool) {
 func (u *Window) toolRestoreMenu(b *menuBuilder, end bool) {
 	b.subItem(dwidget.MenuItem{Label: "Default toolbar"}, func(sb *menuBuilder) {
 		for _, tb := range defaultToolbars() {
-			_, _, err := u.restoreToolbarPlace(tb.Name, end)
+			if !end {
+				u.pageItem(sb, dwidget.MenuItem{Label: tb.Name}, u.keys.menus, "Toolbars RESTORE="+strings.ToLower(tb.Name))
+				continue
+			}
+			_, _, err := u.restoreToolbarPlace(tb.Name, true)
 			sb.add(dwidget.MenuItem{Label: tb.Name, Disabled: err != nil},
-				func(layout.Context) { u.restoreToolbar(tb.Name, end) })
+				func(layout.Context) { u.restoreToolbar(tb.Name, true) })
 		}
 	})
 }

@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
-	"unicode/utf16"
 
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -145,7 +144,7 @@ func ParseInfo(b []byte) (Info, error) {
 	if len(u) == 0 {
 		return Info{}, errBadInfo
 	}
-	info.Path = string(utf16.Decode(u))
+	info.Path = winpath.FromUTF16(u)
 	return info, nil
 }
 

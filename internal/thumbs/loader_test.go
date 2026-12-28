@@ -5,6 +5,10 @@ import (
 	"image"
 	"image/png"
 	"io"
+	"runtime"
+	"strconv"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 )
@@ -20,7 +24,7 @@ func TestLoaderOrder(t *testing.T) {
 	l.pending[req(4)] = &lreq{frame: 0, seq: 9}
 	var got []string
 	for {
-		r, q := l.next()
+		r, q := l.next("")
 		if q == nil {
 			break
 		}
@@ -34,7 +38,7 @@ func TestLoaderOrder(t *testing.T) {
 	l = &Loader{pending: map[Req]*lreq{}}
 	l.pending[req(1)] = &lreq{frame: 5, seq: 1}
 	l.pending[Req{Path: "s"}] = &lreq{frame: 1, seq: 9}
-	if r, _ := l.next(); r.Path != "s" {
+	if r, _ := l.next(""); r.Path != "s" {
 		t.Fatalf("first %q, want the size", r.Path)
 	}
 
@@ -60,6 +64,68 @@ func take(t *testing.T, l *Loader, n int) []Result {
 		time.Sleep(5 * time.Millisecond)
 	}
 	return res
+}
+
+// Pictures on a drive that does not answer hold up only those on it; the
+// workers end when nothing waits for them.
+func TestLoaderHangingDrive(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("volumes")
+	}
+	hang := make(chan struct{})
+	var once sync.Once
+	release := func() { once.Do(func() { close(hang) }) }
+	defer release()
+	var slow atomic.Int32
+	l := NewLoader(4, nil)
+	l.load = func(_ *Cache, r Req) Result {
+		if r.Path[0] == 'N' {
+			slow.Add(1)
+			<-hang
+		}
+		return Result{Req: r}
+	}
+	want := func(vol string, n int) {
+		for i := range n {
+			l.Want(Req{Path: vol + strconv.Itoa(i), Px: 1})
+		}
+	}
+	want(`N:\`, 20)
+	for end := time.Now().Add(10 * time.Second); int(slow.Load()) < l.workers; time.Sleep(time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatalf("%d workers", slow.Load())
+		}
+	}
+	want(`C:\`, 10)
+	for _, r := range take(t, l, 10) {
+		if r.Path[0] != 'C' {
+			t.Fatalf("%s is done", r.Path)
+		}
+	}
+	if n := int(slow.Load()); n != l.workers {
+		t.Fatalf("%d pictures hang, want %d", n, l.workers)
+	}
+	live := func(want int) {
+		t.Helper()
+		for end := time.Now().Add(10 * time.Second); ; time.Sleep(time.Millisecond) {
+			l.mu.Lock()
+			n := len(l.live)
+			l.mu.Unlock()
+			if n == want {
+				return
+			}
+			if time.Now().After(end) {
+				t.Fatalf("workers on %d volumes, want %d", n, want)
+			}
+		}
+	}
+	live(1)
+	l.Close()
+	release()
+	live(0)
+	if n := int(slow.Load()); n != l.workers {
+		t.Fatalf("%d pictures read after Close", n-l.workers)
+	}
 }
 
 // TestSquareSmall: a picture smaller than the square is not scaled up; it

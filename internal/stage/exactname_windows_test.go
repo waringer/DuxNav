@@ -31,7 +31,7 @@ func TestStageLinkInexact(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := put(from, to); err != nil {
+	if err := put(from, to, "", Marks{}); err != nil {
 		t.Fatal(err)
 	}
 	for _, p := range []string{from, to} {
@@ -57,7 +57,7 @@ func TestStageErrorPaths(t *testing.T) {
 		}
 	}
 	gone := filepath.Join(dir, "gone.")
-	_, _, err := Stage([]string{gone})
+	_, _, _, err := Stage([]string{gone})
 	check("missing", err, gone)
 	if !errors.Is(err, fs.ErrNotExist) {
 		t.Errorf("missing: %v is not ErrNotExist", err)
@@ -73,7 +73,7 @@ func TestStageErrorPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer windows.CloseHandle(h)
-	_, _, err = Stage([]string{filepath.Join(dir, "foo.")})
+	_, _, _, err = Stage([]string{filepath.Join(dir, "foo.")})
 	check("inside", err, filepath.Join(dir, "foo.", "in"))
 
 	link := winpath.Err(&os.LinkError{Op: "symlink", Old: `\\?\UNC\srv\sh\a.`, New: long + "b.", Err: fs.ErrPermission})
@@ -100,7 +100,7 @@ func TestStageExactNames(t *testing.T) {
 		t.Fatal(err)
 	}
 	link := os.Symlink(`..\src`, long+`src\foo.\up`)
-	staged, sdir, err := Stage([]string{filepath.Join(dir, "src", "foo.")})
+	staged, _, sdir, err := Stage([]string{filepath.Join(dir, "src", "foo.")})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func TestStageRelativeFolderLink(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := put(from, to); err != nil {
+	if err := put(from, to, "", Marks{}); err != nil {
 		t.Fatal(err)
 	}
 	if fi, err := os.Stat(to); err != nil || !fi.IsDir() {

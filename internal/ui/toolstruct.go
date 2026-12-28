@@ -367,15 +367,11 @@ func isFKey(n key.Name) bool {
 // toolContextMenu opens the menu of the cursor row of panel p at pos.
 func (u *Window) toolContextMenu(p *toolPanel, pos image.Point) {
 	var b menuBuilder
-	_, ok := p.cursorRow()
-	edit := ok && p.doc.locked() == nil && !p.edit.on
 	// A toolbar can be added wherever anything can.
-	keyOf := func(flag string) string { return shortcutIn(u.keys.menus, "Toolbars "+flag) }
-	b.subItem(dwidget.MenuItem{Label: "New", Shortcut: keyOf("ADD"), Disabled: u.toolNewEnabled(p, p.doc.newKinds()[0]) != nil},
+	b.subItem(dwidget.MenuItem{Label: "New", Shortcut: shortcutIn(u.keys.menus, "Toolbars ADD"), Disabled: u.toolNewEnabled(p, p.doc.newKinds()[0]) != nil},
 		func(b *menuBuilder) { u.toolNewMenu(p, b) })
 	b.sep()
-	b.add(dwidget.MenuItem{Label: "Edit", Shortcut: keyOf("EDIT"), Disabled: !edit},
-		func(gtx layout.Context) { u.startToolEdit(gtx, p) })
+	u.pageItem(&b, dwidget.MenuItem{Label: "Edit"}, u.keys.menus, "Toolbars EDIT")
 	for _, item := range []struct {
 		act   int
 		label string
@@ -385,15 +381,13 @@ func (u *Window) toolContextMenu(p *toolPanel, pos image.Point) {
 		{toolActDuplicate, "Duplicate"},
 		{toolActRemove, "Remove"},
 	} {
-		b.add(dwidget.MenuItem{Label: item.label, Shortcut: keyOf(toolStructArgs[item.act]), Disabled: u.toolStructEnabled(p, item.act) != nil},
-			func(gtx layout.Context) { u.toolStructAction(gtx, p, item.act) })
+		u.pageItem(&b, dwidget.MenuItem{Label: item.label}, u.keys.menus, "Toolbars "+toolStructArgs[item.act])
 	}
 	p.doc.rowMenu(&b)
-	p.foldMenu(&b, true)
+	u.foldMenu(p, &b, true)
 	if !noCommands(p.doc) {
 		b.sep()
-		b.add(dwidget.MenuItem{Label: "Commands", Shortcut: keyOf("COMMANDS"), Checked: u.toolCmds.show},
-			func(layout.Context) { u.toggleToolCmds() })
+		u.pageItem(&b, dwidget.MenuItem{Label: "Commands", Checked: u.toolCmds.show}, u.keys.menus, "Toolbars COMMANDS")
 	}
 	u.openMenu(&b, pos)
 }

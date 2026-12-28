@@ -854,8 +854,8 @@ type setAction struct {
 	buttonFor func(u *Window) string
 	icon      string // uiicons name
 	line      string // the command line it runs; grey while it has nothing to do
-	// run, if set, is what the button does instead of a line; enabled
-	// tells whether it is not grey.
+	// run, if set, is what the button does instead of a line. enabled, if
+	// set, tells whether the button is not grey, also with a line.
 	run     func(gtx layout.Context, u *Window)
 	enabled func(u *Window) bool
 	// note, if set, is a line below the help that says how things stand
@@ -934,6 +934,7 @@ var setActions = [setActionCount]setAction{
 	{
 		page: setPageUpdates, label: "Status",
 		button: "Check now", icon: uiicons.MenuRefresh,
+		// Not Update CHECK: that shows About, the page has the answer.
 		run:     func(_ layout.Context, u *Window) { u.startUpdateCheck(true) },
 		enabled: func(u *Window) bool { _, _, can, _ := u.updateStatus(); return can },
 		note: func(u *Window) (string, bool) {
@@ -945,13 +946,13 @@ var setActions = [setActionCount]setAction{
 		page:   setPageUpdates,
 		button: "Update", icon: uiicons.MenuDownload,
 		buttonFor: func(u *Window) string { s, _ := u.updateAction(); return s },
-		run:       func(_ layout.Context, u *Window) { u.runUpdateAction() },
+		line:      "Update INSTALL",
 		enabled:   func(u *Window) bool { _, ok := u.updateAction(); return ok },
 	},
 	{
 		page:   setPageUpdates,
 		button: "What's new", icon: uiicons.MenuOpen,
-		run:     func(_ layout.Context, u *Window) { u.openReleasePage() },
+		line:    "Update PAGE",
 		enabled: func(u *Window) bool { return u.releaseTag() != "" },
 	},
 	{

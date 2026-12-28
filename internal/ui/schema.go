@@ -380,6 +380,10 @@ func ciPattern(s string) string {
 func toolbarsSchema() *config.Schema {
 	m := newMenuSchemas()
 	ref, str, required, fields := schemaRef, m.str, schemaRequired, m.fields
+	defaults := []any{}
+	for _, n := range restoreArgs {
+		defaults = append(defaults, n)
+	}
 	toolbar := &config.Schema{
 		Type:        "object",
 		Description: "A toolbar.",
@@ -394,8 +398,10 @@ func toolbarsSchema() *config.Schema {
 				Description: "Whether the toolbar stands at the left (default) or at the right of its row."},
 			"offset": {Type: "integer", Minimum: new(0.0), Maximum: new(float64(maxOffset)),
 				Description: "Where the toolbar stands in its row, in dp: a left toolbar that far from the left edge to its start, a right one that far from the right edge to its end. Missing: right after the left toolbar before it in the file, or right before the right one after it. A toolbar lying over another one shortens the one lower down (earlier in the file) on the side facing it, down to its more button. Set by dragging the toolbar with Alt by its grip."},
+			"default": {Enum: defaults, Description: "Instead of buttons: the toolbar has the buttons of this default toolbar and follows its changes in new versions of DuxNav."},
 			"buttons": {Type: "array", Description: "The buttons and separators of the toolbar.", Items: ref("button")},
 		},
+		Not: required("default", "buttons"),
 	}
 	button := &config.Schema{
 		Description: "A button: a command, a menu or both (a split button), with a text, an icon or both; or a separator {\"separator\": true}.",

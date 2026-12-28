@@ -17,10 +17,6 @@ import (
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
-// configOwnKeep is how many of the documents last given to a saver are
-// remembered as own writes (noteOwn).
-const configOwnKeep = 8
-
 // configGoneRecheck is how long a missing configuration file is waited for
 // before it is written again: editors that save by deleting and renaming
 // put the new file in place meanwhile.
@@ -85,6 +81,20 @@ var configWatches = map[string]configWatch{
 		},
 		apply: func(u *Window, r any) { u.reloadFilterPresets(r.(filterPresetsRead)) },
 	},
+	app.FavoritesFile: {
+		read: func() (any, bool) {
+			r := app.ReadFavorites()
+			return r, !r.Exists
+		},
+		apply: func(u *Window, r any) { u.reloadFavorites(r.(app.FavoritesRead)) },
+	},
+	tabGroupsFile: {
+		read: func() (any, bool) {
+			r := readTabGroupsFile()
+			return r, !r.exists
+		},
+		apply: func(u *Window, r any) { u.reloadTabGroups(r.(tabGroupsRead)) },
+	},
 }
 
 // watchConfig reloads the configuration files (configWatches) when they
@@ -124,16 +134,6 @@ func (u *Window) watchConfig() (stop func()) {
 	return func() {
 		cancel()
 		<-done
-	}
-}
-
-// noteOwn remembers key as a document written by this window, so that
-// reading it back after the change event is not taken for a change from
-// outside.
-func noteOwn(own *[]string, key string) {
-	*own = append(*own, key)
-	if n := len(*own); n > configOwnKeep {
-		*own = slices.Delete(*own, 0, n-configOwnKeep)
 	}
 }
 
@@ -216,13 +216,14 @@ func readSettings() settingsRead {
 	return settingsRead{s: s, doc: doc, err: err}
 }
 
-// noteOwnSettings remembers doc as written by this window (noteOwn).
+// noteOwnSettings remembers doc as written by this window (app.OwnDocs).
 func (u *Window) noteOwnSettings(doc map[string]any) {
-	noteOwn(&u.settingsOwn, app.DocKey(doc))
+	u.settingsOwn.Note(app.DocKey(doc))
 }
 
 // reloadSettings applies settings.json as read after a change of the file:
-//   - a document this window wrote is ignored;
+//   - a document this window wrote is ignored, unless it was put back from
+//     outside (app.OwnDocs);
 //   - another one takes effect at once and unlocks the panel Settings;
 //   - a missing file is written again with the settings as they are;
 //   - a file that cannot be read keeps the settings and locks the panel,
@@ -251,9 +252,10 @@ func (u *Window) reloadSettings(r settingsRead) {
 		u.settingsLocked = fmt.Sprintf("%s cannot be read: %v. The settings stay as they were; editing is off until the file can be read again.", app.SettingsFile, r.err)
 		u.showConfigError(app.SettingsFile, configErrRead, "Settings", fmt.Sprintf("%s cannot be read:\n%v\nThe settings stay as they were; editing in Settings is off until the file can be read again.", app.SettingsFile, r.err))
 	default:
-		if u.settingsLocked == "" && slices.Contains(u.settingsOwn, app.DocKey(r.doc)) {
+		if u.settingsLocked == "" && u.settingsOwn.Read(app.DocKey(r.doc), u.settingsSaver.idle()) {
 			return
 		}
+		u.settingsOwn = nil
 		old := u.settings
 		u.settings, u.settingsDoc, u.settingsLocked = r.s, r.doc, ""
 		u.closeConfigError(app.SettingsFile)
@@ -314,6 +316,10 @@ func (u *Window) keyEditing() bool {
 // waits for that to end (applyPendingKeymap). Entries that are skipped
 // show a dialog once, until the file is without errors.
 func (u *Window) reloadKeymap(r keymapRead) {
+	if r.st.exists && r.st.readErr == nil && u.keymapState.locked == "" && u.keymapOwn.Read(r.st.key, u.keymapSaver.idle()) {
+		u.keymapPending = nil // the file has what this window wrote again
+		return
+	}
 	if u.keyEditing() {
 		u.keymapPending = &r
 		return
@@ -344,7 +350,7 @@ func (u *Window) applyKeymapRead(r keymapRead) {
 		}
 		st.exists, st.plain = true, true
 		doc := st.doc()
-		noteOwn(&u.keymapOwn, canonKey(doc))
+		u.keymapOwn.Note(canonKey(doc))
 		u.keymapSaver.save(doc)
 	case r.st.readErr != nil:
 		dlog.Errorf("keymap: %v", r.st.readErr)
@@ -352,10 +358,7 @@ func (u *Window) applyKeymapRead(r keymapRead) {
 		st.locked = fmt.Sprintf("%s cannot be read: %v. The keys stay as they were; editing is off until the file can be read again.", keymapFile, r.st.readErr)
 		u.showConfigError(keymapFile, configErrRead, "Keys", fmt.Sprintf("%s cannot be read:\n%v\nThe keys stay as they were; editing in Settings is off until the file can be read again.", keymapFile, r.st.readErr))
 	default:
-		if st.locked == "" && slices.Contains(u.keymapOwn, r.st.key) {
-			return
-		}
-		u.keys, u.keymapState = r.km, r.st
+		u.keys, u.keymapState, u.keymapOwn = r.km, r.st, nil
 		if len(r.problems) > 0 {
 			for _, p := range r.problems {
 				dlog.Printf("keymap: %s", p)
@@ -399,6 +402,10 @@ func (u *Window) toolbarsBusy() bool {
 // file, as reloadKeymap; while the toolbars are busy (toolbarsBusy) it
 // waits for that to end (applyPendingToolbars).
 func (u *Window) reloadToolbars(r toolbarsRead) {
+	if r.st.exists && r.st.readErr == nil && u.toolbarsState.readErr == nil && u.toolbarsOwn.Read(r.st.key, u.toolbarsSaver.idle()) {
+		u.toolbarsPending = nil // the file has what this window wrote again
+		return
+	}
 	if u.toolbarsBusy() {
 		u.toolbarsPending = &r
 		return
@@ -417,8 +424,7 @@ func (u *Window) applyPendingToolbars() {
 // takePendingToolbars settles a reloaded toolbars.json that waited while
 // the toolbars were changed here, before the change is saved: the change
 // replaces it, with a message, unless it is missing (written again by
-// the change), cannot be read (applied: nothing is written) or was
-// written here.
+// the change) or cannot be read (applied: nothing is written).
 func (u *Window) takePendingToolbars() {
 	r := u.toolbarsPending
 	if r == nil {
@@ -429,7 +435,6 @@ func (u *Window) takePendingToolbars() {
 	case !r.st.exists:
 	case r.st.readErr != nil:
 		u.applyToolbarsRead(*r)
-	case slices.Contains(u.toolbarsOwn, r.st.key):
 	default:
 		dlog.Printf("toolbars: changed outside while changed here; replaced")
 		u.showError("Toolbars", fmt.Sprintf("%s was changed outside DuxNav while the toolbars were changed here.\nThe change made here replaces it.", toolbarsFile))
@@ -454,7 +459,7 @@ func (u *Window) applyToolbarsRead(r toolbarsRead) {
 		}
 		st.plain = true
 		doc := st.doc()
-		noteOwn(&u.toolbarsOwn, canonKey(doc))
+		u.toolbarsOwn.Note(canonKey(doc))
 		u.toolbarsSaver.save(doc)
 	case r.st.readErr != nil:
 		dlog.Errorf("toolbars: %v", r.st.readErr)
@@ -464,10 +469,7 @@ func (u *Window) applyToolbarsRead(r toolbarsRead) {
 		st.readErr = r.st.readErr
 		u.showConfigError(toolbarsFile, configErrRead, "Toolbars", fmt.Sprintf("%s cannot be read:\n%v\nThe toolbars stay as they were; editing in Settings is off until the file can be read again.", toolbarsFile, r.st.readErr))
 	default:
-		if st.readErr == nil && slices.Contains(u.toolbarsOwn, r.st.key) {
-			return
-		}
-		u.toolbarsState = r.st
+		u.toolbarsState, u.toolbarsOwn = r.st, nil
 		u.setToolbars(r.tbs)
 		if len(r.problems) > 0 {
 			for _, p := range r.problems {

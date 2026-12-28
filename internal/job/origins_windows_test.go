@@ -13,7 +13,7 @@ func TestDeniedOriginJunction(t *testing.T) {
 	out := filepath.Join(filepath.Dir(secret), "outside")
 	write(t, filepath.Join(out, "keep.txt"), "k")
 	junction(t, filepath.Join(secret, "dir", "j"), out)
-	q := newQueue(t, f.config(t))
+	q := newQueue(t, f.originConfig(t))
 	id := q.Add(stagedMove(t, secret, dst))
 	failure(t, q, id)
 	q.Answer(id, RetryElevated)

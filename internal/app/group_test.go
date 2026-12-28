@@ -59,7 +59,7 @@ func TestGroups(t *testing.T) {
 	}
 	l.SetGroup(GroupBy(ByType))
 	l.SetSort(BySize)
-	l.AddSort(ByName)
+	l.SetSortSpec(l.Sort.Added(ByName))
 	if l.Sort.Group != GroupBy(ByType) {
 		t.Error("a click on a header dropped the grouping")
 	}

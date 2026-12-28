@@ -997,7 +997,14 @@ func TestDeleteConfirmNoBin(t *testing.T) {
 	if err := os.WriteFile(src, []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	idle := func() bool { return len(d.u.jobs.follow) == 0 }
+	idle := func() bool { // jobDone ran for all; a skipped one is kept for a retry
+		for _, f := range d.u.jobs.follow {
+			if !f.ended {
+				return false
+			}
+		}
+		return true
+	}
 	undoCopy := func() {
 		t.Helper()
 		d.u.addJob(job.Spec{Kind: job.Copy, Sources: []string{src}, Dest: l.Path}, jobFollow{l: l, dir: l.Path})

@@ -20,6 +20,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -285,7 +286,11 @@ func (u *Window) listEvents(gtx layout.Context, p paneParts) {
 			setBand(l, ev)
 			l.EndBand(ev.Index, ev.To)
 		case widget.ZoomWheel:
-			l.SetView(zoomView(l.View, ev.To))
+			arg := viewSmaller
+			if ev.To > 0 {
+				arg = viewLarger
+			}
+			u.runReported(gtx, cmdTarget{p: p, via: viaMouse}, "Set VIEW="+arg)
 		case widget.RowActivated:
 			if ev.Index < 0 { // the free area (FreeActivate)
 				u.mouseRun(gtx, cmdTarget{p: p, free: true}, "ListBackground", "DoubleClick", ev.Mods)
@@ -296,7 +301,7 @@ func (u *Window) listEvents(gtx layout.Context, p paneParts) {
 			if ev.Index >= 0 && ev.Index < len(p.tv.list.Columns) {
 				if d, ok := colDefOf(p.tv.list.Columns[ev.Index].ID); ok && !d.NoSort {
 					if ev.Mods.Contain(key.ModShift) {
-						l.AddSort(d.Sort)
+						u.runReported(gtx, cmdTarget{p: p, via: viaMouse}, "Set THEN="+sortNames[d.Sort])
 					} else {
 						l.SetSort(d.Sort)
 					}
@@ -539,11 +544,20 @@ func (u *Window) layoutTopBar(gtx layout.Context, p paneParts) layout.Dimensions
 			if u.menuOpenFrom(p.pv.dropGen) {
 				p.tv.crumb.Open = &p.pv.dropOpen
 			}
+			x := cmdTarget{p: p, via: viaMouse}
+			typed := p.tv.crumb.Editing
+			if typed {
+				x.via = viaKey // Enter
+			}
 			if target, ok := p.tv.crumb.Layout(gtx, u.th, l.Path); ok {
-				if path, err := goPath(l.Path, target); err != nil {
+				if !typed { // a click means the folder of the segment itself
+					u.runReported(gtx, x, goLine(target))
+				} else if path, err := goPath(l.Path, target); err != nil {
+					// Checked here first: what was typed is no command line
+					// that failed.
 					u.tabError(l, "Cannot open", err.Error())
 				} else {
-					l.Navigate(path)
+					u.runReported(gtx, x, goLine(path))
 				}
 			}
 			if q, ok := p.tv.crumb.Query(); ok {
@@ -567,6 +581,8 @@ func (u *Window) layoutTopBar(gtx layout.Context, p paneParts) layout.Dimensions
 	)
 }
 
+// layoutPatternBar draws the bar "Select:" of pane p and runs what is
+// submitted; a pattern that is not valid shows why, and the bar stays.
 func (u *Window) layoutPatternBar(gtx layout.Context, p paneParts) layout.Dimensions {
 	tv := p.tv
 	if !tv.pattern.Open {
@@ -578,14 +594,18 @@ func (u *Window) layoutPatternBar(gtx layout.Context, p paneParts) layout.Dimens
 	}
 	tv.pattern.MarkBlanks = u.settings.Lister.MarksBlanks()
 	if s, ok := tv.pattern.Layout(gtx, u.th, label); ok {
-		pat, err := app.ParsePattern(s)
-		if err != nil {
-			p.l.Message = err.Error()
+		if _, err := app.ParsePattern(s); err != nil {
+			tv.pattern.Hint = err.Error()
+			gtx.Execute(op.InvalidateCmd{})
 		} else {
-			p.l.SelectPattern(pat, tv.patternSelect)
+			line := "Select PATTERN=" + command.Quote(s)
+			if !tv.patternSelect {
+				line += " DESELECT"
+			}
+			u.runReported(gtx, cmdTarget{p: p, via: viaKey}, line)
 			p.l.Message = ""
+			tv.pattern.Close()
 		}
-		tv.pattern.Close()
 	}
 	return layout.Dimensions{Size: image.Pt(gtx.Constraints.Max.X, tv.pattern.Height(gtx, u.th))}
 }

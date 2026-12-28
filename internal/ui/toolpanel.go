@@ -77,6 +77,9 @@ type toolRow struct {
 	// placed: a toolbar has an offset, in dp (toolbarDef.Offset).
 	placed bool
 	offset int
+	// follows is the default toolbar a toolbar gets its buttons from
+	// (followedName); "" if it has others.
+	follows string
 	// forText is what a context menu entry is for (ctxForText); "" for the
 	// rows of other documents and the items in its menus.
 	forText string
@@ -201,7 +204,8 @@ func toolRows(st *toolbarsState, defs []toolbarDef) []toolRow {
 	}
 	if st.readErr != nil && !st.kept || st.bars == nil && !st.exists {
 		for n, tb := range defs {
-			t := add(toolRow{parent: -1, kind: toolKindToolbar, name: tb.Name, bar: n, button: -1})
+			t := add(toolRow{parent: -1, kind: toolKindToolbar, name: tb.Name,
+				follows: followedName(barsOf([]toolbarDef{tb})[0].buttons), bar: n, button: -1})
 			for k, b := range tb.Buttons {
 				button(b, t, n, k)
 			}
@@ -222,7 +226,7 @@ func toolRows(st *toolbarsState, defs []toolbarDef) []toolRow {
 		}
 		t := add(toolRow{parent: -1, kind: toolKindToolbar, name: name, hidden: tb.hidden, bottom: tb.bottom,
 			sameRow: tb.sameRow, noRow: tb.sameRow && !st.canJoinRow(n), right: tb.right,
-			placed: tb.placed, offset: tb.offset, bar: n, button: -1})
+			placed: tb.placed, offset: tb.offset, follows: followedName(tb.buttons), bar: n, button: -1})
 		for k, b := range tb.buttons {
 			if b.err == nil {
 				button(b.def, t, n, k)
@@ -707,6 +711,11 @@ func toolDetails(r toolRow) []toolDetail {
 				side = "right"
 			}
 			field("Offset", fmt.Sprintf("%d dp from the %s edge", r.offset, side))
+		}
+		if r.follows != "" {
+			field("Buttons", fmt.Sprintf("default (%s), follows updates of DuxNav", r.follows))
+		} else if _, ok := defaultToolbarNamed(r.name); ok {
+			field("Buttons", "changed; Reset to default brings back the default buttons")
 		}
 	case r.raw != nil:
 		field("As written", string(r.raw))

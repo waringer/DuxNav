@@ -130,8 +130,11 @@ func treeEnabled(c *cmdCtx, a command.Args) error {
 			}
 		}
 	}
-	if off {
+	switch {
+	case off:
 		return notHere("Tree " + what)
+	case (what == "RENAME" || what == "DELETE") && n.Kind == app.NodeFavorite && c.u.favorites.Err != nil:
+		return fileLocked("Tree "+what, app.FavoritesFile)
 	}
 	return nil
 }

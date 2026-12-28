@@ -9,7 +9,6 @@ import (
 	"image"
 	"os"
 	"path/filepath"
-	"slices"
 	"testing"
 	"time"
 
@@ -17,6 +16,7 @@ import (
 	"gioui.org/io/key"
 	"gioui.org/layout"
 
+	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/platform/shell"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -135,51 +135,34 @@ func TestShellEntriesOnRightClick(t *testing.T) {
 	}
 }
 
-// TestOwnVerb checks which shell verbs DuxNav runs itself. paste and
-// pastelink read the real clipboard and are not run here.
+// TestOwnVerb checks which shell verbs DuxNav runs itself: Paste shortcut,
+// as a command that takes any folder name. It is not run here: it reads
+// the clipboard.
 func TestOwnVerb(t *testing.T) {
-	d := newFileDriver(t, "a.txt", "b.txt")
-	rec := &fakeRecycle{}
-	d.useQueue(rec)
-	d.settleFocus()
-	l, tv := d.u.lister(), d.tv()
-	a := l.Join("a.txt")
-
-	for _, v := range []string{"copy", "cut", "properties", "open"} {
-		if d.u.ownVerb(v, l, []string{a}) != nil {
-			t.Errorf("%s should stay with the shell", v)
+	d := newFileDriver(t, "a.txt")
+	l := d.u.lister()
+	odd := l.Join("a {x}")
+	for _, v := range []string{"copy", "cut", "paste", "delete", "rename", "properties", "open"} {
+		if line := ownVerb(v, l, []string{odd}); line != "" {
+			t.Errorf("%s runs %q", v, line)
 		}
 	}
-	if d.u.ownVerb("delete", l, nil) != nil || d.u.ownVerb("rename", l, []string{a, l.Join("b.txt")}) != nil {
-		t.Error("delete without entries / rename of several entries")
-	}
-	for _, v := range []string{"paste", "pastelink"} {
-		if d.u.ownVerb(v, l, nil) == nil {
-			t.Errorf("%s not intercepted", v)
+	for _, c := range []struct {
+		paths []string
+		want  string
+	}{{nil, l.Path}, {[]string{odd}, odd}} {
+		line := ownVerb("pastelink", l, c.paths)
+		if line != "Clipboard PASTELINK TO="+command.Quote(c.want) {
+			t.Errorf("on %q: %q", c.paths, line)
+		}
+		if err := commands.Validate(line); err != nil {
+			t.Errorf("%s: %v", line, err)
 		}
 	}
-
-	f := d.u.ownVerb("rename", l, []string{l.Join("b.txt")})
-	if f == nil {
-		t.Fatal("rename not intercepted")
-	}
-	f(layout.Context{})
-	d.frame()
-	d.frame()
-	if !tv.list.Renaming() || tv.renaming != "b.txt" {
-		t.Fatal("rename editor not open on b.txt")
-	}
-	tv.list.StopRename()
-	tv.renaming = ""
-
-	f = d.u.ownVerb("delete", l, []string{a})
-	if f == nil {
-		t.Fatal("delete not intercepted")
-	}
-	f(layout.Context{})
-	d.waitFor("recycled", func() bool { return !exists(a) })
-	if got := rec.got(); !slices.Equal(got, []string{a}) {
-		t.Fatalf("recycled %v", got)
+	p := &shellPart{u: d.u, l: l, gen: d.u.menuGen}
+	n := len(d.u.menuActs)
+	if got := p.convert(nil, shell.Extension{}, []shell.Item{{Label: "Paste shortcut", Verb: "PasteLink", Cmd: 1}}); len(got) != 1 || len(d.u.menuActs) != n+1 {
+		t.Fatalf("items %+v, %d actions", got, len(d.u.menuActs)-n)
 	}
 }
 

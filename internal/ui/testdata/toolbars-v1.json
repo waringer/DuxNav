@@ -1,0 +1,610 @@
+{
+  "toolbars": [
+    {
+      "name": "Files",
+      "buttons": [
+        {
+          "text": "Copy",
+          "icon": "tabler:arrow-bar-right",
+          "tip": "Copy to the other lister",
+          "command": "Copy",
+          "menu": [
+            {
+              "text": "Copy to…",
+              "command": "Copy TO={prompt:Copy to}"
+            }
+          ]
+        },
+        {
+          "text": "Move",
+          "icon": "tabler:arrow-bar-to-right",
+          "tip": "Move to the other lister",
+          "command": "Move",
+          "menu": [
+            {
+              "text": "Move to…",
+              "command": "Move TO={prompt:Move to}"
+            }
+          ]
+        },
+        {
+          "text": "Rename",
+          "icon": "tabler:pencil",
+          "command": "Rename",
+          "menu": [
+            {
+              "text": "Rename panel…",
+              "command": "Rename PANEL"
+            },
+            {
+              "text": "Rename panel with subfolders…",
+              "command": "Rename PANEL RECURSIVE"
+            }
+          ]
+        },
+        {
+          "text": "New Folder",
+          "icon": "tabler:folder-plus",
+          "command": "CreateFolder"
+        },
+        {
+          "text": "Delete",
+          "icon": "tabler:trash",
+          "tip": "Delete to the recycle bin",
+          "command": "Delete",
+          "menu": [
+            {
+              "text": "Delete permanently…",
+              "command": "Delete PERMANENT"
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "Restore",
+              "command": "Restore"
+            },
+            {
+              "text": "Restore to other lister",
+              "command": "Restore OTHER"
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "Open recycle bin",
+              "command": "Go RECYCLEBIN"
+            },
+            {
+              "text": "Empty recycle bin…",
+              "command": "Delete RECYCLEBIN"
+            }
+          ]
+        },
+        {
+          "separator": true
+        },
+        {
+          "icon": "tabler:scissors",
+          "tip": "Cut",
+          "command": "Clipboard CUT"
+        },
+        {
+          "icon": "tabler:copy",
+          "tip": "Copy to the clipboard",
+          "command": "Clipboard COPY",
+          "menu": [
+            {
+              "text": "Copy paths",
+              "command": "Clipboard COPYPATHS"
+            },
+            {
+              "text": "Copy names",
+              "command": "Clipboard COPYNAMES"
+            }
+          ]
+        },
+        {
+          "icon": "tabler:clipboard",
+          "tip": "Paste",
+          "command": "Clipboard PASTE",
+          "menu": [
+            {
+              "text": "Paste shortcuts",
+              "command": "Clipboard PASTELINK"
+            }
+          ]
+        },
+        {
+          "separator": true
+        },
+        {
+          "icon": "tabler:arrow-back-up",
+          "tip": "Undo",
+          "command": "Undo"
+        }
+      ]
+    },
+    {
+      "name": "View",
+      "row": "same",
+      "buttons": [
+        {
+          "icon": "tabler:search",
+          "tip": "Search this folder and below",
+          "command": "Search PANEL",
+          "menu": [
+            {
+              "text": "Stop search",
+              "command": "Search STOP"
+            }
+          ]
+        },
+        {
+          "icon": "tabler:filter",
+          "tip": "Filter",
+          "command": "Filter PANEL",
+          "menu": [
+            {
+              "text": "Clear filter",
+              "command": "Filter CLEAR"
+            },
+            {
+              "text": "Save filter as…",
+              "command": "FilterPreset SAVE"
+            }
+          ]
+        },
+        {
+          "icon": "tabler:select-all",
+          "tip": "Select",
+          "menu": [
+            {
+              "text": "All",
+              "command": "Select ALL"
+            },
+            {
+              "text": "None",
+              "command": "Select NONE"
+            },
+            {
+              "text": "Invert",
+              "command": "Select INVERT"
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "By pattern…",
+              "command": "Select PROMPT"
+            },
+            {
+              "text": "Deselect by pattern…",
+              "command": "Select PROMPT DESELECT"
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "Same as other lister",
+              "command": "Select SAMEASOTHER"
+            }
+          ]
+        },
+        {
+          "icon": "tabler:layout-grid",
+          "tip": "View",
+          "menu": [
+            {
+              "text": "Details",
+              "command": "Set VIEW=details"
+            },
+            {
+              "text": "Power",
+              "command": "Set VIEW=power"
+            },
+            {
+              "text": "List",
+              "command": "Set VIEW=list"
+            },
+            {
+              "text": "Medium icons",
+              "command": "Set VIEW=medium"
+            },
+            {
+              "text": "Large icons",
+              "command": "Set VIEW=large"
+            },
+            {
+              "text": "Extra large icons",
+              "command": "Set VIEW=xlarge"
+            },
+            {
+              "text": "Huge icons",
+              "command": "Set VIEW=huge"
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "Sort by",
+              "menu": [
+                {
+                  "text": "Name",
+                  "command": "Set SORT=name"
+                },
+                {
+                  "text": "Size",
+                  "command": "Set SORT=size"
+                },
+                {
+                  "text": "Type",
+                  "command": "Set SORT=type"
+                },
+                {
+                  "text": "Modified",
+                  "command": "Set SORT=modified"
+                },
+                {
+                  "text": "Created",
+                  "command": "Set SORT=created"
+                },
+                {
+                  "text": "Extension",
+                  "command": "Set SORT=ext"
+                },
+                {
+                  "separator": true
+                },
+                {
+                  "text": "Reverse order",
+                  "command": "Set SORTORDER=toggle"
+                }
+              ]
+            },
+            {
+              "text": "Columns",
+              "menu": [
+                {
+                  "text": "Size",
+                  "command": "Column TOGGLE=size"
+                },
+                {
+                  "text": "Type",
+                  "command": "Column TOGGLE=type"
+                },
+                {
+                  "text": "Modified",
+                  "command": "Column TOGGLE=modified"
+                },
+                {
+                  "text": "Created",
+                  "command": "Column TOGGLE=created"
+                },
+                {
+                  "text": "Extension",
+                  "command": "Column TOGGLE=ext"
+                },
+                {
+                  "text": "Attributes",
+                  "command": "Column TOGGLE=attr"
+                },
+                {
+                  "separator": true
+                },
+                {
+                  "text": "Reset",
+                  "command": "Column RESET"
+                }
+              ]
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "Show hidden files",
+              "command": "Set HIDDEN=toggle"
+            },
+            {
+              "text": "Show system files",
+              "command": "Set SYSTEM=toggle"
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "Save as preset…",
+              "command": "Preset SAVE"
+            }
+          ]
+        },
+        {
+          "icon": "tabler:calculator",
+          "tip": "Calculate folder sizes",
+          "command": "Sizes",
+          "menu": [
+            {
+              "text": "Cancel",
+              "command": "Sizes CANCEL"
+            },
+            {
+              "text": "Automatic",
+              "command": "Set FOLDERSIZES=toggle"
+            }
+          ]
+        },
+        {
+          "separator": true
+        },
+        {
+          "icon": "tabler:layout-sidebar-left-collapse",
+          "tip": "Folder tree",
+          "command": "Set TREE=toggle"
+        },
+        {
+          "icon": "tabler:layout-columns",
+          "tip": "Second lister",
+          "command": "Set DUAL=toggle",
+          "menu": [
+            {
+              "text": "Stacked",
+              "icon": "tabler:layout-rows",
+              "command": "Set HORIZONTAL=toggle"
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "This folder in other lister",
+              "command": "Go PATH={source} OTHER"
+            },
+            {
+              "text": "Other lister's folder here",
+              "command": "Go PATH={dest}"
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "Copy tab to other lister",
+              "command": "Tab COPYTOOTHER"
+            },
+            {
+              "text": "Move tab to other lister",
+              "command": "Tab MOVETOOTHER"
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "Viewer position",
+              "menu": [
+                {
+                  "text": "Below the lists",
+                  "command": "Settings viewer.position=bottom"
+                },
+                {
+                  "text": "Between the lists",
+                  "command": "Settings viewer.position=between"
+                },
+                {
+                  "text": "Right of the lists",
+                  "command": "Settings viewer.position=right"
+                },
+                {
+                  "text": "Left of the lists",
+                  "command": "Settings viewer.position=left"
+                },
+                {
+                  "text": "Instead of the other list",
+                  "command": "Settings viewer.position=other"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "icon": "tabler:layout-sidebar-right",
+          "tip": "Viewer",
+          "command": "Set VIEWER=toggle"
+        },
+        {
+          "icon": "tabler:browser-plus",
+          "tip": "Tabs",
+          "menu": [
+            {
+              "text": "New tab",
+              "command": "Tab NEW"
+            },
+            {
+              "text": "Duplicate tab",
+              "command": "Tab DUPLICATE"
+            },
+            {
+              "text": "Close other tabs",
+              "command": "Tab CLOSEOTHERS"
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "Lock",
+              "menu": [
+                {
+                  "text": "Off",
+                  "command": "Tab LOCK=off"
+                },
+                {
+                  "text": "Locked",
+                  "command": "Tab LOCK=locked"
+                },
+                {
+                  "text": "Locked, changes allowed",
+                  "command": "Tab LOCK=changes"
+                }
+              ]
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "Save tab group…",
+              "command": "TabGroup SAVE"
+            },
+            {
+              "text": "Save tab group of both listers…",
+              "command": "TabGroup SAVE BOTH"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tools",
+      "row": "same",
+      "align": "right",
+      "buttons": [
+        {
+          "icon": "tabler:home",
+          "tip": "Go to",
+          "menu": [
+            {
+              "text": "This PC",
+              "icon": "tabler:device-desktop",
+              "command": "Go THISPC"
+            },
+            {
+              "text": "Recycle bin",
+              "icon": "tabler:trash",
+              "command": "Go RECYCLEBIN"
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "Home",
+              "command": "Go PATH=~"
+            },
+            {
+              "text": "AppData",
+              "command": "Go PATH=%APPDATA%"
+            },
+            {
+              "text": "Local AppData",
+              "command": "Go PATH=%LOCALAPPDATA%"
+            },
+            {
+              "text": "Temp",
+              "command": "Go PATH=%TEMP%"
+            },
+            {
+              "text": "ProgramData",
+              "command": "Go PATH=%ProgramData%"
+            },
+            {
+              "text": "Program Files",
+              "command": "Go PATH=%ProgramFiles%"
+            },
+            {
+              "text": "Windows",
+              "command": "Go PATH=%SystemRoot%"
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "Favorites…",
+              "icon": "tabler:star",
+              "command": "Favorite MENU"
+            }
+          ]
+        },
+        {
+          "icon": "tabler:brand-powershell",
+          "tip": "PowerShell here",
+          "command": "Run PATH=%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe DIR={source}",
+          "menu": [
+            {
+              "text": "Windows Terminal",
+              "command": "Run PATH=wt.exe DIRECT DIR={source} -d ."
+            },
+            {
+              "text": "Command Prompt",
+              "icon": "tabler:terminal-2",
+              "command": "Run PATH=%SystemRoot%\\System32\\cmd.exe DIR={source}"
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "PowerShell as administrator",
+              "icon": "tabler:shield",
+              "command": "Run PATH=%SystemRoot%\\System32\\WindowsPowerShell\\v1.0\\powershell.exe ADMIN"
+            },
+            {
+              "text": "Command Prompt as administrator",
+              "icon": "tabler:shield",
+              "command": "Run PATH=%SystemRoot%\\System32\\cmd.exe ADMIN"
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "Explorer",
+              "icon": "tabler:folder",
+              "command": "Run PATH=%SystemRoot%\\explorer.exe DIR={source} ."
+            },
+            {
+              "text": "Notepad",
+              "icon": "tabler:notebook",
+              "command": "Run PATH=%SystemRoot%\\System32\\notepad.exe {file}"
+            }
+          ]
+        },
+        {
+          "icon": "tabler:terminal-2",
+          "tip": "Command line",
+          "command": "CommandLine"
+        },
+        {
+          "icon": "tabler:settings",
+          "tip": "Settings",
+          "command": "Settings",
+          "menu": [
+            {
+              "text": "Keys and mouse buttons",
+              "icon": "tabler:keyboard",
+              "command": "Keymap"
+            },
+            {
+              "text": "Toolbars",
+              "icon": "tabler:tools",
+              "command": "Toolbars"
+            },
+            {
+              "text": "Context menu",
+              "command": "Settings PAGE=contextmenu"
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "Light or dark",
+              "icon": "tabler:palette",
+              "command": "Settings appearance.theme=dark,light"
+            },
+            {
+              "separator": true
+            },
+            {
+              "text": "About",
+              "icon": "tabler:info-circle",
+              "command": "About"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "version": 1
+}

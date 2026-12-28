@@ -114,8 +114,9 @@ type sourceMark struct {
 // leftSource is a source that a move copied to dst but could not remove, for
 // Queue.RetryFailed.
 type leftSource struct {
-	dst  string
-	mark sourceMark // what was copied
+	dst    string
+	mark   sourceMark // what was copied; unused for a folder
+	folder bool       // its contents are moved, it goes only if it is empty
 }
 
 // noteLeft notes that the source src is left.

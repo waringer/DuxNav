@@ -7,7 +7,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strings"
 
@@ -19,7 +18,6 @@ import (
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/rename"
-	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -29,12 +27,56 @@ import (
 // report it from Enabled.
 func notHere(cmd string) error { return command.Disabled(cmd) }
 
-// files returns the paths given as positional values, else the items of c.
+// files returns the paths given as positional values, as they are, else the
+// items of c. What works on the files takes fullFiles.
 func (c *cmdCtx) files(a command.Args) []string {
 	if p := a.Values("FILES"); len(p) > 0 {
 		return p
 	}
 	return c.Items()
+}
+
+// fullFiles is files with the given paths made full (filePaths), relative
+// ones from the folder of the lister. Where the items may lie in other
+// folders (a search, the folder tree, the path bar) relative ones are
+// refused: {sel} and {name} are bare names there, of which the folder of
+// the lister may hold another file.
+func (c *cmdCtx) fullFiles(a command.Args) ([]string, error) {
+	raw := a.MarkedValues("FILES")
+	if len(raw) == 0 {
+		return c.Items(), nil
+	}
+	base := folderOf(c.p.l.Path)
+	elsewhere := func(p string) bool { return !app.SamePath(filepath.Dir(p), base) }
+	if c.tree || app.IsSearch(c.p.l.Path) || slices.ContainsFunc(c.items, elsewhere) {
+		base = ""
+	}
+	return filePaths(base, raw)
+}
+
+// filePaths returns the full paths that the values raw of FILES (with marks,
+// command.Args.Marked) mean in the folder base ("": none), or an error if one
+// of them cannot be told. Variables and ~ are expanded only in a path that is
+// not full and has a separator: a name and a full path are those of a file
+// and may look like a variable.
+func filePaths(base string, raw []string) ([]string, error) {
+	full := make([]string, len(raw))
+	for i, m := range raw {
+		p := command.Unmark(m)
+		if app.IsVirtual(p) {
+			full[i] = p
+			continue
+		}
+		e := p
+		if !filepath.IsAbs(p) && strings.ContainsAny(p, `\/`) {
+			e = expandPath(m)
+		}
+		var ok bool
+		if full[i], ok = winpath.Resolve(base, e); !ok || p == "" {
+			return nil, notFull(p)
+		}
+	}
+	return full, nil
 }
 
 // hasFiles reports whether files has any, without collecting them (Enabled
@@ -158,7 +200,11 @@ func registerFileCommands(r *command.Registry[*cmdCtx]) {
 				c.u.removeFromBin(c.p.l, paths)
 				return nil
 			}
-			c.u.remove(c.p.l, c.files(a), a.Has("PERMANENT"))
+			paths, err := c.fullFiles(a)
+			if err != nil {
+				return fmt.Errorf("%s: %w", "Delete", err)
+			}
+			c.u.remove(c.p.l, paths, a.Has("PERMANENT"))
 			return nil
 		},
 		Enabled: func(c *cmdCtx, a command.Args) error {
@@ -199,12 +245,15 @@ func registerFileCommands(r *command.Registry[*cmdCtx]) {
 				return nil
 			},
 			Run: func(c *cmdCtx, a command.Args) error {
-				paths := c.files(a)
+				paths, err := c.fullFiles(a)
+				if err != nil {
+					return fmt.Errorf("%s: %w", name, err)
+				}
 				if !a.Has("TO") {
 					c.u.transferTo(paths, c.other().Path, move, c.askTab())
 					return nil
 				}
-				u, base, raw, one, from := c.u, c.p.l.Path, a.String("TO"), len(paths) == 1, c.askTab()
+				u, base, raw, one, from := c.u, c.p.l.Path, a.Marked("TO"), len(paths) == 1, c.askTab()
 				return c.later(func() (func() error, error) {
 					to, into, err := resolveTo(base, raw, one)
 					if err != nil {
@@ -358,7 +407,7 @@ func registerFileCommands(r *command.Registry[*cmdCtx]) {
 				return nil
 			case a.Has("TO"):
 				items := restoreInto(l, paths, "")
-				u, base, raw, from := c.u, app.RecycleBin, a.String("TO"), c.askTab()
+				u, base, raw, from := c.u, app.RecycleBin, a.Marked("TO"), c.askTab()
 				if o := c.other(); o != nil && !app.IsPseudo(o.Path) {
 					base = o.Path // the bin itself is no folder to start from
 				}
@@ -565,128 +614,6 @@ func openPathCmd(c *cmdCtx, a command.Args) error {
 	})
 }
 
-var errRunNeedsPath = errors.New("Run: PATH= names the program")
-
-var errRunDirectAdmin = errors.New("Run: DIRECT cannot be combined with ADMIN")
-
-// runProgram starts a program (a variable for tests: the real one starts
-// it): with direct as a plain process, otherwise by the shell.
-var runProgram = func(file string, args []string, dir string, admin, direct bool, owner uintptr) error {
-	if direct {
-		return platform.Start(file, args, dir)
-	}
-	return platform.Run(file, args, dir, admin, owner)
-}
-
-// runRun runs Run: PATH is the program, the positional values are its
-// parameters, DIR the working folder (default: the folder of the lister),
-// ADMIN starts it elevated, DIRECT starts it as a plain process without the
-// shell (for programs the shell silently does not start, e.g. wt.exe). Relative paths with a folder part start at the
-// folder of the lister; a bare name is searched by Windows. Declining the
-// UAC prompt is no error. With EACH it starts once per item, one after the
-// other, asking first from the number of items of the settings on; the
-// first error or declined prompt stops the rest. Unless with ADMIN (which
-// waits for the UAC prompt) a start shows as being opened (BeginOpen).
-func runRun(c *cmdCtx, a command.Args) error {
-	base, dir := folderOf(c.p.l.Path), c.p.l.Path
-	if app.IsPseudo(dir) {
-		dir = "" // also in a search, whose hits lie in many folders
-	}
-	each := a.Has("EACH")
-	var starts []runStart
-	for _, a := range a.Each() {
-		s := runStart{args: a.Values("ARGS"), dir: dir}
-		var err error
-		if s.path, err = runPath(a.String("PATH"), base, true); err != nil {
-			return fmt.Errorf("Run: %w", err)
-		}
-		if a.Has("DIR") {
-			if s.dir, err = runPath(a.String("DIR"), base, false); err != nil {
-				return fmt.Errorf("Run: DIR: %w", err)
-			}
-		}
-		starts = append(starts, s)
-	}
-	admin, direct, owner, l := a.Has("ADMIN"), a.Has("DIRECT"), c.u.hwnd(), c.p.l
-	start := func() error {
-		return c.laterOpening(laterLimit, func() (func() error, error) {
-			for i, s := range starts {
-				end := func() {}
-				if !admin {
-					end, _ = l.BeginOpen(s.path, false)
-				}
-				err := runProgram(s.path, s.args, s.dir, admin, direct, owner)
-				end()
-				switch {
-				case errors.Is(err, platform.ErrDeclined):
-					return func() error { return nil }, nil
-				case err != nil && each:
-					return nil, fmt.Errorf("%w (%d of %d started)", s.failed(err), i, len(starts))
-				case err != nil:
-					return nil, s.failed(err)
-				}
-			}
-			return func() error { return nil }, nil
-		})
-	}
-	n := c.u.settings.Lister.RunEachAskFrom()
-	if !each || n == 0 || len(starts) < n {
-		return start()
-	}
-	u, seq := c.u, c.owner
-	u.askTab(l, widget.Dialog{
-		Title:   "Run",
-		Text:    fmt.Sprintf("Start %s for %d files?", filepath.Base(starts[0].path), len(starts)),
-		Buttons: []string{"Start", "Cancel"},
-		Cancel:  1,
-	}, 0, func(r widget.DialogResult) {
-		if r.Button != 0 {
-			u.endSeq(seq) // cancelled: nothing runs, nothing is reported
-			return
-		}
-		_ = start() // errPending: the outcome goes to c.done
-	})
-	return errPending
-}
-
-// runStart is one start of a program by Run.
-type runStart struct {
-	path, dir string
-	args      []string
-}
-
-// failed is the error of Run for err of the start s. It names the program
-// once, also if err does so itself.
-func (s runStart) failed(err error) error {
-	var pe *fs.PathError
-	if errors.As(err, &pe) && pe.Path == s.path {
-		return fmt.Errorf("Run: %w", err)
-	}
-	return fmt.Errorf("Run: %s: %w", s.path, err)
-}
-
-// addressStart is the beginning of an address like https://….
-var addressStart = regexp.MustCompile(`^[A-Za-z][A-Za-z0-9+.-]*://`)
-
-// runPath expands variables and ~ in p and makes a relative path absolute
-// from base. With bare, a name without folder part stays as it is (Windows
-// searches programs by name, first in the working folder, which is wanted),
-// and so does an address like https://…, which the shell opens.
-func runPath(p, base string, bare bool) (string, error) {
-	full := expandPath(p)
-	if full == "" {
-		return base, nil
-	}
-	if bare && filepath.VolumeName(full) == "" && (!strings.ContainsAny(full, `\/`) || addressStart.MatchString(full)) {
-		return full, nil
-	}
-	full, ok := winpath.Resolve(base, full)
-	if !ok {
-		return "", notFull(p)
-	}
-	return full, nil
-}
-
 // openFolderIn shows folder path as Open does: in the lister of c, with
 // NEWTAB in a new tab (with BACKGROUND behind the current one), with OTHER
 // in the other lister.
@@ -800,7 +727,7 @@ func runClipboard(c *cmdCtx, a command.Args) error {
 		if !a.Has("TO") {
 			return pasteTo(l.Path)
 		}
-		base, raw := l.Path, a.String("TO")
+		base, raw := l.Path, a.Marked("TO")
 		return c.later(func() (func() error, error) {
 			dest, _, err := resolveTo(base, raw, false)
 			if err != nil {
@@ -809,9 +736,12 @@ func runClipboard(c *cmdCtx, a command.Args) error {
 			return func() error { return pasteTo(dest) }, nil
 		})
 	}
-	paths := c.files(a)
+	paths := c.files(a) // COPYPATHS and COPYNAMES copy the given text
 	switch what {
 	case "COPY", "CUT":
+		if paths, err = c.fullFiles(a); err != nil {
+			return fmt.Errorf("%s: %w", "Clipboard "+what, err)
+		}
 		tree := c.tree && c.items == nil && len(a.Values("FILES")) == 0
 		c.u.clipPaths(paths, what == "CUT", knownKinds(c.p.l, tree, paths))
 	case "COPYPATHS":
@@ -829,14 +759,15 @@ func runClipboard(c *cmdCtx, a command.Args) error {
 // statPath is winpath.Stat; tests replace it to hold the check.
 var statPath = winpath.Stat
 
-// resolveTo checks the TO value raw of Copy, Move and Clipboard PASTE
-// before a job starts. It reads the file system: never call it on the UI
-// thread (cmdCtx.later). A relative path is taken from base, the location of
-// the lister (folderOf). An existing folder is returned with into true: the entries
-// go into it. With one (a single source) TO may also be the new path of
-// that entry, like cp and mv: an existing file (replaced, the job asks) or
-// a name that does not exist yet in an existing folder. With a separator at
-// its end TO must be an existing folder.
+// resolveTo checks the TO value raw (with marks, command.Args.Marked) of
+// Copy, Move, Restore and Clipboard PASTE before a job starts. It reads the
+// file system: never call it on the UI thread (cmdCtx.later). A relative path
+// is taken from base, the location of the lister (folderOf). An existing
+// folder is returned with into true: the entries go into it. With one (a
+// single source) TO may also be the new path of that entry, like cp and mv: an
+// existing file (replaced, the job asks) or a name that does not exist yet in
+// an existing folder. With a separator at its end TO must be an existing
+// folder.
 func resolveTo(base, raw string, one bool) (path string, into bool, err error) {
 	path = expandPath(raw)
 	folder := strings.HasSuffix(path, `\`) || strings.HasSuffix(path, "/") // lost in the resolved form
@@ -901,7 +832,7 @@ func isDisabled(err error) bool {
 // openArgPath is PATH of Open: variables expanded, relative to the folder
 // of the lister, "C:" as the drive.
 func openArgPath(c *cmdCtx, a command.Args) (string, error) {
-	raw := a.String("PATH")
+	raw := a.Marked("PATH")
 	path, ok := winpath.Resolve(folderOf(c.p.l.Path), expandPath(raw))
 	if !ok {
 		return "", fmt.Errorf("Open: %w", notFull(raw))

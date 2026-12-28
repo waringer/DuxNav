@@ -1,7 +1,9 @@
 package ui
 
 import (
+	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -177,6 +179,160 @@ func TestRunPath(t *testing.T) {
 		if got != c.want {
 			t.Errorf("runPath(%q, %q, %v) = %q, want %q", c.p, c.base, c.bare, got, c.want)
 		}
+	}
+}
+
+// FILES: a relative path from the folder of the lister, \x on its drive;
+// variables only where the text cannot be the name or the full path of a
+// file.
+func TestFilePaths(t *testing.T) {
+	t.Setenv("DUXTEST", `E:\env`)
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct{ base, p, want string }{ // want "-": refused
+		{`D:\a`, `x.txt`, `D:\a\x.txt`},
+		{`D:\a`, `sub\x`, `D:\a\sub\x`},
+		{`D:\a\b`, `..\x`, `D:\a\x`},
+		{`D:\a`, `\x`, `D:\x`},
+		{`D:\a`, `/x/y`, `D:\x\y`},
+		{`\\srv\share\a`, `\x`, `\\srv\share\x`},
+		{`D:\a`, `C:\x`, `C:\x`},
+		{`D:\a`, `\\srv\share\x`, `\\srv\share\x`},
+		{`D:\a`, `C:x`, `-`},
+		{`D:\a`, ``, `-`},
+		{``, `x`, `-`},
+		{``, `\x`, `-`},
+		{``, `C:\x`, `C:\x`},
+		{`D:\a`, `x.`, `D:\a\x.`},
+		{`D:\a`, `x `, `D:\a\x `},
+		{`D:\a`, `%DUXTEST%\x`, `E:\env\x`},
+		{``, `%DUXTEST%\x`, `E:\env\x`},
+		{`D:\a`, `%DUXTEST%`, `D:\a\%DUXTEST%`},
+		{`D:\a`, `C:\%DUXTEST%\x`, `C:\%DUXTEST%\x`},
+		{`D:\a`, `~\x`, home + `\x`},
+		{`D:\a`, `~`, `D:\a\~`},
+		{`D:\a`, app.RecycleBin, app.RecycleBin},
+	} {
+		got, err := filePaths(c.base, []string{`C:\first`, c.p})
+		switch {
+		case c.want == "-":
+			if err == nil {
+				t.Errorf("in %q, %q: %q, no error", c.base, c.p, got)
+			}
+		case err != nil || !slices.Equal(got, []string{`C:\first`, c.want}):
+			t.Errorf("in %q, %q: %q, %v, want %q", c.base, c.p, got, err, c.want)
+		}
+	}
+}
+
+// refused runs line on x and wants the error of a path that is not full.
+func (d *uiDriver) refused(x cmdTarget, line string) {
+	d.t.Helper()
+	x.p = d.u.pane(d.u.ws.Active)
+	if err := d.u.runCommandOn(d.gtx(), x, line, nil); err == nil || !strings.Contains(err.Error(), "is not a full path") {
+		d.t.Errorf("%s: %v", line, err)
+	}
+}
+
+// Copy, Move, Delete and Clipboard take relative FILES from the lister;
+// with one that cannot be told nothing runs.
+func TestRelativeFiles(t *testing.T) {
+	root := searchRoot(t)
+	d := searchDriver(t, root)
+	rec := &fakeRecycle{bin: t.TempDir()}
+	d.useQueue(rec)
+	clp := testClip(t)
+	a, dst := filepath.Join(root, "a.txt"), mkdir(t, filepath.Join(root, "dst"))
+	run := func(line string) {
+		t.Helper()
+		if err := d.runOn(line); err != nil {
+			t.Fatalf("%s: %v", line, err)
+		}
+	}
+
+	for _, line := range []string{"Copy a.txt C:x TO=dst", "Move a.txt C:x TO=dst", "Delete a.txt C:x", "Delete PERMANENT a.txt C:x",
+		"Clipboard COPY a.txt C:x", "Clipboard CUT a.txt C:x"} {
+		d.refused(cmdTarget{}, line)
+	}
+	if n := len(d.u.jobs.q.Snapshot()); n != 0 || d.tq().IsOpen() || clp.Available().Files {
+		t.Fatalf("after refused lines: %d jobs, question %v, clipboard %v", n, d.tq().IsOpen(), clp.Available())
+	}
+
+	for _, p := range []string{"a.txt", rooted(a)} {
+		for _, what := range []string{"COPY", "CUT"} {
+			testClip(t)
+			run("Clipboard " + what + " " + command.Quote(p))
+			d.waitFor(what+" "+p, func() bool { fs, _, _ := clp.ReadFiles(); return slices.Equal(fs, []string{a}) })
+		}
+	}
+	run("Clipboard COPYPATHS a.txt")
+	if _, data, ok := d.router.WriteClipboard(); !ok || string(data) != "a.txt" {
+		t.Errorf("COPYPATHS: %q, want the text as given", data)
+	}
+
+	run("Copy a.txt TO=dst")
+	d.waitFor("the copy", func() bool { return exists(filepath.Join(dst, "a.txt")) })
+	run("Move " + command.Quote(rooted(a)) + " TO=" + command.Quote(rooted(filepath.Join(root, "sub"))))
+	moved := filepath.Join(root, "sub", "a.txt")
+	d.waitFor("the move", func() bool { return exists(moved) && !exists(a) })
+	run(`Delete sub\a.txt`)
+	d.waitFor("the recycle bin", func() bool { return slices.Equal(rec.got(), []string{moved}) })
+}
+
+// Where the items may lie in other folders, relative FILES are refused: the
+// folder of the lister may hold another file of that name.
+func TestRelativeFilesElsewhere(t *testing.T) {
+	root := searchRoot(t)
+	d := searchDriver(t, root)
+	d.useQueue(&fakeRecycle{bin: t.TempDir()})
+	clp := testClip(t)
+	hit := filepath.Join(root, `sub\b.txt`)
+	d.refused(cmdTarget{tree: true}, "Delete a.txt")
+	d.refused(cmdTarget{items: []string{hit}}, "Delete {sel}")
+	d.refused(cmdTarget{items: []string{root}}, "Delete a.txt") // the path bar
+	searchHere(t, d, "Search")
+	d.refused(cmdTarget{}, "Delete a.txt")
+	d.refused(cmdTarget{items: []string{hit}}, "Copy {sel} TO=dst")
+	if n := len(d.u.jobs.q.Snapshot()); n != 0 {
+		t.Fatalf("%d jobs", n)
+	}
+	if err := d.runOn("Clipboard COPY {file}", hit); err != nil {
+		t.Fatal(err)
+	}
+	d.waitFor("the hit", func() bool { fs, _, _ := clp.ReadFiles(); return slices.Equal(fs, []string{hit}) })
+}
+
+// Favorite takes PATH as Go does.
+func TestFavoriteRelativePath(t *testing.T) {
+	root := searchRoot(t)
+	d := searchDriver(t, root)
+	favs, sub := d.u.favorites, filepath.Join(root, "sub")
+	for _, p := range []string{"sub", rooted(sub)} {
+		if err := d.runOn("Favorite ADD PATH=" + command.Quote(p)); err != nil {
+			t.Fatal(err)
+		}
+		if i := favs.Index(sub); i < 0 || favs.Items[i].Name != "sub" {
+			t.Fatalf("ADD %s: %v", p, favs.Items)
+		}
+		if err := d.runOn("Favorite REMOVE PATH=" + command.Quote(p)); err != nil || favs.Index(sub) >= 0 {
+			t.Fatalf("REMOVE %s: %v, %v", p, err, favs.Items)
+		}
+	}
+	n := len(favs.Items)
+	d.refused(cmdTarget{}, "Favorite ADD PATH=C:sub")
+	if len(favs.Items) != n {
+		t.Errorf("C:sub: %v", favs.Items)
+	}
+}
+
+// TO=\x is a folder on the drive of the lister.
+func TestResolveToRooted(t *testing.T) {
+	root := t.TempDir()
+	sub := mkdir(t, filepath.Join(root, "sub"))
+	if got, into, err := resolveTo(root, rooted(sub), false); err != nil || !into || got != sub {
+		t.Errorf("%q, into %v, %v, want %q", got, into, err, sub)
 	}
 }
 

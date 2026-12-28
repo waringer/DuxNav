@@ -72,9 +72,19 @@ func (u *Window) initTree() {
 	t.model.SetRecentServers(servers)
 	t.model.SetFavorites(u.favorites.Items)
 	u.favorites.OnChange = func() {
+		u.takePendingFavorites()
 		u.tree.model.SetFavorites(u.favorites.Items)
 		if p := &u.favPanel; p.show { // a change from the tree or ★
 			p.setRows(p.loadRows())
+		}
+	}
+	u.favorites.OnSaveError = func(err error) {
+		u.post(func() { u.showError("Favorites", app.FavoritesFile+" could not be saved:\n"+err.Error()) })
+	}
+	u.favorites.OnMove = func(i int, from, to string) {
+		u.tree.model.MoveFavorite(i, to)
+		if p := &u.iconPanel; p.target == from { // the same favorite: Undo stays
+			p.target = to
 		}
 	}
 	if t.view == nil {
@@ -598,7 +608,9 @@ func (u *Window) treeViewItems(b *menuBuilder, x cmdTarget) {
 // drivesChanged reloads the drives in the tree and in listers showing
 // This PC (a USB drive was added or removed, a network drive connected).
 // The drive icons are asked again: they show whether a drive is connected.
+// So are the types of the drives: a letter may mean another one now.
 func (u *Window) drivesChanged() {
+	u.sizes.ForgetDrives()
 	// Also servers and shares: their icons fail to load while the server is
 	// off, and the cache keeps that failure.
 	u.icons.Forget(func(k icons.Key) bool { return k.IsDrive() || k.IsNetRoot() })

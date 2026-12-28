@@ -163,3 +163,146 @@ func TestAutoSizesAskDriveInBackground(t *testing.T) {
 		}
 	}
 }
+
+// driveSizes is a DirSizes whose drives have the type in typ; hang, if set,
+// is called before each answer. calls counts the questions, frames the calls
+// of invalidate.
+type driveSizes struct {
+	*DirSizes
+	typ           atomic.Uint32
+	hang          atomic.Pointer[func()]
+	calls, frames atomic.Int32
+}
+
+func newDriveSizes(typ platform.DriveType) *driveSizes {
+	d := &driveSizes{}
+	d.typ.Store(uint32(typ))
+	d.DirSizes = NewDirSizes(&sizeFS{}, func() { d.frames.Add(1) })
+	d.DriveType = func(string) platform.DriveType {
+		d.calls.Add(1)
+		t := platform.DriveType(d.typ.Load())
+		if h := d.hang.Load(); h != nil {
+			(*h)()
+		}
+		return t
+	}
+	return d
+}
+
+// until draws frames until ok.
+func (d *driveSizes) until(t *testing.T, what string, ok func() bool) {
+	t.Helper()
+	for end := time.Now().Add(10 * time.Second); !ok(); time.Sleep(time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatalf("no %s", what)
+		}
+		d.Update()
+	}
+}
+
+func setDriveAskAgain(t *testing.T, after time.Duration) {
+	old := driveAskAgain
+	driveAskAgain = after
+	t.Cleanup(func() { driveAskAgain = old })
+}
+
+// A drive whose type Windows does not know is asked again, but not at once.
+func TestDriveTypeUnknownAskedAgain(t *testing.T) {
+	setDriveAskAgain(t, time.Hour)
+	dir := t.TempDir()
+	d := newDriveSizes(platform.DriveUnknown)
+	d.until(t, "answer", func() bool { return d.AutoRefused(dir) })
+	d.typ.Store(uint32(platform.DriveFixed))
+	for range 20 {
+		d.Update()
+		d.AskDrive(dir)
+		time.Sleep(time.Millisecond)
+	}
+	if n := d.calls.Load(); n != 1 || d.AutoAllowed(dir) {
+		t.Fatalf("asked %d times before the time", n)
+	}
+	driveAskAgain = 0
+	d.until(t, "local drive", func() bool { return d.AutoAllowed(dir) })
+	driveAskAgain = 0
+	for range 5 {
+		d.Update()
+		d.AskDrive(dir)
+	}
+	if n := d.calls.Load(); n != 2 {
+		t.Errorf("asked %d times, a known type again", n)
+	}
+
+	// A frame to ask in comes by itself.
+	driveAskAgain = 20 * time.Millisecond
+	d = newDriveSizes(platform.DriveUnknown)
+	d.until(t, "answer", func() bool { return d.AutoRefused(dir) })
+	for end := time.Now().Add(10 * time.Second); d.frames.Load() < 2; time.Sleep(time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("no frame to ask again")
+		}
+	}
+}
+
+// ForgetDrives asks again: the type known holds until the answer, one asked
+// for before is out of date, and a drive that hangs is asked only once at a
+// time. Sizes go with the type of their drive.
+func TestForgetDrives(t *testing.T) {
+	if runtime.GOOS != "windows" {
+		t.Skip("volumes")
+	}
+	const dir, other = `Q:\a`, `R:\a`
+	d := newDriveSizes(platform.DriveFixed)
+	d.until(t, "local drives", func() bool { return d.AutoAllowed(dir) && d.AutoAllowed(other) })
+	fill := func() {
+		for _, p := range []string{`Q:\`, dir, other} {
+			d.m[pathKey(p)] = &sizeEntry{path: p, size: DirSize{Done: true}}
+		}
+	}
+	has := func(p string) bool { _, ok := d.Get(p); return ok }
+	fill()
+	delete(d.drives, "R:") // only Q: below
+
+	hang, release := gated(t)
+	d.hang.Store(&hang)
+	d.typ.Store(uint32(platform.DriveNetwork)) // the answer out of date
+	d.ForgetDrives()
+	before := d.calls.Load()
+	d.AskDrive(dir)
+	for end := time.Now().Add(10 * time.Second); d.calls.Load() == before; time.Sleep(time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("not asked again")
+		}
+	}
+	d.typ.Store(uint32(platform.DriveFixed))
+	for range 5 {
+		d.ForgetDrives()
+		d.Update()
+		if !d.AutoAllowed(dir) {
+			t.Fatal("type lost before the answer")
+		}
+	}
+	time.Sleep(20 * time.Millisecond)
+	if n := d.calls.Load() - before; n != 1 {
+		t.Fatalf("%d questions at a drive that hangs", n)
+	}
+	release()
+	d.until(t, "second answer", func() bool {
+		if !d.AutoAllowed(dir) {
+			t.Fatal("took the answer out of date")
+		}
+		return d.calls.Load() == before+2 && !d.drives["Q:"].asking
+	})
+	if !has(`Q:\`) || !has(dir) {
+		t.Error("sizes dropped although the type is the same")
+	}
+
+	d.typ.Store(uint32(platform.DriveNetwork))
+	d.ForgetDrives()
+	d.until(t, "network drive", func() bool { return d.AutoRefused(dir) })
+	if has(`Q:\`) || has(dir) || !has(other) {
+		t.Errorf("sizes after the change: root %v, folder %v, other drive %v", has(`Q:\`), has(dir), has(other))
+	}
+	d.typ.Store(uint32(platform.DriveFixed))
+	d.ForgetDrives()
+	d.until(t, "local drive again", func() bool { return d.AutoAllowed(dir) })
+}

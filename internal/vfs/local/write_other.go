@@ -33,9 +33,11 @@ func (FS) Rename(from, to string) error {
 // RenameReplace moves from to to, replacing a file to in one step.
 func (FS) RenameReplace(from, to string) error { return rename(from, to) }
 
-// Flush writes the content of the file at path to the disk.
+// Flush writes the content of the file at path to the disk. It is opened for
+// reading, which is enough for fsync: a read-only file cannot be opened for
+// writing.
 func (FS) Flush(path string) error {
-	f, err := os.OpenFile(path, os.O_WRONLY, 0)
+	f, err := os.Open(path)
 	if err != nil {
 		return err
 	}

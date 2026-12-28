@@ -145,7 +145,7 @@ func TestReloadToolbarsWaits(t *testing.T) {
 }
 
 // TestReloadToolbarsWaitsOwn: a reload of what the panel wrote itself
-// that waited for an edit gives no message.
+// during an edit does not wait, and the next change gives no message.
 func TestReloadToolbarsWaitsOwn(t *testing.T) {
 	d := toolPanelDriver(t, watchToolbars)
 	u := d.u
@@ -156,10 +156,9 @@ func TestReloadToolbarsWaitsOwn(t *testing.T) {
 	d.toolTab() // applies the text: saved
 	u.toolbarsSaver.wait()
 	u.reloadToolbars(readToolbars())
-	if u.toolbarsPending == nil {
-		t.Fatal("not waiting")
+	if u.toolbarsPending != nil {
+		t.Fatal("its own write waits")
 	}
-	// The next change of the edit settles it.
 	u.toolbarsState.bars[0].buttons[1].def.Text = "Mine too"
 	u.toolbarsChanged()
 	if u.dlg.IsOpen() || u.toolbarsPending != nil {
@@ -278,8 +277,8 @@ func TestReloadToolbarsGone(t *testing.T) {
 		t.Fatal(err)
 	}
 	u.reloadToolbars(readToolbars())
-	if bs := savedButtons(t, savedToolbars(t, u), 0); len(bs) != len(defaultToolbars()[0].Buttons) {
-		t.Fatalf("written: %d buttons", len(bs))
+	if bars := savedBars(t, u); len(bars) != len(defaultToolbars()) || !refersTo(bars[0], "files") {
+		t.Fatalf("written: %v", bars)
 	}
 	if u.toolbarsState.readErr != nil {
 		t.Fatal("still locked")

@@ -175,3 +175,21 @@ func testHardLink(t *testing.T, f fullFS) {
 		t.Fatal("existing target replaced")
 	}
 }
+
+// A read-only file is flushed too and stays read-only: a move to another
+// drive flushes its copies.
+func TestFlushReadOnly(t *testing.T) { bothFS(t, testFlushReadOnly) }
+
+func testFlushReadOnly(t *testing.T, f fullFS) {
+	p := filepath.Join(t.TempDir(), "f")
+	if err := os.WriteFile(p, []byte("x"), 0o444); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { os.Chmod(p, 0o644) })
+	if err := f.Flush(p); err != nil {
+		t.Error(err)
+	}
+	if fi, err := os.Stat(p); err != nil || fi.Mode().Perm()&0o200 != 0 {
+		t.Errorf("after Flush: %v, %v", fi.Mode(), err)
+	}
+}

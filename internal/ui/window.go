@@ -91,6 +91,12 @@ type Window struct {
 	drives    sharedView    // columns and sort of ThisPC, in all tabs
 	settings  app.Settings
 	favorites *app.Favorites
+	// favoritesPending is favorites.json reloaded while favorites were
+	// edited (favoritesBusy).
+	favoritesPending *app.FavoritesRead
+	// favoritesMoves are the folders moved that the favorites do not follow
+	// yet (favoritesFollow), the oldest first.
+	favoritesMoves []folderMoves
 	// systemDark is the light/dark choice of the system, for the theme
 	// "system" (setSystemDark).
 	systemDark bool
@@ -144,47 +150,49 @@ type Window struct {
 	sessionWakeAt time.Time // the timer of sessionWake fires then
 	saver         fileSaver[Session]
 
-	// The saved tab groups (tabgroups.go): read once at the start, then
-	// kept here and written in the background. groupsErr is why the file
-	// could not be read; the groups are not used then.
+	// The saved tab groups (tabgroups.go): read at the start and when the
+	// file changes (reloadTabGroups), kept here, written in the background
+	// (groupsOwn: the documents written). While groupsErr says why
+	// the file cannot be read, the groups kept can only be loaded.
 	groups      []TabGroup
 	groupsErr   error
 	groupsSaver fileSaver[tabGroups]
+	groupsOwn   app.OwnDocs
 
 	// The view presets (presets.go): read at the start and when the file
 	// changes (reloadPresets), kept here, written in the background
-	// (presetsOwn: the documents written, noteOwn). While presetsErr says
+	// (presetsOwn: the documents written). While presetsErr says
 	// why the file cannot be read, the presets kept can only be applied.
 	// lastPreset is the name last saved, offered when saving again.
 	presets      []viewPreset
 	presetsErr   error
 	presetsSaver fileSaver[viewPresets]
-	presetsOwn   []string
+	presetsOwn   app.OwnDocs
 	lastPreset   string
 
 	// The presets of the rename panel (renamepresets.go): read at the
 	// start and when the file changes (reloadRenamePresets), sorted by
 	// name, written in the background (renamePresetsOwn: the documents
-	// written, noteOwn). While renamePresetsErr says why the file cannot
+	// written). While renamePresetsErr says why the file cannot
 	// be read, those kept from before still apply but cannot be changed.
 	// lastRenamePreset is the name last loaded or saved, offered when
 	// saving.
 	renamePresetsSaver fileSaver[renamePresetsDoc]
-	renamePresetsOwn   []string
+	renamePresetsOwn   app.OwnDocs
 	lastRenamePreset   string
 	renamePresets      []renamePreset
 	renamePresetsErr   error
 
 	// The named filters (filterpresets.go): read at the start and when
 	// the file changes (reloadFilterPresets), sorted by name, written in
-	// the background (filterPresetsOwn: the documents written, noteOwn).
+	// the background (filterPresetsOwn: the documents written).
 	// While filterPresetsErr says why the file cannot be read, those kept
 	// from before still apply but cannot be changed. lastFilterPreset is
 	// the name last applied or saved, offered when saving.
 	filterPresets      []filterPreset
 	filterPresetsErr   error
 	filterPresetsSaver fileSaver[filterPresetsDoc]
-	filterPresetsOwn   []string
+	filterPresetsOwn   app.OwnDocs
 	lastFilterPreset   string
 
 	// keys are the keys of the lists and the tree: the defaults with
@@ -224,20 +232,20 @@ type Window struct {
 	settingsSaver  fileSaver[map[string]any]
 	// settingsOwn are the last documents given to settingsSaver (DocKey),
 	// so that reading them back is no change from outside
-	// (settingswatch.go).
-	settingsOwn []string
+	// (configwatch.go).
+	settingsOwn app.OwnDocs
 	// keymapOwn are the last documents given to keymapSaver (canonKey);
 	// keymapPending is keymap.json reloaded while the key panel records or
 	// edits, applied when it ends (configwatch.go).
-	keymapOwn     []string
+	keymapOwn     app.OwnDocs
 	keymapPending *keymapRead
 	// toolbarsOwn are the last documents given to toolbarsSaver
 	// (canonKey); toolbarsPending is toolbars.json reloaded while the
 	// toolbars are edited, dragged or run a sequence (configwatch.go).
-	toolbarsOwn     []string
+	toolbarsOwn     app.OwnDocs
 	toolbarsPending *toolbarsRead
 	// ctxMenuOwn are the last documents given to ctxMenuSaver (canonKey).
-	ctxMenuOwn []string
+	ctxMenuOwn app.OwnDocs
 	// ctxMenuPending is contextmenu.json reloaded while an entry was
 	// edited (ctxMenuBusy).
 	ctxMenuPending *ctxMenuRead
@@ -492,6 +500,7 @@ func (u *Window) Layout(gtx layout.Context) layout.Dimensions {
 	u.applyPendingKeymap(false)
 	u.applyPendingToolbars()
 	u.applyPendingCtxMenu()
+	u.applyPendingFavorites()
 	u.icons.Update()
 	u.thumbView.update()
 	u.sizes.Update()
@@ -537,8 +546,11 @@ func (u *Window) Layout(gtx layout.Context) layout.Dimensions {
 	focus := u.focusList
 	u.focusList = false
 	if u.panelShown() && focus {
-		// The panes are hidden: the panel takes the focus meant for them.
+		// The panes are hidden: the panel takes the focus meant for them. An
+		// open menu or dialog (a question from a menu) keeps it and asks for
+		// it again when it closes (menuUpdate, dialogUpdate).
 		switch {
+		case u.menu.IsOpen() || u.dlg.IsOpen():
 		case u.keyPanel.show:
 			u.keyPanel.focusReq = true
 		case u.menuPage != nil:
@@ -647,6 +659,9 @@ func (u *Window) Layout(gtx layout.Context) layout.Dimensions {
 
 	u.menu.Layout(gtx, u.th)
 	u.dlg.Layout(gtx, u.th)
+	if (u.favoritesPending != nil || len(u.favoritesMoves) > 0 && u.favorites.Err == nil) && !u.favoritesBusy() {
+		u.invalidate() // the editing ended in this frame: applied in the next
+	}
 	u.sessionTick(gtx)
 	return dims
 }

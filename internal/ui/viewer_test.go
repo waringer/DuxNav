@@ -178,7 +178,7 @@ func TestViewerFollowsCursor(t *testing.T) {
 	for _, name := range []string{"e.png", "f.png", "a.png", "e.png"} {
 		d.viewOn(name)
 	}
-	d.waitFor("e.png", func() bool { return v.has && v.name == "e.png" && !v.busy })
+	d.waitFor("e.png", func() bool { return v.has && v.name == "e.png" && len(v.busy) == 0 })
 	if v.full != image.Pt(40, 80) || v.jobs != 2 {
 		t.Fatalf("e.png: %v, %d decodes", v.full, v.jobs)
 	}
@@ -259,7 +259,7 @@ func TestViewerResize(t *testing.T) {
 	setViewerDelays(t, 40*time.Millisecond, 300*time.Millisecond)
 	d.runLine("Set VIEWER=on")
 	d.viewOn("a.png")
-	d.waitFor("a.png", func() bool { return v.has && !v.busy })
+	d.waitFor("a.png", func() bool { return v.has && len(v.busy) == 0 })
 	jobs, box := v.jobs, v.shown.box
 	d.wider = 50
 	start := time.Now()
@@ -268,7 +268,7 @@ func TestViewerResize(t *testing.T) {
 	if v.jobs != jobs || !v.has {
 		t.Fatalf("decoded at once after resizing: %d", v.jobs-jobs)
 	}
-	d.waitFor("new size", func() bool { return v.jobs == jobs+1 && !v.busy })
+	d.waitFor("new size", func() bool { return v.jobs == jobs+1 && len(v.busy) == 0 })
 	if time.Since(start) < 250*time.Millisecond || v.shown.box == box || v.shown.box.X != box.X+50 {
 		t.Fatalf("after %v: box %v, was %v", time.Since(start), v.shown.box, box)
 	}
@@ -467,7 +467,7 @@ func TestViewerText(t *testing.T) {
 	v := &d.u.viewer
 	d.runLine("Set VIEWER=on")
 	d.viewOn("c.txt")
-	d.waitFor("c.txt", func() bool { return v.text != nil && v.name == "c.txt" && !v.busy })
+	d.waitFor("c.txt", func() bool { return v.text != nil && v.name == "c.txt" && len(v.busy) == 0 })
 	if !slices.Equal(v.text.Lines, []string{"eins", "zwei"}) || v.text.Encoding != app.TextUTF8 || v.note != "" {
 		t.Fatalf("lines %q, %v, note %q", v.text.Lines, v.text.Encoding, v.note)
 	}
@@ -494,7 +494,7 @@ func TestViewerTextLimit(t *testing.T) {
 	d.runLine("Set VIEWER=on")
 	d.runLine("Settings viewer.textLimit=1")
 	d.viewOn("long.txt")
-	d.waitFor("1 KB", func() bool { return v.text != nil && v.text.Truncated && !v.busy })
+	d.waitFor("1 KB", func() bool { return v.text != nil && v.text.Truncated && len(v.busy) == 0 })
 	if n := len(v.text.Lines); n > 1024/5+1 {
 		t.Fatalf("%d lines in 1 KB", n)
 	}
@@ -502,7 +502,7 @@ func TestViewerTextLimit(t *testing.T) {
 		t.Fatalf("info %q", info)
 	}
 	d.runLine("Settings viewer.textLimit=4")
-	d.waitFor("4 KB", func() bool { return v.text != nil && !v.text.Truncated && !v.busy })
+	d.waitFor("4 KB", func() bool { return v.text != nil && !v.text.Truncated && len(v.busy) == 0 })
 	if n := len(v.text.Lines); n != 301 {
 		t.Fatalf("%d lines in 4 KB", n)
 	}
@@ -516,7 +516,7 @@ func TestViewerTextWrap(t *testing.T) {
 	v := &d.u.viewer
 	d.runLine("Set VIEWER=on")
 	d.viewOn("long.txt")
-	d.waitFor("long.txt", func() bool { return v.text != nil && !v.busy })
+	d.waitFor("long.txt", func() bool { return v.text != nil && len(v.busy) == 0 })
 	d.frame()
 	wrapped, jobs := v.tv.firstH, v.jobs
 	d.runLine("Settings viewer.wrap=off")
@@ -543,7 +543,7 @@ func TestViewerTextWrap(t *testing.T) {
 		t.Fatalf("wheel: %+v", v.tv.list.Position)
 	}
 	d.viewOn("wide.txt")
-	d.waitFor("wide.txt", func() bool { return v.name == "wide.txt" && !v.busy })
+	d.waitFor("wide.txt", func() bool { return v.name == "wide.txt" && len(v.busy) == 0 })
 	d.frame()
 	if v.tv.scrollX != 0 || v.tv.list.Position.First != 0 {
 		t.Fatalf("new file: scrollX %d, %+v", v.tv.scrollX, v.tv.list.Position)
@@ -583,7 +583,7 @@ func (d *uiDriver) waitShown(name string) {
 	v := &d.u.viewer
 	d.viewOn(name)
 	d.waitFor(name, func() bool {
-		return v.shown.path != "" && v.name == name && !v.busy && v.next == v.asked && v.asked == v.shown
+		return v.shown.path != "" && v.name == name && len(v.busy) == 0 && v.next == v.asked && v.asked == v.shown
 	})
 	d.frame()
 }
@@ -627,7 +627,7 @@ func TestViewerModes(t *testing.T) {
 	d.runLine("Set VIEWERMODE=hex")
 	check(viewerModeHex, map[string]string{"a.png": "hex", "c.txt": "hex", "bin.dat": "hex"})
 	d.waitShown("bin.dat")
-	d.waitFor("bin.dat as hex", func() bool { return len(v.hex.blocks) == 1 && !v.hexBusy })
+	d.waitFor("bin.dat as hex", func() bool { return len(v.hex.blocks) == 1 && len(v.hexBusy) == 0 })
 	if got := v.hex.line(0); !strings.HasPrefix(got, "00000000  4D 5A 00 01 ") || !strings.HasSuffix(got, "MZ..") {
 		t.Fatalf("hex line %q", got)
 	}
@@ -712,7 +712,7 @@ func TestViewerHexPaging(t *testing.T) {
 	reads, overlap := fakeViewerReadAt(t, nil)
 	d.runLine("Set VIEWERMODE=hex")
 	d.waitShown("big.bin")
-	d.waitFor("first block", func() bool { return len(v.hex.blocks) == 1 && !v.hexBusy })
+	d.waitFor("first block", func() bool { return len(v.hex.blocks) == 1 && len(v.hexBusy) == 0 })
 	if got := reads(); !slices.Equal(got, []int64{0}) {
 		t.Fatalf("reads at the start: %v", got)
 	}
@@ -731,7 +731,7 @@ func TestViewerHexPaging(t *testing.T) {
 	rows := v.hex.rows()
 	v.tv.list.Position = layout.Position{First: rows - 3}
 	last := int64(bigBin-1) / hexBlock * hexBlock
-	d.waitFor("last block", func() bool { return v.hex.blocks[last/hexBlock] != nil && !v.hexBusy })
+	d.waitFor("last block", func() bool { return v.hex.blocks[last/hexBlock] != nil && len(v.hexBusy) == 0 })
 	if got := reads(); !slices.Equal(got, []int64{0, last}) || overlap() {
 		t.Fatalf("reads at the end: %v, overlap %v", got, overlap())
 	}
