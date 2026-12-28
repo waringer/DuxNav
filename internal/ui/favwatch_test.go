@@ -325,6 +325,7 @@ func TestTreeRenameReloadWaits(t *testing.T) {
 	d, root := favWatchDriver(t, favTwo(t))
 	u, m := d.u, d.u.tree.model
 	u.setTreeShown(true)
+	d.waitFor("tree follows the lister", d.treeOn(root))
 	d.settleFocus()
 	rename := func() {
 		t.Helper()

@@ -72,6 +72,7 @@ func TestTreeRenameAsTyped(t *testing.T) {
 		d.renameAll(name)
 		d.waitFor(name, func() bool {
 			d.frame()
+			d.enterWhileInUse()
 			return thereExact(filepath.Join(root, name)) && treeNodeOf(m, filepath.Join(root, name)) != nil
 		})
 		if thereExact(filepath.Join(root, old)) || !thereExact(filepath.Join(root, "a")) {
@@ -80,11 +81,11 @@ func TestTreeRenameAsTyped(t *testing.T) {
 		old = name
 	}
 	d.clickMods(d.treeLabelPoint(indexOfNode(m, treeNodeOf(m, filepath.Join(root, old)))), 0, false)
-	jobs := len(d.u.jobs.q.Snapshot())
+	last := d.u.jobs.q.LastID() // not the length: the job before may just leave
 	d.renameAll("  ")
 	d.frame()
-	if !v.Renaming() || len(d.u.jobs.q.Snapshot()) != jobs {
-		t.Errorf("blanks only: editing %v, %d jobs", v.Renaming(), len(d.u.jobs.q.Snapshot())-jobs)
+	if id := d.u.jobs.q.LastID(); !v.Renaming() || id != last {
+		t.Errorf("blanks only: editing %v, %d jobs", v.Renaming(), id-last)
 	}
 }
 

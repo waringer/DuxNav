@@ -519,6 +519,7 @@ func (u *Window) Layout(gtx layout.Context) layout.Dimensions {
 	u.tickFreeSpace()
 	u.takeMessages() // errors of the listers as dialogs, not in the status bar
 	u.updateTree()
+	u.followTreeRename(gtx)
 	u.trackPointer(gtx)
 	u.menuUpdate(gtx)
 	u.stepSequences(gtx)

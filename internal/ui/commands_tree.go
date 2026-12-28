@@ -169,7 +169,7 @@ func runTree(c *cmdCtx, a command.Args) error {
 		if n.Kind == app.NodeDir {
 			name = filepath.Base(n.Path) // the folder itself is renamed
 		}
-		u.tree.view.StartRename(indexOfNode(m, n), name)
+		u.tree.startRename(n, name, "")
 		c.gtx.Execute(op.InvalidateCmd{})
 	case "DELETE":
 		switch n.Kind {

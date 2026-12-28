@@ -208,8 +208,18 @@ func (t *Tree) RenameError() string {
 // Renaming reports whether the rename editor is open.
 func (t *Tree) Renaming() bool { return t.renameRow >= 0 }
 
-// StopRename closes the editor without a result.
-func (t *Tree) StopRename() { t.renameRow = -1 }
+// RenameRow is the row being renamed, -1 if none.
+func (t *Tree) RenameRow() int { return t.renameRow }
+
+// MoveRename moves the open editor to row i with its text and focus, when
+// the rows changed; -1 closes it without a result.
+func (t *Tree) MoveRename(i int) { t.renameRow = i }
+
+// RenameFocused reports whether the open rename editor has the focus or is
+// about to get it.
+func (t *Tree) RenameFocused(gtx layout.Context) bool {
+	return t.renameRow >= 0 && (t.editFocus || gtx.Focused(&t.editor))
+}
 
 // RowAt returns the row at y (relative to the tree), or -1.
 func (t *Tree) RowAt(y float32, n int) int {

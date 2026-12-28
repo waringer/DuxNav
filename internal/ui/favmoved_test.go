@@ -43,9 +43,7 @@ func favMoveDriver(t *testing.T) (*uiDriver, string) {
 func moveFolder(t *testing.T, d *uiDriver, root, from, to string) {
 	t.Helper()
 	from, to = filepath.Join(root, from), filepath.Join(root, to)
-	if err := os.Rename(from, to); err != nil {
-		t.Fatal(err)
-	}
+	retryWhileInUse(t, func() error { return os.Rename(from, to) })
 	d.u.jobDone(job.Info{ID: 1, State: job.Done,
 		Undo:  []job.UndoStep{{Op: job.UndoMove, From: from, To: to}},
 		Moved: []job.Item{{Src: from, Dst: to}}})
@@ -58,7 +56,7 @@ func TestFavoritesFollowJobs(t *testing.T) {
 	u := d.u
 	want := func(what string, paths ...string) {
 		t.Helper()
-		d.waitFor(what, func() bool { return slices.Equal(favPaths(d, root), paths) })
+		d.waitFor(what, func() bool { retryInUse(u.jobs.q); return slices.Equal(favPaths(d, root), paths) })
 		if !slices.Equal(favNames(d), paths) || !slices.Equal(treeFavs(u), paths) {
 			t.Fatalf("%s: names %v, tree %v", what, favNames(d), treeFavs(u))
 		}
@@ -152,6 +150,7 @@ func TestFavoritesFollowTreeRename(t *testing.T) {
 	d, root := favMoveDriver(t)
 	u := d.u
 	u.setTreeShown(true)
+	d.waitFor("tree follows the lister", d.treeOn(root))
 	d.settleFocus()
 	gtx := layout.Context{Ops: new(op.Ops), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}, Source: d.router.Source()}
 	if err := u.runCommandOn(gtx, u.treeTarget(u.tree.model.Group(app.GroupFavorites).Children[0]), "Tree RENAME", nil); err != nil {
