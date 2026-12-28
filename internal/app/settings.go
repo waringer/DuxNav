@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"io/fs"
@@ -84,6 +85,15 @@ type Settings struct {
 	Viewer ViewerSettings `json:"viewer"`
 
 	System SystemSettings `json:"system"`
+
+	Backup BackupSettings `json:"backup"`
+}
+
+// BackupSettings configure the backups of the configuration.
+type BackupSettings struct {
+	// Dir is the folder backups go to: empty is the folder "backups" in the
+	// configuration folder, where a relative path starts too.
+	Dir string `json:"dir,omitempty"`
 }
 
 // ThumbnailsSettings configure the thumbnails of the tile views and their
@@ -769,6 +779,13 @@ func ReadSettingsDoc() (Settings, map[string]any, error) {
 	s.Tree.Groups = normalizeGroups(s.Tree.Groups)
 	s.Tree.UserFolders = normalizeUserFolders(s.Tree.UserFolders)
 	return s, doc, nil
+}
+
+// DecodeSettings reads data, a settings.json from elsewhere (a backup); an
+// error says that this version cannot read it. data stays as it is.
+func DecodeSettings(data []byte) (Settings, error) {
+	s := DefaultSettings()
+	return s, config.Decode(bytes.Clone(data), &s, settingsMigrations)
 }
 
 // DocKey returns doc as canonical JSON (keys sorted, numbers alike

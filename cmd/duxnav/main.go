@@ -71,7 +71,7 @@ func main() {
 		fmt.Fprintf(flag.CommandLine.Output(), "usage: %s [path ...]\n", filepath.Base(os.Args[0]))
 		flag.PrintDefaults()
 	}
-	updatedFrom := takeUpdatedFrom()
+	since := ui.Since{UpdatedFrom: takeEnv(updatedFromEnv), Restored: takeEnv(restoredEnv)}
 	var atSignIn bool
 	os.Args, atSignIn = takeAutostart(os.Args)
 	flag.Parse()
@@ -115,7 +115,7 @@ func main() {
 		if primary != nil {
 			primary.Close()
 		}
-		startUpdated(exe, from, paths)
+		startUpdated(exe, from, since.Restored, paths)
 		dlog.Flush(logFlushTimeout)
 		os.Exit(0)
 	}
@@ -137,15 +137,21 @@ func main() {
 			gioapp.Size(unit.Dp(1200), unit.Dp(800)),
 			gioapp.MinSize(unit.Dp(ui.MinWindowWidth), unit.Dp(ui.MinWindowHeight)),
 		)
-		restart, err := ui.Run(w, paths, home, updatedFrom, remote, atSignIn)
+		exit, err := ui.Run(w, paths, home, since, remote, atSignIn)
+		restored := ""
+		if exit.Restore != nil {
+			// All is saved. Before primary closes: no other start may read
+			// the configuration while it is replaced.
+			restored = exit.Restore.Apply()
+		}
 		if primary != nil {
 			primary.Close()
 		}
 		if err != nil {
 			dlog.Errorf("%v", err)
 		}
-		if restart && err == nil {
-			// Update or Restart now: install, then start the executable,
+		if exit.Restart && err == nil {
+			// Update, Restart now or a restore: install, then start the executable,
 			// the new one or, if installing failed, the old one, which
 			// reports why.
 			exe, from, ok := installUpdate()
@@ -153,7 +159,7 @@ func main() {
 				exe, _ = os.Executable()
 				from = ""
 			}
-			startUpdated(exe, from, nil)
+			startUpdated(exe, from, restored, nil)
 		}
 		dlog.Printf("DuxNav exits")
 		dlog.Flush(logFlushTimeout)

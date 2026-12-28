@@ -473,6 +473,7 @@ func newCommands() *command.Registry[*cmdCtx] {
 	registerToolbarCommand(r)
 	registerSettingsCommand(r)
 	registerDiagnosticsCommand(r)
+	registerBackupCommand(r)
 	registerAboutCommand(r)
 	registerUpdateCommand(r)
 	registerPresetCommand(r)

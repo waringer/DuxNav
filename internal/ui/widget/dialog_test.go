@@ -3,11 +3,14 @@ package widget
 import (
 	"image"
 	"slices"
+	"strings"
 	"testing"
 	"time"
 
+	"gioui.org/f32"
 	"gioui.org/io/input"
 	"gioui.org/io/key"
+	"gioui.org/io/pointer"
 	"gioui.org/layout"
 	"gioui.org/op"
 	"gioui.org/unit"
@@ -130,5 +133,73 @@ func TestDialogButtonsWrap(t *testing.T) {
 	}
 	if dims := layoutButtons(gtx, th, labels, btns, 0, nil); dims.Size.Y != h {
 		t.Fatalf("bars keep one row: %v", dims.Size)
+	}
+}
+
+// With OnOptions the check boxes keep their place while Note grows and
+// shrinks, and SetError shows without a text field. OptionColumns reads
+// downwards; a click toggles what is drawn there.
+func TestDialogOptionColumns(t *testing.T) {
+	dd := &dialogDriver{th: theme.New("")}
+	toggled := 0
+	dd.d = Dialog{Title: "T", Buttons: []string{"A", "B"}, Cancel: 1, OptionColumns: 2, Note: "one\ntwo\nthree",
+		Options:   []DialogOption{{Label: "a"}, {Label: "b"}, {Label: "c"}},
+		OnOptions: func(d *Dialog) { toggled++; d.Note = "" }}
+	dd.d.Show(0)
+	dd.frame()
+	dd.frame()
+	top, h := dd.d.top, dd.d.contentH
+	// The first check box is found by clicking down the left column.
+	click := func(x, y int) {
+		p := f32.Pt(float32(x), float32(y))
+		dd.router.Queue(pointer.Event{Kind: pointer.Press, Source: pointer.Mouse, Buttons: pointer.ButtonPrimary, Position: p},
+			pointer.Event{Kind: pointer.Release, Source: pointer.Mouse, Position: p})
+		dd.frame()
+	}
+	left, right := (600-460)/2+16+10, 300+10
+	first := 0
+	for y := top; y < 400 && toggled == 0; y += 4 {
+		click(left, y)
+		first = y
+	}
+	if got := dd.d.OptionsChecked(); !got[0] || got[1] || got[2] || toggled != 1 {
+		t.Fatalf("left column: %v, toggled %d", got, toggled)
+	}
+	click(right, first)
+	if got := dd.d.OptionsChecked(); !got[0] || got[1] || !got[2] {
+		t.Fatalf("right column: %v", got)
+	}
+	if dd.d.top != top || dd.d.contentH != h {
+		t.Errorf("the dialog moved: top %d, was %d; height %d, was %d", dd.d.top, top, dd.d.contentH, h)
+	}
+	dd.d.Note = strings.Repeat("line\n", 6)
+	dd.frame()
+	if dd.d.top != top || dd.d.contentH <= h {
+		t.Errorf("a longer note: top %d, was %d; height %d, was %d", dd.d.top, top, dd.d.contentH, h)
+	}
+	dd.d.SetOptions(true)
+	dd.d.Note = strings.Repeat("line\n", 100)
+	dd.frame()
+	if bottom := dd.d.top + dd.d.contentH + dd.d.footH + 2*16; dd.d.top < 0 || bottom > 400 {
+		t.Errorf("a long note pushes the buttons out: top %d, content %d", dd.d.top, dd.d.contentH)
+	}
+	press := func(k key.Name) int {
+		dd.router.Queue(key.Event{Name: k, State: key.Press})
+		dd.frame()
+		dd.frame()
+		return dd.d.scroll.Position.Offset
+	}
+	if a, b, c, e := press(key.NameDownArrow), press(key.NamePageDown), press(key.NamePageUp), press(key.NameUpArrow); a <= 0 || b <= a || c != a || e != 0 {
+		t.Errorf("scrolled to %d, %d, %d, %d", a, b, c, e)
+	}
+	foot := dd.d.footH
+	dd.d.SetError("Choose")
+	dd.frame()
+	if bottom := dd.d.top + dd.d.contentH + dd.d.footH + 2*16; dd.d.footH <= foot || bottom > 400 {
+		t.Errorf("the message: foot %d, was %d; bottom %d", dd.d.footH, foot, bottom)
+	}
+	gtx := layout.Context{Ops: new(op.Ops), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}}
+	if a, b := dd.d.optionColumns(gtx, dd.th, 400), dd.d.optionColumns(gtx, dd.th, 60); a != 2 || b != 1 {
+		t.Errorf("columns %d, in a narrow box %d", a, b)
 	}
 }

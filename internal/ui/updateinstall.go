@@ -226,8 +226,13 @@ func (u *Window) cancelDownload() {
 // restartForUpdate closes the window; main installs the release ready and
 // starts DuxNav anew. Running jobs ask first, as on closing; kept running,
 // nothing happens.
-func (u *Window) restartForUpdate() {
+func (u *Window) restartForUpdate() { u.restartWith(nil) }
+
+// restartWith is restartForUpdate that puts r (nil for none) in place of the
+// configuration before DuxNav starts anew.
+func (u *Window) restartWith(r *Restore) {
 	restart := func() {
+		u.restore = r
 		u.upd.inst.restart = true
 		if u.closeWindow != nil {
 			u.closeWindow()

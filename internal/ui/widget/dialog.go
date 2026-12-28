@@ -56,9 +56,21 @@ type Dialog struct {
 	// click or Alt with its Key; toggling one clears the message of
 	// SetError.
 	Options []DialogOption
+	// OptionColumns lays Options out in that many columns, read downwards,
+	// if they fit the width (one if 0).
+	OptionColumns int
+	// OnOptions runs when a check box of Options is toggled, with the
+	// dialog: it may change Note and the other check boxes (SetOption). A
+	// dialog with it keeps its place while it is open and never shrinks, so
+	// the check boxes do not move away under the pointer. What does not fit
+	// the window scrolls (also by ↑ ↓ PgUp PgDn); the message and the
+	// buttons stay.
+	OnOptions func(d *Dialog)
+	// Note is a text below the check boxes.
+	Note string
 	// Validate checks the result of every button but Cancel before the
 	// dialog closes: a message keeps it open and is shown below the text
-	// field (SetError). It may move the caret to the culprit.
+	// field, or without one above the buttons (SetError). It may move the caret to the culprit.
 	Validate func(d *Dialog, r DialogResult) string
 	// Body, if set, is drawn in place of Title and Text (the title still
 	// names the dialog), in the full inner width; it may hold its own
@@ -85,6 +97,13 @@ type Dialog struct {
 	btns      []Button
 	check     widget.Bool
 	opts      []widget.Bool // the check boxes of Options
+
+	// Of the last Layout with OnOptions, see there; none if steadyIn is zero.
+	steadyIn image.Point // the size of the window
+	top      int
+	contentH int // height above the message and the buttons
+	footH    int // height of those
+	scroll   widget.List
 }
 
 // DialogOption is one of the check boxes of Options.
@@ -116,12 +135,14 @@ func (d *Dialog) Show(def int) {
 		d.opts[i].Value = o.Checked
 	}
 	d.modsDown = 0
+	d.steadyIn = image.Point{}
+	d.scroll = widget.List{List: layout.List{Axis: layout.Vertical}}
 	d.errMsg = ""
 	d.SetMultiline(false)
 }
 
-// SetError shows msg below the text field until its text changes (empty:
-// none).
+// SetError shows msg below the text field, or without one above the
+// buttons, until the text changes or a check box is toggled (empty: none).
 func (d *Dialog) SetError(msg string) { d.errMsg, d.errText = msg, d.editor.Text() }
 
 // Error is the message shown below the text field.
@@ -170,10 +191,28 @@ func (d *Dialog) OptionsChecked() []bool {
 	return vs
 }
 
+// SetOption sets the check box.
+func (d *Dialog) SetOption(on bool) { d.check.Value = on }
+
+// SetOptions sets all check boxes of Options to on.
+func (d *Dialog) SetOptions(on bool) {
+	for i := range d.opts {
+		d.opts[i].Value = on
+	}
+	d.errMsg = ""
+}
+
 // toggleOptions toggles check box i of Options.
 func (d *Dialog) toggleOptions(i int) {
 	d.opts[i].Value = !d.opts[i].Value
+	d.optionsToggled()
+}
+
+func (d *Dialog) optionsToggled() {
 	d.errMsg = ""
+	if d.OnOptions != nil {
+		d.OnOptions(d)
+	}
 }
 
 // optionsKeys returns the key toggling each check box of Options (""
@@ -245,7 +284,7 @@ func (d *Dialog) Update(gtx layout.Context) (DialogResult, bool) {
 	}
 	for i := range d.opts {
 		if d.opts[i].Update(gtx) {
-			d.errMsg = ""
+			d.optionsToggled()
 		}
 	}
 	optKeys := d.optionsKeys()
@@ -317,6 +356,11 @@ func (d *Dialog) Update(gtx layout.Context) (DialogResult, bool) {
 		key.Filter{Focus: &d.editor, Name: key.NameEscape},
 		pointer.Filter{Target: &d.scrim, Kinds: pointer.Press},
 	}
+	if d.OnOptions != nil {
+		for _, k := range []key.Name{key.NameUpArrow, key.NameDownArrow, key.NamePageUp, key.NamePageDown} {
+			filters = append(filters, key.Filter{Focus: &d.tag, Name: k})
+		}
+	}
 	if !d.NoTab {
 		filters = append(filters, key.Filter{Focus: &d.tag, Name: key.NameTab, Optional: key.ModShift})
 	}
@@ -366,6 +410,14 @@ func (d *Dialog) Update(gtx layout.Context) (DialogResult, bool) {
 			d.sel = (d.sel + n - 1) % n
 		case key.NameRightArrow:
 			d.sel = (d.sel + 1) % n
+		case key.NameUpArrow:
+			d.scroll.Position.Offset -= gtx.Dp(36) // a check box
+		case key.NameDownArrow:
+			d.scroll.Position.Offset += gtx.Dp(36)
+		case key.NamePageUp:
+			d.scroll.Position.Offset -= d.contentH
+		case key.NamePageDown:
+			d.scroll.Position.Offset += d.contentH
 		case key.NameTab:
 			if ke.Modifiers.Contain(key.ModShift) {
 				d.sel = (d.sel + n - 1) % n
@@ -453,6 +505,11 @@ func (d *Dialog) Layout(gtx layout.Context, th *theme.Theme) {
 			return l.Layout(gtx)
 		}))
 	}
+	layoutMessage := func(gtx layout.Context) layout.Dimensions {
+		l := material.Label(th.Theme, th.TextSize, d.Error())
+		l.Color = th.Error
+		return l.Layout(gtx)
+	}
 	if d.Input {
 		children = append(children, gap(10), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 			lines, dir, inset := 1, layout.W, layout.Inset{Left: th.Pad, Right: th.Pad}
@@ -478,12 +535,8 @@ func (d *Dialog) Layout(gtx layout.Context, th *theme.Theme) {
 			})
 			return layout.Dimensions{Size: sz}
 		}))
-		if msg := d.Error(); msg != "" {
-			children = append(children, gap(6), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-				l := material.Label(th.Theme, th.TextSize, msg)
-				l.Color = th.Error
-				return l.Layout(gtx)
-			}))
+		if d.Error() != "" {
+			children = append(children, gap(6), layout.Rigid(layoutMessage))
 		}
 	}
 	if d.Option != "" {
@@ -500,30 +553,84 @@ func (d *Dialog) Layout(gtx layout.Context, th *theme.Theme) {
 			return cb.Layout(gtx)
 		}))
 	}
-	for i := range d.opts {
-		if i >= len(d.Options) {
-			break
-		}
+	n := min(len(d.opts), len(d.Options))
+	cols := d.optionColumns(gtx, th, inner)
+	rows := (n + cols - 1) / cols
+	for r := range rows {
 		g := gap(10)
-		if i > 0 {
+		if r > 0 {
 			g = gap(2)
 		}
+		row := make([]layout.FlexChild, cols)
+		for c := range row {
+			row[c] = layout.Flexed(1, func(gtx layout.Context) layout.Dimensions {
+				i := c*rows + r
+				if i >= n {
+					return layout.Dimensions{Size: gtx.Constraints.Min}
+				}
+				cb := material.CheckBox(th.Theme, &d.opts[i], d.Options[i].Label)
+				cb.Color = th.Fg
+				cb.IconColor = th.Accent
+				cb.TextSize = th.TextSize
+				return cb.Layout(gtx)
+			})
+		}
 		children = append(children, g, layout.Rigid(func(gtx layout.Context) layout.Dimensions {
-			cb := material.CheckBox(th.Theme, &d.opts[i], d.Options[i].Label)
-			cb.Color = th.Fg
-			cb.IconColor = th.Accent
-			cb.TextSize = th.TextSize
-			return cb.Layout(gtx)
+			return layout.Flex{}.Layout(gtx, row...)
 		}))
 	}
-	children = append(children, gap(16), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+	if d.Note != "" {
+		children = append(children, gap(10), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
+			l := material.Label(th.Theme, th.TextSize, strings.TrimRight(d.Note, "\n"))
+			l.Color = th.Fg
+			return l.Layout(gtx)
+		}))
+	}
+	bm := op.Record(gtx.Ops)
+	foot := []layout.FlexChild{gap(16), layout.Rigid(func(gtx layout.Context) layout.Dimensions {
 		return d.layoutButtons(gtx, th)
-	}))
-	dims := layout.Flex{Axis: layout.Vertical}.Layout(cgtx, children...)
+	})}
+	if !d.Input && d.Error() != "" {
+		foot = append([]layout.FlexChild{gap(6), layout.Rigid(layoutMessage)}, foot...)
+	}
+	footH := layout.Flex{Axis: layout.Vertical}.Layout(cgtx, foot...).Size.Y
+	buttons := bm.Stop()
+	steady := d.OnOptions != nil
+	if steady {
+		cgtx.Constraints.Max.Y = max(size.Y-footH-2*pad, 0)
+	}
+	content := func(gtx layout.Context) layout.Dimensions {
+		return layout.Flex{Axis: layout.Vertical}.Layout(gtx, children...)
+	}
+	var contentH int
+	if steady {
+		ls := material.List(th.Theme, &d.scroll)
+		ls.AnchorStrategy = material.Overlay
+		lgtx := cgtx
+		lgtx.Constraints.Min.X, lgtx.Constraints.Max.X = inner+pad, inner+pad // the scrollbar goes into the margin
+		contentH = ls.Layout(lgtx, 1, func(gtx layout.Context, _ int) layout.Dimensions {
+			gtx.Constraints.Min.X, gtx.Constraints.Max.X = inner, inner
+			return content(gtx)
+		}).Size.Y
+		if d.steadyIn == size {
+			contentH = min(max(contentH, d.contentH), cgtx.Constraints.Max.Y)
+		}
+	} else {
+		contentH = content(cgtx).Size.Y
+	}
+	bst := op.Offset(image.Pt(0, contentH)).Push(gtx.Ops)
+	buttons.Add(gtx.Ops)
+	bst.Pop()
 	call := m.Stop()
 
-	box := image.Pt(w, dims.Size.Y+2*pad)
+	box := image.Pt(w, contentH+footH+2*pad)
 	off := image.Pt((size.X-box.X)/2, max((size.Y-box.Y)/3, 0))
+	if steady {
+		if d.steadyIn == size {
+			off.Y = max(min(d.top, size.Y-box.Y), 0)
+		}
+		d.steadyIn, d.top, d.contentH, d.footH = size, off.Y, contentH, footH
+	}
 	d.bodyAt = off.Add(image.Pt(pad, pad))
 	st := op.Offset(off).Push(gtx.Ops)
 	theme.Fill(gtx, th.Bar, box)
@@ -532,6 +639,16 @@ func (d *Dialog) Layout(gtx layout.Context, th *theme.Theme) {
 	call.Add(gtx.Ops)
 	ist.Pop()
 	st.Pop()
+}
+
+// optionColumns is the number of columns of Options in the width w.
+func (d *Dialog) optionColumns(gtx layout.Context, th *theme.Theme, w int) int {
+	for _, o := range d.Options {
+		if d.OptionColumns > 1 && (th.TextWidth(gtx, o.Label)+gtx.Dp(40))*d.OptionColumns > w {
+			return 1
+		}
+	}
+	return max(d.OptionColumns, 1)
 }
 
 // BodyOrigin returns where the last Layout drew Body (or the title), in

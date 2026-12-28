@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,6 +13,7 @@ import (
 	"time"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
@@ -28,11 +30,23 @@ var configGoneRecheck = 500 * time.Millisecond
 type configWatch struct {
 	read  func() (r any, missing bool)
 	apply func(u *Window, r any)
+	// check reports why this version cannot read a file from elsewhere (a
+	// backup), which it leaves as it is.
+	check func(data []byte) error
+}
+
+// decodes is a configWatch.check: whether data can be read with migrations.
+func decodes(migrations []config.Migration) func(data []byte) error {
+	return func(data []byte) error {
+		var doc map[string]any
+		return config.Decode(bytes.Clone(data), &doc, migrations)
+	}
 }
 
 // configWatches are the configuration files reloaded when they change.
 var configWatches = map[string]configWatch{
 	app.SettingsFile: {
+		check: func(b []byte) error { _, err := app.DecodeSettings(b); return err },
 		read: func() (any, bool) {
 			r := readSettings()
 			return r, errors.Is(r.err, fs.ErrNotExist)
@@ -40,6 +54,7 @@ var configWatches = map[string]configWatch{
 		apply: func(u *Window, r any) { u.reloadSettings(r.(settingsRead)) },
 	},
 	keymapFile: {
+		check: decodes(keymapMigrations),
 		read: func() (any, bool) {
 			r := readKeymap()
 			return r, !r.st.exists
@@ -47,6 +62,7 @@ var configWatches = map[string]configWatch{
 		apply: func(u *Window, r any) { u.reloadKeymap(r.(keymapRead)) },
 	},
 	toolbarsFile: {
+		check: decodes(toolbarMigrations),
 		read: func() (any, bool) {
 			r := readToolbars()
 			return r, !r.st.exists
@@ -54,6 +70,7 @@ var configWatches = map[string]configWatch{
 		apply: func(u *Window, r any) { u.reloadToolbars(r.(toolbarsRead)) },
 	},
 	contextMenuFile: {
+		check: decodes(ctxMenuMigrations),
 		read: func() (any, bool) {
 			r := readContextMenu()
 			return r, !r.st.exists
@@ -61,6 +78,7 @@ var configWatches = map[string]configWatch{
 		apply: func(u *Window, r any) { u.reloadContextMenu(r.(ctxMenuRead)) },
 	},
 	presetsFile: {
+		check: decodes(presetsMigrations),
 		read: func() (any, bool) {
 			r := readPresetsFile()
 			return r, !r.exists
@@ -68,6 +86,7 @@ var configWatches = map[string]configWatch{
 		apply: func(u *Window, r any) { u.reloadPresets(r.(presetsRead)) },
 	},
 	renamePresetsFile: {
+		check: decodes(renamePresetsMigrations),
 		read: func() (any, bool) {
 			r := readRenamePresetsFile()
 			return r, !r.exists
@@ -75,6 +94,7 @@ var configWatches = map[string]configWatch{
 		apply: func(u *Window, r any) { u.reloadRenamePresets(r.(renamePresetsRead)) },
 	},
 	filterPresetsFile: {
+		check: decodes(filterPresetsMigrations),
 		read: func() (any, bool) {
 			r := readFilterPresetsFile()
 			return r, !r.exists
@@ -82,6 +102,7 @@ var configWatches = map[string]configWatch{
 		apply: func(u *Window, r any) { u.reloadFilterPresets(r.(filterPresetsRead)) },
 	},
 	app.FavoritesFile: {
+		check: app.CheckFavorites,
 		read: func() (any, bool) {
 			r := app.ReadFavorites()
 			return r, !r.Exists
@@ -89,6 +110,7 @@ var configWatches = map[string]configWatch{
 		apply: func(u *Window, r any) { u.reloadFavorites(r.(app.FavoritesRead)) },
 	},
 	tabGroupsFile: {
+		check: decodes(tabGroupsMigrations),
 		read: func() (any, bool) {
 			r := readTabGroupsFile()
 			return r, !r.exists

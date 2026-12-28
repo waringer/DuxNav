@@ -107,8 +107,10 @@ type Window struct {
 	// closeWindow closes the window as its × does (running jobs ask
 	// first); nil in tests that do not set it.
 	closeWindow func()
-	postMu      sync.Mutex
-	posted      []func() // run on the UI goroutine at the next frame
+	// restore is what the restart under way puts in place (backuprestore.go).
+	restore *Restore
+	postMu  sync.Mutex
+	posted  []func() // run on the UI goroutine at the next frame
 	// openDone is closed once the last call of openPaths posted its tabs;
 	// nil before the first.
 	openDone chan struct{}
@@ -387,24 +389,38 @@ func (u *Window) Open(start string) {
 	u.ws.AddTab(1, start, -1, true)
 }
 
+// Since is what happened before this start of DuxNav.
+type Since struct {
+	UpdatedFrom string // the version an update just replaced, "" if none: a line says so once
+	Restored    string // Restore.Apply of the process before, "" if none: a dialog says so
+}
+
+// Exit is what is to be done after the window closed.
+type Exit struct {
+	Restart bool     // install an update that waits, then start anew
+	Restore *Restore // before that; nil for none
+}
+
+// dropRestart takes back that DuxNav starts anew once the window closes.
+func (u *Window) dropRestart() { u.upd.inst.restart, u.restore = false, nil }
+
 // Run restores the session, opens paths (may be none) in tabs and
 // processes window events until the window is closed. home is shown without
 // a session.
 // Paths received on remote (later starts of DuxNav; may be nil) open in
-// tabs too, and the window comes to the front. updatedFrom is the version
-// an update just replaced ("" if none): a line says so once. restart
-// reports that the window closed to install an update and start anew.
+// tabs too, and the window comes to the front. since is what happened before
+// this start. The Exit says whether the window closed to start anew.
 // atSignIn: Windows started DuxNav at sign-in (--autostart); with the
 // setting Start minimized the window opens minimized.
-func Run(w *gioapp.Window, paths []string, home, updatedFrom string, remote <-chan []string, atSignIn bool) (restart bool, err error) {
+func Run(w *gioapp.Window, paths []string, home string, since Since, remote <-chan []string, atSignIn bool) (Exit, error) {
 	u := New(w.Invalidate, func(t string) { w.Option(gioapp.Title(t)) })
 	u.persist = true
 	u.jobWindows = true
 	// Not synchronous from the UI goroutine: the window pumps no
 	// messages during a frame.
 	u.closeWindow = func() { go w.Perform(system.ActionClose) }
-	if update.IsRelease(updatedFrom) {
-		u.upd.inst.updatedFrom = updatedFrom
+	if update.IsRelease(since.UpdatedFrom) {
+		u.upd.inst.updatedFrom = since.UpdatedFrom
 	}
 	u.queue()
 	widget.DoubleClickTime = platform.DoubleClickTime()
@@ -417,6 +433,7 @@ func Run(w *gioapp.Window, paths []string, home, updatedFrom string, remote <-ch
 		u.readAutostart()
 	}
 	u.Start(paths, home)
+	u.reportRestored(since.Restored)
 	go writeSchemas() // for editors of the configuration (schema.go)
 	if remote != nil {
 		go func() {
@@ -469,11 +486,14 @@ func Run(w *gioapp.Window, paths []string, home, updatedFrom string, remote <-ch
 			if u.setPanel.show {
 				u.takeSettingsEdits() // saved before the savers are waited for
 			}
-			return u.upd.inst.restart && e.Err == nil, e.Err
+			if e.Err != nil || !u.upd.inst.restart {
+				return Exit{}, e.Err
+			}
+			return Exit{Restart: true, Restore: u.restore}, nil
 		case *gioapp.ClosingEvent:
 			if !u.jobs.quitOK && u.queue().Active() > 0 {
 				e.Abort()
-				u.upd.inst.restart = false // a job started meanwhile: no update unasked
+				u.dropRestart() // a job started meanwhile: no update unasked
 				u.post(func() { u.confirmQuit(func() { w.Perform(system.ActionClose) }) })
 			}
 		case gioapp.FrameEvent:

@@ -86,7 +86,7 @@ func TestFavoritesSaveNeverWaits(t *testing.T) {
 	if waited {
 		t.Fatal("a change waited for the disk")
 	}
-	if !f.idle() {
+	if !f.Idle() {
 		t.Fatal("not idle")
 	}
 	if r := ReadFavorites(); r.Err != nil || len(r.items) != 3 || !f.Own(r) {

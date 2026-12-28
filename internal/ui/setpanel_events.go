@@ -183,6 +183,7 @@ func (u *Window) setPanelEvents(gtx layout.Context) {
 	p := &u.setPanel
 	if !p.show {
 		p.drawn = false
+		u.showBackups(false)
 		return
 	}
 	off := u.settingsLocked != ""
@@ -213,7 +214,13 @@ func (u *Window) setPanelEvents(gtx layout.Context) {
 		p.actionFocused[k] = gtx.Focused(&p.actions[k].Clickable)
 		p.actionOff[k] = !u.actionEnabled(k)
 	}
-	for _, i := range p.formItems() {
+	items := p.formItems()
+	u.showBackups(slices.Contains(items, backupListItem))
+	for _, i := range items {
+		if i == backupListItem {
+			u.backupListEvents(gtx)
+			continue
+		}
 		if isActionItem(i) {
 			k := actionOf(i)
 			if a := setActions[k]; p.actions[k].Clicked(gtx) && !p.actionOff[k] {
@@ -351,7 +358,12 @@ func (u *Window) setPanelEvents(gtx layout.Context) {
 		// The router drops the focus of a tag that was not in the last frame.
 		if p.drawn {
 			p.focusReq = false
-			gtx.Execute(key.FocusCmd{Tag: p.pages.Tag()})
+			tag := event.Tag(p.pages.Tag())
+			if b := &p.backups; b.back && len(b.items) > 0 {
+				tag = b.list.Tag()
+			}
+			p.backups.back = false
+			gtx.Execute(key.FocusCmd{Tag: tag})
 		}
 		u.invalidate()
 	}
