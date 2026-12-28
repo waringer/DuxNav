@@ -65,7 +65,10 @@ Set VIEW=list HIDDEN=on
 
 - Placeholders are replaced after the line has been split, value by value. A path with spaces therefore stays one value without extra quotes.
 - `{sel}` and `{selpaths}` must stand alone as a plain value; they become several values.
-- `{{` is a literal `{`.
+- `{{` is a literal `{`, `{%}` a literal `%`.
+- **Names such as `%TEMP%.txt`:** in paths, what a placeholder inserts is taken literally; `%VAR%` and `~` are expanded only in what you typed. `Open {file}` therefore opens exactly that file, and `Go {dest}\%USERNAME%` expands only `%USERNAME%`.
+  - To type such a name yourself, write `{%}`: `Open {%}TEMP{%}.txt`. DuxNav does so in lines it creates, for example for a button for such a folder.
+  - The answer to `{prompt:…}` counts as typed; a default with placeholders that you accept unchanged is taken literally.
 - In the Recycle Bin, `{source}` and the entry placeholders fail, because they would name Windows' internal files. In search results the entry placeholders name the hits and `{dir}` the hit's folder; `{source}` fails there.
 - With `Run … EACH` the line is filled in once per entry, so `{file}`, `{name}` and so on stand for that one entry.
 
@@ -79,7 +82,7 @@ Set VIEW=list HIDDEN=on
 
 ## Relative paths
 
-`Go`, `Open`, `Run`, `Search FROM=`, `TO=` and the [path bar](interface.md#path-bar) take a path that is not complete in the same way:
+`Go`, `Open`, `Run`, `Search FROM=`, `Favorite PATH=`, `TO=`, the files of `Copy`, `Move`, `Delete` and `Clipboard COPY` or `CUT`, and the [path bar](interface.md#path-bar) take a path that is not complete in the same way:
 
 | Path | Meaning |
 |---|---|
@@ -90,6 +93,11 @@ Set VIEW=list HIDDEN=on
 
 - In This PC and in the Recycle Bin there is no folder to start from, so a relative path is an error there too. Only `Restore TO=` starts at the folder of the other lister; if that one shows no folder, `TO` needs a full path.
 - **A space at the start** belongs to the name in `Go`, `Search FROM=` and the path bar: ` foo` is the folder with the space. Before a full path, a path from the root such as `\x`, a drive, a quotation mark or a name such as “This PC” it does not count.
+- **Files of `Copy`, `Move`, `Delete` and `Clipboard COPY` or `CUT`**, for example `Delete a.txt`:
+  - In a tab with search results, in the folder tree and in the menu of the path bar they need a full path (`{file}`, `{selpaths}`); `Delete {sel}` is an error there. The entries lie in other folders, so a bare name could hit the wrong file.
+  - `%VAR%` and `~` are expanded only in paths that contain a `\` and are not already full (`%TEMP%\a.txt`, `~\a.txt`). A bare name and a full path are taken literally.
+  - If one of several paths is invalid, nothing runs.
+- If a path in `Go`, `Favorite PATH=`, `Search FROM=`, the field “From” or the path bar begins with the lister's folder, that part is taken literally, even if it looks like a variable.
 - `Go … OTHER` takes a relative path from the lister the command runs in, not from the other one.
 - For a bare program name in `Run` see [Programs](#programs).
 
@@ -97,7 +105,7 @@ Set VIEW=list HIDDEN=on
 
 - A command with nothing to do reports `not available here`, for example Paste with an empty clipboard, `Undo` with no history or `Tab CLOSE` on the last tab. The command line shows this; a key stays silent.
 - Menu entries are greyed out when their command has nothing to do. The key shown next to an entry is its default key.
-- While a tab is waiting for an answer to a [question](interface.md#questions-in-a-tab), commands that act on its folder or entries do nothing for that tab; commands such as `Tab`, `Focus`, `Jobs`, `Settings` or `Undo` still work, as do `Set DUAL`, `Set VIEWER` and `Set VIEWERMODE` without further arguments.
+- While a tab is waiting for an answer to a [question](interface.md#questions-in-a-tab), commands that act on its folder or entries do nothing for that tab; commands such as `Tab`, `Focus`, `Jobs`, `Settings` or `Undo` still work, as do `Set DUAL`, `Set VIEWER` and `Set VIEWERMODE` without further arguments and `Search`, `Filter` and `Rename` with `PANEL CLOSE`.
 - If a command from a key, menu or toolbar fails, a “Command failed” message appears in the tab it was meant for, until you press “OK”.
 
 ## When a command has to wait
@@ -116,7 +124,7 @@ Set VIEW=list HIDDEN=on
 
 - `next` and `prev` go to the next or previous option and stop at the end; there the command is greyed out.
 - `cycle` goes round: after the last option it starts again with the first. It suits toolbar buttons and keys.
-- `Settings <path>=` knows all three; `Set VIEW`, `Set VIEWERMODE` and `Tab LOCK` know only `cycle`. Until `Alpha-2026-12-13.02` these three went round with `next`; such lines in your own files now report an error when loaded, replace `next` with `cycle`.
+- `Settings <path>=` knows all three; `Set VIEW`, `Set VIEWERMODE` and `Tab LOCK` know only `cycle`. For single steps `Set VIEW` has `larger` and `smaller`. Until `Alpha-2026-12-13.02` these three went round with `next`; such lines in your own files now report an error when loaded, replace `next` with `cycle`.
 
 ## Commands
 
@@ -149,16 +157,17 @@ Set VIEW=list HIDDEN=on
 | `Select ALL`, `INVERT`, `NONE`, `TOGGLE` | Select all, invert, clear, toggle the cursor row |
 | `Select SAMEASOTHER` | Select the names that are selected in the other lister |
 | `Select PATTERN=<pattern> [DESELECT]` | Select or deselect by pattern (wildcards, or `re:` for a regular expression) |
-| `Select PROMPT [DESELECT]` | Open the pattern bar |
+| `Select PROMPT [DESELECT]` | Open the pattern bar; Enter runs `Select PATTERN=…`. If the pattern is invalid, the reason appears below the field, which stays open |
 
 ### View
 
 | Command | Effect |
 |---|---|
-| `Set VIEW=details\|power\|list\|medium\|large\|xlarge\|huge\|cycle` | View of the tab. `power` is Details with icons of 48 dp. The tiles from `medium` to `huge` have icons of 48, 96, 192 and 256 dp. `cycle` takes the next view in this order, after `huge` again `details` |
+| `Set VIEW=details\|power\|list\|medium\|large\|xlarge\|huge\|cycle\|larger\|smaller` | View of the tab. `power` is Details with icons of 48 dp. The tiles from `medium` to `huge` have icons of 48, 96, 192 and 256 dp. `cycle` takes the next view in this order, after `huge` again `details`. `larger` and `smaller` go one step like Ctrl+mouse wheel and stop at `huge` and `details` |
 | `Set HIDDEN=…`, `SYSTEM=…` | Hidden or system files: `toggle`, `on` or `off` |
 | `Set SORT=name\|size\|type\|modified\|created\|ext\|attr\|origin\|deleted\|folder\|free\|used\|fs` | Sort by this column; the direction stays, further sort levels are dropped. `origin` and `deleted` only in the Recycle Bin, `folder` only in search results, `free`, `used` and `fs` only in This PC (there `size` sorts by the total size) |
-| `Set SORTORDER=asc\|desc\|toggle` | Sort direction |
+| `Set THEN=…` | Further sort level, with the same columns as `SORT`. Works like Shift+click on the column header: adds the column in ascending order (at most three levels; beyond that it replaces the last one), or reverses its direction if the list is already sorted by it. Together with `SORT` the sort starts afresh: `Set SORT=type THEN=size` sorts by type and within it by size. The same column in both is an error |
+| `Set SORTORDER=asc\|desc\|toggle` | Direction of the first sort level; further levels stay |
 | `Set GROUP=none\|name\|size\|type\|modified\|created\|ext\|origin\|deleted\|folder\|fs` | [Group](grouping.md) the tab by this column, `none` removes the grouping; the sort stays and applies within the groups. `origin` and `deleted` only in the Recycle Bin, `folder` only in search results, `fs` only in This PC (there otherwise only `name` and `type`). Greyed out in the view `list`, which shows no groups |
 | `Set FOLDERSIZES=…` | Calculate folder sizes automatically (local drives only): `toggle`, `on` or `off` |
 | `Set DUAL=…`, `HORIZONTAL=…`, `TREE=…`, `VIEWER=…` | Second lister, stacked vertically, folder tree, [viewer](viewer.md): `toggle`, `on` or `off`. The place of the viewer is set by `Settings viewer.position=bottom\|between\|right\|left\|other` |
@@ -217,7 +226,7 @@ Set VIEW=list HIDDEN=on
 | `Clipboard PASTELINK [TYPE=shortcut\|hard\|symbolic\|junction] [RELATIVE] [TO=<folder>]` | Create shortcuts to the entries on the clipboard; with `TYPE` [hard links](links.md#creating-hard-links) (files on the same drive only), [symbolic links or junctions](links.md#creating-symbolic-links-and-junctions) (junctions to local folders only) instead. `RELATIVE`: symbolic links with a relative target where possible; only with `TYPE=symbolic` |
 | `Clipboard COPYPATHS`, `COPYNAMES` | Copy full paths or names as text, one per line |
 
-- `Copy`, `Move`, `Delete` and `Clipboard COPY`, `CUT`, `COPYPATHS`, `COPYNAMES` also take paths as plain values, for example `Copy "C:\a.txt" "C:\b.txt" TO=D:\` or `Delete {selpaths}`. Otherwise they act on the selection or the entry at the cursor.
+- `Copy`, `Move`, `Delete` and `Clipboard COPY`, `CUT`, `COPYPATHS`, `COPYNAMES` also take paths as plain values, for example `Copy "C:\a.txt" "C:\b.txt" TO=D:\`, `Delete {selpaths}` or, [relative](#relative-paths) to the lister's folder, `Copy a.txt TO=sub`. Otherwise they act on the selection or the entry at the cursor. `COPYPATHS` and `COPYNAMES` copy values given this way as text, without resolving them.
 - `TO` for `Copy` and `Move`:
   - An existing folder receives the entries.
   - With exactly one entry, any other path is its new path: a new name in an existing folder, or an existing file that is replaced (the job asks first). `Move TO=new.txt` therefore renames the entry at the cursor.
@@ -278,10 +287,11 @@ Run PATH=%SystemRoot%\regedit.exe ADMIN
 | `Tab QUESTION` | Go to the next tab with a waiting question |
 | `Tab SELECT` | Activate the tab; on an already active tab locked with changes allowed: back to its folder |
 | `Tab COPYTOOTHER`, `MOVETOOTHER` | Open the tab in the other lister, or move it there |
+| `Tab MOVE=left\|right\|first\|last` | Move the tab within its tab bar, one place or to the start or end; the current tab stays current. Greyed out if the tab is already there |
 | `Tab LOCK=off\|locked\|changes\|cycle` | Lock: off, locked, locked with changes allowed; `cycle` goes round in this order |
 | `TabGroup SAVE [BOTH]` | Save the tabs of this lister (`BOTH`: of both listers) as a group; asks for the name |
 | `TabGroup LOAD=<name>` | Load a group; asks first whether to save the current tabs |
-| `TabGroup RENAME=<name>`, `DELETE=<name>` | Rename or delete a group |
+| `TabGroup RENAME=<name>`, `DELETE=<name>` | Rename or delete a group. Like `SAVE`, greyed out while `tabgroups.json` [cannot be read](configuration.md#files-that-cannot-be-read); `LOAD` still works |
 | `Preset APPLY=<name>` | Apply a [view preset](presets.md) to the tab: view, columns, fill column, sort and grouping, as far as the preset contains them. Only a preset for this kind of place; otherwise it says which place the preset is for |
 | `Preset SAVE` | Save the tab's view, columns, sort and grouping as a preset for this kind of place; asks for the name and the parts |
 | `Preset RENAME=<name>`, `DELETE=<name>` | Rename or delete a preset |
@@ -306,7 +316,7 @@ In the tree, commands act on the node at the cursor or the node whose menu is op
 
 | Command | Effect |
 |---|---|
-| `Favorite TOGGLE\|ADD\|REMOVE [PATH=<folder>]` | Add or remove a folder as a favorite; without `PATH` the current one |
+| `Favorite TOGGLE\|ADD\|REMOVE [PATH=<folder>]` | Add or remove a folder as a favorite; without `PATH` the current one. Like `MOVE` and `ICON`, greyed out while [`favorites.json`](favorites.md#favoritesjson) cannot be read |
 | `Favorite MOVE=up\|down [PATH=<folder>]` | Move a favorite up or down |
 | `Favorite ICON [PATH=<folder>]` | Choose a favorite's icon |
 | `Favorite MENU` | The favorites menu (★) |

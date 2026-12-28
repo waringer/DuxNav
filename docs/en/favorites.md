@@ -11,6 +11,17 @@ Favorites are folders you reach quickly: from the menu of ★ in the path bar, f
 - In the tree you can rename a favorite with F2, move it with the context menu (“Move up”, “Move down”) and give it an icon (“Change icon…”).
 - A favorite whose folder is missing (for example an unplugged drive) is shown in the tree as missing.
 
+## Renamed and moved folders
+
+When DuxNav renames or moves a folder, favorites for it and for folders inside it follow to the new place, also with the panel “Rename” and with Ctrl+Z.
+
+- **Name:** if the favorite is called like its folder, it gets the new name; a name of your own stays. Icon and position stay too.
+- **The old folder remains**, for example because a file was locked or skipped or the job was cancelled: the favorite stays on it.
+- **Moved into a folder of the same name:** the favorite follows once the old folder is gone. Ctrl+Z does not bring it back then, because the target folder existed before.
+- **The new place is already a favorite:** the other favorite stays as it is and is shown as missing.
+- While you edit favorites, or while `favorites.json` cannot be read, following waits; if you exit DuxNav meanwhile, it is dropped.
+- DuxNav does not notice when Explorer or another program renames a folder.
+
 ## The Favorites page
 
 “Manage favorites…” in the menu of ★, the command `Favorite MANAGE` or `Settings PAGE=favorites` open the last page of the [Settings panel](settings.md#the-settings-panel). The cursor is on the favorite of the current folder, if it is one.
@@ -44,7 +55,7 @@ The search of the Settings panel finds favorites by name and path.
 
 ## favorites.json
 
-The favorites are stored in `favorites.json` in the [configuration folder](configuration.md), in their order: `name`, `path` and, if chosen, `icon`. DuxNav writes the file after every change. Changes made to the file from outside are read at the next start.
+The favorites are stored in `favorites.json` in the [configuration folder](configuration.md), in their order: `name`, `path` and, if chosen, `icon`. DuxNav writes the file after every change. Changes made to the file from outside apply at once.
 
 ```json
 {
@@ -55,3 +66,8 @@ The favorites are stored in `favorites.json` in the [configuration folder](confi
   ]
 }
 ```
+
+- **Changed from outside while you edit:** the change waits while a field, a new favorite or the context menu is open on the page “Favorites”, while you drag there, or while you rename a favorite in the tree. If a favorite is changed in DuxNav meanwhile, that change wins, and a dialog says so.
+- **File cannot be read** (a syntax error, `items` missing, a newer version): a dialog names the reason. The favorites stay as they were and can be opened; right after the start there are none. Changing them is off until the file can be read again, so that your file is not overwritten; the page shows the reason above the table.
+- **File deleted:** there are no favorites any more. DuxNav writes the file again only with the next change.
+- **Saving fails**, for example because the file is read-only: the dialog “Favorites” names the reason. The change stays in DuxNav and is saved with the next one.

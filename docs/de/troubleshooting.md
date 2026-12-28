@@ -14,7 +14,7 @@ Die Einstellung „Log level“ bestimmt, was sonst noch hineinkommt:
 |---|---|
 | Errors only | Nur Fehler |
 | **Normal** | Fehler, Hinweise, Start und Ende, nach dem ersten Bild auch, wie lange der Start in welchem Schritt gedauert hat (`startup: …`) |
-| Debug | Dazu die Spur von Drag & Drop (`dnd: …`), jede Befehlszeile mit ihrer Quelle (`command: … (key)`) sowie Start und Ende jedes Jobs |
+| Debug | Dazu die Spur von Drag & Drop (`dnd: …`), jede Befehlszeile mit ihrer Quelle (`command: … (key)`), auch zu den meisten Klicks in der Pfadleiste, in Panels, in den Menüs der Settings-Seiten und im Dialog „About DuxNav“, sowie Start und Ende jedes Jobs |
 
 Die Stufe gilt sofort. Debug hilft bei Problemen, die sich schwer nachstellen lassen, z. B. Drag & Drop mit anderen Programmen. „Open log“ öffnet die Datei, „Show folder“ öffnet den Konfigurationsordner in einem neuen Tab mit dem Cursor auf dem Log.
 

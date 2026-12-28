@@ -74,18 +74,18 @@ Without `toolbars.json` there are three toolbars in one row. Only Copy, Move, Re
 | Command line | `CommandLine` | – |
 | Settings | `Settings` | Pages “Keyboard”/“Mouse”, “Toolbars” and “Context menu”, dark or light, About |
 
-Buttons and menu entries show their state, see [Check marks and pressed buttons](#check-marks-and-pressed-buttons). A default toolbar you changed can be reset on the Toolbars page (“Reset to default”). An existing `toolbars.json` stays as it is when DuxNav gets new default entries (such as the button “Viewer” or the views Extra large and Huge); “Reset to default” for the toolbar “View” brings them, or you add them yourself on the Toolbars page.
+Buttons and menu entries show their state, see [Check marks and pressed buttons](#check-marks-and-pressed-buttons). When a new version of DuxNav brings new default buttons or menu entries, they appear by themselves, also on a toolbar you moved, hid or renamed, as long as its buttons are unchanged (see [Default toolbars in the file](#default-toolbars-in-the-file)). A toolbar whose buttons you changed stays as it is; “Reset to default” on the Toolbars page brings the default buttons back and keeps its place.
 
 ### Check marks and pressed buttons
 
 A menu entry with exactly one command line that already holds shows a check mark. A button with such a line is shown as pressed while it holds; for a split button only the main part, a greyed-out button never. This also applies to your own entries and to the [context menu](contextmenu.md).
 
 - **Switches** (`on`, `off`, `toggle`): `on` and `toggle` hold when the switch is on, `off` when it is off. Examples: `Set HIDDEN=toggle` while hidden files are shown, `Set TREE=toggle` while the folder tree is visible, `Set SORTORDER=toggle` for a descending sort.
-- **Values** hold when they apply: `Set VIEW=…`, `Set SORT=…`, `Set SORTORDER=asc|desc`, `Set GROUP=…`, `Set VIEWERMODE=…`, `Tab LOCK=…`, `Filter PRESET=…` (without further arguments), `Settings <path>=<value>`.
+- **Values** hold when they apply: `Set VIEW=…`, `Set SORT=…`, `Set THEN=…` (the column is a further sort level), `Set SORTORDER=asc|desc`, `Set GROUP=…`, `Set VIEWERMODE=…`, `Tab LOCK=…`, `Filter PRESET=…` (without further arguments), `Settings <path>=<value>`.
 - **Columns:** `Column SHOW=…` and `TOGGLE=…` while the column is visible, `HIDE=…` while it is hidden, `FILL=…` while this column (`none`: no column) fills.
 - **Several arguments** on one line hold only if all of them do.
-- **Never** checked: command sequences, `next`, `prev` and `cycle`, lists with `Settings`, lines with `{prompt:…}`, and all actions (copy, go, `Column RESET` and so on).
-- For this the default entries are called “Show hidden files”, “Show system files”, “Automatic” (folder sizes) and “Stacked”. Your own `toolbars.json` keeps its texts; “Reset to default” for a toolbar brings the new ones.
+- **Never** checked: command sequences, `next`, `prev`, `cycle`, `larger` and `smaller`, lists with `Settings`, lines with `{prompt:…}`, and all actions (copy, go, `Column RESET` and so on).
+- For this the default entries are called “Show hidden files”, “Show system files”, “Automatic” (folder sizes) and “Stacked”. Toolbars with changed buttons keep their texts; “Reset to default” brings the new ones.
 
 ## toolbars.json
 
@@ -94,7 +94,7 @@ The toolbars are stored in `toolbars.json` in the [configuration folder](configu
 ```jsonc
 {
   "$schema": "./schemas/toolbars.schema.json",
-  "version": 1,
+  "version": 2,
   "toolbars": [
     { "name": "Main", "buttons": [
       { "text": "Copy", "icon": "tabler:copy", "tip": "Copy to the other lister", "command": "Copy" },
@@ -112,6 +112,7 @@ The toolbars are stored in `toolbars.json` in the [configuration folder](configu
 |---|---|
 | `name` | Name, used by `Toolbar NAME=…` and in the right-click menu |
 | `buttons` | The buttons |
+| `default` | `"files"`, `"view"` or `"tools"` instead of `buttons`: the buttons of that [default toolbar](#default-toolbars-in-the-file) |
 | `hidden` | `true` hides the toolbar; it stays in the file and on the Toolbars page |
 | `position` | `"bottom"` puts it at the bottom of the window; default top |
 | `row` | `"same"` puts it into the row of the previous toolbar in the file (at the same position); default a row of its own |
@@ -131,6 +132,18 @@ If a row is too narrow, the gaps shrink first; then each toolbar gets a share an
 | `tip` | Tooltip; without it the text or the command line |
 
 `command` or `menu` is required; both together make a split button. A separator is `{"separator": true}`.
+
+### Default toolbars in the file
+
+```jsonc
+{ "name": "View", "default": "view", "row": "same", "offset": 737 }
+```
+
+- DuxNav saves a default toolbar this way as long as its buttons are unchanged, also if it was moved, hidden or renamed. It then gets the buttons of the DuxNav version that is running; name, visibility and place come from the file.
+- Once you change, add or remove a button, the file holds all buttons of the toolbar, and it no longer follows new versions. If the buttons are the default ones again, by hand or with [“Reset to default”](#the-toolbars-page), it follows them again.
+- `default` together with `buttons`, or any other value, makes the toolbar faulty.
+- **Files from versions up to `Alpha-2026-12-26.01`** (`"version": 1`) hold a copy of the buttons. If the copy is unchanged and not older than December 15, 2026, the toolbar follows the default from the first start on. If you had removed only “Power” from the toolbar “View”, it comes back once.
+- The old file is kept as `toolbars.json.v1.bak`. Older DuxNav versions cannot read the file any more once DuxNav has saved it after a change to the toolbars; to go back to such a version, rename the copy to `toolbars.json`.
 
 ### Command sequences
 
@@ -172,7 +185,7 @@ Errors in the file are listed in the “Configuration” dialog at start and in 
 **Ctrl+Shift+B** (command `Toolbars`) opens the page “Toolbars” of the Settings panel, with the focus in the table.
 
 - The **table** shows the toolbars as an indented tree, in the order of the file: each toolbar, its buttons, their menu entries and submenus. Columns: Name, Kind (Toolbar, Button, Menu button, Split button, Item, Submenu, Separator, Error), Command and Icon. Hidden toolbars are grey, faulty entries red.
-- **Details** below the table show all fields of the cursor row and, for errors, the reason.
+- **Details** below the table show all fields of the cursor row and, for errors, the reason. For a default toolbar, “Buttons” says whether it follows new versions (“default (View), follows updates of DuxNav”) or has other buttons (“changed; Reset to default brings back the default buttons”).
 - **Typing** filters by name and command lines; matches stay visible with their parents, also from collapsed rows. Esc first clears the filter, then closes the panel.
 - Every change applies to the toolbars at once and is saved in the background.
 
@@ -211,8 +224,8 @@ These keys are in the area “Menus” and can be rebound (see [Custom keys and 
 **Context menu** of a row: “New”, “Edit”, “Move up”, “Move down”, “Remove”, “Duplicate”, “Shown”, “Position”, “Same row”, “Align”, “Reset to default”, “Reset all toolbars…”, “Collapse” or “Expand”, “Collapse all”, “Expand all” and “Commands”.
 
 **Resetting:**
-- “Reset to default” (`Toolbars RESET`) resets the toolbar of the cursor row to the toolbar as shipped. This works for “Files”, “View” and “Tools”.
-- “Reset all toolbars…” (`Toolbars RESETALL`) replaces all toolbars with the three default toolbars, after a question. This also works when the file cannot be read.
+- “Reset to default” (`Toolbars RESET`) gives the toolbar of the cursor row its default buttons again. Name, visibility and place stay as they are. This works for toolbars named “Files”, “View” or “Tools”.
+- “Reset all toolbars…” (`Toolbars RESETALL`) replaces all toolbars with the three default toolbars in their default places, after a question. This also works when the file cannot be read.
 - “New” ▸ “Default toolbar” (`Toolbars RESTORE=files|view|tools`) adds a default toolbar that you have deleted.
 
 There is no undo on this page: what you remove is gone once the file is written.

@@ -20,7 +20,7 @@ An open-source file manager for Windows, built as a replacement for Explorer and
 - **Two listers** side by side or one above the other, each with tabs. Tabs can be locked, dragged to the other lister and saved as tab groups.
 - **Fast file lists:** entries appear while a folder is still being read; hundreds of thousands of entries scroll smoothly. Details, Power, List and four icon views up to Huge icons, with **thumbnails** of images (cached on disk); sorting by up to three columns; **groups** that can be collapsed, for example by type or date; live updates, also on network drives.
 - **Viewer** next to the lists for images, text (with encoding detection) and hex, also for very large files.
-- **Folder tree** with favorites, user folders, This PC and network, following the active lister. Breadcrumb path bar with folder menus and a path editor with completion.
+- **Folder tree** with favorites (which follow folders renamed or moved in DuxNav), user folders, This PC and network, following the active lister. Breadcrumb path bar with folder menus and a path editor with completion.
 - **File operations as background jobs:** copy, move, delete and recycle run in parallel, with a job window per long job (progress, throughput graph, pause, skip, queue), conflict questions, retry, **undo** of the last 20 jobs and **Retry as admin** on “Access denied”.
 - **Protected folders:** open a folder without access as administrator in its tab, without changing its access rights, or give your account the right to read it.
 - **Drag & drop and clipboard** with Explorer and other programs in both directions, plus the real Windows shell context menu.

@@ -11,6 +11,17 @@ Favoriten sind Ordner, die man schnell erreicht: über das Menü von ★ in der 
 - Im Baum benennt F2 einen Favoriten um, das Kontextmenü verschiebt ihn („Move up“, „Move down“) und gibt ihm ein Icon („Change icon…“).
 - Ein Favorit, dessen Ordner fehlt (z. B. ein nicht eingestecktes Laufwerk), erscheint im Baum als fehlend.
 
+## Umbenannte und verschobene Ordner
+
+Benennt DuxNav einen Ordner um oder verschiebt ihn, folgen die Favoriten auf ihn und auf Ordner darin an den neuen Ort, auch beim Panel „Rename“ und bei Strg+Z.
+
+- **Name:** Heißt der Favorit wie sein Ordner, bekommt er den neuen Namen; ein eigener Name bleibt. Icon und Platz bleiben ebenfalls.
+- **Der alte Ordner bleibt stehen**, etwa weil eine Datei gesperrt war oder übersprungen wurde oder der Job abgebrochen wurde: Der Favorit bleibt auf ihm.
+- **In einen gleichnamigen Ordner verschoben:** Der Favorit folgt, sobald der alte Ordner weg ist. Strg+Z holt ihn dann nicht zurück, weil es den Zielordner schon vorher gab.
+- **Der neue Ort ist schon ein Favorit:** Der andere Favorit bleibt, wie er ist, und erscheint als fehlend.
+- Während man Favoriten bearbeitet oder solange `favorites.json` nicht lesbar ist, wartet das Folgen; beendet man DuxNav in dieser Zeit, verfällt es.
+- Benennt der Explorer oder ein anderes Programm einen Ordner um, bemerkt DuxNav das nicht.
+
 ## Seite „Favorites“
 
 „Manage favorites…“ im Menü von ★, der Befehl `Favorite MANAGE` oder `Settings PAGE=favorites` öffnen die letzte Seite des [Panels „Settings“](settings.md#panel-settings). Der Cursor steht auf dem Favoriten des aktuellen Ordners, wenn er einer ist.
@@ -44,7 +55,7 @@ Die Suche des Panels „Settings“ findet Favoriten über Name und Pfad.
 
 ## favorites.json
 
-Die Favoriten stehen in `favorites.json` im [Konfigurationsordner](configuration.md), in ihrer Reihenfolge: `name`, `path` und, falls gewählt, `icon`. DuxNav schreibt die Datei nach jeder Änderung. Änderungen von außen liest es beim nächsten Start.
+Die Favoriten stehen in `favorites.json` im [Konfigurationsordner](configuration.md), in ihrer Reihenfolge: `name`, `path` und, falls gewählt, `icon`. DuxNav schreibt die Datei nach jeder Änderung. Änderungen von außen gelten sofort.
 
 ```json
 {
@@ -55,3 +66,8 @@ Die Favoriten stehen in `favorites.json` im [Konfigurationsordner](configuration
   ]
 }
 ```
+
+- **Änderung von außen während einer Bearbeitung:** Sie wartet, solange auf der Seite „Favorites“ ein Feld, ein neuer Favorit oder das Kontextmenü offen ist, man dort zieht oder im Baum einen Favoriten umbenennt. Wird währenddessen in DuxNav ein Favorit geändert, gewinnt das, und ein Dialog sagt es.
+- **Datei nicht lesbar** (Syntaxfehler, `items` fehlt, neuere Version): Ein Dialog nennt den Grund. Die bisherigen Favoriten bleiben und lassen sich öffnen; gleich nach dem Start gibt es keine. Ändern geht erst wieder, wenn die Datei lesbar ist, damit sie nicht überschrieben wird; die Seite nennt den Grund über der Tabelle.
+- **Datei gelöscht:** Es gibt keine Favoriten mehr. DuxNav schreibt die Datei erst bei der nächsten Änderung wieder.
+- **Speichern scheitert**, etwa weil die Datei schreibgeschützt ist: Der Dialog „Favorites“ nennt den Grund. Die Änderung bleibt in DuxNav und wird mit der nächsten gespeichert.

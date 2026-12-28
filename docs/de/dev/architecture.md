@@ -7,7 +7,7 @@ Ein Überblick für alle, die am Code arbeiten: wie die Pakete zusammenhängen, 
 ## Ziele, die den Code prägen
 
 - **Die Oberfläche wartet nie auf die Platte.** Ein langsames Netzlaufwerk, eine hängende Shell-Erweiterung oder ein Ordner mit einer Million Einträgen dürfen das Fenster nicht einfrieren.
-- **Alles ist ein Befehl.** Tasten, Mausklicks, Buttons, Menüs und die Befehlszeile führen dieselben Befehle aus.
+- **Benutzeraktionen sind Befehle.** Tasten, Mausklicks, Buttons, Menüs und die Befehlszeile führen dieselben Befehle aus. Was es als Befehl gibt, geht nicht daran vorbei, mit wenigen bewussten [Ausnahmen](#befehle).
 - **Keine nativen Steuerelemente.** DuxNav zeichnet seine ganze Oberfläche selbst mit [Gio](https://gioui.org), im Immediate Mode. Listen sind virtualisiert: Gezeichnet werden nur sichtbare Zeilen.
 - **Plattformcode bleibt am Rand.** DuxNav baut unter Linux, die Oberfläche eingeschlossen, auch wenn heute nur Windows unterstützt wird; Code nur für Windows liegt hinter Build-Tags.
 
@@ -36,6 +36,7 @@ internal/platform/   Plattformcode (Laufwerke, bekannte Ordner, Verknüpfungen, 
   platform/autostart   Start mit Windows (Run-Schlüssel)
   platform/dnd         Drag & Drop (OLE)
   platform/clip        Zwischenablage
+  platform/hdrop       Dateilisten von Zwischenablage und Drag & Drop (CF_HDROP), geprüft gelesen
   platform/com         COM-Hilfen
   platform/win         Fenster-Hook
   platform/winpath     der eine Weg zu den Einträgen des Nutzers im Dateisystem, mit genauen Pfaden
@@ -67,6 +68,7 @@ Daraus folgen weitere Regeln:
 - **Ordner lesen** läuft in einer Goroutine je Ladevorgang, ist abbrechbar und liefert die Einträge in Blöcken. Die Liste zeigt sie, während der Ordner noch gelesen wird.
 - **Icons** laden Worker-Pools in `internal/icons`, sichtbare Zeilen zuerst. Overlay-Icons haben eigene Worker, weil sie Shell-Erweiterungen fremder Programme fragen, und die können hängen; ein hängender Aufruf wird durch einen weiteren Worker ersetzt.
 - **Laufwerke** werden parallel abgefragt; ein Laufwerk, das nicht innerhalb einer Sekunde antwortet, erscheint als „Not responding“, bis seine Antwort kommt.
+- **Plätze je Laufwerk:** Ein Zugriff auf ein Netzlaufwerk, das nicht antwortet, lässt sich nicht abbrechen. Viewer, Ordnergrößen, Thumbnails und die Prüfung auf Unterordner im Baum begrenzen ihre gleichzeitigen Zugriffe deshalb je Laufwerk bzw. Freigabe (`winpath.VolumeKey`), nicht insgesamt; ein hängendes Laufwerk hält so nur sich selbst auf. Im Baum hat jeder Knoten höchstens eine laufende Auflistung; weiteres Neuladen wird gemerkt und nach ihrem Ende einmal nachgeholt.
 - **Abbruch überall:** Einen Tab schließen, den Ordner wechseln oder einen Job abbrechen beendet die zugehörigen Goroutinen.
 - **Timer** zeichnen über `time.AfterFunc` und ein Invalidate neu, nicht über Gios `InvalidateCmd{At}`, das Ereignisse erneut abspielt.
 
@@ -121,6 +123,9 @@ Alle Dateioperationen sind Jobs in einer Queue (`internal/job`): Kopieren, Versc
 
 Die Befehle selbst registriert `internal/ui` (`commands_*.go`), weil sie Fokus, Editoren und den Frame brauchen. Sie laufen auf der UI-Goroutine.
 
+- **Text aus Platzhaltern** ist markiert, damit eine Datei namens `%TEMP%.txt` nicht als Variable gilt: Code, der in einem Pfad Variablen auflöst, nimmt `Args.Marked`, aller übrige den reinen Text aus `Args.String`.
+- **Bewusst direkt** bleiben Auswählen und Tippen, Ziehen und Ablegen, der Klick auf einen Spaltenkopf, Antworten in Dialogen, die Einträge des Windows-Kontextmenüs, die Knöpfe im Job-Fenster, die Bedienelemente des Panels „Settings“ und das Menü einer Toolbar, das die angeklickte Toolbar meint und keinen Namen.
+
 ## Konfiguration
 
 `internal/config` liest und schreibt die Dateien im Konfigurationsordner (`%APPDATA%\DuxNav`, im Portable-Modus `config` neben der EXE).
@@ -129,6 +134,8 @@ Die Befehle selbst registriert `internal/ui` (`commands_*.go`), weil sie Fokus, 
 - Jede Datei hat ein Feld `"version"`. Ältere Versionen werden beim Lesen schrittweise migriert.
 - Mehrere Dateien werden gegen JSON-Schemas geprüft, die DuxNav nach `schemas/` im Konfigurationsordner schreibt; Dateien, die DuxNav schreibt, verweisen mit `"$schema"` darauf.
 - Die Oberfläche beobachtet die Dateien und lädt sie neu, wenn sie sich auf der Platte ändern. Eine Datei, die sich nicht lesen lässt, behält den letzten guten Stand, und die Seiten, die sie bearbeiten, sind gesperrt.
+- Um eigene Speicherungen von Änderungen von außen zu unterscheiden, merkt sich DuxNav die zuletzt gespeicherten Stände (`app.OwnDocs`). Hat es einen davon zurückgelesen, gelten ältere wieder als Änderung von außen; eine zurückgespielte Datei gilt also.
+- Eine Standard-Toolbar mit unveränderten Buttons steht als Verweis (`"default"`) in der Datei, nicht als Kopie; so bekommt sie die Buttons späterer Versionen.
 - Tests setzen den Ordner mit `config.SetDir` und berühren nie die echte Konfiguration.
 
 Die Sicht des Nutzers darauf steht in [Konfiguration](../configuration.md).

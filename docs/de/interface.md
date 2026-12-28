@@ -20,7 +20,7 @@ Ein Lister zeigt einen Ordner. DuxNav hat zwei davon:
 Jeder Lister hat eigene Tabs.
 - **Strg+T** öffnet eine Kopie des aktuellen Tabs, **Strg+W** schließt ihn, **Strg+Tab** und **Strg+Shift+Tab** wechseln die Tabs. Ein Doppelklick auf die freie Fläche der Tab-Leiste öffnet einen neuen Tab, ein Mittelklick auf einen Tab schließt ihn.
 - Ein Mittelklick auf einen Ordner öffnet ihn in einem Hintergrund-Tab; „Open in new tab“ in seinem Kontextmenü öffnet ihn in einem Tab im Vordergrund.
-- Ziehen sortiert Tabs um. Auf die Tab-Leiste oder die Liste des anderen Listers gezogen, wandert ein Tab samt Verlauf, Ansicht und Spalten dorthin; mit Strg wird er kopiert. Der letzte Tab eines Listers wird immer kopiert. Esc bricht das Ziehen ab. „Move to other lister“ im Tab-Kontextmenü tut dasselbe.
+- Ziehen sortiert Tabs um; **Alt+Shift+←** und **Alt+Shift+→** verschieben den aktuellen Tab (`Tab MOVE`). Auf die Tab-Leiste oder die Liste des anderen Listers gezogen, wandert ein Tab samt Verlauf, Ansicht und Spalten dorthin; mit Strg wird er kopiert. Der letzte Tab eines Listers wird immer kopiert. Esc bricht das Ziehen ab. „Move to other lister“ im Tab-Kontextmenü tut dasselbe.
 - Das Mausrad blättert eine Tab-Leiste, in die nicht alle Tabs passen.
 - Ob ein Tab sein × zeigt und ob der Tab-Name das Laufwerk nennt, stellt man im Panel „Settings“ ein.
 
@@ -29,7 +29,7 @@ Jeder Lister hat eigene Tabs.
 - **Locked, changes allowed:** Man kann navigieren, aber beim Verlassen des Tabs oder einem erneuten Klick darauf kehrt er in seinen Ordner zurück.
 - „Close others“ lässt gesperrte Tabs offen. Steht die Einstellung „Closing a locked tab“ auf „Ask first“ (Seite „Tabs“ in den [Einstellungen](settings.md#tabs)), fragen ×, Mittelklick, Strg+W und „Close“, bevor sie einen gesperrten Tab schließen.
 
-**Tab-Gruppen** (Tab-Kontextmenü „Groups“) speichern die Tabs eines oder beider Lister unter einem Namen. Laden ersetzt die aktuellen Tabs; vorher bietet DuxNav an, sie als Gruppe zu speichern. Im selben Menü lassen sich Gruppen umbenennen und löschen.
+**Tab-Gruppen** (Tab-Kontextmenü „Groups“) speichern die Tabs eines oder beider Lister unter einem Namen. Laden ersetzt die aktuellen Tabs; vorher bietet DuxNav an, sie als Gruppe zu speichern. Im selben Menü lassen sich Gruppen umbenennen und löschen. Sie stehen in `tabgroups.json`; solange diese Datei [nicht lesbar](configuration.md#dateien-die-sich-nicht-lesen-lassen) ist, lassen sich Gruppen nur laden.
 
 ### Sitzung
 
@@ -82,7 +82,7 @@ In den Kachelansichten und in Power zeigen Bilder (JPEG, PNG, GIF, BMP, TIFF, We
 
 ### Spalten und Sortierung
 
-- Ein Klick auf einen Spaltenkopf sortiert, ein weiterer kehrt die Richtung um. **Shift+Klick** hängt eine zweite und dritte Sortierstufe an.
+- Ein Klick auf einen Spaltenkopf sortiert, ein weiterer kehrt die Richtung um. **Shift+Klick** hängt eine zweite und dritte Sortierstufe an; per Befehl z. B. `Set SORT=type THEN=size`.
 - Ordner stehen immer vorn, in einer [gruppierten](#gruppieren) Liste innerhalb ihrer Gruppe. Namen werden nach den Regeln einer Sprache sortiert (Standard: die Systemsprache; wählbar im Panel „Settings“), Zahlen nach ihrem Wert: `file2` vor `file10`.
 - Ein Rechtsklick auf einen Spaltenkopf wählt die Spalten: Name, Size, Type, Modified, Created, Extension, Attributes, Hard links (Spalte „Links“, siehe [Links](links.md#hardlinks-erkennen)). „Reset columns“ stellt den Standard her. Papierkorb, Suchergebnisse und This PC haben eigene Spalten, geteilt von allen Tabs dort.
 - Einen Spaltenkopf ziehen verschiebt die Spalte (Name bleibt vorn), den Rand eines Kopfes ziehen ändert die Breite. Ein Doppelklick auf den Rand passt diese Spalte an den Inhalt an, Strg+Doppelklick alle Spalten (auch „Size all columns to fit“ im Kopfmenü).
@@ -98,7 +98,7 @@ In den Kachelansichten und in Power zeigen Bilder (JPEG, PNG, GIF, BMP, TIFF, We
 - Wie im Explorer: Klick, Strg+Klick, Shift+Klick sowie die Cursortasten mit Shift.
 - **Gummiband:** außerhalb der Spalte Name ziehen (in den anderen Ansichten neben Icon und Name). Shift fügt hinzu, Strg kehrt um; am Rand scrollt die Liste.
 - **Strg+A** wählt alles, **Strg+I** kehrt die Auswahl um, **Strg+Leertaste** schaltet die Cursorzeile um.
-- **Strg+Plus** und **Strg+Minus** wählen per Muster aus bzw. ab: eine Wildcard wie `*.txt` oder `re:` mit einem regulären Ausdruck.
+- **Strg+Plus** und **Strg+Minus** wählen per Muster aus bzw. ab: eine Wildcard wie `*.txt` oder `re:` mit einem regulären Ausdruck. Bei einem ungültigen Muster steht der Grund unter dem Feld, das offen bleibt.
 - **Strg+Shift+S** wählt dieselben Namen wie im anderen Lister.
 
 In der Ansicht Details gehört standardmäßig die ganze Zeile zum Eintrag. Mit „Selection in Details view“ auf „Only the icon and the name“ ist die Fläche daneben frei: Ein Klick dort hebt die Auswahl auf, Ziehen zieht ein Gummiband, ein Rechtsklick öffnet das Menü des Ordners.
@@ -113,7 +113,13 @@ Filter nach Größe, Datum oder Attributen bietet das [Panel „Filter“](filte
 
 - **Strg+H** blendet versteckte Dateien ein oder aus, **Strg+Shift+H** System-Dateien.
 - **Strg+Alt+S** (oder „Calculate size“ im Kontextmenü) berechnet die Größe der ausgewählten Ordner im Hintergrund; die Zahl wächst, während gezählt wird. Die Größen zählen beim Sortieren nach Größe und in den Summen und gelten, bis sich im Ordner etwas ändert oder F5.
-- Mit dem Schalter „Folder sizes“ im Tab-Kontextmenü rechnet ein Tab die Größen aller Ordner selbst, die sichtbaren zuerst. Das geht nur auf lokalen Laufwerken; neue Tabs erben den Schalter.
+- Mit dem Schalter „Folder sizes“ im Tab-Kontextmenü rechnet ein Tab die Größen aller Ordner selbst, die sichtbaren zuerst. Das geht nur auf lokalen Laufwerken; neue Tabs erben den Schalter. Wird ein Laufwerksbuchstabe neu vergeben oder erst später verbunden, folgt der Schalter ohne Neustart.
+
+### Netzlaufwerke, die nicht antworten
+
+Bis Windows ein Laufwerk aufgibt, das nicht antwortet, kann es lange dauern. Viewer, Ordnergrößen und Thumbnails arbeiten in dieser Zeit auf anderen Laufwerken weiter; nur Anfragen an dasselbe Laufwerk bzw. dieselbe Freigabe warten. Im Ordnerbaum startet mehrmaliges F5 auf so einem Ordner keine weiteren Versuche; antwortet er wieder, liest DuxNav ihn neu.
+
+Ein lokaler Pfad, der über eine Junction oder einen symbolischen Link auf ein Netzlaufwerk führt, zählt hier als lokal und kann das lokale Laufwerk aufhalten.
 
 ### Besondere Orte
 
@@ -167,12 +173,12 @@ Der Baum links hat die Gruppen Favorites, User Folders, This PC und Network. Er 
 - Ein Klick öffnet einen Ordner im aktiven Lister, ein Doppelklick oder ein Klick auf ▸ klappt ihn auf, ein Mittelklick öffnet ihn in einem Hintergrund-Tab.
 - Die Kopfzeile über dem Baum klappt alles ein, schaltet das Folgen ein und aus und blendet den Baum aus. **F8** blendet den Baum ein oder aus, **Strg+Shift+E** gibt ihm den Fokus.
 - Im Panel „Settings“ wählt man, welche Gruppen in welcher Reihenfolge erscheinen, ob versteckte und System-Ordner zu sehen sind und wo der Papierkorb steht.
-- F2 benennt einen Ordner oder Favoriten um, Entf und Shift+Entf löschen einen Ordner bzw. entfernen einen Favoriten.
+- F2 benennt einen Ordner oder Favoriten um, Entf und Shift+Entf löschen einen Ordner bzw. entfernen einen Favoriten. Favoriten [folgen](favorites.md#umbenannte-und-verschobene-ordner) Ordnern, die DuxNav umbenennt oder verschiebt.
 
 ## Pfadleiste
 
 - Jedes Segment des Pfads ist klickbar. ❯ hinter einem Segment öffnet ein Menü seiner Unterordner.
-- **Strg+L**, **F4** oder ein Klick auf die freie Fläche der Pfadleiste bearbeitet den Pfad. Beim Tippen erscheinen Vorschläge; ↓ ↑ wählen, Tab oder → übernehmen, Enter geht hin, Esc schließt. `%VAR%` und `~` werden aufgelöst. Ein Dateipfad öffnet den Ordner der Datei mit dem Cursor auf ihr; ausgeführt wird nichts.
+- **Strg+L**, **F4** oder ein Klick auf die freie Fläche der Pfadleiste bearbeitet den Pfad. Beim Tippen erscheinen Vorschläge; ↓ ↑ wählen, Tab oder → übernehmen, Enter geht hin, Esc schließt. `%VAR%` und `~` werden aufgelöst, außer in dem Teil, der schon den aktuellen Ordner nennt. Ein Dateipfad öffnet den Ordner der Datei mit dem Cursor auf ihr; ausgeführt wird nichts.
 - Ein relativer Pfad wie `sub` oder `..\anderer` gilt ab dem Ordner des Listers, `\x` ab der Wurzel seines Laufwerks (siehe [Relative Pfade](commands.md#relative-pfade)).
 - ← → ↑ ⟳ gehen zurück, vor, eine Ebene hoch und laden neu. Ein Rechtsklick auf ← oder → zeigt den Verlauf. Die Maustasten 4 und 5 gehen ebenfalls zurück und vor.
 - Zurück und Vor setzen den Cursor wieder auf den Eintrag, auf dem er stand, und die Liste dahin, wo sie stand, auch in den Icon-Ansichten. Hoch tut das ebenso, wenn man aus dem übergeordneten Ordner durch diesen Ordner heruntergekommen ist; sonst kommt der Cursor auf den Ordner, aus dem man kommt.

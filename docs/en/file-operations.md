@@ -19,7 +19,7 @@ A job that takes longer than about a second gets a window of its own, as in Dire
 - **Progress:** current file (with several at once, the one that started first) and overall progress with bars, elapsed and remaining time, a throughput graph. Counting files and bytes runs ahead of the work, so the totals and the remaining time are known early, even for large trees.
 - **Skip** skips the current file, **Pause** pauses and resumes, **Cancel** stops the job.
 - **Queue** lists the jobs waiting for the same target drive, in the order they will run. Reorder them by dragging the handle or with Ctrl+↑ / Ctrl+↓, start one at once in parallel with ▶ (Ctrl+Enter), cancel one with × (Del). A paused job in the queue shows “Paused”: it keeps its place and stops when its turn comes; the jobs behind it wait until it is resumed or cancelled.
-- **Errors** lists what failed once the job is done. **Retry failed** repeats only the failed entries in the same window, **Close** dismisses the job.
+- **Errors** lists what failed once the job is done. **Retry failed** repeats only the failed entries in the same window, **Close** dismisses the job. If the tab still shows the target folder, the entries that worked this time are selected. After Ctrl+X the clipboard is cleared once everything cut has been moved, even if part of it needed “Retry failed”.
 
 The window stays on top of DuxNav. Closing it only hides it; the job continues. Its position is saved. When a job ends, the window takes over the next waiting job.
 
@@ -55,7 +55,7 @@ Files that fail while a question is open wait for theirs. If you choose **Retry*
 
 If a copy fails, DuxNav removes the incomplete file at once. **Retry** looks at the target again: if there is a file by now, for example from another program, the [conflict question](#conflicts) follows. If the incomplete file could not be removed, for example because the network was away, the question comes for that file too.
 
-Conflict and error questions appear in the job window while the job has one. Otherwise they appear over the tab the job was started from (see [Questions in a tab](interface.md#questions-in-a-tab)).
+Conflict and error questions appear in the job window while the job has one. Otherwise they appear over the tab the job was started from, also after “Retry failed” (see [Questions in a tab](interface.md#questions-in-a-tab)).
 
 ## Retry as admin
 
@@ -144,6 +144,8 @@ Ctrl+C, Ctrl+X and Ctrl+V (also Ctrl+Ins and Shift+Ins) copy, cut and paste file
 
 Pasting text or an image from the clipboard creates `Clipboard.txt` or `Clipboard.png`.
 
+Names with broken Unicode characters (half a surrogate pair), as some programs create them, survive copy, cut and paste as well as restoring from the Recycle Bin. For names that look like a variable, such as `%TEMP%.txt`, see [Placeholders](commands.md#placeholders).
+
 ## Drag & drop
 
 ### Into DuxNav
@@ -154,6 +156,8 @@ Drop files from Explorer or other programs onto the list, a folder row, a segmen
 - With the **right mouse button** a menu appears: copy, move, “Create links here ▸” (shortcuts, hard links, symbolic links, junctions, as far as they fit; see [Links](links.md)), cancel.
 
 A drop runs as a normal job, with conflict questions and undo.
+
+**Moving out of the temp folder:** files dragged from `%TEMP%`, as archive programs offer them, are first held in a folder of DuxNav's own, because their source may delete them at once. At the end of a move DuxNav removes only those originals that have not changed since the drop. What was changed, replaced or added there meanwhile stays, and the job reports it (“changed since the drop; it was kept”, “added since the drop; it was kept”), also if DuxNav cannot tell (“cannot tell whether it changed since the drop; it was kept”).
 
 While dragging, the list and the tree scroll at their edge. Resting over a collapsed tree node expands it; resting over a background tab activates it.
 
