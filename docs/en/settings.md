@@ -10,7 +10,7 @@ Settings live in `settings.json` in the [configuration folder](configuration.md)
 
 - **Header:** “Settings”, the path of `settings.json`, the button ⓘ for the “About DuxNav” dialog, and ×.
 - **Left** is the list of pages, **right** the settings of the chosen page: each with a name, one line of explanation and its options. Drag the bar between them to change the width of the page list.
-- **Pages:** “Lister”, “Tabs”, “Tree”, “Jobs”, “Appearance”, “Diagnostics”, “Updates”, “System”, then [Keyboard and Mouse](keymap.md#the-keyboard-and-mouse-pages), [Toolbars](toolbars.md#the-toolbars-page), [Context menu](contextmenu.md#the-context-menu-page) and [Favorites](favorites.md#the-favorites-page).
+- **Pages:** “Lister”, “Tabs”, “Tree”, “Jobs”, “Appearance”, “Diagnostics”, “Updates”, “System”, “Backup”, then [Keyboard and Mouse](keymap.md#the-keyboard-and-mouse-pages), [Toolbars](toolbars.md#the-toolbars-page), [Context menu](contextmenu.md#the-context-menu-page) and [Favorites](favorites.md#the-favorites-page).
 - **A change takes effect at once** for all listers, tab bars and the folder tree, and is saved in the background. Only the changed value is replaced in the file; unknown fields stay, comments are lost. If saving fails, a dialog says why.
 - If `settings.json` cannot be read, a red line says so. At start the defaults apply, after a change from outside the previous values stay. The settings are greyed out and nothing is written, so your file is not overwritten. Once the file is readable again, it applies at once.
 
@@ -164,6 +164,17 @@ Below them, “Status” shows the state of the check, with the buttons **Check 
 
 “Replace the Explorer” and “Start with Windows” are available only on Windows, apply only to your own user account and need no administrator rights. They show what Windows has registered: DuxNav reads that in the background at start and when the page opens, and until then they are greyed out. “Start with Windows” is the entry `DuxNav` under `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; switching it off removes the entry.
 
+## Backup
+
+| Setting | Options | `settings.json` |
+|---|---|---|
+| Folder for backups | Field “Folder:”, **empty**: where [backups](backup.md) go. While you type, a list suggests folders as in the path bar. Empty means the folder `backups` in the [configuration folder](configuration.md#configuration-folder); a relative path starts there too. Below it, “In use: …” shows the folder used | `backup.dir`: a path, or missing |
+
+Below it, not settings:
+
+- **Back up now** (a button) writes all settings to a new ZIP file, like [`Backup SAVE`](backup.md#backing-up).
+- **Restore a backup:** the list of the backups in this folder, newest first. Enter, a double click or the button **Restore…** restores the chosen one; DuxNav asks first and restarts. See [Restoring](backup.md#restoring).
+
 ## Changing settings by command
 
 `Settings` with paths changes settings from a toolbar button, a key or the command line, without opening the panel; `Settings` without a path opens it. Paths cannot be combined with `PAGE`, `SEARCH` or `CLOSE`. The key is the path in `settings.json` (case does not matter); several settings fit on one line:
@@ -182,11 +193,11 @@ Until version `Alpha-2026-12-13.02` this command was called `Setting`. In your o
 - **Values:**
   - **Switches** (`lister.adminCopies`, `tree.follow`, `tree.showHidden`, `tree.showSystem`, `diagnostics.pprof`, `update.check`, `jobs.keepHardLinks`, `thumbnails.show`, `viewer.wrap`, `shell.replaceExplorer`, `system.autostart`, `system.startMinimized`): `toggle`, `on` or `off`. For `shell.replaceExplorer` and `system.autostart`, `on` and `off` always act: `on` registers the running program, also in place of another copy of DuxNav, and `off` also removes the rest of a partial entry.
   - **Yes/no as two options** (`lister.fullRowSelect`, `lister.confirmRecycle`, `lister.confirmNoBin`, `lister.relativeDates`, `lister.markBlanks`, `lister.markExtBlanks`, `tabs.showDrive`, `tabs.filterBanner`, `tabs.confirmCloseLocked`): `true` or `false` as in the file, and like a switch `toggle`, `on` (`true`) or `off` (`false`).
-  - **Choices:** a value as `settings.json` writes it, for example `light`, `jump`, `start`, your theme's folder or a font name (`appearance.font=` for the system font). Numbers as far as the file allows them; `lister.slowClick=nolimit` means no time limit. `thumbnails.cacheDir=` is the default folder; a path with a comma works only in the panel.
+  - **Choices:** a value as `settings.json` writes it, for example `light`, `jump`, `start`, your theme's folder or a font name (`appearance.font=` for the system font). Numbers as far as the file allows them; `lister.slowClick=nolimit` means no time limit. `thumbnails.cacheDir=` and `backup.dir=` are the default folder; a path with a comma works only in the panel.
   - **A list** `a,b,c`: if the current value is in it, the next one is chosen, after the last one the first again; otherwise the first.
   - **`next`, `prev`:** the next or previous option of the panel; they stop at the end.
   - **`cycle`:** the next option like `next`, but after the last one the first again; if the current value is none of the options, the first. Never greyed out.
-- **For buttons** use `toggle` for switches and yes/no settings, and `cycle` for all others except the free fields `diagnostics.pprofPort` and `thumbnails.cacheDir`. With `next`, a button stays greyed out at the end. A button or menu entry with `Settings <path>=<value>` shows as pressed or checked while the setting has that value, see [Check marks and pressed buttons](toolbars.md#check-marks-and-pressed-buttons).
+- **For buttons** use `toggle` for switches and yes/no settings, and `cycle` for all others except the free fields `diagnostics.pprofPort`, `thumbnails.cacheDir` and `backup.dir`. With `next`, a button stays greyed out at the end. A button or menu entry with `Settings <path>=<value>` shows as pressed or checked while the setting has that value, see [Check marks and pressed buttons](toolbars.md#check-marks-and-pressed-buttons).
 - The change takes effect at once, is saved like in the panel and shows in the open panel.
 - An invalid value shows a dialog, and none of the settings on the line change.
 - The command is greyed out when it would have no effect (for example `lister.rowRightClick` without whole-row selection, or `next` at the last option). If `settings.json` cannot be read, it changes nothing and says so.

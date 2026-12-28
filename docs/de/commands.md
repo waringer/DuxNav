@@ -30,7 +30,7 @@ Beim Tippen schlägt eine Liste über der Leiste Befehlsnamen vor, die noch nich
   - die eigenen Namen bei `Preset APPLY=`, `RENAME=`, `DELETE=`, `Filter PRESET=`, `FilterPreset RENAME=`, `DELETE=`, `Rename PRESET=`, `RenamePreset RENAME=`, `DELETE=`, `TabGroup LOAD=`, `RENAME=`, `DELETE=` und `Toolbar NAME=`;
   - die Jobs bei `Jobs … ID=`;
   - `all`, `files` und `folders` bei `SHOW=` von `Filter` und `Search`.
-  - Namen mit Leerzeichen, `"`, `{`, `}` oder `=` kommen in Anführungszeichen, z. B. `Preset APPLY="Wide view"`. Freie Werte (Muster, Kriterien wie `SIZE=`, der Ordner von `Settings thumbnails.cacheDir=`) haben keine Vorschläge.
+  - Namen mit Leerzeichen, `"`, `{`, `}` oder `=` kommen in Anführungszeichen, z. B. `Preset APPLY="Wide view"`. Freie Werte (Muster, Kriterien wie `SIZE=`, der Ordner von `Settings thumbnails.cacheDir=` und `backup.dir=`, die Teile von `Backup RESTORE ONLY=`) haben keine Vorschläge.
 - Dieselben Vorschläge gibt es in der Spalte „Command“ der [Seiten „Keyboard“ und „Mouse“](keymap.md#seiten-keyboard-und-mouse) und im Toolbar-Editor.
 
 ## Syntax
@@ -82,7 +82,7 @@ Set VIEW=list HIDDEN=on
 
 ## Relative Pfade
 
-`Go`, `Open`, `Run`, `Search FROM=`, `Favorite PATH=`, `TO=`, die Dateien von `Copy`, `Move`, `Delete` und `Clipboard COPY` bzw. `CUT` sowie die [Pfadleiste](interface.md#pfadleiste) verstehen einen unvollständigen Pfad gleich:
+`Go`, `Open`, `Run`, `Search FROM=`, `Backup FROM=`, `Favorite PATH=`, `TO=`, die Dateien von `Copy`, `Move`, `Delete` und `Clipboard COPY` bzw. `CUT` sowie die [Pfadleiste](interface.md#pfadleiste) verstehen einen unvollständigen Pfad gleich:
 
 | Pfad | Bedeutung |
 |---|---|
@@ -106,7 +106,7 @@ Set VIEW=list HIDDEN=on
 - Hat ein Befehl nichts zu tun, meldet er `not available here`, z. B. Einfügen bei leerer Zwischenablage, `Undo` ohne Verlauf oder `Tab CLOSE` beim letzten Tab. Die Befehlszeile zeigt das an; eine Taste bleibt still.
 - Menüeinträge sind ausgegraut, wenn ihr Befehl nichts zu tun hätte. Die Taste neben einem Eintrag ist seine Standardtaste.
 - Wartet ein Tab auf die Antwort auf eine [Frage](interface.md#fragen-im-tab), tun Befehle, die auf seinen Ordner oder seine Einträge wirken, für diesen Tab nichts; Befehle wie `Tab`, `Focus`, `Jobs`, `Settings` oder `Undo` wirken weiter, ebenso `Set DUAL`, `Set VIEWER` und `Set VIEWERMODE` ohne weitere Argumente sowie `Search`, `Filter` und `Rename` mit `PANEL CLOSE`.
-- Scheitert ein Befehl aus Taste, Menü oder Toolbar, erscheint „Command failed“ im Tab, für den er gedacht war, bis man „OK“ drückt.
+- Scheitert ein Befehl aus Taste, Menü oder Toolbar, erscheint „Command failed“ im Tab, für den er gedacht war, bis man „OK“ drückt; bei einem Knopf im Panel „Settings“ erscheint es im Fenster.
 
 ## Wenn ein Befehl warten muss
 
@@ -335,9 +335,11 @@ Im Baum wirken die Befehle auf den Knoten am Cursor bzw. den, dessen Menü offen
 
 | Befehl | Wirkung |
 |---|---|
-| `Settings [CLOSE] [PAGE=<Seite>] [SEARCH=<Text>]` | [Panel „Settings“](settings.md#panel-settings) öffnen, auf einer Seite (`lister`, `tabs`, `tree`, `jobs`, `appearance`, `diagnostics`, `updates`, `system`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) oder mit einem Suchtext; `CLOSE` schließt es |
+| `Settings [CLOSE] [PAGE=<Seite>] [SEARCH=<Text>]` | [Panel „Settings“](settings.md#panel-settings) öffnen, auf einer Seite (`lister`, `tabs`, `tree`, `jobs`, `appearance`, `diagnostics`, `updates`, `system`, `backup`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) oder mit einem Suchtext; `CLOSE` schließt es |
 | `Settings <Pfad>=<Wert> …` | Eine Einstellung ändern, ohne das Panel zu öffnen, z. B. `Settings appearance.theme=dark,light` oder `Settings viewer.wrap=toggle`; für Buttons `toggle` oder `cycle`. Nicht zusammen mit `PAGE`, `SEARCH` oder `CLOSE`. Siehe [Einstellungen per Befehl](settings.md#einstellungen-per-befehl) |
 | `Keymap [CLOSE\|CHANGE\|EDIT\|ADD\|REMOVE\|RESET\|MENU] [PAGE=keyboard\|mouse\|toggle]` | [Seiten „Keyboard“ und „Mouse“](keymap.md#seiten-keyboard-und-mouse) öffnen; die Flags führen die Aktionen der Seite auf der Cursorzeile aus |
+| `Backup SAVE [TO=<Pfad>]` | Die Einstellungen in eine neue ZIP-Datei im [Ordner für Backups](backup.md#ordner) sichern; `TO` nimmt stattdessen einen vorhandenen Ordner oder einen neuen Dateinamen mit `.zip`. Eine vorhandene Datei wird nie ersetzt |
+| `Backup RESTORE [FROM=<Pfad>] [ONLY=<Teil>,…]` | Die Einstellungen aus dem Backup unter dem Cursor bzw. dem ausgewählten wiederherstellen oder aus `FROM`; `ONLY` wählt [Teile](backup.md#teile) vor, z. B. `ONLY=keymap,toolbars`. Fragt vorher, sichert die jetzigen Einstellungen und startet DuxNav neu, siehe [Wiederherstellen](backup.md#wiederherstellen) |
 | `CommandLine` | Befehlszeile öffnen |
 
 ### Diagnose und Information

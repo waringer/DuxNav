@@ -25,6 +25,7 @@ internal/command/    Befehlszeilen: Parser, Registry, Platzhalter (ohne UI)
 internal/job/        Job-Queue für Dateioperationen, Undo
 internal/rename/     Rename-Engine: Muster, Schritte, Konflikte, Reihenfolge (ohne Plattenzugriff)
 internal/config/     Konfigurationsdateien: JSONC, Versionen, Migration, Schemas
+internal/backup/     Backup der Konfiguration in eine ZIP-Datei und zurück (ohne UI)
 internal/vfs/        Dateisystem-Abstraktion; vfs/local, vfs/recyclebin
 internal/icons/      Datei-Icons vom System, im Hintergrund, mit Cache
 internal/elevate/    Protokoll für Dateisystem-Aufrufe im erhöhten Hilfsprozess
@@ -136,6 +137,7 @@ Die Befehle selbst registriert `internal/ui` (`commands_*.go`), weil sie Fokus, 
 - Die Oberfläche beobachtet die Dateien und lädt sie neu, wenn sie sich auf der Platte ändern. Eine Datei, die sich nicht lesen lässt, behält den letzten guten Stand, und die Seiten, die sie bearbeiten, sind gesperrt.
 - Um eigene Speicherungen von Änderungen von außen zu unterscheiden, merkt sich DuxNav die zuletzt gespeicherten Stände (`app.OwnDocs`). Hat es einen davon zurückgelesen, gelten ältere wieder als Änderung von außen; eine zurückgespielte Datei gilt also.
 - Eine Standard-Toolbar mit unveränderten Buttons steht als Verweis (`"default"`) in der Datei, nicht als Kopie; so bekommt sie die Buttons späterer Versionen.
+- Das Wiederherstellen eines [Backups](../backup.md) tauscht die Dateien erst aus, wenn das Fenster geschlossen ist, in `cmd/duxnav`: Dann liest und schreibt sie nichts mehr. Danach startet DuxNav neu; das Ergebnis bekommt der neue Prozess in der Variable `DUXNAV_RESTORED`. Eine neue Konfigurationsdatei braucht einen Eintrag in `configWatches` (mit `check`) und in `backupParts` und ihren Saver in `configSaved`.
 - Tests setzen den Ordner mit `config.SetDir` und berühren nie die echte Konfiguration.
 
 Die Sicht des Nutzers darauf steht in [Konfiguration](../configuration.md).

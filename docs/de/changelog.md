@@ -4,6 +4,13 @@
 
 Was sich für Nutzer ändert, neueste oben. Versionen heißen `Alpha-<Datum>.<Nummer>`, etwa `Alpha-2026-12-09.01` für die erste Version dieses Tages.
 
+## Alpha-2026-12-28.02: Einstellungen sichern und wiederherstellen
+
+- **Einstellungen sichern:** „Back up now“ auf der neuen Seite „Backup“ in „Settings“ bzw. der Befehl `Backup SAVE` schreibt Einstellungen, Tasten, Toolbars, Kontextmenü, Presets, Filter, Favoriten, Tab-Gruppen, eigene Themes und die Sitzung in eine neue ZIP-Datei. Der Ordner ist einstellbar (`backup.dir`), `Backup SAVE TO=…` schreibt einmalig woanders hin. Vorhandene Dateien werden nie ersetzt. Die Datei ist nicht verschlüsselt: Pfade, Favoriten und offene Tabs sind darin lesbar ([Backup](backup.md)).
+- **Wiederherstellen:** Die Seite „Backup“ listet die Backups im Ordner, neueste zuerst; Enter, ein Doppelklick oder „Restore…“ stellt das gewählte wieder her, `Backup RESTORE` das unter dem Cursor im Lister, `Backup RESTORE FROM=…` ein beliebiges anderes. DuxNav nennt vorher, was sich ändert, sichert die jetzigen Einstellungen und startet neu. Mit diesem Backup lässt sich das Wiederherstellen rückgängig machen ([Wiederherstellen](backup.md#wiederherstellen)).
+- **In Teilen wiederherstellen:** Der Dialog hat je Teil eine Checkbox, etwa für Tasten, Toolbars oder Favoriten; was nicht gewählt ist, bleibt, wie es ist. `Backup RESTORE ONLY=keymap,toolbars` wählt Teile vor ([Teile](backup.md#teile)).
+- **Behoben:** Scheiterte ein Befehl nach einem Klick auf einen Knopf in „Settings“, etwa „Write goroutine dump“, stand die Meldung im Tab hinter dem Panel und war erst nach dem Schließen zu sehen. Sie erscheint jetzt sofort.
+
 ## Alpha-2026-12-28.01: Favoriten folgen ihren Ordnern, Standard-Toolbars bleiben aktuell, Korrekturen
 
 - **Favoriten folgen ihren Ordnern:** Benennt DuxNav einen Ordner um oder verschiebt ihn, zeigen Favoriten auf ihn und auf Ordner darin danach auf den neuen Ort, auch nach Strg+Z. Bisher standen sie als fehlend da. Heißt der Favorit wie sein Ordner, ändert sich der Name mit ([Umbenannte und verschobene Ordner](favorites.md#umbenannte-und-verschobene-ordner)).

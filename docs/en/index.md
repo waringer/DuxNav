@@ -25,6 +25,7 @@ English | [Deutsch](../de/index.md)
 - [View presets](presets.md): view, columns, sort and grouping by name, `presets.json`
 - [Replacing the Explorer](explorer.md): folders, drives and Win+E in DuxNav, other file managers, what is registered
 - [Updates](updates.md): checking for new versions, installing them, privacy
+- [Backup](backup.md): backing up the settings to a ZIP file, restoring them as a whole or in parts
 - [Troubleshooting](troubleshooting.md): log, hangs, bug reports
 - [Configuration](configuration.md): configuration folder, files, JSON schemas, files that cannot be read
 

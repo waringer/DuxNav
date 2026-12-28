@@ -35,6 +35,7 @@ Bei jedem Start schreibt DuxNav JSON-Schemas für seine Dateien in den Unterordn
 | `filters.json` | Benannte Filter, siehe [Filter](filter.md#filtersjson) |
 | `rename-presets.json` | Rename-Presets, siehe [Mehrere Einträge umbenennen](rename.md#rename-presetsjson) |
 | `themes\<name>\theme.json` | Eigene Themes, siehe [Themes und Icons](theme.md#theme-dateien); den Ordner `themes` legt DuxNav beim Start an |
+| `backups\` | Backups der Einstellungen, wenn kein anderer Ordner eingestellt ist, siehe [Backup](backup.md) |
 | `schemas\` | JSON-Schemas, bei jedem Start neu geschrieben |
 | `duxnav.log` | Protokoll der Fehler ohne eigenen Dialog und, je nach Log-Level, Hinweise und Spuren; Zeilen mit `helper:` stammen vom erhöhten Hilfsprozess („Retry as admin“, „Open as admin“) |
 | `update\` | Eine geladene neue Version, die auf das Installieren wartet, siehe [Updates](updates.md#update-installieren); nach dem Installieren entfernt |

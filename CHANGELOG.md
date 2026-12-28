@@ -4,6 +4,13 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
+## Alpha-2026-12-28.02: backing up and restoring the settings
+
+- **Backing up the settings:** “Back up now” on the new page “Backup” in “Settings”, or the command `Backup SAVE`, writes settings, keys, toolbars, context menu, presets, filters, favorites, tab groups, your own themes and the session to a new ZIP file. The folder can be set (`backup.dir`), `Backup SAVE TO=…` writes somewhere else once. Existing files are never replaced. The file is not encrypted: paths, favorites and open tabs can be read in it ([Backup](docs/en/backup.md)).
+- **Restoring:** the page “Backup” lists the backups in the folder, newest first; Enter, a double click or “Restore…” restores the chosen one, `Backup RESTORE` the one under the cursor in the lister, `Backup RESTORE FROM=…` any other. DuxNav says first what will change, backs up the current settings and restarts. That backup undoes the restore ([Restoring](docs/en/backup.md#restoring)).
+- **Restoring in parts:** the dialog has a checkbox for each part, such as keys, toolbars or favorites; what is not chosen stays as it is. `Backup RESTORE ONLY=keymap,toolbars` preselects parts ([Parts](docs/en/backup.md#parts)).
+- **Fixed:** if a command failed after a click on a button in “Settings”, for example “Write goroutine dump”, the message was in the tab behind the panel and visible only after closing it. It now appears at once.
+
 ## Alpha-2026-12-28.01: favorites follow their folders, default toolbars stay up to date, fixes
 
 - **Favorites follow their folders:** when DuxNav renames or moves a folder, favorites for it and for folders inside it point to the new place afterwards, also after Ctrl+Z. Before, they were shown as missing. If the favorite is called like its folder, the name changes too ([Renamed and moved folders](docs/en/favorites.md#renamed-and-moved-folders)).

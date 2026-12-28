@@ -167,6 +167,12 @@ $env:DUXNAV_SHOT_JOBS = 'jobs.png'; go test -run TestJobWindowScreenshot ./inter
 
 `DUXNAV_SHOT_JOBS_QUEUE=1` shows the Queue tab, `DUXNAV_SHOT_JOBS_RUNNING=1` a running job with its graph, `DUXNAV_SHOT_JOBS_ERRORS=1` the error list of a finished job and `DUXNAV_SHOT_JOBS_CONFLICT=1` a conflict question in the job window.
 
+The page “Backup” and the dialog “Restore settings”, each in several PNG files whose names start with the value:
+
+```powershell
+$env:DUXNAV_BACKUP_SHOT = 'C:\Temp\backup-'; go test -run 'TestBackupListShot|TestRestoreShot' ./internal/ui
+```
+
 ## Checks before a pull request
 
 All of these must pass:

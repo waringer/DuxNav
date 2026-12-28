@@ -29,7 +29,7 @@ While you type, a list above the bar suggests command names, the flags and `KEY=
   - your own names for `Preset APPLY=`, `RENAME=`, `DELETE=`, `Filter PRESET=`, `FilterPreset RENAME=`, `DELETE=`, `Rename PRESET=`, `RenamePreset RENAME=`, `DELETE=`, `TabGroup LOAD=`, `RENAME=`, `DELETE=` and `Toolbar NAME=`;
   - the jobs for `Jobs … ID=`;
   - `all`, `files` and `folders` for `SHOW=` of `Filter` and `Search`.
-  - Names with spaces, `"`, `{`, `}` or `=` are inserted in quotes, for example `Preset APPLY="Wide view"`. Free values (patterns, criteria such as `SIZE=`, the folder of `Settings thumbnails.cacheDir=`) have no suggestions.
+  - Names with spaces, `"`, `{`, `}` or `=` are inserted in quotes, for example `Preset APPLY="Wide view"`. Free values (patterns, criteria such as `SIZE=`, the folder of `Settings thumbnails.cacheDir=` and `backup.dir=`, the parts of `Backup RESTORE ONLY=`) have no suggestions.
 - **Placeholders:** typing `{` in a value lists the [placeholders](#placeholders) with a short description.
 - The same suggestions appear in the “Command” column of the [Keyboard and Mouse pages](keymap.md#the-keyboard-and-mouse-pages) and in the toolbar editor.
 
@@ -82,7 +82,7 @@ Set VIEW=list HIDDEN=on
 
 ## Relative paths
 
-`Go`, `Open`, `Run`, `Search FROM=`, `Favorite PATH=`, `TO=`, the files of `Copy`, `Move`, `Delete` and `Clipboard COPY` or `CUT`, and the [path bar](interface.md#path-bar) take a path that is not complete in the same way:
+`Go`, `Open`, `Run`, `Search FROM=`, `Backup FROM=`, `Favorite PATH=`, `TO=`, the files of `Copy`, `Move`, `Delete` and `Clipboard COPY` or `CUT`, and the [path bar](interface.md#path-bar) take a path that is not complete in the same way:
 
 | Path | Meaning |
 |---|---|
@@ -106,7 +106,7 @@ Set VIEW=list HIDDEN=on
 - A command with nothing to do reports `not available here`, for example Paste with an empty clipboard, `Undo` with no history or `Tab CLOSE` on the last tab. The command line shows this; a key stays silent.
 - Menu entries are greyed out when their command has nothing to do. The key shown next to an entry is its default key.
 - While a tab is waiting for an answer to a [question](interface.md#questions-in-a-tab), commands that act on its folder or entries do nothing for that tab; commands such as `Tab`, `Focus`, `Jobs`, `Settings` or `Undo` still work, as do `Set DUAL`, `Set VIEWER` and `Set VIEWERMODE` without further arguments and `Search`, `Filter` and `Rename` with `PANEL CLOSE`.
-- If a command from a key, menu or toolbar fails, a “Command failed” message appears in the tab it was meant for, until you press “OK”.
+- If a command from a key, menu or toolbar fails, a “Command failed” message appears in the tab it was meant for, until you press “OK”; from a button in the panel “Settings”, it appears in the window.
 
 ## When a command has to wait
 
@@ -335,9 +335,11 @@ In the tree, commands act on the node at the cursor or the node whose menu is op
 
 | Command | Effect |
 |---|---|
-| `Settings [CLOSE] [PAGE=<page>] [SEARCH=<text>]` | Open the [Settings panel](settings.md#the-settings-panel), on a page (`lister`, `tabs`, `tree`, `jobs`, `appearance`, `diagnostics`, `updates`, `system`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) or with a search text; `CLOSE` closes it |
+| `Settings [CLOSE] [PAGE=<page>] [SEARCH=<text>]` | Open the [Settings panel](settings.md#the-settings-panel), on a page (`lister`, `tabs`, `tree`, `jobs`, `appearance`, `diagnostics`, `updates`, `system`, `backup`, `keyboard`, `mouse`, `toolbars`, `contextmenu`, `favorites`) or with a search text; `CLOSE` closes it |
 | `Settings <path>=<value> …` | Change a setting without opening the panel, for example `Settings appearance.theme=dark,light` or `Settings viewer.wrap=toggle`; for buttons `toggle` or `cycle`. Not together with `PAGE`, `SEARCH` or `CLOSE`. See [Changing settings by command](settings.md#changing-settings-by-command) |
 | `Keymap [CLOSE\|CHANGE\|EDIT\|ADD\|REMOVE\|RESET\|MENU] [PAGE=keyboard\|mouse\|toggle]` | Open the [Keyboard and Mouse pages](keymap.md#the-keyboard-and-mouse-pages); the flags run the page's actions on the cursor row |
+| `Backup SAVE [TO=<path>]` | Back up the settings to a new ZIP file in the [folder for backups](backup.md#folder); `TO` takes an existing folder or a new file name ending in `.zip` instead. An existing file is never replaced |
+| `Backup RESTORE [FROM=<path>] [ONLY=<part>,…]` | Restore the settings from the backup under the cursor or the one selected, or from `FROM`; `ONLY` preselects [parts](backup.md#parts), for example `ONLY=keymap,toolbars`. Asks first, backs up the current settings and restarts DuxNav, see [Restoring](backup.md#restoring) |
 | `CommandLine` | Open the command line |
 
 ### Diagnostics and information

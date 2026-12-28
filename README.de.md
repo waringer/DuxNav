@@ -31,6 +31,7 @@ Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Kn�
 - **Massen-Umbenennen** mit Mustern und Presets, **Filter**, **rekursive Suche** auch im Dateiinhalt, **Ansichts-Presets**, **Themes**.
 - **Auf Wunsch anstelle des Explorers:** Ordner und Laufwerke, die Windows oder andere Programme öffnen, und Win+E öffnen DuxNav; es kann mit Windows starten.
 - **Portable-Modus:** alle Einstellungen neben dem Programm.
+- **Backup:** alle Einstellungen in einer ZIP-Datei, ganz oder in Teilen wiederherstellbar.
 - **Updates:** sieht auf GitHub nach neuen Versionen (wenn man zustimmt) und installiert sie auf Klick oder beim nächsten Start.
 
 ## Erste Schritte
@@ -49,6 +50,7 @@ Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Kn�
 - [Umbenennen](docs/de/rename.md), [Filter](docs/de/filter.md), [Suche](docs/de/search.md), [Gruppieren](docs/de/grouping.md), [Ansichts-Presets](docs/de/presets.md)
 - [Explorer ersetzen](docs/de/explorer.md): Ordner, Laufwerke und Win+E in DuxNav
 - [Updates](docs/de/updates.md): Prüfung auf neue Versionen, Installieren, Datenschutz
+- [Backup](docs/de/backup.md): Einstellungen sichern und wiederherstellen
 - [Fehlersuche](docs/de/troubleshooting.md): Log, Hänger, Fehler melden
 - [Konfiguration](docs/de/configuration.md): Konfigurationsordner und Dateien
 - [Gesamte Doku](docs/de/index.md)
