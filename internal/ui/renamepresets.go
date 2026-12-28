@@ -399,7 +399,7 @@ func (u *Window) setRenamePresets(ps []renamePreset) {
 	sortRenamePresets(ps)
 	u.renamePresets = ps
 	doc := renamePresetsDocOf(ps)
-	noteOwn(&u.renamePresetsOwn, canonKey(doc))
+	u.renamePresetsOwn.Note(canonKey(doc))
 	u.renamePresetsSaver.save(doc)
 	u.invalidate()
 }
@@ -469,14 +469,14 @@ func (u *Window) renamePresetMissing(name string) {
 // this window wrote (renamePresetsOwn) changes nothing.
 func (u *Window) reloadRenamePresets(r renamePresetsRead) {
 	switch {
-	case r.exists && r.err == nil && u.renamePresetsErr == nil && slices.Contains(u.renamePresetsOwn, r.key):
+	case r.exists && r.err == nil && u.renamePresetsErr == nil && u.renamePresetsOwn.Read(r.key, u.renamePresetsSaver.idle()):
 		return
 	case r.err != nil:
 		dlog.Errorf("rename presets: %v", r.err)
 		u.renamePresetsErr = r.err
 		u.showConfigError(renamePresetsFile, configErrRead, "Rename presets", fmt.Sprintf("%s cannot be read:\n%v\nThe rename presets stay as they were; saving, renaming and deleting them are off until the file can be read again.", renamePresetsFile, r.err))
 	default:
-		u.renamePresets, u.renamePresetsErr = r.ps, nil
+		u.renamePresets, u.renamePresetsErr, u.renamePresetsOwn = r.ps, nil, nil
 		u.closeConfigError(renamePresetsFile)
 	}
 	u.invalidate()

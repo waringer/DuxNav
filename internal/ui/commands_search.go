@@ -87,15 +87,15 @@ func searchFilter(a command.Args, check bool) (app.AdvFilter, error) {
 // the folder of l), else the folder of l, the folder of the search it shows.
 // "" if there is none (This PC, the recycle bin).
 func searchFrom(l *app.Lister, a command.Args) (string, error) {
-	return resolveFrom(l, a.String("FROM"))
+	return resolveFrom(l, a.Marked("FROM"))
 }
 
 // resolveFrom is the folder a search with FROM=from starts in, in the lister
-// l (see searchFrom), typed as in the path bar (app.TypedPath, expandPath);
+// l (see searchFrom), typed as in the path bar (app.TypedPath, expandIn);
 // "" if from is empty and l shows no folder.
 func resolveFrom(l *app.Lister, from string) (string, error) {
 	base := folderOf(l.Path)
-	path := app.TypedPath(expandPath(from))
+	path := app.TypedPath(expandIn(base, from))
 	if path == "" {
 		return base, nil
 	}

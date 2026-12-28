@@ -19,7 +19,7 @@ Ein Job, der länger als etwa eine Sekunde dauert, bekommt ein eigenes Fenster, 
 - **Progress:** aktuelle Datei (bei mehreren gleichzeitig die zuerst begonnene) und Gesamtfortschritt mit Balken, verstrichene und verbleibende Zeit, ein Durchsatz-Graph. Das Zählen der Dateien und Bytes läuft der Arbeit voraus; Summen und Restzeit stehen so früh fest, auch bei großen Bäumen.
 - **Skip** überspringt die aktuelle Datei, **Pause** hält an und setzt fort, **Cancel** bricht den Job ab.
 - **Queue** listet die Jobs, die auf dasselbe Ziel-Laufwerk warten, in der Reihenfolge, in der sie laufen. Umsortieren per Ziehen am Griff oder mit Strg+↑ / Strg+↓, mit ▶ (Strg+Enter) sofort parallel starten, mit × (Entf) abbrechen. Ein angehaltener Job in der Warteschlange zeigt „Paused“: Er behält seinen Platz und hält an, sobald er an der Reihe ist; die Jobs dahinter warten, bis er fortgesetzt oder abgebrochen wird.
-- **Errors** listet nach dem Ende, was fehlgeschlagen ist. **Retry failed** wiederholt nur die fehlgeschlagenen Einträge im selben Fenster, **Close** räumt den Job weg.
+- **Errors** listet nach dem Ende, was fehlgeschlagen ist. **Retry failed** wiederholt nur die fehlgeschlagenen Einträge im selben Fenster, **Close** räumt den Job weg. Zeigt der Tab noch den Zielordner, sind die nachgeholten Einträge danach ausgewählt. Nach Strg+X wird die Zwischenablage geleert, sobald alles Ausgeschnittene verschoben ist, auch wenn ein Teil erst mit „Retry failed“ gelang.
 
 Das Fenster liegt immer über DuxNav. Schließen blendet es nur aus; der Job läuft weiter. Seine Position wird gespeichert. Endet ein Job, übernimmt das Fenster den nächsten wartenden.
 
@@ -55,7 +55,7 @@ Dateien, die scheitern, während eine Frage offen ist, warten auf ihre. **Retry*
 
 Scheitert eine Kopie, entfernt DuxNav die unvollständige Datei sofort. **Retry** sieht wieder nach dem Ziel: Liegt dort inzwischen eine Datei, etwa von einem anderen Programm, folgt die [Konfliktfrage](#konflikte). Ließ sich die unvollständige Datei nicht entfernen, etwa weil das Netz weg war, kommt die Frage auch für sie.
 
-Konflikt- und Fehlerfragen erscheinen im Job-Fenster, solange der Job eines hat. Sonst erscheinen sie über dem Tab, aus dem der Job gestartet wurde (siehe [Fragen im Tab](interface.md#fragen-im-tab)).
+Konflikt- und Fehlerfragen erscheinen im Job-Fenster, solange der Job eines hat. Sonst erscheinen sie über dem Tab, aus dem der Job gestartet wurde, auch nach „Retry failed“ (siehe [Fragen im Tab](interface.md#fragen-im-tab)).
 
 ## Retry as admin
 
@@ -144,6 +144,8 @@ Strg+C, Strg+X und Strg+V (auch Strg+Einfg und Shift+Einfg) kopieren, schneiden 
 
 Text oder ein Bild aus der Zwischenablage wird beim Einfügen zu `Clipboard.txt` bzw. `Clipboard.png`.
 
+Namen mit defekten Unicode-Zeichen (halbes Surrogatpaar), wie manche Programme sie anlegen, bleiben beim Kopieren, Ausschneiden und Einfügen sowie beim Wiederherstellen aus dem Papierkorb erhalten. Zu Namen, die wie eine Variable aussehen, etwa `%TEMP%.txt`, siehe [Platzhalter](commands.md#platzhalter).
+
 ## Drag & Drop
 
 ### Nach DuxNav
@@ -154,6 +156,8 @@ Dateien aus dem Explorer oder anderen Programmen lassen sich auf die Liste, eine
 - Mit der **rechten Maustaste** erscheint ein Menü: kopieren, verschieben, „Create links here ▸“ (Verknüpfungen, Hardlinks, symbolische Links, Junctions, soweit sie passen; siehe [Links](links.md)), abbrechen.
 
 Ein Drop läuft als normaler Job, mit Konfliktfrage und Rückgängig.
+
+**Aus dem Temp-Ordner verschieben:** Dateien, die aus `%TEMP%` gezogen werden, wie Archivprogramme sie anbieten, hält DuxNav zuerst in einem eigenen Ordner fest, weil ihre Quelle sie sofort löschen kann. Am Ende eines Verschiebens entfernt es nur die Originale, die sich seit dem Drop nicht geändert haben. Was dort inzwischen geändert, ersetzt oder neu angelegt wurde, bleibt, und der Job meldet es („changed since the drop; it was kept“, „added since the drop; it was kept“), auch wenn DuxNav es nicht feststellen kann („cannot tell whether it changed since the drop; it was kept“).
 
 Beim Ziehen scrollen Liste und Baum am Rand mit. Kurzes Verweilen über einem zugeklappten Baumknoten klappt ihn auf, über einem Hintergrund-Tab wird er aktiv.
 

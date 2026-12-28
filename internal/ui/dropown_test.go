@@ -27,7 +27,7 @@ func TestDropOwn(t *testing.T) {
 	tg := newDropTarget(d.u)
 	tg.vol = fakeVolumes
 	tg.own = func() bool { return true }
-	stageFiles = func(paths []string) ([]string, string, error) {
+	stageFiles = func(paths []string) ([]string, []stage.Marks, string, error) {
 		t.Errorf("staged %q", paths)
 		return stage.Stage(paths)
 	}
@@ -60,8 +60,8 @@ func TestDropSourceDenied(t *testing.T) {
 	d.settleFocus()
 	tg := newDropTarget(d.u)
 	tg.vol = fakeVolumes
-	stageFiles = func([]string) ([]string, string, error) {
-		return nil, "", fmt.Errorf("stage x: %w: %w", stage.ErrSourceDenied, fs.ErrPermission)
+	stageFiles = func([]string) ([]string, []stage.Marks, string, error) {
+		return nil, nil, "", fmt.Errorf("stage x: %w: %w", stage.ErrSourceDenied, fs.ErrPermission)
 	}
 	t.Cleanup(func() { stageFiles = stage.Stage })
 	x := filepath.Join(src, "x.txt")
@@ -104,5 +104,42 @@ func TestDropPlaces(t *testing.T) {
 	jobs := d.allJobs()
 	if len(jobs) != 1 || jobs[0].Spec.Staged == "" || !slices.Equal(jobs[0].Spec.Origins, want) {
 		t.Errorf("jobs %+v, want the originals %q", jobs, want)
+	}
+}
+
+// TestDropOriginReplaced: a file saved anew after the drop is not removed
+// with the original: the job moved what was dropped.
+func TestDropOriginReplaced(t *testing.T) {
+	d, root, src := dropDriver(t)
+	d.useQueue(&fakeRecycle{})
+	d.settleFocus()
+	tg := newDropTarget(d.u)
+	tg.vol = fakeVolumes
+	x := filepath.Join(src, "x.txt")
+	stageFiles = func(paths []string) ([]string, []stage.Marks, string, error) {
+		staged, marks, dir, err := stage.Stage(paths)
+		if err := os.WriteFile(x+".new", []byte("new"), 0o644); err != nil {
+			t.Error(err)
+		}
+		if err := os.Rename(x+".new", x); err != nil {
+			t.Error(err)
+		}
+		return staged, marks, dir, err
+	}
+	t.Cleanup(func() { stageFiles = stage.Stage })
+
+	tg.Drop([]string{x}, dnd.Shift, pt(d.rowPoint(10)), dnd.Move, dnd.Copy|dnd.Move|dnd.Link)
+	d.waitFor("moved", func() bool {
+		jobs := d.allJobs()
+		return len(jobs) == 1 && jobs[0].State.Finished()
+	})
+	if got, _ := os.ReadFile(filepath.Join(root, "x.txt")); string(got) != "x" {
+		t.Errorf("moved %q", got)
+	}
+	if got, _ := os.ReadFile(x); string(got) != "new" {
+		t.Errorf("original %q, want the new content", got)
+	}
+	if errs := d.allJobs()[0].Errors; len(errs) != 1 || errs[0].Path != x {
+		t.Errorf("errors %v, want one for %s", errs, x)
 	}
 }

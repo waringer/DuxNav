@@ -1,6 +1,7 @@
 package stage
 
 import (
+	"io/fs"
 	"os"
 	"unsafe"
 
@@ -8,6 +9,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
+	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
 // mkdirPrivate creates the folder path, an error if it exists. The user, the
@@ -33,6 +35,12 @@ func mkdirPrivate(path string) error {
 		return fail(err)
 	}
 	return nil
+}
+
+// folderMeta gives the staged folder to the attributes and times of from, once
+// it is filled. A read-only folder can still be filled and removed here.
+func folderMeta(from, to string, _ fs.FileInfo) error {
+	return winpath.Err(local.FS{}.CopyMeta(from, to))
 }
 
 // longPath expands 8.3 short names in p (the temp folder may be given as

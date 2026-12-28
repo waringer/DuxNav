@@ -310,8 +310,8 @@ var questionFreeSet = []string{"DUAL", "VIEWER", "VIEWERMODE"}
 // blockedByQuestion reports whether line may not run on x: the tab of x
 // shows a question and the command works on its folder or entries.
 // Commands of the window (Tab, Focus, Settings, …) stay free, also
-// Favorite MANAGE, Set with one of DUAL, VIEWER and VIEWERMODE alone, and
-// Focus other than PATH.
+// Favorite MANAGE, Set with one of DUAL, VIEWER and VIEWERMODE alone,
+// PANEL CLOSE of Search, Filter and Rename, and Focus other than PATH.
 func (u *Window) blockedByQuestion(x cmdTarget, line string) bool {
 	if !u.tabAsking(x.p.l) {
 		return false
@@ -327,6 +327,8 @@ func (u *Window) blockedByQuestion(x cmdTarget, line string) bool {
 	case name == "favorite" && hasFlag(c, "MANAGE"):
 		return false
 	case name == "set" && len(c.Args) == 1 && slices.Contains(questionFreeSet, c.Args[0].Key):
+		return false
+	case (name == "search" || name == "filter" || name == "rename") && hasFlag(c, "PANEL") && hasFlag(c, "CLOSE"):
 		return false
 	}
 	return questionBlocked[name]

@@ -253,11 +253,12 @@ func searching(l *app.Lister) bool { return app.IsSearch(l.LoadingPath()) }
 
 // submitSearch starts the search of the fields of the panel of p, or stops
 // the running one. A field that is not valid shows why and takes the focus;
-// whether From is a folder is checked off the UI thread first.
-func (u *Window) submitSearch(gtx layout.Context, p paneParts) {
+// whether From is a folder is checked off the UI thread first. via is where
+// it comes from (cmdTarget.via).
+func (u *Window) submitSearch(gtx layout.Context, p paneParts, via string) {
 	s, l := &p.tv.search, p.l
 	if searching(l) {
-		l.StopLoading()
+		u.runReported(gtx, cmdTarget{p: p, via: via}, searchCmd+" STOP")
 		return
 	}
 	f, bad := s.filter()
@@ -348,7 +349,7 @@ func (u *Window) layoutSearchPanel(gtx layout.Context, p paneParts) layout.Dimen
 	}
 	s.show.Update(gtx, len(advShow), false)
 	if s.run.Clicked(gtx) {
-		u.submitSearch(gtx, p)
+		u.submitSearch(gtx, p, viaButton)
 	}
 	if s.clear.Clicked(gtx) {
 		for j := range s.fields {
@@ -359,7 +360,7 @@ func (u *Window) layoutSearchPanel(gtx layout.Context, p paneParts) layout.Dimen
 	}
 	s.matchCase.Update(gtx, s.caseOff())
 	if s.close.Clicked(gtx) {
-		u.closeSearchPanel(p)
+		u.runReported(gtx, cmdTarget{p: p, via: viaButton}, searchCmd+" PANEL CLOSE")
 		return layout.Dimensions{}
 	}
 
@@ -521,7 +522,7 @@ func (u *Window) searchFieldEvents(gtx layout.Context, p paneParts, j int, submi
 	case left == dwidget.LeavePrevious:
 		s.focusStop(gtx, f.Tag(), -1)
 	case submitted:
-		u.submitSearch(gtx, p)
+		u.submitSearch(gtx, p, viaKey)
 	}
 	return false
 }
@@ -553,7 +554,7 @@ func (u *Window) searchPanelKeys(gtx layout.Context, p paneParts) bool {
 				u.closeSearchPanel(p)
 				return true
 			case key.NameReturn, key.NameEnter:
-				u.submitSearch(gtx, p)
+				u.submitSearch(gtx, p, viaKey)
 				continue
 			}
 			step := 1

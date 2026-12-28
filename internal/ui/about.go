@@ -120,10 +120,11 @@ func (u *Window) aboutBody(gtx layout.Context, th *theme.Theme) layout.Dimension
 		u.startUpdateCheck(true)
 	}
 	if v.news.Clicked(gtx) {
-		u.openReleasePage()
+		u.runButton(gtx, "Update PAGE")
 	}
 	if v.install.Clicked(gtx) {
-		u.post(u.runUpdateAction) // may close this dialog, so not while it is drawn
+		// May close this dialog, so not while it is drawn.
+		u.post(func() { u.runButton(layout.Context{}, "Update INSTALL") })
 	}
 	w := gtx.Constraints.Max.X
 	lines := aboutLines()

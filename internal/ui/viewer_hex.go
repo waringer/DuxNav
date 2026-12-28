@@ -91,22 +91,23 @@ func (d *hexDoc) store(blk int64, b []byte) {
 }
 
 // layoutViewerHex draws the hex view in gtx.Constraints.Max and starts
-// reading the first block it misses, unless one is read.
+// reading the first block it misses, unless one is read from its volume.
 func (u *Window) layoutViewerHex(gtx layout.Context) {
 	v := &u.viewer
 	d := v.hex
 	d.want = d.want[:0]
 	u.layoutViewerLines(gtx, d.rows(), d.line, false, d.digits+2+3*app.HexWidth+2+app.HexWidth)
-	if v.hexBusy || len(d.want) == 0 {
+	vol := viewerVolume(d.file.path)
+	if v.hexBusy[vol] || len(d.want) == 0 {
 		return
 	}
 	blk := d.want[0]
-	v.hexBusy = true
+	v.hexBusy[vol] = true
 	d.reads++
 	go func() {
 		b, err := viewerReadAt(d.file, blk*hexBlock, hexBlock)
 		u.post(func() {
-			v.hexBusy = false
+			delete(v.hexBusy, vol)
 			if v.hex != d {
 				return // another file by now
 			}

@@ -65,7 +65,10 @@ Set VIEW=list HIDDEN=on
 
 - Ersetzt wird nach dem Zerlegen der Zeile, je Wert. Ein Pfad mit Leerzeichen bleibt deshalb ohne weitere Anführungszeichen ein Wert.
 - `{sel}` und `{selpaths}` stehen nur allein als Wert ohne Namen; sie werden zu mehreren Werten.
-- `{{` ergibt ein wörtliches `{`.
+- `{{` ergibt ein wörtliches `{`, `{%}` ein wörtliches `%`.
+- **Namen wie `%TEMP%.txt`:** Was ein Platzhalter einsetzt, gilt in Pfaden wörtlich; `%VAR%` und `~` werden nur im getippten Teil aufgelöst. `Open {file}` öffnet also genau diese Datei, und `Go {dest}\%USERNAME%` löst nur `%USERNAME%` auf.
+  - Wer so einen Namen selbst tippt, schreibt `{%}`: `Open {%}TEMP{%}.txt`. DuxNav tut das in Zeilen, die es anlegt, etwa für einen Button für einen solchen Ordner.
+  - Die Antwort auf `{prompt:…}` gilt als getippt; eine unverändert übernommene Vorgabe mit Platzhaltern gilt wörtlich.
 - Im Papierkorb scheitern `{source}` und die Platzhalter für Einträge, weil sie die internen Dateien von Windows nennen würden. In Suchergebnissen nennen die Platzhalter für Einträge die Treffer und `{dir}` den Ordner des Treffers; `{source}` scheitert dort.
 - Mit `Run … EACH` wird die Zeile je Eintrag ersetzt; `{file}`, `{name}` usw. stehen dann für diesen einen Eintrag.
 
@@ -79,7 +82,7 @@ Set VIEW=list HIDDEN=on
 
 ## Relative Pfade
 
-`Go`, `Open`, `Run`, `Search FROM=`, `TO=` und die [Pfadleiste](interface.md#pfadleiste) verstehen einen unvollständigen Pfad gleich:
+`Go`, `Open`, `Run`, `Search FROM=`, `Favorite PATH=`, `TO=`, die Dateien von `Copy`, `Move`, `Delete` und `Clipboard COPY` bzw. `CUT` sowie die [Pfadleiste](interface.md#pfadleiste) verstehen einen unvollständigen Pfad gleich:
 
 | Pfad | Bedeutung |
 |---|---|
@@ -90,6 +93,11 @@ Set VIEW=list HIDDEN=on
 
 - In This PC und im Papierkorb gibt es keinen Ordner, ab dem ein relativer Pfad gelten könnte; er ist dort ebenfalls ein Fehler. Nur `Restore TO=` rechnet ab dem Ordner des anderen Listers; zeigt der keinen Ordner, braucht `TO` einen vollen Pfad.
 - **Ein Leerzeichen am Anfang** gehört in `Go`, `Search FROM=` und der Pfadleiste zum Namen: ` foo` ist der Ordner mit dem Leerzeichen. Vor einem vollen Pfad, einem Pfad ab der Wurzel wie `\x`, einem Laufwerk, einem Anführungszeichen oder einem Namen wie „This PC“ zählt es nicht.
+- **Dateien von `Copy`, `Move`, `Delete` und `Clipboard COPY` bzw. `CUT`**, z. B. `Delete a.txt`:
+  - In einem Tab mit Suchergebnissen, im Ordnerbaum und im Menü der Pfadleiste brauchen sie einen vollen Pfad (`{file}`, `{selpaths}`); `Delete {sel}` ist dort ein Fehler. Die Einträge liegen in anderen Ordnern, ein bloßer Name könnte also die falsche Datei treffen.
+  - `%VAR%` und `~` werden nur in Pfaden aufgelöst, die ein `\` enthalten und nicht schon voll sind (`%TEMP%\a.txt`, `~\a.txt`). Ein bloßer Name und ein voller Pfad gelten wörtlich.
+  - Ist einer von mehreren Pfaden ungültig, läuft nichts.
+- Beginnt ein Pfad in `Go`, `Favorite PATH=`, `Search FROM=`, im Feld „From“ oder in der Pfadleiste mit dem Ordner des Listers, gilt dieser Teil wörtlich, auch wenn er wie eine Variable aussieht.
 - `Go … OTHER` nimmt einen relativen Pfad ab dem Lister, in dem der Befehl läuft, nicht ab dem anderen.
 - Zu einem bloßen Programmnamen bei `Run` siehe [Programme](#programme).
 
@@ -97,7 +105,7 @@ Set VIEW=list HIDDEN=on
 
 - Hat ein Befehl nichts zu tun, meldet er `not available here`, z. B. Einfügen bei leerer Zwischenablage, `Undo` ohne Verlauf oder `Tab CLOSE` beim letzten Tab. Die Befehlszeile zeigt das an; eine Taste bleibt still.
 - Menüeinträge sind ausgegraut, wenn ihr Befehl nichts zu tun hätte. Die Taste neben einem Eintrag ist seine Standardtaste.
-- Wartet ein Tab auf die Antwort auf eine [Frage](interface.md#fragen-im-tab), tun Befehle, die auf seinen Ordner oder seine Einträge wirken, für diesen Tab nichts; Befehle wie `Tab`, `Focus`, `Jobs`, `Settings` oder `Undo` wirken weiter, ebenso `Set DUAL`, `Set VIEWER` und `Set VIEWERMODE` ohne weitere Argumente.
+- Wartet ein Tab auf die Antwort auf eine [Frage](interface.md#fragen-im-tab), tun Befehle, die auf seinen Ordner oder seine Einträge wirken, für diesen Tab nichts; Befehle wie `Tab`, `Focus`, `Jobs`, `Settings` oder `Undo` wirken weiter, ebenso `Set DUAL`, `Set VIEWER` und `Set VIEWERMODE` ohne weitere Argumente sowie `Search`, `Filter` und `Rename` mit `PANEL CLOSE`.
 - Scheitert ein Befehl aus Taste, Menü oder Toolbar, erscheint „Command failed“ im Tab, für den er gedacht war, bis man „OK“ drückt.
 
 ## Wenn ein Befehl warten muss
@@ -116,7 +124,7 @@ Set VIEW=list HIDDEN=on
 
 - `next` und `prev` gehen zur nächsten bzw. vorigen Option und halten am Ende an; dort ist der Befehl ausgegraut.
 - `cycle` geht im Kreis: nach der letzten Option wieder die erste. Das passt zu Toolbar-Buttons und Tasten.
-- `Settings <Pfad>=` kennt alle drei; `Set VIEW`, `Set VIEWERMODE` und `Tab LOCK` nur `cycle`. Bis `Alpha-2026-12-13.02` gingen diese drei mit `next` im Kreis; solche Zeilen in eigenen Dateien melden jetzt beim Laden einen Fehler, `next` durch `cycle` ersetzen.
+- `Settings <Pfad>=` kennt alle drei; `Set VIEW`, `Set VIEWERMODE` und `Tab LOCK` nur `cycle`. Für einzelne Schritte hat `Set VIEW` `larger` und `smaller`. Bis `Alpha-2026-12-13.02` gingen diese drei mit `next` im Kreis; solche Zeilen in eigenen Dateien melden jetzt beim Laden einen Fehler, `next` durch `cycle` ersetzen.
 
 ## Befehle
 
@@ -149,16 +157,17 @@ Set VIEW=list HIDDEN=on
 | `Select ALL`, `INVERT`, `NONE`, `TOGGLE` | Alles auswählen, umkehren, leeren, Cursorzeile umschalten |
 | `Select SAMEASOTHER` | Die Namen auswählen, die im anderen Lister ausgewählt sind |
 | `Select PATTERN=<Muster> [DESELECT]` | Per Muster aus- bzw. abwählen (Wildcards oder `re:` für einen regulären Ausdruck) |
-| `Select PROMPT [DESELECT]` | Musterleiste öffnen |
+| `Select PROMPT [DESELECT]` | Musterleiste öffnen; Enter führt `Select PATTERN=…` aus. Bei einem ungültigen Muster steht der Grund unter dem Feld, das offen bleibt |
 
 ### Ansicht
 
 | Befehl | Wirkung |
 |---|---|
-| `Set VIEW=details\|power\|list\|medium\|large\|xlarge\|huge\|cycle` | Ansicht des Tabs. `power` ist Details mit Icons von 48 dp. Die Kacheln von `medium` bis `huge` haben Icons von 48, 96, 192 und 256 dp. `cycle` nimmt die nächste Ansicht in dieser Reihenfolge, nach `huge` wieder `details` |
+| `Set VIEW=details\|power\|list\|medium\|large\|xlarge\|huge\|cycle\|larger\|smaller` | Ansicht des Tabs. `power` ist Details mit Icons von 48 dp. Die Kacheln von `medium` bis `huge` haben Icons von 48, 96, 192 und 256 dp. `cycle` nimmt die nächste Ansicht in dieser Reihenfolge, nach `huge` wieder `details`. `larger` und `smaller` gehen wie Strg+Mausrad eine Stufe weiter und halten bei `huge` bzw. `details` an |
 | `Set HIDDEN=…`, `SYSTEM=…` | Versteckte bzw. System-Dateien: `toggle`, `on` oder `off` |
 | `Set SORT=name\|size\|type\|modified\|created\|ext\|attr\|origin\|deleted\|folder\|free\|used\|fs` | Nach dieser Spalte sortieren; die Richtung bleibt, weitere Sortierstufen entfallen. `origin` und `deleted` nur im Papierkorb, `folder` nur in Suchergebnissen, `free`, `used` und `fs` nur in This PC (dort sortiert `size` nach der Gesamtgröße) |
-| `Set SORTORDER=asc\|desc\|toggle` | Sortierrichtung |
+| `Set THEN=…` | Weitere Sortierstufe, mit denselben Spalten wie `SORT`. Wirkt wie Shift+Klick auf den Spaltenkopf: hängt die Spalte aufsteigend an (höchstens drei Stufen, darüber ersetzt sie die letzte) oder kehrt ihre Richtung um, wenn schon nach ihr sortiert ist. Zusammen mit `SORT` beginnt die Sortierung neu: `Set SORT=type THEN=size` sortiert nach Typ und darin nach Größe. Dieselbe Spalte in beiden ist ein Fehler |
+| `Set SORTORDER=asc\|desc\|toggle` | Richtung der ersten Sortierstufe; weitere Stufen bleiben |
 | `Set GROUP=none\|name\|size\|type\|modified\|created\|ext\|origin\|deleted\|folder\|fs` | Den Tab nach dieser Spalte [gruppieren](grouping.md), `none` hebt die Gruppierung auf; die Sortierung bleibt und gilt innerhalb der Gruppen. `origin` und `deleted` nur im Papierkorb, `folder` nur in Suchergebnissen, `fs` nur in This PC (dort sonst nur `name` und `type`). Ausgegraut in der Ansicht `list`, die keine Gruppen zeigt |
 | `Set FOLDERSIZES=…` | Ordnergrößen automatisch berechnen (nur lokale Laufwerke): `toggle`, `on` oder `off` |
 | `Set DUAL=…`, `HORIZONTAL=…`, `TREE=…`, `VIEWER=…` | Zweiter Lister, übereinander, Ordnerbaum, [Viewer](viewer.md): `toggle`, `on` oder `off`. Den Ort des Viewers bestimmt `Settings viewer.position=bottom\|between\|right\|left\|other` |
@@ -217,7 +226,7 @@ Set VIEW=list HIDDEN=on
 | `Clipboard PASTELINK [TYPE=shortcut\|hard\|symbolic\|junction] [RELATIVE] [TO=<Ordner>]` | Verknüpfungen auf die Einträge der Zwischenablage anlegen; mit `TYPE` stattdessen [Hardlinks](links.md#hardlinks-anlegen) (nur Dateien auf demselben Laufwerk), [symbolische Links oder Junctions](links.md#symbolische-links-und-junctions-anlegen) (Junctions nur zu lokalen Ordnern). `RELATIVE`: symbolische Links mit relativem Ziel, wo möglich; nur mit `TYPE=symbolic` |
 | `Clipboard COPYPATHS`, `COPYNAMES` | Volle Pfade bzw. Namen als Text kopieren, einer je Zeile |
 
-- `Copy`, `Move`, `Delete` sowie `Clipboard COPY`, `CUT`, `COPYPATHS`, `COPYNAMES` nehmen auch Pfade als Werte ohne Namen, z. B. `Copy "C:\a.txt" "C:\b.txt" TO=D:\` oder `Delete {selpaths}`. Sonst wirken sie auf die Auswahl bzw. den Eintrag am Cursor.
+- `Copy`, `Move`, `Delete` sowie `Clipboard COPY`, `CUT`, `COPYPATHS`, `COPYNAMES` nehmen auch Pfade als Werte ohne Namen, z. B. `Copy "C:\a.txt" "C:\b.txt" TO=D:\`, `Delete {selpaths}` oder, [relativ](#relative-pfade) zum Ordner des Listers, `Copy a.txt TO=sub`. Sonst wirken sie auf die Auswahl bzw. den Eintrag am Cursor. `COPYPATHS` und `COPYNAMES` kopieren so angegebene Werte als Text, ohne sie aufzulösen.
 - `TO` bei `Copy` und `Move`:
   - Ein vorhandener Ordner nimmt die Einträge auf.
   - Bei genau einem Eintrag ist jeder andere Pfad sein neuer Pfad: ein neuer Name in einem vorhandenen Ordner oder eine vorhandene Datei, die ersetzt wird (der Job fragt vorher). `Move TO=neu.txt` benennt so den Eintrag am Cursor um.
@@ -278,10 +287,11 @@ Run PATH=%SystemRoot%\regedit.exe ADMIN
 | `Tab QUESTION` | Zum nächsten Tab mit wartender Frage |
 | `Tab SELECT` | Tab aktivieren; bei einem schon aktiven, mit erlaubten Änderungen gesperrten Tab: zurück in seinen Ordner |
 | `Tab COPYTOOTHER`, `MOVETOOTHER` | Tab im anderen Lister öffnen bzw. dorthin verschieben |
+| `Tab MOVE=left\|right\|first\|last` | Tab in seiner Leiste um eine Stelle oder an den Anfang bzw. das Ende verschieben; der aktuelle Tab bleibt aktuell. Ausgegraut, wenn der Tab schon dort steht |
 | `Tab LOCK=off\|locked\|changes\|cycle` | Sperre: aus, gesperrt, gesperrt mit erlaubten Änderungen; `cycle` geht in dieser Reihenfolge im Kreis |
 | `TabGroup SAVE [BOTH]` | Tabs dieses Listers (`BOTH`: beider Lister) als Gruppe speichern; fragt nach dem Namen |
 | `TabGroup LOAD=<Name>` | Gruppe laden; fragt vorher, ob die bisherigen Tabs gespeichert werden sollen |
-| `TabGroup RENAME=<Name>`, `DELETE=<Name>` | Gruppe umbenennen bzw. löschen |
+| `TabGroup RENAME=<Name>`, `DELETE=<Name>` | Gruppe umbenennen bzw. löschen. Wie `SAVE` ausgegraut, solange `tabgroups.json` [nicht lesbar](configuration.md#dateien-die-sich-nicht-lesen-lassen) ist; `LOAD` geht weiter |
 | `Preset APPLY=<Name>` | [Ansichts-Preset](presets.md) auf den Tab anwenden: Ansicht, Spalten, Füllspalte, Sortierung und Gruppierung, soweit das Preset sie enthält. Nur ein Preset für diese Art von Ort; sonst sagt eine Meldung, für welchen Ort es ist |
 | `Preset SAVE` | Ansicht, Spalten, Sortierung und Gruppierung des Tabs als Preset für diese Art von Ort speichern; fragt nach dem Namen und den Teilen |
 | `Preset RENAME=<Name>`, `DELETE=<Name>` | Preset umbenennen bzw. löschen |
@@ -306,7 +316,7 @@ Im Baum wirken die Befehle auf den Knoten am Cursor bzw. den, dessen Menü offen
 
 | Befehl | Wirkung |
 |---|---|
-| `Favorite TOGGLE\|ADD\|REMOVE [PATH=<Ordner>]` | Ordner zu den Favoriten hinzufügen bzw. entfernen; ohne `PATH` der aktuelle |
+| `Favorite TOGGLE\|ADD\|REMOVE [PATH=<Ordner>]` | Ordner zu den Favoriten hinzufügen bzw. entfernen; ohne `PATH` der aktuelle. Wie `MOVE` und `ICON` ausgegraut, solange [`favorites.json`](favorites.md#favoritesjson) nicht lesbar ist |
 | `Favorite MOVE=up\|down [PATH=<Ordner>]` | Favoriten nach oben bzw. unten verschieben |
 | `Favorite ICON [PATH=<Ordner>]` | Icon eines Favoriten wählen |
 | `Favorite MENU` | Favoritenmenü (★) |

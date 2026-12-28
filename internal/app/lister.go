@@ -561,10 +561,6 @@ func (l *Lister) removed(gone *pathIndex) {
 // the direction (see SortSpec.Clicked).
 func (l *Lister) SetSort(key SortKey) { l.setSortSpec(l.Sort.Clicked(key)) }
 
-// AddSort adds key as a further sort level or flips it (see
-// SortSpec.Added).
-func (l *Lister) AddSort(key SortKey) { l.setSortSpec(l.Sort.Added(key)) }
-
 // SetSortSpec sorts by s; the grouping stays (SetGroup).
 func (l *Lister) SetSortSpec(s SortSpec) { l.setSortSpec(s.keepGroup(l.Sort)) }
 

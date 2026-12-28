@@ -13,10 +13,11 @@ import (
 	"image/png"
 	"syscall"
 	"time"
-	"unicode/utf16"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/waringer/DuxNav/internal/platform/hdrop"
 )
 
 var (
@@ -146,8 +147,8 @@ func ReadFiles() (paths []string, move bool, err error) {
 		return nil, false, err
 	}
 	defer closeClipboard()
-	paths = decodeDropFiles(get(cfHDROP))
-	if len(paths) == 0 {
+	paths, ok := hdrop.Decode(get(cfHDROP))
+	if !ok || len(paths) == 0 {
 		return nil, false, ErrEmpty
 	}
 	if eff := get(cfDropEffect); len(eff) >= 4 {
@@ -160,12 +161,16 @@ func ReadFiles() (paths []string, move bool, err error) {
 // WriteFiles puts paths on the clipboard as Explorer does, to be copied or
 // (cut) moved by the program that pastes them.
 func WriteFiles(paths []string, cut bool) error {
+	files, err := hdrop.Encode(paths)
+	if err != nil {
+		return err
+	}
 	if err := open(owner()); err != nil {
 		return err
 	}
 	defer closeClipboard()
 	procEmptyClipboard.Call()
-	if err := set(cfHDROP, encodeDropFiles(paths)); err != nil {
+	if err := set(cfHDROP, files); err != nil {
 		return err
 	}
 	eff := uint32(dropEffectCopy | dropEffectLink)
@@ -219,62 +224,6 @@ func ReadImage() ([]byte, error) {
 		return nil, err
 	}
 	return buf.Bytes(), nil
-}
-
-const dropFilesSize = 20
-
-func encodeDropFiles(paths []string) []byte {
-	var u []uint16
-	for _, p := range paths {
-		u = append(u, utf16.Encode([]rune(p))...)
-		u = append(u, 0)
-	}
-	u = append(u, 0)
-	b := make([]byte, dropFilesSize, dropFilesSize+2*len(u))
-	binary.LittleEndian.PutUint32(b[0:], dropFilesSize)
-	binary.LittleEndian.PutUint32(b[16:], 1) // fWide
-	for _, c := range u {
-		b = binary.LittleEndian.AppendUint16(b, c)
-	}
-	return b
-}
-
-func decodeDropFiles(b []byte) []string {
-	if len(b) < dropFilesSize {
-		return nil
-	}
-	off := binary.LittleEndian.Uint32(b[0:])
-	wide := binary.LittleEndian.Uint32(b[16:]) != 0
-	if int(off) > len(b) {
-		return nil
-	}
-	b = b[off:]
-	var out []string
-	if !wide { // ANSI: rare, only ASCII is decoded correctly
-		for len(b) > 0 && b[0] != 0 {
-			i := bytes.IndexByte(b, 0)
-			if i < 0 {
-				break
-			}
-			out = append(out, string(b[:i]))
-			b = b[i+1:]
-		}
-		return out
-	}
-	var cur []uint16
-	for i := 0; i+1 < len(b); i += 2 {
-		c := binary.LittleEndian.Uint16(b[i:])
-		if c != 0 {
-			cur = append(cur, c)
-			continue
-		}
-		if len(cur) == 0 {
-			break
-		}
-		out = append(out, string(utf16.Decode(cur)))
-		cur = cur[:0]
-	}
-	return out
 }
 
 // decodeDIB decodes an uncompressed 24 or 32 bit device-independent

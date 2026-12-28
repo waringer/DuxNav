@@ -387,7 +387,7 @@ func TestLoadToolbars(t *testing.T) {
 // A toolbars.json that cannot be read gives the default toolbars and a
 // message at the start; the file stays.
 func TestLoadToolbarsBroken(t *testing.T) {
-	for _, data := range []string{`{"version": 1, "toolbars": [`, `{"version": 1}`, `{"version": 1, "toolbars": {}}`, `{"version": 2, "toolbars": []}`} {
+	for _, data := range []string{`{"version": 1, "toolbars": [`, `{"version": 1}`, `{"version": 1, "toolbars": {}}`, `{"version": 3, "toolbars": []}`} {
 		d := toolbarDriver(t, data)
 		if !d.u.dlg.IsOpen() || d.u.dlg.Title != "Configuration" || !strings.Contains(d.u.dlg.Text, toolbarsFile+" cannot be read") {
 			t.Fatalf("%s: dialog %q open %v: %s", data, d.u.dlg.Title, d.u.dlg.IsOpen(), d.u.dlg.Text)

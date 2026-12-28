@@ -1,6 +1,7 @@
 package recyclebin
 
 import (
+	"bytes"
 	"context"
 	"encoding/binary"
 	"errors"
@@ -41,6 +42,14 @@ func TestParseInfo(t *testing.T) {
 		}
 		if info.Path != `C:\Users\x\Dokumente\a b.txt` || info.Size != 1234 || !info.Deleted.Equal(when) {
 			t.Errorf("v%d: %+v", v, info)
+		}
+	}
+	// Half a surrogate pair (D83D) in the name stays, or Restore would give
+	// the file another name.
+	for _, v := range []int{1, 2} {
+		b := bytes.Replace(record(v, `C:\a#.txt`, 1, when), []byte{'#', 0}, []byte{0x3D, 0xD8}, 1)
+		if info, err := ParseInfo(b); err != nil || info.Path != "C:\\a\xED\xA0\xBD.txt" {
+			t.Errorf("v%d: % x, %v", v, info.Path, err)
 		}
 	}
 	for _, b := range [][]byte{nil, make([]byte, 23), record(3, "x", 1, when), make([]byte, 40)} {

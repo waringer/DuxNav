@@ -54,32 +54,33 @@ func TestStageDenied(t *testing.T) {
 	}
 
 	for _, p := range []string{file, dir, inner} {
-		staged, d, err := Stage([]string{free, p})
-		if !errors.Is(err, ErrSourceDenied) || !errors.Is(err, fs.ErrPermission) || staged != nil || d != "" {
+		staged, marks, d, err := Stage([]string{free, p})
+		if !errors.Is(err, ErrSourceDenied) || !errors.Is(err, fs.ErrPermission) || staged != nil || marks != nil || d != "" {
 			t.Errorf("%s: %q, %q, %v; want ErrSourceDenied", p, staged, d, err)
 		}
 		if _, err := os.Stat(filepath.Join(tmp, prefix+strconv.Itoa(os.Getpid()))); !errors.Is(err, fs.ErrNotExist) {
 			t.Errorf("%s: something stays staged: %v", p, err)
 		}
 	}
-	if _, _, err := Stage([]string{filepath.Join(src, "gone")}); err == nil || errors.Is(err, ErrSourceDenied) {
+	if _, _, _, err := Stage([]string{filepath.Join(src, "gone")}); err == nil || errors.Is(err, ErrSourceDenied) {
 		t.Errorf("missing source: %v", err)
 	}
 
-	// Writing is denied, not reading.
-	fi, err := os.Lstat(free)
-	if err != nil {
-		t.Fatal(err)
+	// Without hard links too, where the copy names no side.
+	if err := copyFile(file, filepath.Join(tmp, "copy.txt")); !errors.Is(err, ErrSourceDenied) || !errors.Is(err, fs.ErrPermission) {
+		t.Errorf("copy of a denied file: %v", err)
 	}
+
+	// Writing is denied, not reading.
 	if err := os.Mkdir(filepath.Join(tmp, "locked"), 0o755); err != nil {
 		t.Fatal(err)
 	}
 	lockPath(t, filepath.Join(tmp, "locked"))
-	if err := copyFile(free, filepath.Join(tmp, "locked", "free.txt"), fi); !errors.Is(err, fs.ErrPermission) || errors.Is(err, ErrSourceDenied) {
+	if err := copyFile(free, filepath.Join(tmp, "locked", "free.txt")); !errors.Is(err, fs.ErrPermission) || errors.Is(err, ErrSourceDenied) {
 		t.Errorf("denied target: %v", err)
 	}
 	lockPath(t, tmp)
-	if _, _, err := Stage([]string{free}); !errors.Is(err, fs.ErrPermission) || errors.Is(err, ErrSourceDenied) {
+	if _, _, _, err := Stage([]string{free}); !errors.Is(err, fs.ErrPermission) || errors.Is(err, ErrSourceDenied) {
 		t.Errorf("denied staging folder: %v", err)
 	}
 }

@@ -337,7 +337,7 @@ func (u *Window) toolbarsChanged() {
 	st.exists, st.plain = true, true
 	u.setToolbars(st.defs())
 	doc := st.doc()
-	noteOwn(&u.toolbarsOwn, canonKey(doc))
+	u.toolbarsOwn.Note(canonKey(doc))
 	u.toolbarsSaver.save(doc)
 	u.toolPanel.setRows(u.toolPanelRows())
 }

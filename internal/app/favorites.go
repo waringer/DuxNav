@@ -1,7 +1,9 @@
 package app
 
 import (
+	"encoding/json"
 	"errors"
+	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -100,12 +102,29 @@ func underRoot(file, root string) (string, bool) {
 type Favorites struct {
 	Items []Favorite
 
-	// OnChange is called after every change (the tree rebuilds).
+	// Err is why favorites.json cannot be read, nil if it can. Until it can
+	// be read again (Apply) the favorites cannot be changed: saving them
+	// would write over the file.
+	Err error
+
+	// OnChange is called after every change, before it is saved (the tree
+	// rebuilds); if it sets Err, the change is not saved.
 	OnChange func()
 
+	// OnMove is called for each item whose folder was moved or renamed
+	// (MovedInOrder, MovedAll), before OnChange: item i was at from and is at
+	// to now.
+	OnMove func(i int, from, to string)
+
+	// OnSaveError is called on the saving goroutine when favorites.json
+	// cannot be written; the change stays in Items.
+	OnSaveError func(error)
+
 	persist bool
-	mu      sync.Mutex // serializes saves
+	own     OwnDocs    // the documents last saved (Own)
+	mu      sync.Mutex // guards next and busy; never held while writing
 	next    *favoritesFile
+	busy    bool
 	saving  sync.WaitGroup
 }
 
@@ -114,25 +133,101 @@ type favoritesFile struct {
 	Items   []Favorite `json:"items"`
 }
 
-// LoadFavorites reads favorites.json; changes are saved back. A missing
-// file gives an empty list. A file that cannot be read gives an empty list
-// that is not saved, so the file is not overwritten.
-func LoadFavorites() (*Favorites, error) {
-	f := &Favorites{}
-	var ff favoritesFile
-	err := config.Load(FavoritesFile, &ff, favoritesMigrations)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return f, err
+// favoritesSave writes favorites.json; a variable for tests.
+var favoritesSave = config.Save
+
+// key returns ff as FavoritesRead.key.
+func (ff favoritesFile) key() string {
+	data, err := json.Marshal(ff)
+	if err != nil {
+		return ""
 	}
-	f.persist = true
-	for _, it := range ff.Items {
+	var doc map[string]any
+	if json.Unmarshal(data, &doc) != nil {
+		return ""
+	}
+	return DocKey(doc)
+}
+
+// FavoritesRead is favorites.json as read (ReadFavorites).
+type FavoritesRead struct {
+	Exists bool
+	Err    error // the file exists but cannot be used
+	items  []Favorite
+	key    string // DocKey of the file
+}
+
+// ReadFavorites reads favorites.json. A missing file is an empty list; one
+// without "items" (a typing error) cannot be used. It reads the disk: not
+// on the UI goroutine (but at the start).
+func ReadFavorites() FavoritesRead {
+	var doc map[string]any
+	err := config.Load(FavoritesFile, &doc, favoritesMigrations)
+	if errors.Is(err, fs.ErrNotExist) {
+		return FavoritesRead{}
+	}
+	r := FavoritesRead{Exists: true, Err: err}
+	if err != nil {
+		return r
+	}
+	raw, ok := doc["items"]
+	if !ok {
+		r.Err = errors.New(`no "items"`)
+		return r
+	}
+	data, err := json.Marshal(raw)
+	if err == nil {
+		err = json.Unmarshal(data, &r.items)
+	}
+	if err != nil {
+		r.items, r.Err = nil, fmt.Errorf(`"items": %w`, err)
+		return r
+	}
+	for i := range r.items {
+		it := &r.items[i]
 		it.Path = normalize(it.Path)
 		if it.Name == "" {
 			it.Name = FavoriteName(it.Path)
 		}
-		f.Items = append(f.Items, it)
 	}
-	return f, nil
+	r.key = DocKey(doc)
+	return r
+}
+
+// LoadFavorites reads favorites.json (ReadFavorites); changes are saved
+// back. A file that cannot be read gives an empty list and Err.
+func LoadFavorites() (*Favorites, error) {
+	r := ReadFavorites()
+	return &Favorites{Items: r.items, Err: r.Err, persist: true}, r.Err
+}
+
+// Own reports whether r is a document saved from here, read back: it may
+// be older than Items. Call it once for each r, in the order read
+// (OwnDocs.Read).
+func (f *Favorites) Own(r FavoritesRead) bool {
+	return r.Exists && r.Err == nil && f.Err == nil && f.own.Read(r.key, f.idle())
+}
+
+// idle reports whether no save is running or waiting.
+func (f *Favorites) idle() bool {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	return !f.busy
+}
+
+// Apply takes over favorites.json as read after a change of the file,
+// without saving. A file that cannot be read keeps the items and only sets
+// Err.
+func (f *Favorites) Apply(r FavoritesRead) {
+	if f.Err = r.Err; r.Err != nil {
+		return
+	}
+	f.Items = slices.Clone(r.items)
+	// The file going back to what was saved here is a change now.
+	f.own = nil
+	if f.OnChange != nil {
+		f.OnChange()
+	}
 }
 
 // FavoriteName is the default name of a favorite: the folder name, the
@@ -165,7 +260,7 @@ func (f *Favorites) Index(path string) int {
 // Add appends path unless it is already a favorite.
 func (f *Favorites) Add(path string) bool {
 	path = normalize(path)
-	if f.Index(path) >= 0 {
+	if f.Err != nil || f.Index(path) >= 0 {
 		return false
 	}
 	f.Items = append(f.Items, Favorite{Name: FavoriteName(path), Path: path})
@@ -175,7 +270,7 @@ func (f *Favorites) Add(path string) bool {
 
 // Remove deletes item i.
 func (f *Favorites) Remove(i int) {
-	if i < 0 || i >= len(f.Items) {
+	if f.Err != nil || i < 0 || i >= len(f.Items) {
 		return
 	}
 	f.Items = slices.Delete(f.Items, i, i+1)
@@ -185,7 +280,7 @@ func (f *Favorites) Remove(i int) {
 // Rename sets the display name of item i; an empty name restores the
 // default.
 func (f *Favorites) Rename(i int, name string) {
-	if i < 0 || i >= len(f.Items) {
+	if f.Err != nil || i < 0 || i >= len(f.Items) {
 		return
 	}
 	if name == "" {
@@ -230,6 +325,9 @@ func (f *Favorites) CheckPath(path string, except int) (string, error) {
 // SetPath points item i at another folder, path as typed (CheckPath). A
 // default name follows the new folder; a chosen one stays.
 func (f *Favorites) SetPath(i int, path string) error {
+	if f.Err != nil {
+		return f.Err
+	}
 	if i < 0 || i >= len(f.Items) {
 		return nil
 	}
@@ -252,6 +350,9 @@ func (f *Favorites) SetPath(i int, path string) error {
 // Insert adds fav at position i (clamped to the list), its path as typed
 // (CheckPath); a blank name is the folder's.
 func (f *Favorites) Insert(i int, fav Favorite) error {
+	if f.Err != nil {
+		return f.Err
+	}
 	path, err := f.CheckPath(fav.Path, -1)
 	if err != nil {
 		return err
@@ -268,7 +369,7 @@ func (f *Favorites) Insert(i int, fav Favorite) error {
 // SetIcon sets the icon of item i (see Favorite.Icon); "" restores the
 // folder's own icon.
 func (f *Favorites) SetIcon(i int, icon string) {
-	if i < 0 || i >= len(f.Items) || f.Items[i].Icon == icon {
+	if f.Err != nil || i < 0 || i >= len(f.Items) || f.Items[i].Icon == icon {
 		return
 	}
 	f.Items[i].Icon = icon
@@ -277,7 +378,7 @@ func (f *Favorites) SetIcon(i int, icon string) {
 
 // Move moves item from to position to.
 func (f *Favorites) Move(from, to int) {
-	if from == to || from < 0 || to < 0 || from >= len(f.Items) || to >= len(f.Items) {
+	if f.Err != nil || from == to || from < 0 || to < 0 || from >= len(f.Items) || to >= len(f.Items) {
 		return
 	}
 	it := f.Items[from]
@@ -286,29 +387,108 @@ func (f *Favorites) Move(from, to int) {
 	f.changed()
 }
 
+// MovedInOrder lets the favorites follow folders moved one after the other
+// (a→b, then b→c): a favorite in one of them points at the new place. A
+// default name follows, a chosen one stays.
+func (f *Favorites) MovedInOrder(moves []Move) { f.follow(newPathIndex(moves).inOrder) }
+
+// MovedAll is MovedInOrder for folders renamed at once, by a bulk rename
+// (pathIndex.atOnce).
+func (f *Favorites) MovedAll(moves []Move) { f.follow(newPathIndex(moves).atOnce) }
+
+func (f *Favorites) follow(moved func(string) (string, bool)) {
+	if f.Err != nil {
+		return
+	}
+	to := make([]string, len(f.Items))
+	moves := false
+	for i, it := range f.Items {
+		to[i] = it.Path
+		if np, ok := moved(it.Path); ok && np != it.Path {
+			to[i], moves = np, true
+		}
+	}
+	if !moves {
+		return
+	}
+	// A folder is a favorite only once: one that would be the second stays
+	// where it was, which may take the place of a further one.
+	for again := true; again; {
+		again = false
+		for i := range to {
+			if to[i] == f.Items[i].Path {
+				continue
+			}
+			for k := range to {
+				if k != i && samePath(to[k], to[i]) && (k < i || to[k] == f.Items[k].Path) {
+					to[i], again = f.Items[i].Path, true
+					break
+				}
+			}
+		}
+	}
+	changed := false
+	for i := range f.Items {
+		it := &f.Items[i]
+		from := it.Path
+		if to[i] == from {
+			continue
+		}
+		if it.Name == FavoriteName(from) {
+			it.Name = FavoriteName(to[i])
+		}
+		it.Path, changed = to[i], true
+		if f.OnMove != nil {
+			f.OnMove(i, from, to[i])
+		}
+	}
+	if changed {
+		f.changed()
+	}
+}
+
 func (f *Favorites) changed() {
 	if f.OnChange != nil {
 		f.OnChange()
 	}
-	if !f.persist {
+	if !f.persist || f.Err != nil {
 		return
 	}
 	ff := favoritesFile{Version: len(favoritesMigrations), Items: slices.Clone(f.Items)}
+	f.own.Note(ff.key())
+	f.save(ff)
+}
+
+// save writes ff in the background, one write at a time, always the latest
+// state: the UI goroutine never waits for the disk.
+func (f *Favorites) save(ff favoritesFile) {
 	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.next = &ff
-	f.mu.Unlock()
+	if f.busy {
+		return
+	}
+	f.busy = true
 	f.saving.Add(1)
+	failed := f.OnSaveError
 	go func() {
 		defer f.saving.Done()
-		f.mu.Lock()
-		defer f.mu.Unlock()
-		n := f.next // the latest state; later goroutines find nil
-		f.next = nil
-		if n == nil {
-			return
-		}
-		if err := config.Save(FavoritesFile, n); err != nil {
-			dlog.Errorf("favorites: %v", err)
+		for {
+			f.mu.Lock()
+			n := f.next
+			f.next = nil
+			if n == nil {
+				f.busy = false
+				f.mu.Unlock()
+				return
+			}
+			f.mu.Unlock()
+			if err := favoritesSave(FavoritesFile, n); err != nil {
+				dlog.Errorf("favorites: %v", err)
+				if failed != nil {
+					failed(err)
+				}
+			}
 		}
 	}()
 }

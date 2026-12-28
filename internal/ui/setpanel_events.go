@@ -221,9 +221,7 @@ func (u *Window) setPanelEvents(gtx layout.Context) {
 					a.run(gtx, u)
 					continue
 				}
-				x := u.toolbarTarget()
-				x.via = viaButton
-				u.runReported(gtx, x, a.line)
+				u.runButton(gtx, a.line)
 				if !p.show {
 					return // Diagnostics FOLDER
 				}
@@ -346,7 +344,7 @@ func (u *Window) setPanelEvents(gtx layout.Context) {
 		u.closeSettingsPanel(gtx) // an input that stays open keeps the panel
 	}
 	if p.aboutBtn.Clicked(gtx) {
-		u.showAbout()
+		u.runButton(gtx, "About")
 	}
 	if p.show && p.focusReq && !(u.keyPanel.show && u.keyPanel.focusReq) {
 		u.focusList = false

@@ -31,6 +31,9 @@ func (b *buffer) String() string {
 func capture(t *testing.T) *buffer {
 	t.Helper()
 	Flush(time.Second)
+	lastMu.Lock()
+	lastTrace = "" // of an earlier run (-count)
+	lastMu.Unlock()
 	b := &buffer{}
 	out, flags := log.Writer(), log.Flags()
 	log.SetOutput(b)

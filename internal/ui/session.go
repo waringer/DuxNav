@@ -572,6 +572,13 @@ func (s *fileSaver[T]) save(v T) {
 	}()
 }
 
+// idle reports whether no write is running or waiting.
+func (s *fileSaver[T]) idle() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return !s.busy
+}
+
 // wait blocks until the latest state is written.
 func (s *fileSaver[T]) wait() { s.done.Wait() }
 
@@ -638,15 +645,16 @@ func (u *Window) loadSettings() []string {
 	f, err := app.LoadFavorites()
 	if err != nil {
 		dlog.Errorf("favorites: %v", err)
-		problems = append(problems, fmt.Sprintf("%s cannot be read:\n%v\nNo favorites are shown, and changes to them are not saved; the file is left as it is.", app.FavoritesFile, err))
+		problems = append(problems, fmt.Sprintf("%s cannot be read:\n%v\nNo favorites are shown, and none can be added until it can be read again; the file is left as it is.", app.FavoritesFile, err))
+		u.noteConfigError(app.FavoritesFile, configErrRead) // reported once, here
 	}
 	u.favorites = f
 	u.initTree()
-	// Read once, before the first frame; kept in memory from then on.
 	u.groups, u.groupsErr = loadTabGroups()
 	if err := u.groupsErr; err != nil {
 		dlog.Errorf("tab groups: %v", err)
-		problems = append(problems, fmt.Sprintf("%s cannot be read:\n%v\nSaved tab groups cannot be used until it is fixed and DuxNav is started again; the file is left as it is.", tabGroupsFile, err))
+		problems = append(problems, fmt.Sprintf("%s cannot be read:\n%v\nSaved tab groups cannot be used until it can be read again; the file is left as it is.", tabGroupsFile, err))
+		u.noteConfigError(tabGroupsFile, configErrRead) // reported once, here
 	}
 	u.presets, u.presetsErr = loadPresets()
 	if err := u.presetsErr; err != nil {

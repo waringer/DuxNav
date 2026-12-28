@@ -157,6 +157,26 @@ func nextView(v app.ViewMode) string {
 	return viewNames[(slices.Index(viewNames, viewName(v))+1)%len(viewNames)]
 }
 
+// Values of Set VIEW besides viewNames and settingCycle: one step in
+// viewSteps. Only the command has them, not the presets.
+const (
+	viewLarger  = "larger"
+	viewSmaller = "smaller"
+)
+
+// viewAfter returns the view Set VIEW=arg leads to from v.
+func viewAfter(v app.ViewMode, arg string) app.ViewMode {
+	switch arg {
+	case settingCycle:
+		return viewArgs[nextView(v)]
+	case viewLarger:
+		return zoomView(v, 1)
+	case viewSmaller:
+		return zoomView(v, -1)
+	}
+	return viewArgs[arg]
+}
+
 // loadPresets reads the view presets (readPresetsFile): the presets, or why
 // the file cannot be used.
 func loadPresets() ([]viewPreset, error) {
@@ -220,14 +240,14 @@ func readPresetsFile() presetsRead {
 // changes nothing.
 func (u *Window) reloadPresets(r presetsRead) {
 	switch {
-	case r.exists && r.err == nil && u.presetsErr == nil && slices.Contains(u.presetsOwn, r.key):
+	case r.exists && r.err == nil && u.presetsErr == nil && u.presetsOwn.Read(r.key, u.presetsSaver.idle()):
 		return
 	case r.err != nil:
 		dlog.Errorf("presets: %v", r.err)
 		u.presetsErr = r.err
 		u.showConfigError(presetsFile, configErrRead, "Presets", fmt.Sprintf("%s cannot be read:\n%v\nThe presets stay as they were; saving, renaming and deleting are off until the file can be read again.", presetsFile, r.err))
 	default:
-		u.presets, u.presetsErr = r.ps, nil
+		u.presets, u.presetsErr, u.presetsOwn = r.ps, nil, nil
 		u.closeConfigError(presetsFile)
 	}
 	u.invalidate()
@@ -317,7 +337,7 @@ func (u *Window) setPresets(ps []viewPreset) {
 	u.presets = ps
 	// A list also without presets: "null" is not one for the schema.
 	doc := viewPresets{Schema: config.SchemaRef(presetsFile), Version: len(presetsMigrations), Presets: append([]viewPreset{}, ps...)}
-	noteOwn(&u.presetsOwn, canonKey(doc))
+	u.presetsOwn.Note(canonKey(doc))
 	u.presetsSaver.save(doc)
 }
 

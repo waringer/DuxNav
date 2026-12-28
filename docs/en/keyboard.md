@@ -19,10 +19,10 @@ Keys inside the panels (Settings, Rename, Filter, Search, Toolbars) are describe
 | Typing | Quick filter (or jump to the next name, see [Quick filter](interface.md#quick-filter)) |
 | Esc | One step at a time: stop a running search (the results stay); clear the quick filter; cancel running folder sizes; close the Search or Filter panel; clear the selection |
 | Ctrl+A, Ctrl+I, Ctrl+Space | Select all, invert the selection, toggle the cursor row |
-| Ctrl+Plus, Ctrl+Minus | Select / deselect by pattern |
+| Ctrl+Plus, Ctrl+Minus | Select / deselect by pattern; if the pattern is invalid, the reason appears below the field |
 | Ctrl+Shift+S | Select the same names as in the other lister |
 | Ctrl+Shift+6, 5, 4, 3, 2, 1 | View Details, List, Power, Medium icons, Large icons, Extra large icons |
-| Ctrl+mouse wheel | Next larger / smaller view (up to Huge icons, down to Details) |
+| Ctrl+mouse wheel | Next larger / smaller view (up to Huge icons, down to Details), `Set VIEW=larger` / `smaller` |
 | F3 | [Viewer](viewer.md) on/off |
 | Shift+F3 | Next [mode of the viewer](viewer.md#modes): Auto, Text, Hex |
 | Ctrl+H, Ctrl+Shift+H | Show hidden / system files on or off |
@@ -51,7 +51,7 @@ Keys inside the panels (Settings, Rename, Filter, Search, Toolbars) are describe
 | Mouse | Action |
 |---|---|
 | Click on a column header | Sort; click again to reverse |
-| Shift+click on a column header | Add a sort level (up to three) or reverse it |
+| Shift+click on a column header | Add a sort level (up to three) or reverse it (`Set THEN=<column>`) |
 | Right click on a column header | Choose columns, “Group by this column”, “Fill width”, “Size column to fit”, “Size all columns to fit”, “Reset columns” |
 | Drag a column header | Move the column (Name stays first) |
 | Drag the edge of a header | Change the width |
@@ -73,6 +73,7 @@ Keys inside the panels (Settings, Rename, Filter, Search, Toolbars) are describe
 | Tab | Other lister |
 | Ctrl+T, Ctrl+W | Copy of the current tab / close the tab |
 | Ctrl+Tab, Ctrl+Shift+Tab | Next / previous tab |
+| Alt+Shift+←, Alt+Shift+→ | Move the tab to the left / right in its tab bar (in the list) |
 | Ctrl+Shift+Q | Next tab with a question |
 | Middle click on a folder / on a tab | Open in a background tab / close the tab |
 | Double click on the free tab bar | New tab |
@@ -226,6 +227,7 @@ These keys run commands. Fixed and not changeable: Esc, Backspace while a filter
 | Ctrl+T | `Tab DUPLICATE` |
 | Ctrl+W | `Tab CLOSE` |
 | Ctrl+Tab, Ctrl+Shift+Tab | `Tab NEXT`, `Tab PREV` |
+| Alt+Shift+←, Alt+Shift+→ | `Tab MOVE=left`, `Tab MOVE=right` |
 | Ctrl+Shift+Q | `Tab QUESTION` |
 | Ctrl+D | `Favorite TOGGLE` |
 | Ctrl+J | `Jobs` |

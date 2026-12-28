@@ -9,6 +9,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
+	"github.com/waringer/DuxNav/internal/stage"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -114,6 +115,9 @@ type Spec struct {
 	// staged entries are hard links, so the data stays in the target. They
 	// are given as they lay when they were staged (elevate.Places).
 	Origins []string
+	// OriginMarks are the marks of the Origins (same order) from staging them:
+	// only what is still the same is removed. An original without marks stays.
+	OriginMarks []stage.Marks
 	// Bin marks a Delete of recycle bin items ($R…): the record ($I…) of
 	// each item that is gone goes too.
 	Bin bool
@@ -283,11 +287,15 @@ type Info struct {
 	Failure  *Failure
 	// Results are the new top-level entries, e.g. to select them; Touched
 	// the folders whose contents changed; Undo takes back what the job did
-	// (UndoSpec). They are empty until the job ended, and then shared by all
-	// snapshots: read only.
+	// (UndoSpec); Moved the folders (and folder links) that are gone from Src
+	// and now at Dst, in the order they went. Unlike a step of Undo, Moved
+	// has no folder whose source stayed, and has those merged into another
+	// one; a bulk rename has only the steps (UndoRename). They are empty
+	// until the job ended, and then shared by all snapshots: read only.
 	Results []string
 	Touched []string
 	Undo    []UndoStep
+	Moved   []Item
 	Started time.Time // queued
 	Running time.Time // began to run (zero while waiting)
 	// Lane is the target volume a copy waits for or runs on; jobs of one
@@ -314,6 +322,12 @@ type Info struct {
 	History []float32
 	// Elevated: the job runs elevated since a RetryElevated.
 	Elevated bool
+	// RetryOf is the job whose failed steps this one repeats
+	// (Queue.RetryFailed), the first one if that was a retry itself; 0: none.
+	// RetryAll: nothing else is left of it. It was not cancelled, nor was a
+	// retry before this one, and each of their errors could be repeated.
+	RetryOf  int
+	RetryAll bool
 }
 
 // Progress is the share done in [0, 1], by bytes where known.

@@ -19,10 +19,10 @@ Die Tasten innerhalb der Panels (Settings, Rename, Filter, Search, Toolbars) ste
 | Tippen | Schnellfilter (oder zum nächsten Namen springen, siehe [Schnellfilter](interface.md#schnellfilter)) |
 | Esc | Schritt für Schritt: laufende Suche beenden (die Treffer bleiben); Schnellfilter leeren; laufende Ordnergrößen abbrechen; Panel „Search“ bzw. „Filter“ schließen; Auswahl leeren |
 | Strg+A, Strg+I, Strg+Leertaste | Alles auswählen, Auswahl umkehren, Cursorzeile umschalten |
-| Strg+Plus, Strg+Minus | Per Muster aus- bzw. abwählen |
+| Strg+Plus, Strg+Minus | Per Muster aus- bzw. abwählen; bei einem ungültigen Muster steht der Grund unter dem Feld |
 | Strg+Shift+S | Dieselben Namen wie im anderen Lister auswählen |
 | Strg+Shift+6, 5, 4, 3, 2, 1 | Ansicht Details, List, Power, Medium icons, Large icons, Extra large icons |
-| Strg+Mausrad | Nächstgrößere bzw. -kleinere Ansicht (bis Huge icons, bis Details) |
+| Strg+Mausrad | Nächstgrößere bzw. -kleinere Ansicht (bis Huge icons, bis Details), `Set VIEW=larger` / `smaller` |
 | F3 | [Viewer](viewer.md) ein/aus |
 | Shift+F3 | Nächster [Modus des Viewers](viewer.md#modi): Auto, Text, Hex |
 | Strg+H, Strg+Shift+H | Versteckte bzw. System-Dateien ein/aus |
@@ -51,7 +51,7 @@ Die Tasten innerhalb der Panels (Settings, Rename, Filter, Search, Toolbars) ste
 | Maus | Aktion |
 |---|---|
 | Klick auf einen Spaltenkopf | Sortieren; erneuter Klick kehrt die Richtung um |
-| Shift+Klick auf einen Spaltenkopf | Sortierstufe anhängen (bis zu drei) bzw. umkehren |
+| Shift+Klick auf einen Spaltenkopf | Sortierstufe anhängen (bis zu drei) bzw. umkehren (`Set THEN=<Spalte>`) |
 | Rechtsklick auf einen Spaltenkopf | Spalten wählen, „Group by this column“, „Fill width“, „Size column to fit“, „Size all columns to fit“, „Reset columns“ |
 | Spaltenkopf ziehen | Spalte verschieben (Name bleibt vorn) |
 | Rand eines Kopfes ziehen | Breite ändern |
@@ -73,6 +73,7 @@ Die Tasten innerhalb der Panels (Settings, Rename, Filter, Search, Toolbars) ste
 | Tab | Anderer Lister |
 | Strg+T, Strg+W | Kopie des aktuellen Tabs / Tab schließen |
 | Strg+Tab, Strg+Shift+Tab | Nächster / vorheriger Tab |
+| Alt+Shift+←, Alt+Shift+→ | Tab in seiner Leiste nach links / rechts verschieben (in der Liste) |
 | Strg+Shift+Q | Nächster Tab mit Frage |
 | Mittelklick auf einen Ordner / auf einen Tab | In einem Hintergrund-Tab öffnen / Tab schließen |
 | Doppelklick auf die freie Tab-Leiste | Neuer Tab |
@@ -226,6 +227,7 @@ Diese Tasten führen Befehle aus. Fest und nicht änderbar sind Esc, die Rückta
 | Strg+T | `Tab DUPLICATE` |
 | Strg+W | `Tab CLOSE` |
 | Strg+Tab, Strg+Shift+Tab | `Tab NEXT`, `Tab PREV` |
+| Alt+Shift+←, Alt+Shift+→ | `Tab MOVE=left`, `Tab MOVE=right` |
 | Strg+Shift+Q | `Tab QUESTION` |
 | Strg+D | `Favorite TOGGLE` |
 | Strg+J | `Jobs` |

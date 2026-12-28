@@ -571,7 +571,7 @@ func (u *Window) renamePanelEvents(gtx layout.Context) {
 		}
 	}
 	if r.closeBtn.Clicked(gtx) {
-		u.closeRenamePanel()
+		u.runButton(gtx, "Rename PANEL CLOSE")
 		return
 	}
 	// A dialog keeps the focus (one opened from a menu of the panel, which

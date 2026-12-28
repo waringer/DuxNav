@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"image"
-	"path/filepath"
 	"slices"
 	"strings"
 	"sync"
@@ -17,6 +16,7 @@ import (
 	"gioui.org/op/paint"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform/com"
@@ -503,9 +503,14 @@ func (p *shellPart) convert(sm shellMenu, e shell.Extension, items []shell.Item)
 					return wm.Loading
 				})
 			}}
-		case it.Cmd >= 0 && u.ownVerb(verb, l, paths) != nil:
+		case it.Cmd >= 0 && ownVerb(verb, l, paths) != "":
+			line := ownVerb(verb, l, paths)
 			mi.ID = len(u.menuActs)
-			u.menuActs = append(u.menuActs, u.ownVerb(verb, l, paths))
+			u.menuActs = append(u.menuActs, func(gtx layout.Context) {
+				if p, ok := u.paneOf(l); ok {
+					u.runReported(gtx, cmdTarget{p: p, via: viaMenu}, line)
+				}
+			})
 		case it.Cmd >= 0:
 			cmd := it.Cmd
 			mi.ID = len(u.menuActs)
@@ -582,40 +587,19 @@ func (u *Window) stopOps() (ws []stopper) {
 	return ws
 }
 
-// ownVerb returns our own action for shell verbs that change files, so they
-// run in the job queue (progress, conflicts) instead of the shell; nil for
-// all other verbs. "copy" and "cut" stay with the shell: they only fill the
-// clipboard.
-func (u *Window) ownVerb(verb string, l *app.Lister, paths []string) func(layout.Context) {
+// ownVerb returns the command line for a shell verb that changes files and
+// that our own part of the menu does not offer (ownEntryVerbs), so that it
+// runs in the job queue (progress, conflicts) instead of the shell; "" for
+// all other verbs.
+func ownVerb(verb string, l *app.Lister, paths []string) string {
+	if verb != "pastelink" {
+		return ""
+	}
 	target := l.Path // paste into the folder or, on a folder entry, into it
 	if len(paths) == 1 {
 		target = paths[0]
 	}
-	switch verb {
-	case "paste":
-		return func(layout.Context) { u.paste(l, target) }
-	case "pastelink":
-		return func(layout.Context) { u.pasteLinks(l, target, job.LinkShortcut, false) }
-	case "delete":
-		if len(paths) == 0 {
-			return nil
-		}
-		return func(layout.Context) { u.remove(l, paths, false) }
-	case "rename":
-		if len(paths) != 1 {
-			return nil
-		}
-		name := filepath.Base(paths[0])
-		if app.IsSearch(l.Path) {
-			name = paths[0] // hits are named by their path
-		}
-		return func(layout.Context) {
-			if p, ok := u.paneOf(l); ok {
-				u.startRename(p, l.IndexOf(name))
-			}
-		}
-	}
-	return nil
+	return "Clipboard PASTELINK TO=" + command.Quote(target)
 }
 
 // hwnd is the main window (0 before it exists).

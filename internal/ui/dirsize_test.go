@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -261,4 +262,26 @@ func TestFolderSizesAutoUI(t *testing.T) {
 	if it := folderItem(); it.Label != "Folder sizes (local drives only)" || !it.Disabled || !it.Checked {
 		t.Fatalf("network item %+v", it)
 	}
+}
+
+// A drive letter that means another drive now: "Folder sizes" follows once
+// Windows tells of the change.
+func TestFolderSizesDrivesChanged(t *testing.T) {
+	d := newFileDriver(t, "a")
+	d.useSizes(local.FS{})
+	var network atomic.Bool
+	d.u.sizes.DriveType = func(string) platform.DriveType {
+		if network.Load() {
+			return platform.DriveNetwork
+		}
+		return platform.DriveFixed
+	}
+	s, dir := d.u.sizes, d.u.lister().Path
+	d.waitFor("local drive", func() bool { return s.AutoAllowed(dir) })
+	network.Store(true)
+	d.u.drivesChanged()
+	d.waitFor("network drive", func() bool { return s.AutoRefused(dir) })
+	network.Store(false)
+	d.u.drivesChanged()
+	d.waitFor("local drive again", func() bool { return s.AutoAllowed(dir) })
 }

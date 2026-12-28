@@ -40,7 +40,12 @@ type treeState struct {
 	revealed string    // the lister location the tree last followed
 	synced   bool      // revealed is valid
 	header   widget.IconBar
-	top      int // height of the header: the rows start below it
+
+	renaming    *app.Node // node the rename editor was opened for
+	showRename  bool      // bring the row of the editor into view
+	scrollLater bool      // scroll to the cursor once renaming ended
+
+	top int // height of the header: the rows start below it
 
 	typed   string // type-ahead prefix
 	typedAt time.Time
@@ -72,9 +77,19 @@ func (u *Window) initTree() {
 	t.model.SetRecentServers(servers)
 	t.model.SetFavorites(u.favorites.Items)
 	u.favorites.OnChange = func() {
+		u.takePendingFavorites()
 		u.tree.model.SetFavorites(u.favorites.Items)
 		if p := &u.favPanel; p.show { // a change from the tree or ★
 			p.setRows(p.loadRows())
+		}
+	}
+	u.favorites.OnSaveError = func(err error) {
+		u.post(func() { u.showError("Favorites", app.FavoritesFile+" could not be saved:\n"+err.Error()) })
+	}
+	u.favorites.OnMove = func(i int, from, to string) {
+		u.tree.model.MoveFavorite(i, to)
+		if p := &u.iconPanel; p.target == from { // the same favorite: Undo stays
+			p.target = to
 		}
 	}
 	if t.view == nil {
@@ -97,6 +112,60 @@ func (u *Window) updateTree() {
 	if !t.synced || l.Path != t.revealed {
 		t.revealed, t.synced = l.Path, true
 		t.model.Reveal(l.Path)
+	}
+}
+
+// startRename opens the rename editor on node n with text; hint is why an
+// earlier name was rejected, "" if none.
+func (t *treeState) startRename(n *app.Node, text, hint string) {
+	t.renaming, t.showRename = n, true
+	t.view.ResumeRename(indexOfNode(t.model, n), text, hint)
+}
+
+// followTreeRename keeps the rename editor of the tree on its node when rows
+// appear or vanish above it, as followRename does in the list. It closes the
+// editor when the node is gone; the tree then takes the focus over.
+func (u *Window) followTreeRename(gtx layout.Context) {
+	t := &u.tree
+	if !t.view.Renaming() {
+		t.renaming = nil
+		return
+	}
+	i := indexOfNode(t.model, t.renaming)
+	if i == t.view.RenameRow() {
+		return
+	}
+	if i < 0 {
+		t.renaming = nil
+		if t.view.RenameFocused(gtx) {
+			t.focusReq = true
+		}
+	}
+	t.view.MoveRename(i)
+	t.showRename = true
+}
+
+// scrollTree brings the row into view that the tree asks for: the one of
+// the rename editor first, which would lose the focus off screen. What the
+// model asks for meanwhile waits until renaming ends.
+func (t *treeState) scrollTree() {
+	m := t.model
+	if t.view.Renaming() {
+		if m.ScrollTo >= 0 {
+			m.ScrollTo, t.scrollLater = -1, true
+		}
+		if t.showRename {
+			t.view.EnsureVisible(t.view.RenameRow())
+		}
+		t.showRename = false
+		return
+	}
+	if t.scrollLater {
+		t.scrollLater, m.ScrollTo = false, m.Cursor
+	}
+	if m.ScrollTo >= 0 {
+		t.view.EnsureVisible(m.ScrollTo)
+		m.ScrollTo = -1
 	}
 }
 
@@ -275,32 +344,36 @@ func (u *Window) treeEvents(gtx layout.Context) {
 		case widget.TreeDragged:
 			u.treeDrag(n, ev.Secondary)
 		case widget.TreeRenamed:
+			n = t.renaming // rows may have moved since the editor was opened
+			if n == nil {
+				continue
+			}
 			switch n.Kind {
 			case app.NodeFavorite:
 				u.favorites.Rename(n.Index, strings.TrimSpace(ev.Text))
 			case app.NodeDir:
-				u.treeRenameFolder(n, ev.Index, ev.Text)
+				u.treeRenameFolder(n, ev.Text)
 			}
 		}
 	}
 	u.treeKeys(gtx)
 }
 
-// treeRenameFolder renames the folder of node n (row i) to text, as the list
+// treeRenameFolder renames the folder of node n to text, as the list
 // renames an entry: a name that cannot be used brings the editor back with
 // the reason; a rename that fails in the job does so too (renameAgain).
-func (u *Window) treeRenameFolder(n *app.Node, i int, text string) {
+func (u *Window) treeRenameFolder(n *app.Node, text string) {
 	old := filepath.Base(n.Path)
 	text = cutLineBreak(text)
 	switch {
 	case text == old:
 		return
 	case job.BlankName(text):
-		u.tree.view.ResumeRename(i, old, "The name must not be empty")
+		u.tree.startRename(n, old, "The name must not be empty")
 		return
 	}
 	if err := job.ValidName(text); err != nil {
-		u.tree.view.ResumeRename(i, text, err.Error())
+		u.tree.startRename(n, text, err.Error())
 		return
 	}
 	u.addJob(job.Spec{Kind: job.Rename, Sources: []string{n.Path}, Names: []string{text}},
@@ -317,7 +390,7 @@ func (u *Window) treeRenameAgain(f jobFollow, e job.Error) bool {
 	}
 	for i := range m.Len() {
 		if n := m.Node(i); n.Kind == app.NodeDir && app.SamePath(n.Path, f.treeFrom) {
-			v.ResumeRename(i, f.renameTo, e.Message())
+			u.tree.startRename(n, f.renameTo, e.Message())
 			return true
 		}
 	}
@@ -520,11 +593,7 @@ func (u *Window) layoutTree(gtx layout.Context) layout.Dimensions {
 	}
 	t.top = t.header.Height(gtx, u.th)
 
-	m := t.model
-	if m.ScrollTo >= 0 {
-		t.view.EnsureVisible(m.ScrollTo)
-		m.ScrollTo = -1
-	}
+	t.scrollTree()
 	st := op.Offset(image.Pt(0, t.top)).Push(gtx.Ops)
 	vgtx := gtx
 	vgtx.Constraints.Max.Y = max(gtx.Constraints.Max.Y-t.top, 0)
@@ -598,7 +667,9 @@ func (u *Window) treeViewItems(b *menuBuilder, x cmdTarget) {
 // drivesChanged reloads the drives in the tree and in listers showing
 // This PC (a USB drive was added or removed, a network drive connected).
 // The drive icons are asked again: they show whether a drive is connected.
+// So are the types of the drives: a letter may mean another one now.
 func (u *Window) drivesChanged() {
+	u.sizes.ForgetDrives()
 	// Also servers and shares: their icons fail to load while the server is
 	// off, and the cache keeps that failure.
 	u.icons.Forget(func(k icons.Key) bool { return k.IsDrive() || k.IsNetRoot() })

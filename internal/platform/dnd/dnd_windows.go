@@ -17,6 +17,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/platform/com"
+	"github.com/waringer/DuxNav/internal/platform/hdrop"
 )
 
 var (
@@ -26,7 +27,6 @@ var (
 	procReleaseStgMedium = ole32.NewProc("ReleaseStgMedium")
 
 	shell32                 = syscall.NewLazyDLL("shell32.dll")
-	procDragQueryFileW      = shell32.NewProc("DragQueryFileW")
 	procILCombine           = shell32.NewProc("ILCombine")
 	procILFree              = shell32.NewProc("ILFree")
 	procSHGetNameFromIDList = shell32.NewProc("SHGetNameFromIDList")
@@ -577,26 +577,43 @@ func (d *dropTarget) getHGlobal(dataObj unsafe.Pointer, name string) ([]byte, bo
 	if cf == 0 {
 		return nil, false
 	}
+	var out []byte
+	ok := d.withHGlobal(dataObj, uint16(cf), 1<<20, func(_ uintptr, b []byte) { out = slices.Clone(b) })
+	return out, ok
+}
+
+// maxPathsBlock bounds the blocks with the dragged entries we accept.
+const maxPathsBlock = 1 << 30
+
+// withHGlobal calls use with the HGLOBAL data in the format cf of a data
+// object: its address and its bytes, valid only during the call. It reports
+// false if there is none, or if the source gives another medium than asked for
+// or more than limit bytes.
+func (d *dropTarget) withHGlobal(dataObj unsafe.Pointer, cf uint16, limit uintptr, use func(p uintptr, b []byte)) bool {
 	fe, stg := &d.io.fe, &d.io.stg
-	*fe = formatEtc{cfFormat: uint16(cf), dwAspect: dvaspectContent, lindex: -1, tymed: tymedHGlobal}
+	*fe = formatEtc{cfFormat: cf, dwAspect: dvaspectContent, lindex: -1, tymed: tymedHGlobal}
 	*stg = stgMedium{}
-	if com.Call(dataObj, 3, uintptr(unsafe.Pointer(fe)), uintptr(unsafe.Pointer(stg))) != 0 { // GetData
-		return nil, false
+	// IDataObject: 3 GetData.
+	if com.Call(dataObj, 3, uintptr(unsafe.Pointer(fe)), uintptr(unsafe.Pointer(stg))) != 0 {
+		return false
 	}
 	defer procReleaseStgMedium.Call(uintptr(unsafe.Pointer(stg)))
 	if stg.tymed != tymedHGlobal {
-		return nil, false
+		dlog.Printf("drop: format %d ignored: medium %d", cf, stg.tymed)
+		return false
+	}
+	size, _, _ := procGlobalSize.Call(stg.handle)
+	if size > limit {
+		dlog.Printf("drop: format %d ignored: %d bytes", cf, size)
+		return false
 	}
 	p, _, _ := procGlobalLock.Call(stg.handle)
 	if p == 0 {
-		return nil, false
+		return false
 	}
 	defer procGlobalUnlock.Call(stg.handle)
-	size, _, _ := procGlobalSize.Call(stg.handle)
-	if size > 1<<20 {
-		return nil, false
-	}
-	return slices.Clone(unsafe.Slice((*byte)(comPtr(p)), size)), true
+	use(p, unsafe.Slice((*byte)(comPtr(p)), size))
+	return true
 }
 
 // readPaths reads the paths of a drag: CF_HDROP, or else the network
@@ -613,7 +630,7 @@ func (d *dropTarget) readPaths(dataObj unsafe.Pointer) (paths []string, linkOnly
 // readServers reads the shell items of a data object ("Shell IDList
 // Array", a CIDA) and returns their parsing names if all are network
 // servers (\\srv), else nil.
-func (d *dropTarget) readServers(dataObj unsafe.Pointer) []string {
+func (d *dropTarget) readServers(dataObj unsafe.Pointer) (names []string) {
 	n, err := syscall.UTF16PtrFromString("Shell IDList Array")
 	if err != nil {
 		return nil
@@ -622,23 +639,12 @@ func (d *dropTarget) readServers(dataObj unsafe.Pointer) []string {
 	if cf == 0 {
 		return nil
 	}
-	fe, stg := &d.io.fe, &d.io.stg
-	*fe = formatEtc{cfFormat: uint16(cf), dwAspect: dvaspectContent, lindex: -1, tymed: tymedHGlobal}
-	*stg = stgMedium{}
-	if com.Call(dataObj, 3, uintptr(unsafe.Pointer(fe)), uintptr(unsafe.Pointer(stg))) != 0 { // GetData
-		return nil
-	}
-	defer procReleaseStgMedium.Call(uintptr(unsafe.Pointer(stg)))
-	p, _, _ := procGlobalLock.Call(stg.handle)
-	if p == 0 {
-		return nil
-	}
-	defer procGlobalUnlock.Call(stg.handle)
-	size, _, _ := procGlobalSize.Call(stg.handle)
-	if size < 4 || size > 1<<30 {
-		return nil
-	}
-	blk := unsafe.Slice((*byte)(comPtr(p)), size)
+	d.withHGlobal(dataObj, uint16(cf), maxPathsBlock, func(p uintptr, b []byte) { names = serversOf(p, b) })
+	return names
+}
+
+// serversOf returns the names of the servers in the CIDA blk, which lies at p.
+func serversOf(p uintptr, blk []byte) []string {
 	if !validCIDA(blk) {
 		return nil
 	}
@@ -671,24 +677,15 @@ func isServer(path string) bool {
 	return ok && rest != "" && !strings.ContainsAny(rest, `\/`)
 }
 
-// readHDROP extracts the file paths (CF_HDROP) of a data object.
-func (d *dropTarget) readHDROP(dataObj unsafe.Pointer) []string {
-	fe, stg := &d.io.fe, &d.io.stg
-	*fe = formatEtc{cfFormat: cfHDROP, dwAspect: dvaspectContent, lindex: -1, tymed: tymedHGlobal}
-	*stg = stgMedium{}
-	// IDataObject: 3 GetData.
-	if com.Call(dataObj, 3, uintptr(unsafe.Pointer(fe)), uintptr(unsafe.Pointer(stg))) != 0 {
-		return nil
-	}
-	defer procReleaseStgMedium.Call(uintptr(unsafe.Pointer(stg)))
-	n, _, _ := procDragQueryFileW.Call(stg.handle, 0xFFFFFFFF, 0, 0)
-	files := make([]string, 0, n)
-	for i := uintptr(0); i < n; i++ {
-		l, _, _ := procDragQueryFileW.Call(stg.handle, i, 0, 0)
-		buf := make([]uint16, l+1)
-		procDragQueryFileW.Call(stg.handle, i, uintptr(unsafe.Pointer(&buf[0])), l+1)
-		files = append(files, syscall.UTF16ToString(buf))
-	}
+// readHDROP extracts the file paths (CF_HDROP) of a data object; none if the
+// block is damaged. DragQueryFileW would not check it.
+func (d *dropTarget) readHDROP(dataObj unsafe.Pointer) (files []string) {
+	d.withHGlobal(dataObj, cfHDROP, maxPathsBlock, func(_ uintptr, b []byte) {
+		var ok bool
+		if files, ok = hdrop.Decode(b); !ok {
+			dlog.Printf("drop: damaged list of files ignored (%d bytes)", len(b))
+		}
+	})
 	return files
 }
 

@@ -6,7 +6,7 @@ The viewer is a panel that shows the file at the cursor of the active lister: im
 
 ## What it shows
 
-The viewer follows the cursor of the active lister. It waits until the cursor has stayed on a file for a moment, so that scrolling quickly does not load every file.
+The viewer follows the cursor of the active lister. It waits until the cursor has stayed on a file for a moment, so that scrolling quickly does not load every file. If a network drive does not answer, files on other drives still appear.
 
 - **Images** (JPEG, PNG, GIF (first frame), BMP, TIFF, WebP) are fitted into the panel and centered, never enlarged; photos from phones are turned the right way up. Below: name, size in pixels and file size. Files over 256 MB and images over 100 megapixels are not shown.
 - **Text:** all other files are read as text, in a monospaced font, with tabs at 4 characters. The encoding is detected as in the [content search](search.md#content-search): a BOM (UTF-8, UTF-16 LE/BE), otherwise UTF-8 if valid, otherwise Windows-1252. Below: name, encoding, number of lines and size.

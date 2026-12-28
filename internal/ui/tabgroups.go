@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -12,6 +13,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -37,20 +39,71 @@ type tabGroups struct {
 	Groups  []TabGroup `json:"groups"`
 }
 
-// loadTabGroups reads the saved groups, sorted by name. A missing file is
-// no group. It reads the disk: only at the start, before the first frame.
+// tabGroupsRead is tabgroups.json as read (readTabGroupsFile).
+type tabGroupsRead struct {
+	gs     []TabGroup
+	key    string // canonKey of the file as read
+	exists bool
+	err    error // the file exists but cannot be used
+}
+
+// loadTabGroups reads the saved groups (readTabGroupsFile): the groups, or
+// why the file cannot be used.
 func loadTabGroups() ([]TabGroup, error) {
-	var f tabGroups
+	r := readTabGroupsFile()
+	return r.gs, r.err
+}
+
+// readTabGroupsFile reads the saved groups, sorted by name. A missing file
+// is no group; one without "groups" (a typing error) cannot be used. It
+// reads the disk: not on the UI goroutine (but at the start).
+func readTabGroupsFile() tabGroupsRead {
+	var f map[string]json.RawMessage
 	err := config.Load(tabGroupsFile, &f, tabGroupsMigrations)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, err
+	if errors.Is(err, fs.ErrNotExist) {
+		return tabGroupsRead{}
 	}
-	sortGroups(f.Groups)
-	return f.Groups, nil
+	r := tabGroupsRead{exists: true, err: err}
+	if err != nil {
+		return r
+	}
+	if f["groups"] == nil {
+		r.err = errors.New(`no "groups"`)
+		return r
+	}
+	if err := json.Unmarshal(f["groups"], &r.gs); err != nil {
+		r.gs, r.err = nil, fmt.Errorf(`"groups": %w`, err)
+		return r
+	}
+	sortGroups(r.gs)
+	r.key = canonKey(f)
+	return r
+}
+
+// reloadTabGroups applies tabgroups.json as read after a change of the
+// file: a missing file leaves no groups; one that cannot be read keeps them
+// for loading, but saving, renaming and deleting are off (they would write
+// over the file being edited), with a dialog once until it can be read
+// again; else its groups apply. A file this window wrote (groupsOwn)
+// changes nothing. An open dialog looks its group up by name when it is
+// answered.
+func (u *Window) reloadTabGroups(r tabGroupsRead) {
+	switch {
+	case r.exists && r.err == nil && u.groupsErr == nil && u.groupsOwn.Read(r.key, u.groupsSaver.idle()):
+		return
+	case r.err != nil:
+		dlog.Errorf("tab groups: %v", r.err)
+		u.groupsErr = r.err
+		u.showConfigError(tabGroupsFile, configErrRead, "Tab groups", fmt.Sprintf("%s cannot be read:\n%v\nThe tab groups stay as they were; saving, renaming and deleting are off until the file can be read again.", tabGroupsFile, r.err))
+	default:
+		u.groups, u.groupsErr, u.groupsOwn = r.gs, nil, nil
+		u.closeConfigError(tabGroupsFile)
+	}
+	u.invalidate()
 }
 
 // tabGroups returns a copy of the groups to change, or why they cannot be
-// used.
+// changed.
 func (u *Window) tabGroups() ([]TabGroup, error) {
 	if u.groupsErr != nil {
 		return nil, u.groupsErr
@@ -63,7 +116,9 @@ func (u *Window) tabGroups() ([]TabGroup, error) {
 func (u *Window) setGroups(gs []TabGroup) {
 	sortGroups(gs)
 	u.groups = gs
-	u.groupsSaver.save(tabGroups{Version: len(tabGroupsMigrations), Groups: slices.Clone(gs)})
+	doc := tabGroups{Version: len(tabGroupsMigrations), Groups: slices.Clone(gs)}
+	u.groupsOwn.Note(canonKey(doc))
+	u.groupsSaver.save(doc)
 }
 
 func sortGroups(gs []TabGroup) {
@@ -79,6 +134,7 @@ func groupIndex(gs []TabGroup, name string) int {
 
 // groupsMenu adds the submenu of the tab groups of the lister of x to b:
 // save this lister or both, the saved groups to load, rename and delete.
+// While tabgroups.json cannot be read, only the groups kept to load and why.
 func (u *Window) groupsMenu(b *menuBuilder, x cmdTarget) {
 	gs, err := u.groups, u.groupsErr
 	b.sub("Groups", uiicons.MenuTabGroups, func(sb *menuBuilder) {
@@ -87,7 +143,6 @@ func (u *Window) groupsMenu(b *menuBuilder, x cmdTarget) {
 		if err != nil {
 			sb.sep()
 			sb.add(widget.MenuItem{Label: "Saved groups cannot be read", Disabled: true}, func(layout.Context) {})
-			return
 		}
 		if len(gs) == 0 {
 			return
@@ -100,6 +155,9 @@ func (u *Window) groupsMenu(b *menuBuilder, x cmdTarget) {
 				icon = uiicons.MenuGroupBoth
 			}
 			u.cmdItem(sb, widget.MenuItem{Label: g.Name, Icon: icon}, x, "TabGroup LOAD="+command.Quote(g.Name))
+		}
+		if err != nil {
+			return
 		}
 		sb.sep()
 		sb.sub("Rename", uiicons.MenuRename, func(rb *menuBuilder) {
@@ -178,21 +236,30 @@ func (u *Window) rememberGroup(g TabGroup, pane int) {
 
 // loadGroupAsk loads the group called name into pane (a group of both
 // sides into both) after asking whether the tabs it replaces are saved
-// first.
+// first; while tabgroups.json cannot be read, they cannot be.
 func (u *Window) loadGroupAsk(name string, pane int) {
-	gs, err := u.tabGroups()
-	i := -1
-	if err == nil {
-		i = groupIndex(gs, name)
-	}
+	i := groupIndex(u.groups, name)
 	if i < 0 {
-		u.groupMissing("Load tab group", name, err)
+		u.groupMissing("Load tab group", name, u.groupsErr)
 		return
 	}
-	both := gs[i].Both
+	both := u.groups[i].Both
 	what := "the tabs of this lister"
 	if both {
 		what = "the tabs of both listers"
+	}
+	if u.groupsErr != nil {
+		u.ask(widget.Dialog{
+			Title:   "Load tab group",
+			Text:    fmt.Sprintf("\"%s\" replaces %s.\nThey cannot be saved as a group now: %s cannot be read.", name, what, tabGroupsFile),
+			Buttons: []string{"Load", "Cancel"},
+			Cancel:  1,
+		}, 0, func(r widget.DialogResult) {
+			if r.Button == 0 {
+				u.loadGroup(name, pane)
+			}
+		})
+		return
 	}
 	u.ask(widget.Dialog{
 		Title:   "Load tab group",
@@ -212,16 +279,12 @@ func (u *Window) loadGroupAsk(name string, pane int) {
 // loadGroup replaces the tabs of pane (or both panes) by the group called
 // name.
 func (u *Window) loadGroup(name string, pane int) {
-	gs, err := u.tabGroups()
-	i := -1
-	if err == nil {
-		i = groupIndex(gs, name)
-	}
+	i := groupIndex(u.groups, name)
 	if i < 0 {
-		u.groupMissing("Load tab group", name, err)
+		u.groupMissing("Load tab group", name, u.groupsErr)
 		return
 	}
-	g := gs[i]
+	g := u.groups[i]
 	ws := u.ws
 	switch {
 	case g.Both && len(g.Panes) == 2:

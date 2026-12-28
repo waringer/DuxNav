@@ -67,6 +67,7 @@ func TestToolbarsSchemaValid(t *testing.T) {
 			]
 		}`,
 		toolbarsOf(t),
+		toolbarsOf(t, obj{"name": "X", "default": "view", "row": "same", "offset": 10}),
 		toolbarsWith(t,
 			obj{"text": "Split", "command": []string{"Copy", "go up"}, "menu": []any{
 				obj{"text": "A", "command": "Move", "tip": "Move it", "icon": "tabler:copy"},
@@ -112,6 +113,8 @@ func TestToolbarsSchemaRejects(t *testing.T) {
 		toolbarsOf(t, obj{"name": "X", "position": "middle", "buttons": []any{}}),
 		toolbarsOf(t, obj{"name": "X", "row": "next", "buttons": []any{}}),
 		toolbarsOf(t, obj{"name": "X", "align": "center", "buttons": []any{}}),
+		toolbarsOf(t, obj{"name": "X", "default": "nope"}),
+		toolbarsOf(t, obj{"name": "X", "default": "view", "buttons": []any{}}),
 		toolbarsWith(t, obj{"text": "T", "command": "Copy", "colour": "red"}),
 		toolbarsWith(t, obj{"text": "T"}),
 		toolbarsWith(t, obj{"tip": "T", "command": "Copy"}),

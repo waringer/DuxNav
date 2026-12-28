@@ -14,6 +14,7 @@ import (
 	"time"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -269,24 +270,27 @@ func TestListerDirSizes(t *testing.T) {
 }
 
 // queued takes all waiting computations in the order the workers would,
-// without the cancelled ones (no workers run: running is set to
-// sizeWorkers before).
+// without the cancelled ones; all on one volume (no workers run, see
+// idleSizes).
 func queued(s *DirSizes) []string {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	var out []string
 	for len(s.queue) > 0 {
-		if j := s.next(); j.ctx.Err() == nil {
+		if j := s.next(s.queue[0].vol); j.ctx.Err() == nil {
 			out = append(out, filepath.Base(j.path))
 		}
 	}
 	return out
 }
 
-// idleSizes is a DirSizes without workers: requests only queue.
+// idleSizes is a DirSizes without workers on the volumes of the tests:
+// requests only queue.
 func idleSizes(t platform.DriveType) *DirSizes {
 	s := NewDirSizes(&sizeFS{}, func() {})
-	s.running = sizeWorkers
+	for _, p := range []string{string(filepath.Separator), os.TempDir()} {
+		s.running[winpath.VolumeKey(p)] = sizeWorkers
+	}
 	s.DriveType = func(string) platform.DriveType { return t }
 	return s
 }
@@ -296,16 +300,16 @@ func idleSizes(t platform.DriveType) *DirSizes {
 func learnDrive(t *testing.T, s *DirSizes, dir string) {
 	t.Helper()
 	s.AskDrive(dir)
-	vol := volumeKey(dir)
+	vol := winpath.VolumeKey(dir)
 	for end := time.Now().Add(10 * time.Second); ; time.Sleep(time.Millisecond) {
 		s.mu.Lock()
 		typ, ok := s.newTypes[vol]
 		delete(s.newTypes, vol)
 		s.mu.Unlock()
 		if ok {
-			s.types[vol] = typ
+			s.takeTypes(map[string]platform.DriveType{vol: typ})
 		}
-		if _, known := s.types[vol]; known {
+		if s.drives[vol].known {
 			return
 		}
 		if time.Now().After(end) {

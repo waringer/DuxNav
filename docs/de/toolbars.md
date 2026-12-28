@@ -74,18 +74,18 @@ Ohne `toolbars.json` gibt es drei Toolbars in einer Zeile. Text haben nur Copy, 
 | Command line | `CommandLine` | – |
 | Settings | `Settings` | Seiten „Keyboard“/„Mouse“, „Toolbars“ und „Context menu“, dunkel oder hell, About |
 
-Buttons und Menüeinträge zeigen ihren Zustand, siehe [Haken und gedrückte Buttons](#haken-und-gedrückte-buttons). Eine geänderte Standard-Toolbar lässt sich auf der Seite „Toolbars“ zurücksetzen („Reset to default“). Eine vorhandene `toolbars.json` bleibt, wie sie ist, wenn DuxNav neue Standardeinträge bekommt (etwa den Button „Viewer“ oder die Ansichten Extra large und Huge); „Reset to default“ für die Toolbar „View“ bringt sie, oder man ergänzt sie selbst auf der Seite „Toolbars“.
+Buttons und Menüeinträge zeigen ihren Zustand, siehe [Haken und gedrückte Buttons](#haken-und-gedrückte-buttons). Bringt eine neue Version von DuxNav neue Standard-Buttons oder -Menüeinträge mit, erscheinen sie von selbst, auch auf einer verschobenen, ausgeblendeten oder umbenannten Toolbar, solange deren Buttons unverändert sind (siehe [Standard-Toolbars in der Datei](#standard-toolbars-in-der-datei)). Eine Toolbar mit geänderten Buttons bleibt, wie sie ist; „Reset to default“ auf der Seite „Toolbars“ holt die Standard-Buttons zurück und lässt ihr ihren Platz.
 
 ### Haken und gedrückte Buttons
 
 Ein Menüeintrag mit genau einer Befehlszeile, die schon zutrifft, zeigt einen Haken. Ein Button mit einer solchen Zeile erscheint gedrückt, solange sie zutrifft; bei einem geteilten Button nur der Hauptteil, ein ausgegrauter Button nie. Das gilt auch für eigene Einträge und das [Kontextmenü](contextmenu.md).
 
 - **Schalter** (`on`, `off`, `toggle`): `on` und `toggle` treffen zu, wenn der Schalter an ist, `off`, wenn er aus ist. Beispiele: `Set HIDDEN=toggle`, solange versteckte Dateien zu sehen sind, `Set TREE=toggle`, solange der Ordnerbaum sichtbar ist, `Set SORTORDER=toggle` bei absteigender Sortierung.
-- **Werte** treffen zu, wenn sie gelten: `Set VIEW=…`, `Set SORT=…`, `Set SORTORDER=asc|desc`, `Set GROUP=…`, `Set VIEWERMODE=…`, `Tab LOCK=…`, `Filter PRESET=…` (ohne weitere Argumente), `Settings <Pfad>=<Wert>`.
+- **Werte** treffen zu, wenn sie gelten: `Set VIEW=…`, `Set SORT=…`, `Set THEN=…` (die Spalte ist eine weitere Sortierstufe), `Set SORTORDER=asc|desc`, `Set GROUP=…`, `Set VIEWERMODE=…`, `Tab LOCK=…`, `Filter PRESET=…` (ohne weitere Argumente), `Settings <Pfad>=<Wert>`.
 - **Spalten:** `Column SHOW=…` und `TOGGLE=…`, solange die Spalte sichtbar ist, `HIDE=…`, solange sie ausgeblendet ist, `FILL=…`, solange diese Spalte (`none`: keine) füllt.
 - **Mehrere Argumente** in einer Zeile treffen nur zu, wenn alle zutreffen.
-- **Nie** mit Haken: Befehlsfolgen, `next`, `prev` und `cycle`, Listen bei `Settings`, Zeilen mit `{prompt:…}` und alle Aktionen (Kopieren, Go, `Column RESET` usw.).
-- Dafür heißen die Standardeinträge „Show hidden files“, „Show system files“, „Automatic“ (Ordnergrößen) und „Stacked“. Eine eigene `toolbars.json` behält ihre Texte; „Reset to default“ für eine Toolbar bringt die neuen.
+- **Nie** mit Haken: Befehlsfolgen, `next`, `prev`, `cycle`, `larger` und `smaller`, Listen bei `Settings`, Zeilen mit `{prompt:…}` und alle Aktionen (Kopieren, Go, `Column RESET` usw.).
+- Dafür heißen die Standardeinträge „Show hidden files“, „Show system files“, „Automatic“ (Ordnergrößen) und „Stacked“. Toolbars mit geänderten Buttons behalten ihre Texte; „Reset to default“ bringt die neuen.
 
 ## toolbars.json
 
@@ -94,7 +94,7 @@ Die Toolbars stehen in `toolbars.json` im [Konfigurationsordner](configuration.m
 ```jsonc
 {
   "$schema": "./schemas/toolbars.schema.json",
-  "version": 1,
+  "version": 2,
   "toolbars": [
     { "name": "Main", "buttons": [
       { "text": "Copy", "icon": "tabler:copy", "tip": "Copy to the other lister", "command": "Copy" },
@@ -112,6 +112,7 @@ Die Toolbars stehen in `toolbars.json` im [Konfigurationsordner](configuration.m
 |---|---|
 | `name` | Name, für `Toolbar NAME=…` und im Rechtsklick-Menü |
 | `buttons` | Die Buttons |
+| `default` | `"files"`, `"view"` oder `"tools"` an Stelle von `buttons`: die Buttons dieser [Standard-Toolbar](#standard-toolbars-in-der-datei) |
 | `hidden` | `true` blendet die Toolbar aus; in der Datei und auf der Seite „Toolbars“ bleibt sie |
 | `position` | `"bottom"` stellt sie an den unteren Fensterrand; Standard oben |
 | `row` | `"same"` stellt sie in die Zeile der Toolbar davor in der Datei (an derselben Position); Standard eine eigene Zeile |
@@ -131,6 +132,18 @@ Ist eine Zeile zu schmal, schrumpfen zuerst die Abstände; dann bekommt jede Too
 | `tip` | Tooltip; ohne ihn der Text bzw. die Befehlszeile |
 
 `command` oder `menu` ist Pflicht; beide zusammen ergeben einen geteilten Button. Ein Trenner ist `{"separator": true}`.
+
+### Standard-Toolbars in der Datei
+
+```jsonc
+{ "name": "View", "default": "view", "row": "same", "offset": 737 }
+```
+
+- So speichert DuxNav eine Standard-Toolbar, solange ihre Buttons unverändert sind, auch wenn sie verschoben, ausgeblendet oder umbenannt ist. Sie bekommt dann die Buttons der laufenden DuxNav-Version; Name, Sichtbarkeit und Platz kommen aus der Datei.
+- Sobald man einen Button ändert, hinzufügt oder entfernt, stehen alle Buttons der Toolbar in der Datei, und sie folgt neuen Versionen nicht mehr. Sind es wieder die Standard-Buttons, von Hand oder mit [„Reset to default“](#seite-toolbars), folgt sie ihnen wieder.
+- `default` zusammen mit `buttons` oder ein anderer Wert macht die Toolbar fehlerhaft.
+- **Dateien der Versionen bis `Alpha-2026-12-26.01`** (`"version": 1`) enthalten eine Kopie der Buttons. Ist sie unverändert und nicht älter als vom 15.12.2026, folgt die Toolbar ab dem ersten Start der Vorgabe. Wer aus der Toolbar „View“ nur „Power“ entfernt hatte, bekommt es einmal zurück.
+- Die alte Datei bleibt als `toolbars.json.v1.bak` erhalten. Ältere DuxNav-Versionen können die Datei nicht mehr lesen, sobald DuxNav sie nach einer Änderung an den Toolbars gespeichert hat; wer zu so einer Version zurück will, benennt die Kopie in `toolbars.json` um.
 
 ### Befehlsfolgen
 
@@ -172,7 +185,7 @@ Fehler in der Datei nennt beim Start der Dialog „Configuration“, nach einer 
 **Strg+Shift+B** (Befehl `Toolbars`) öffnet die Seite „Toolbars“ des Panels „Settings“, mit dem Fokus in der Tabelle.
 
 - Die **Tabelle** zeigt die Toolbars als eingerückten Baum in der Reihenfolge der Datei: jede Toolbar, ihre Buttons, deren Menüeinträge und Untermenüs. Spalten: Name, Kind (Toolbar, Button, Menu button, Split button, Item, Submenu, Separator, Error), Command und Icon. Ausgeblendete Toolbars sind grau, fehlerhafte Einträge rot.
-- **Details** unter der Tabelle zeigen alle Felder der Cursorzeile und bei Fehlern den Grund.
+- **Details** unter der Tabelle zeigen alle Felder der Cursorzeile und bei Fehlern den Grund. Bei einer Standard-Toolbar sagt „Buttons“, ob sie neuen Versionen folgt („default (View), follows updates of DuxNav“) oder andere Buttons hat („changed; Reset to default brings back the default buttons“).
 - **Tippen** filtert über Namen und Befehlszeilen; Treffer bleiben mit ihren Eltern sichtbar, auch aus zugeklappten Zeilen. Esc leert erst den Filter und schließt dann das Panel.
 - Jede Änderung wirkt sofort auf die Toolbars und wird im Hintergrund gespeichert.
 
@@ -211,8 +224,8 @@ Die Tasten liegen in der Area „Menus“ und lassen sich umbelegen (siehe [Eige
 **Kontextmenü** einer Zeile: „New“, „Edit“, „Move up“, „Move down“, „Remove“, „Duplicate“, „Shown“, „Position“, „Same row“, „Align“, „Reset to default“, „Reset all toolbars…“, „Collapse“ bzw. „Expand“, „Collapse all“, „Expand all“ und „Commands“.
 
 **Zurücksetzen:**
-- „Reset to default“ (`Toolbars RESET`) setzt die Toolbar der Cursorzeile auf den ausgelieferten Stand zurück. Das geht bei „Files“, „View“ und „Tools“.
-- „Reset all toolbars…“ (`Toolbars RESETALL`) ersetzt nach Rückfrage alle Toolbars durch die drei Standard-Toolbars. Das geht auch, wenn die Datei nicht lesbar ist.
+- „Reset to default“ (`Toolbars RESET`) gibt der Toolbar der Cursorzeile ihre Standard-Buttons zurück. Name, Sichtbarkeit und Platz bleiben, wie sie sind. Das geht bei Toolbars mit dem Namen „Files“, „View“ oder „Tools“.
+- „Reset all toolbars…“ (`Toolbars RESETALL`) ersetzt nach Rückfrage alle Toolbars durch die drei Standard-Toolbars an ihrem Standardplatz. Das geht auch, wenn die Datei nicht lesbar ist.
 - „New“ ▸ „Default toolbar“ (`Toolbars RESTORE=files|view|tools`) legt eine gelöschte Standard-Toolbar wieder an.
 
 Ein Rückgängig gibt es auf dieser Seite nicht: Was man entfernt, ist weg, sobald die Datei geschrieben ist.

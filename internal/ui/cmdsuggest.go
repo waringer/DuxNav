@@ -60,10 +60,8 @@ func (u *Window) suggestValues(q *command.ValueQuery) []string {
 			all = append(all, p.name)
 		}
 	case suggestTabGroup:
-		if u.groupsErr == nil {
-			for _, g := range u.groups {
-				all = append(all, g.Name)
-			}
+		for _, g := range u.groups {
+			all = append(all, g.Name)
 		}
 	case suggestToolbar:
 		for _, tb := range u.toolbarsState.bars {

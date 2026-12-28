@@ -66,12 +66,8 @@ func groupEnabled(c *cmdCtx, a command.Args) error {
 		return nil
 	}
 	view := c.p.l.View
-	switch w := a.String("VIEW"); w {
-	case "":
-	case settingCycle:
-		view = viewArgs[nextView(view)]
-	default:
-		view = viewArgs[w]
+	if w := a.String("VIEW"); w != "" {
+		view = viewAfter(view, w)
 	}
 	if k, ok := groupOf(v).Column(); !view.ShowsGroups() || ok && !groupIn(k, colKind(c.p.l.Path)) {
 		return notHere("Set GROUP")

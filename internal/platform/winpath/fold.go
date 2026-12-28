@@ -2,6 +2,7 @@ package winpath
 
 import (
 	"os"
+	"path/filepath"
 	"unicode/utf8"
 )
 
@@ -27,6 +28,16 @@ func Key(p string) string {
 		}
 	}
 	return p
+}
+
+// VolumeKey returns the Key of the drive (`C:`) or share (`\\server\share`) of
+// path, for maps by volume; the root without either. It does not touch the
+// disk: a folder that leads to another drive counts for the one it lies on.
+func VolumeKey(path string) string {
+	if vol := filepath.VolumeName(filepath.FromSlash(path)); vol != "" {
+		return Key(vol)
+	}
+	return string(filepath.Separator)
 }
 
 // AppendKey appends the Key of p to b.

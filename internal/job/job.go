@@ -138,11 +138,11 @@ func New(cfg Config) *Queue {
 
 // Add queues a job and returns its ID; after Close began no job starts
 // and it returns 0.
-func (q *Queue) Add(s Spec) int { return q.add(s, 0) }
+func (q *Queue) Add(s Spec) int { return q.add(s, nil) }
 
-// add queues a job; a finished job replace (if not 0) is dropped at the
-// same time.
-func (q *Queue) add(s Spec, replace int) int {
+// add queues a job; the finished job old it repeats (nil: none) is dropped
+// at the same time.
+func (q *Queue) add(s Spec, old *job) int {
 	q.mu.Lock()
 	if q.closed {
 		q.mu.Unlock()
@@ -153,11 +153,14 @@ func (q *Queue) add(s Spec, replace int) int {
 	q.nextID++
 	j := &job{q: q, id: q.nextID, spec: s, ctx: ctx, cancel: cancel, policy: s.Policy,
 		answer: make(chan Resolution, 1), errAnswer: make(chan ErrorAction, 1), started: time.Now()}
+	if old != nil {
+		j.retryOf, j.retryAll = old.retryRef()
+	}
 	q.jobs = append(q.jobs, j)
 	q.wg.Add(1) // before Close can go on to wait
 	var unstage []string
-	if replace != 0 {
-		unstage = q.forgetLocked(replace)
+	if old != nil {
+		unstage = q.forgetLocked(old.id)
 	}
 	q.mu.Unlock()
 	if dlog.Enabled(dlog.Debug) {
@@ -331,7 +334,7 @@ func (q *Queue) RetryFailed(id int) (int, bool) {
 	if s.Kind == Restore {
 		r := RestoreSpec(items)
 		r.Policy, r.AskErrors = s.Policy, s.AskErrors
-		nid := q.add(r, id)
+		nid := q.add(r, old)
 		return nid, nid != 0
 	}
 	if s.Kind == Undo {
@@ -340,7 +343,7 @@ func (q *Queue) RetryFailed(id int) (int, bool) {
 			return 0, false
 		}
 		u.Policy, u.AskErrors, u.DeleteNoBin = s.Policy, s.AskErrors, s.DeleteNoBin
-		nid := q.add(u, id)
+		nid := q.add(u, old)
 		return nid, nid != 0
 	}
 	for _, it := range items {
@@ -349,8 +352,21 @@ func (q *Queue) RetryFailed(id int) (int, bool) {
 	if s.Kind == Copy || s.Kind == Move {
 		s.Items, s.left = items, old.leftSources()
 	}
-	nid := q.add(s, id)
+	nid := q.add(s, old)
 	return nid, nid != 0
+}
+
+// retryRef returns Info.RetryOf and Info.RetryAll of a job that repeats the
+// failed steps of j, which has finished.
+func (j *job) retryRef() (of int, all bool) {
+	j.mu.Lock()
+	defer j.mu.Unlock()
+	of, all = j.id, true
+	if j.retryOf != 0 {
+		of, all = j.retryOf, j.retryAll
+	}
+	all = all && j.st == Done && !slices.ContainsFunc(j.errs, func(e Error) bool { return e.Redo == nil })
+	return of, all
 }
 
 // redoSteps returns the steps of an Undo that items (its Redo items)
@@ -552,11 +568,14 @@ type job struct {
 	errs      []Error    // only appended to: snapshots share it
 	undo      []UndoStep // like results and touched not changed once the job ended (info)
 	undoAt    stepIndex  // finds the steps of undo while the job runs
+	moved     []Item     // Info.Moved, like undo
 	results   []string
 	removed   map[string]bool // sources of a staged move the job removed (pathKey)
 	touched   []string
 	started   time.Time
 	ended     time.Time
+	retryOf   int  // Info.RetryOf, set before the job starts
+	retryAll  bool // Info.RetryAll, like retryOf
 	rate      float64
 	lastTick  time.Time
 	lastBytes int64
@@ -602,11 +621,12 @@ func (j *job) info() Info {
 		Paused:     j.paused && !st.Finished(),
 		Cancelling: j.ctx.Err() != nil && !st.Finished(),
 		History:    j.historyCopy(), Elevated: j.elevated != nil,
+		RetryOf: j.retryOf, RetryAll: j.retryAll,
 	}
 	if st.Finished() {
 		// Not copied, and not given out before: a job of many files has as
 		// many steps, and the UI takes snapshots all the time.
-		i.Results, i.Touched, i.Undo = j.results, j.touched, j.undo
+		i.Results, i.Touched, i.Undo, i.Moved = j.results, j.touched, j.undo, j.moved
 	}
 	return i
 }

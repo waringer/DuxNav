@@ -7,7 +7,7 @@ An overview for people who work on the code: how the packages fit together, whic
 ## Goals that shape the code
 
 - **The interface never waits for the disk.** A slow network drive, a hanging shell extension or a folder with a million entries must not freeze the window.
-- **Everything is a command.** Keys, mouse clicks, buttons, menus and the command line all run the same commands.
+- **User actions are commands.** Keys, mouse clicks, buttons, menus and the command line all run the same commands. What exists as a command does not go around it, with a few deliberate [exceptions](#commands).
 - **No native controls.** DuxNav draws its whole interface itself with [Gio](https://gioui.org), immediate mode. Lists are virtualized: only visible rows are drawn.
 - **Platform code stays at the edge.** DuxNav builds on Linux, the user interface included, even though only Windows is supported today; Windows-only code sits behind build tags.
 
@@ -36,6 +36,7 @@ internal/platform/   platform code (drives, known folders, links, rights), Windo
   platform/autostart   start with Windows (Run key)
   platform/dnd         drag & drop (OLE)
   platform/clip        clipboard
+  platform/hdrop       file lists of clipboard and drag & drop (CF_HDROP), read with checks
   platform/com         COM helpers
   platform/win         window hook
   platform/winpath     the one way to the user's entries in the file system, with exact paths
@@ -67,6 +68,7 @@ Some more rules follow from this:
 - **Listing** runs in one goroutine per load, can be cancelled, and streams entries in batches. The list shows them while the folder is still being read.
 - **Icons** are loaded by worker pools in `internal/icons`, visible rows first. Overlay icons have their own workers, because they ask other programs' shell extensions, which can hang; a call that hangs is replaced by another worker.
 - **Drives** are queried in parallel; a drive that does not answer within a second shows as “Not responding” until its answer arrives.
+- **Slots per drive:** a call to a network drive that does not answer cannot be cancelled. The viewer, folder sizes, thumbnails and the tree's checks for subfolders therefore limit their parallel reads per drive or share (`winpath.VolumeKey`), not overall, so a hanging drive holds up only itself. In the tree each node has at most one listing; further reloads are remembered and done once it ends.
 - **Cancellation everywhere:** closing a tab, changing the folder or cancelling a job ends the goroutines that belong to it.
 - **Timers** redraw through `time.AfterFunc` and an invalidate, not through Gio's `InvalidateCmd{At}`, which replays events.
 
@@ -121,6 +123,9 @@ All file operations are jobs in one queue (`internal/job`): copy, move, delete, 
 
 The commands themselves are registered in `internal/ui` (`commands_*.go`), because they need focus, editors and the frame. They run on the UI goroutine.
 
+- **Text from placeholders** is marked, so that a file named `%TEMP%.txt` is not taken for a variable: code that expands variables in a path uses `Args.Marked`, all other code the plain `Args.String`.
+- **Direct on purpose** are selecting and typing, dragging and dropping, a click on a column header, answers in dialogs, the entries of the Windows context menu, the buttons in the job window, the controls of the Settings panel, and the menu of a toolbar, which means the toolbar clicked and not a name.
+
 ## Configuration
 
 `internal/config` reads and writes the files in the configuration folder (`%APPDATA%\DuxNav`, or `config` next to the EXE in portable mode).
@@ -129,6 +134,8 @@ The commands themselves are registered in `internal/ui` (`commands_*.go`), becau
 - Every file has a `"version"` field. Older versions are migrated step by step when they are read.
 - Several files are checked against JSON schemas, which DuxNav writes into `schemas/` in the configuration folder; files it writes point to them with `"$schema"`.
 - The UI watches the files and reloads them when they change on disk. A file that cannot be read keeps the last good state, and the pages that edit it are locked.
+- To tell its own writes from changes made outside, DuxNav remembers the last states it saved (`app.OwnDocs`). Once it has read one of them back, older ones count as changes from outside again, so a restored file applies.
+- A default toolbar with unchanged buttons is stored as a reference (`"default"`), not as a copy, so it gets the buttons of later versions.
 - Tests set the folder with `config.SetDir` and never touch the real configuration.
 
 The user's side of this is in [Configuration](../configuration.md).

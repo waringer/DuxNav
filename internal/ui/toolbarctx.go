@@ -101,28 +101,34 @@ func (tb *toolbarState) setAlign(right bool) {
 // toolbarLayoutMenu adds the place of toolbar bar of toolbars.json to b:
 // the submenus "Position" (Top, Bottom) and "Align" (Left, Right) with a
 // check at its place and "Same row" with a check if it joins the row
-// before it. set changes the toolbar; off greys all. "Same row" is grey
-// too if it would change nothing, unless it is set.
-func (u *Window) toolbarLayoutMenu(b *menuBuilder, bar int, off bool, set func(change func(tb *toolbarState))) {
+// before it. add adds an item that does change, which arg says as argument
+// of Toolbar and Toolbars; off greys all. "Same row" is grey too if it
+// would change nothing, unless it is set.
+func (u *Window) toolbarLayoutMenu(b *menuBuilder, bar int, off bool,
+	add func(b *menuBuilder, it dwidget.MenuItem, arg string, change func(tb *toolbarState))) {
 	st := &u.toolbarsState
 	var tb toolbarState
 	if !off {
 		tb = st.bars[bar]
 	}
 	b.subItem(dwidget.MenuItem{Label: "Position", Disabled: off}, func(sb *menuBuilder) {
-		sb.add(dwidget.MenuItem{Label: "Top", Checked: !tb.bottom},
-			func(layout.Context) { set(func(tb *toolbarState) { tb.bottom = false }) })
-		sb.add(dwidget.MenuItem{Label: "Bottom", Checked: tb.bottom},
-			func(layout.Context) { set(func(tb *toolbarState) { tb.bottom = true }) })
+		add(sb, dwidget.MenuItem{Label: "Top", Checked: !tb.bottom}, "POSITION="+posTop,
+			func(tb *toolbarState) { tb.bottom = false })
+		add(sb, dwidget.MenuItem{Label: "Bottom", Checked: tb.bottom}, "POSITION="+posBottom,
+			func(tb *toolbarState) { tb.bottom = true })
 	})
-	b.add(dwidget.MenuItem{Label: "Same row", Checked: tb.sameRow,
-		Disabled: off || !tb.sameRow && !st.canJoinRow(bar)},
-		func(layout.Context) { set(func(tb *toolbarState) { tb.sameRow = !tb.sameRow }) })
+	row := rowSame
+	if tb.sameRow {
+		row = rowNew
+	}
+	add(b, dwidget.MenuItem{Label: "Same row", Checked: tb.sameRow,
+		Disabled: off || !tb.sameRow && !st.canJoinRow(bar)}, "ROW="+row,
+		func(tb *toolbarState) { tb.sameRow = !tb.sameRow })
 	b.subItem(dwidget.MenuItem{Label: "Align", Disabled: off}, func(sb *menuBuilder) {
-		sb.add(dwidget.MenuItem{Label: "Left", Checked: !tb.right},
-			func(layout.Context) { set(func(tb *toolbarState) { tb.setAlign(false) }) })
-		sb.add(dwidget.MenuItem{Label: "Right", Checked: tb.right},
-			func(layout.Context) { set(func(tb *toolbarState) { tb.setAlign(true) }) })
+		add(sb, dwidget.MenuItem{Label: "Left", Checked: !tb.right}, "ALIGN="+alignLeft,
+			func(tb *toolbarState) { tb.setAlign(false) })
+		add(sb, dwidget.MenuItem{Label: "Right", Checked: tb.right}, "ALIGN="+alignRight,
+			func(tb *toolbarState) { tb.setAlign(true) })
 	})
 }
 
@@ -222,13 +228,15 @@ func (u *Window) toolbarContextMenu(pos image.Point, bar, button int) {
 	if sbs := st.shownBars(); bar >= 0 && bar < len(sbs) {
 		fileBar, ok = sbs[bar].bar, true
 	}
-	u.toolbarLayoutMenu(&b, fileBar, !ok || blocked, func(change func(tb *toolbarState)) {
-		if err := u.changeToolbars([]int{fileBar}, change); err != nil {
-			u.showError("Toolbars", err.Error())
-		}
+	// Not as commands: Toolbar takes a name, which this one may lack or share.
+	u.toolbarLayoutMenu(&b, fileBar, !ok || blocked, func(b *menuBuilder, it dwidget.MenuItem, _ string, change func(tb *toolbarState)) {
+		b.add(it, func(layout.Context) {
+			if err := u.changeToolbars([]int{fileBar}, change); err != nil {
+				u.showError("Toolbars", err.Error())
+			}
+		})
 	})
-	b.add(dwidget.MenuItem{Label: "Toolbars...", Shortcut: shortcutIn(u.keys.list, "Toolbars")},
-		func(gtx layout.Context) { u.openToolPage(gtx) })
+	u.cmdItem(&b, dwidget.MenuItem{Label: "Toolbars..."}, u.toolbarTarget(), "Toolbars")
 	b.trimSep()
 	u.openMenu(&b, pos)
 }

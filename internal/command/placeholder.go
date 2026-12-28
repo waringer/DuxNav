@@ -77,9 +77,19 @@ var placeholderCandidates = []Candidate{
 
 // Expand replaces the placeholders in the value of a and returns the
 // resulting values: one, or one per item for {sel} and {selpaths}, which
-// must stand alone as a positional value. "{{" is a literal "{". A
-// {prompt:…} without an answer returns a *PromptError.
+// must stand alone as a positional value. "{{" is a literal "{", "{%}" a "%"
+// that begins or ends no variable. A {prompt:…} without an answer returns a
+// *PromptError.
 func Expand(ctx Context, line string, a Arg) ([]string, error) {
+	out, err := expandMarked(ctx, line, a)
+	for i, s := range out {
+		out[i] = Unmark(s)
+	}
+	return out, err
+}
+
+// expandMarked is Expand with marks in the text of placeholders (mark).
+func expandMarked(ctx Context, line string, a Arg) ([]string, error) {
 	v := a.Value
 	if !strings.Contains(v, "{") {
 		return []string{v}, nil
@@ -96,10 +106,10 @@ func Expand(ctx Context, line string, a Arg) ([]string, error) {
 			}
 			out := make([]string, len(items))
 			for i, p := range items {
-				out[i] = p
 				if name == "sel" {
-					out[i] = filepath.Base(p)
+					p = filepath.Base(p)
 				}
+				out[i] = mark(p)
 			}
 			return out, nil
 		}
@@ -114,8 +124,9 @@ func Expand(ctx Context, line string, a Arg) ([]string, error) {
 	return []string{s}, nil
 }
 
-// expandText replaces the single-valued placeholders in v; prompts allows
-// {prompt:…}. The error is an *Error without column or a *PromptError.
+// expandText replaces the single-valued placeholders in v by their text with
+// marks; prompts allows {prompt:…}. The error is an *Error without column or
+// a *PromptError.
 func expandText(ctx Context, v string, prompts bool) (string, error) {
 	var b strings.Builder
 	for i := 0; i < len(v); i++ {
@@ -153,7 +164,7 @@ func expandText(ctx Context, v string, prompts bool) (string, error) {
 		if err != nil {
 			return "", err
 		}
-		b.WriteString(s)
+		b.WriteString(mark(s))
 		i += end
 	}
 	return b.String(), nil
@@ -192,7 +203,8 @@ func promptAt(v string, i int) (body string, end int, ok bool) {
 }
 
 // prompt returns the answer of the prompt with body ":Label|Default", or a
-// *PromptError if the context has none yet.
+// *PromptError if the context has none yet. An answer counts as typed, but
+// the default taken as it is keeps the marks of its placeholders.
 func prompt(ctx Context, body string) (string, error) {
 	label, def, _ := strings.Cut(strings.TrimPrefix(body, ":"), "|")
 	if !strings.HasPrefix(body, ":") || strings.TrimSpace(label) == "" {
@@ -207,15 +219,20 @@ func prompt(ctx Context, body string) (string, error) {
 	}
 	if an, ok := ctx.(Answerer); ok {
 		if s, ok := an.Answer(label); ok {
+			if s == Unmark(def) {
+				return def, nil
+			}
 			return s, nil
 		}
 	}
-	return "", &PromptError{Label: label, Default: def}
+	return "", &PromptError{Label: label, Default: Unmark(def)}
 }
 
 // placeholder returns the value of the single-valued placeholder name.
 func placeholder(ctx Context, name string) (string, *Error) {
 	switch name {
+	case "%":
+		return "%", nil
 	case "source":
 		if virtual(ctx) || ctx.Source() == "" {
 			return "", &Error{Msg: "no folder for {source}"}

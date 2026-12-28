@@ -10,8 +10,45 @@ import (
 	"testing"
 
 	"github.com/waringer/DuxNav/internal/elevate"
+	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/stage"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
+
+// originMarks are the marks stage.Stage gives for paths; empty ones for a
+// path that is missing.
+func originMarks(t *testing.T, paths ...string) []stage.Marks {
+	t.Helper()
+	var out []stage.Marks
+	for _, p := range paths {
+		m := stage.Marks{}
+		filepath.WalkDir(p, func(e string, _ fs.DirEntry, err error) error {
+			if err != nil {
+				return nil
+			}
+			rel, _ := filepath.Rel(p, e)
+			if rel == "." {
+				rel = ""
+			}
+			s, err := platform.Stamp(e)
+			if err != nil {
+				t.Fatal(err)
+			}
+			m[rel] = s
+			return nil
+		})
+		out = append(out, m)
+	}
+	return out
+}
+
+// originConfig is config for originals of a staged move: what was staged could
+// be read, so only removing it is denied, not its stamp.
+func (f secretFS) originConfig(t *testing.T) Config {
+	cfg := f.config(t)
+	cfg.Stamp = platform.Stamp
+	return cfg
+}
 
 // stagedMove is the Move of a drop from the locked folder secret of f: its
 // sample is staged, readable, beside it.
@@ -24,6 +61,7 @@ func stagedMove(t *testing.T, secret, dst string) Spec {
 		s.Sources = append(s.Sources, filepath.Join(staging, n))
 		s.Origins = append(s.Origins, filepath.Join(secret, n))
 	}
+	s.OriginMarks = originMarks(t, s.Origins...)
 	return s
 }
 
@@ -32,7 +70,7 @@ func stagedMove(t *testing.T, secret, dst string) Spec {
 func TestDeniedOrigins(t *testing.T) {
 	f, secret, dst := lockedDir(t)
 	os.Chmod(filepath.Join(secret, "dir", "a.txt"), 0o444)
-	q := newQueue(t, f.config(t))
+	q := newQueue(t, f.originConfig(t))
 	s := stagedMove(t, secret, dst)
 	id := q.Add(s)
 	if g := failure(t, q, id); !g.CanElevate || g.Path != s.Origins[0] {
@@ -55,7 +93,7 @@ func TestDeniedOriginsKept(t *testing.T) {
 	for _, c := range []string{"skip", "declined", "cancel"} {
 		t.Run(c, func(t *testing.T) {
 			f, secret, dst := lockedDir(t)
-			cfg := f.config(t)
+			cfg := f.originConfig(t)
 			if c == "declined" {
 				cfg.Elevate = func(context.Context, elevate.Roots) (FS, func(), error) { return nil, nil, ErrElevationDeclined }
 			}
@@ -95,7 +133,7 @@ func TestDeniedOriginsKept(t *testing.T) {
 func TestDeniedOriginOfSkipped(t *testing.T) {
 	f, secret, dst := lockedDir(t)
 	write(t, filepath.Join(dst, "f.txt"), "old")
-	q := newQueue(t, f.config(t))
+	q := newQueue(t, f.originConfig(t))
 	id := q.Add(stagedMove(t, secret, dst))
 	failure(t, q, id)
 	q.Answer(id, RetryElevated)
@@ -146,7 +184,7 @@ func TestOriginErrors(t *testing.T) {
 			}
 			q := newQueue(t, Config{FS: busyFS{}, Elevate: pipeElevate(t)})
 			id := q.Add(Spec{Kind: Move, AskErrors: true, Sources: []string{filepath.Join(staging, "dir")}, Dest: dst,
-				Staged: staging, Origins: []string{filepath.Join(orig, "dir")}})
+				Staged: staging, Origins: []string{filepath.Join(orig, "dir")}, OriginMarks: originMarks(t, filepath.Join(orig, "dir"))})
 			if c.ask {
 				failure(t, q, id)
 				q.Answer(id, RetryElevated)

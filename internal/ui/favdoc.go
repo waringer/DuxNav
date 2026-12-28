@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"fmt"
 	"io/fs"
 	"path/filepath"
 	"slices"
@@ -62,11 +63,31 @@ func (d favDoc) st() *favState { return &d.u.favState }
 
 func (d favDoc) title() string         { return "Favorites" }
 func (d favDoc) file() string          { return app.FavoritesFile }
-func (d favDoc) locked() error         { return nil }
 func (d favDoc) columns() []int        { return []int{toolColName, toolColPath} }
-func (d favDoc) hint() string          { return "" }
 func (d favDoc) note() string          { return "" }
 func (d favDoc) items() []app.Favorite { return d.u.favorites.Items }
+
+// locked returns why the favorites cannot be changed: favorites.json
+// cannot be read.
+func (d favDoc) locked() error {
+	if d.u.favorites.Err != nil {
+		return errDocReadOnly(d)
+	}
+	return nil
+}
+
+// hint returns the line above the table: why the file cannot be read, ""
+// if it can.
+func (d favDoc) hint() string {
+	err := d.u.favorites.Err
+	switch {
+	case err == nil:
+		return ""
+	case len(d.items()) == 0:
+		return fmt.Sprintf("%s cannot be read: %v. No favorites are shown.", app.FavoritesFile, err)
+	}
+	return fmt.Sprintf("%s cannot be read: %v. The favorites stay as they were.", app.FavoritesFile, err)
+}
 
 func (d favDoc) path() string {
 	if p := d.st().path; p != "" {
@@ -128,11 +149,7 @@ func favRows(items []app.Favorite, missing map[string]bool) []toolRow {
 // shows each red once it is known.
 func (d favDoc) shown() {
 	st, u := d.st(), d.u
-	var paths []string
-	for _, f := range d.items() {
-		paths = append(paths, f.Path)
-	}
-	d.check(paths)
+	d.checkAll()
 	go func() {
 		file := app.FavoritesFile
 		if dir, err := config.Dir(); err == nil {
@@ -140,6 +157,15 @@ func (d favDoc) shown() {
 		}
 		u.post(func() { st.path = file })
 	}()
+}
+
+// checkAll checks the folders of all favorites (check).
+func (d favDoc) checkAll() {
+	var paths []string
+	for _, f := range d.items() {
+		paths = append(paths, f.Path)
+	}
+	d.check(paths)
 }
 
 // checkPath checks the folder path, just given to a favorite, in the

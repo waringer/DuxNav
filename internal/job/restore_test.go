@@ -101,6 +101,9 @@ func TestRestore(t *testing.T) {
 		}
 		r := wait(t, q, id)
 		noErrors(t, r)
+		if r.RetryOf != i.ID || !r.RetryAll {
+			t.Fatalf("retry of %d, all %v", r.RetryOf, r.RetryAll)
+		}
 		if r.Spec.Kind != Restore || !slices.Equal(r.Spec.Sources, []string{filepath.Join(src, "dir")}) {
 			t.Fatalf("spec %+v", r.Spec)
 		}

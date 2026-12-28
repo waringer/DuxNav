@@ -45,8 +45,9 @@ func (d *uiDriver) runToolbars(line string) error {
 	return err
 }
 
-// TestToolbarReset: Toolbars RESET and "Reset to default" make a default
-// toolbar as it was, at its place; own toolbars cannot be reset.
+// TestToolbarReset: Toolbars RESET and "Reset to default" give a default
+// toolbar its buttons again; its name, place and that it is hidden stay (U6b).
+// Own toolbars cannot be reset.
 func TestToolbarReset(t *testing.T) {
 	d := toolPanelDriver(t, resetToolbarsJSON(t, "Mine"))
 	u, p := d.u, &d.u.toolPanel
@@ -55,11 +56,13 @@ func TestToolbarReset(t *testing.T) {
 	// View changed: a button less, at the bottom, hidden, right-aligned, own
 	// row, with an offset (U1f2).
 	v := &st.bars[1]
+	v.name = "view"
 	v.buttons = v.buttons[1:]
 	v.bottom, v.hidden, v.right, v.sameRow, v.placed, v.offset = true, true, true, false, true, 40
 	u.toolStructChanged()
 	d.frame()
-	mine := st.defs()[3]
+	mine, want := st.defs()[3], st.defs()[1]
+	want.Buttons = defaultToolbars()[1].Buttons
 
 	p.cursorTo(toolRow{bar: 1, button: 2})
 	d.frame()
@@ -67,18 +70,17 @@ func TestToolbarReset(t *testing.T) {
 		t.Fatal(err)
 	}
 	defs := st.defs()
-	if !reflect.DeepEqual(defs[1], defaultToolbars()[1]) {
-		t.Errorf("View after RESET: hidden %v, position %q, align %q, offset %v, %d buttons", defs[1].Hidden, defs[1].Position, defs[1].Align, defs[1].Offset, len(defs[1].Buttons))
+	if !reflect.DeepEqual(defs[1], want) {
+		t.Errorf("View after RESET: name %q, hidden %v, position %q, align %q, offset %v, %d buttons", defs[1].Name, defs[1].Hidden, defs[1].Position, defs[1].Align, defs[1].Offset, len(defs[1].Buttons))
 	}
-	if !reflect.DeepEqual(defs[3], mine) || !slices.Equal(toolBarNames(u), []string{"Files", "View", "Tools", "Mine"}) {
+	if !reflect.DeepEqual(defs[3], mine) || !slices.Equal(toolBarNames(u), []string{"Files", "view", "Tools", "Mine"}) {
 		t.Errorf("toolbars after RESET %q", toolBarNames(u))
 	}
-	if s := cursorSig(u); s != "0 Toolbar View" {
+	if s := cursorSig(u); s != "0 Toolbar view" {
 		t.Errorf("cursor %q", s)
 	}
-	var bars []toolbarDef
-	if err := json.Unmarshal(savedToolbars(t, u)["toolbars"], &bars); err != nil || len(bars) != 4 || len(bars[1].Buttons) != len(defaultToolbars()[1].Buttons) || bars[1].Position != "" {
-		t.Errorf("saved %v, %d toolbars", err, len(bars))
+	if bars := savedBars(t, u); len(bars) != 4 || !refersTo(bars[1], "view") || string(bars[1]["position"]) != `"bottom"` || string(bars[1]["offset"]) != "40" {
+		t.Errorf("saved %v", bars)
 	}
 
 	// Own toolbar: off, greyed in the menu, the reason in the panel note.
@@ -98,6 +100,45 @@ func TestToolbarReset(t *testing.T) {
 	if p.note != string(errToolNotDefault) {
 		t.Errorf("note %q", p.note)
 	}
+}
+
+// TestToolbarFollowDetails: the details of a toolbar say whether it follows
+// a default toolbar, also a renamed one and without a file; changed buttons
+// are named until Reset to default, own toolbars say nothing.
+func TestToolbarFollowDetails(t *testing.T) {
+	const follows = "default (View), follows updates of DuxNav"
+	d := toolPanelDriver(t, resetToolbarsJSON(t, "Mine"))
+	u, p := d.u, &d.u.toolPanel
+	st := &u.toolbarsState
+	d.openToolPanel()
+	check := func(name, want string) {
+		t.Helper()
+		if got := detailOf(u, name, "Buttons"); got != want {
+			t.Errorf("%s: %q, want %q", name, got, want)
+		}
+	}
+	check("View", follows)
+	check("Mine", "")
+	st.bars[1].placed, st.bars[1].offset = true, 40
+	check("View", follows)
+	st.bars[1].name = "Renamed"
+	check("Renamed", follows)
+
+	st.bars[1].buttons = st.bars[1].buttons[1:]
+	check("Renamed", "")
+	st.bars[1].name = "View"
+	u.toolStructChanged()
+	d.frame()
+	check("View", "changed; Reset to default brings back the default buttons")
+	p.cursorTo(toolRow{bar: 1, button: -1})
+	d.frame()
+	if err := d.runToolbars("Toolbars RESET"); err != nil {
+		t.Fatal(err)
+	}
+	check("View", follows)
+
+	st.bars, st.exists = nil, false
+	check("View", follows)
 }
 
 // TestToolbarResetAll: Toolbars RESETALL asks; Cancel keeps all, Reset

@@ -152,7 +152,7 @@ func TestToolEditText(t *testing.T) {
 	if err := json.Unmarshal(m["toolbars"], &bars); err != nil || len(bars) != 2 || compactJSON(t, bars[1]) != `{"name":3}` {
 		t.Errorf("toolbars %s (%v)", m["toolbars"], err)
 	}
-	if string(m["extra"]) != "1" || string(m["version"]) != "1" {
+	if string(m["extra"]) != "1" || string(m["version"]) != "2" {
 		t.Errorf("extra %s, version %s", m["extra"], m["version"])
 	}
 }

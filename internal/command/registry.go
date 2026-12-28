@@ -70,7 +70,8 @@ type Spec[C Context] struct {
 
 // Args are the checked arguments of a call, by upper-case name.
 type Args struct {
-	vals map[string][]string
+	vals   map[string][]string
+	marked map[string][]string // vals with marks (Marked)
 	// each are the arguments per item when the Each flag was given; the
 	// receiver holds those of the first item.
 	each []Args
@@ -218,7 +219,7 @@ func (c itemCtx) Answer(label string) (string, bool) {
 // bindArgs replaces the placeholders of call from ctx and checks its
 // arguments against s (see bind).
 func bindArgs[C Context](s *Spec[C], ctx Context, call Call, lax bool) (Args, error) {
-	args := Args{vals: map[string][]string{}}
+	args := Args{vals: map[string][]string{}, marked: map[string][]string{}}
 	for _, a := range call.Args {
 		key := a.Key
 		var spec *ArgSpec
@@ -253,11 +254,15 @@ func bindArgs[C Context](s *Spec[C], ctx Context, call Call, lax bool) (Args, er
 		vals := []string{a.Value}
 		if !spec.Raw {
 			var err error
-			if vals, err = Expand(ctx, call.Line, a); err != nil {
+			if vals, err = expandMarked(ctx, call.Line, a); err != nil {
 				return Args{}, err
 			}
 		}
+		args.marked[key] = append(args.marked[key], vals...)
 		for _, v := range vals {
+			if !spec.Raw {
+				v = Unmark(v)
+			}
 			if lax && !spec.Raw && hasPlaceholder(a.Value) {
 				args.vals[key] = append(args.vals[key], v)
 				continue
@@ -360,8 +365,21 @@ func (r *Registry[C]) prepare(c C, line string, all bool) (*Spec[C], Args, error
 func Disabled(cmd string) error { return fmt.Errorf("%s: %w", cmd, ErrDisabled) }
 
 // Quote makes s one value of a command line, taken literally: in quotes,
-// with " doubled and { doubled (no placeholder).
+// with " doubled, { doubled (no placeholder) and, where two of them could
+// enclose a variable, % as {%}.
 func Quote(s string) string {
+	if strings.Count(s, "%") < 2 {
+		return quoteTyped(s)
+	}
+	parts := strings.Split(s, "%")
+	for i, p := range parts {
+		parts[i] = strings.ReplaceAll(strings.ReplaceAll(p, `"`, `""`), "{", "{{")
+	}
+	return `"` + strings.Join(parts, "{%}") + `"`
+}
+
+// quoteTyped is Quote for text that may have variables to expand.
+func quoteTyped(s string) string {
 	s = strings.ReplaceAll(s, `"`, `""`)
 	s = strings.ReplaceAll(s, "{", "{{")
 	return `"` + s + `"`

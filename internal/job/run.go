@@ -14,6 +14,7 @@ import (
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
+	"github.com/waringer/DuxNav/internal/stage"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -36,6 +37,9 @@ var (
 	errSourceChanged   = errors.New("source changed since the copy started; it was kept")
 	errSourceUnchecked = errors.New("cannot tell whether the source changed since the copy started; it was kept")
 	errChangedSince    = errors.New("changed since the job")
+	errOriginChanged   = errors.New("changed since the drop; it was kept")
+	errOriginAdded     = errors.New("added since the drop; it was kept")
+	errOriginUnchecked = errors.New("cannot tell whether it changed since the drop; it was kept")
 )
 
 // item is one entry of a scanned source tree.
@@ -78,7 +82,8 @@ func (j *job) run() {
 // each source that was moved completely (the job itself removed it from
 // the staging folder, see sourceRemoved) is removed. A source left over
 // (skipped, failed, cancelled) keeps its original, also when something else
-// removed the staging folder: a missing source is no proof of a move.
+// removed the staging folder: a missing source is no proof of a move. Of an
+// original only what is still as it was staged goes (Spec.OriginMarks).
 func (j *job) removeOrigins() {
 	s := j.spec
 	if s.Kind != Move || len(s.Origins) != len(s.Sources) {
@@ -88,18 +93,62 @@ func (j *job) removeOrigins() {
 		if !j.wasRemoved(src) {
 			continue
 		}
-		j.removeOrigin(s.Origins[i])
+		var marks stage.Marks
+		if i < len(s.OriginMarks) {
+			marks = s.OriginMarks[i]
+		}
+		j.removeOrigin(s.Origins[i], marks)
 	}
 }
 
-// removeOrigin removes one original. A missing right is asked about, since
-// the helper may be allowed to; other errors are only reported. A cancelled
-// job does not ask, but still tells what stays: its source has moved.
-func (j *job) removeOrigin(path string) {
+// keptError is why an entry of an original stays: it is not what was staged.
+type keptError struct {
+	path string
+	err  error
+}
+
+func (e *keptError) Error() string { return e.path + ": " + e.err.Error() }
+
+// checkOrigin tells whether path is still the entry its mark was read of: nil,
+// a keptError, or an error that says it is gone. known: there is a mark.
+// An unreadable stamp is no missing right to be asked about: the elevated
+// helper does not read stamps.
+func (j *job) checkOrigin(path string, mark platform.FileStamp, known bool) error {
+	switch {
+	case !known:
+		return &keptError{path, errOriginAdded}
+	case mark == platform.FileStamp{}:
+		return &keptError{path, errOriginUnchecked}
+	}
+	now, err := j.q.cfg.Stamp(j.here(path))
+	switch {
+	case missing(err):
+		return err
+	case err != nil:
+		return &keptError{path, fmt.Errorf("%w: %v", errOriginUnchecked, err)}
+	case !platform.SameEntry(mark, now):
+		return &keptError{path, errOriginChanged}
+	}
+	return nil
+}
+
+// removeOrigin removes one original as far as it matches marks. A missing
+// right is asked about, since the helper may be allowed to; other errors are
+// only reported, the first one of an original. A cancelled job does not ask,
+// but still tells what stays: its source has moved.
+func (j *job) removeOrigin(path string, marks stage.Marks) {
 	j.setCurrent(path)
+	if marks == nil {
+		marks = stage.Marks{"": {}} // unchecked
+	}
 	for {
-		err := j.removeTree(path)
+		err := j.removeTree(path, "", marks)
 		if err == nil {
+			return
+		}
+		var kept *keptError
+		if errors.As(err, &kept) {
+			j.addError(Error{Path: kept.path, Err: kept.err})
 			return
 		}
 		if errors.Is(err, fs.ErrPermission) && j.ctx.Err() == nil {
@@ -117,13 +166,19 @@ func (j *job) removeOrigin(path string) {
 }
 
 // removeTree removes path and what is in it through the job's file system,
-// also once the job is cancelled. Links are removed, not followed, also one that
-// takes the place of a folder meanwhile: listing it only gives names that are
-// not there (removeExact). What is gone already is no error. It goes on after an error and returns the first
-// one, a missing right before others: that one can be helped.
-func (j *job) removeTree(path string) error {
+// also once the job is cancelled. rel is path relative to the original marks
+// belong to: an entry that is not as marked stays (checkOrigin), and so do the
+// folders above it. Links are removed, not followed, also one that takes the
+// place of a folder meanwhile (removeExact). What is gone already is no error.
+// It goes on after an error and returns the first one, a missing right before
+// others: that one can be helped.
+func (j *job) removeTree(path, rel string, marks stage.Marks) error {
 	e, err := j.stat(path)
 	if err != nil {
+		return unlessMissing(err)
+	}
+	mark, known := marks[rel]
+	if err := j.checkOrigin(path, mark, known); err != nil {
 		return unlessMissing(err)
 	}
 	if isTree(&e) {
@@ -138,7 +193,7 @@ func (j *job) removeTree(path string) error {
 		}
 		var first error
 		for _, n := range names {
-			err := j.removeTree(filepath.Join(path, n))
+			err := j.removeTree(filepath.Join(path, n), filepath.Join(rel, n), marks)
 			if err != nil && (first == nil || errors.Is(err, fs.ErrPermission) && !errors.Is(first, fs.ErrPermission)) {
 				first = err
 			}
@@ -471,6 +526,7 @@ func (j *job) rename() {
 		return // reported by retry
 	}
 	j.addUndo(UndoStep{Op: UndoMove, From: src, To: dst})
+	j.folderMoved(src, dst) // or a file: nobody asks for it
 	j.addResult(dst)
 }
 

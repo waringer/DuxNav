@@ -373,13 +373,14 @@ func (u *Window) updateBarEvents(gtx layout.Context) {
 			u.cancelDownload()
 			u.updateBarDone(gtx)
 		} else {
-			u.runUpdateAction()
+			u.runButton(gtx, "Update INSTALL")
 		}
 	case n.page.Clicked(gtx):
 		if kind == barUpdated {
+			// Not Update PAGE: this version, not a newer one found.
 			u.openURL("What's new", releasePage(appVersion()))
 		} else {
-			u.openReleasePage()
+			u.runButton(gtx, "Update PAGE")
 		}
 	case n.close.Clicked(gtx):
 		switch kind {

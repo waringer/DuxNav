@@ -61,6 +61,28 @@ func TestLong(t *testing.T) {
 	}
 }
 
+func TestVolumeKey(t *testing.T) {
+	windows := runtime.GOOS == "windows"
+	for _, c := range [][2]string{
+		{`c:\a`, `C:`},
+		{`C:\`, `C:`},
+		{`c:`, `C:`},
+		{`\\srv\Share\a\b`, `\\SRV\SHARE`},
+		{`//srv/share/a`, `\\SRV\SHARE`},
+		{`\\srv\other`, `\\SRV\OTHER`},
+		{`\a`, `\`},
+		{``, `\`},
+	} {
+		want := c[1]
+		if !windows {
+			want = "/"
+		}
+		if got := VolumeKey(c[0]); got != want {
+			t.Errorf("VolumeKey(%q) = %q, want %q", c[0], got, want)
+		}
+	}
+}
+
 // Only a target that needs it is written with \\?\.
 func TestLinkTarget(t *testing.T) {
 	for in, want := range map[string]string{

@@ -6,7 +6,7 @@ Der Viewer ist ein Panel, das die Datei am Cursor des aktiven Listers zeigt: Bil
 
 ## Was er zeigt
 
-Der Viewer folgt dem Cursor des aktiven Listers. Er wartet, bis der Cursor einen Moment auf einer Datei steht, damit schnelles Scrollen nicht jede Datei lädt.
+Der Viewer folgt dem Cursor des aktiven Listers. Er wartet, bis der Cursor einen Moment auf einer Datei steht, damit schnelles Scrollen nicht jede Datei lädt. Antwortet ein Netzlaufwerk nicht, erscheinen Dateien auf anderen Laufwerken trotzdem.
 
 - **Bilder** (JPEG, PNG, GIF (erstes Bild), BMP, TIFF, WebP) werden ins Panel eingepasst und zentriert, nie vergrößert; Fotos vom Handy werden richtig herum gedreht. Darunter: Name, Größe in Pixeln und Dateigröße. Dateien über 256 MB und Bilder über 100 Megapixel werden nicht gezeigt.
 - **Text:** Alle anderen Dateien werden als Text gelesen, in einer Schrift mit fester Breite, Tabs auf 4 Zeichen. Die Kodierung wird erkannt wie bei der [Inhaltssuche](search.md#inhaltssuche): ein BOM (UTF-8, UTF-16 LE/BE), sonst UTF-8, wenn gültig, sonst Windows-1252. Darunter: Name, Kodierung, Zahl der Zeilen und Größe.

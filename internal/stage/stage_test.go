@@ -1,11 +1,15 @@
 package stage
 
 import (
+	"maps"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"testing"
 	"time"
+
+	"github.com/waringer/DuxNav/internal/platform"
 )
 
 // fakeTemp makes a fresh folder the temp folder for one test.
@@ -69,9 +73,19 @@ func TestStageOutlivesSource(t *testing.T) {
 	}
 
 	sources := []string{filepath.Join(src, "a.txt"), filepath.Join(src, "d"), other}
-	staged, dir, err := Stage(sources)
+	staged, marks, dir, err := Stage(sources)
 	if err != nil {
 		t.Fatal(err)
+	}
+	for i, rels := range [][]string{{""}, {"", "ro.txt", "sub", filepath.Join("sub", "b.txt")}, {""}} {
+		if got := slices.Sorted(maps.Keys(marks[i])); !slices.Equal(got, rels) {
+			t.Errorf("marks of %q: %q, want %q", sources[i], got, rels)
+		}
+		for rel, m := range marks[i] { // linking changed nothing
+			if now, err := platform.Stamp(filepath.Join(sources[i], rel)); err != nil || m != now {
+				t.Errorf("mark %q of %q: %+v, now %+v, %v", rel, sources[i], m, now, err)
+			}
+		}
 	}
 	if len(staged) != len(sources) {
 		t.Fatalf("staged %d of %d", len(staged), len(sources))
@@ -114,7 +128,7 @@ func TestStageOutlivesSource(t *testing.T) {
 
 	// A second drop gets a folder of its own.
 	write(t, filepath.Join(tmp, "7zE3", "c"), "c")
-	_, dir2, err := Stage([]string{filepath.Join(tmp, "7zE3", "c")})
+	_, _, dir2, err := Stage([]string{filepath.Join(tmp, "7zE3", "c")})
 	if err != nil || dir2 == dir {
 		t.Fatalf("second stage %q, %v", dir2, err)
 	}
@@ -144,7 +158,7 @@ func TestStageOutlivesSource(t *testing.T) {
 func TestStageMissingSourceLeavesNothing(t *testing.T) {
 	tmp := fakeTemp(t)
 	write(t, filepath.Join(tmp, "7zE1", "a"), "a")
-	_, _, err := Stage([]string{filepath.Join(tmp, "7zE1", "a"), filepath.Join(tmp, "7zE1", "gone")})
+	_, _, _, err := Stage([]string{filepath.Join(tmp, "7zE1", "a"), filepath.Join(tmp, "7zE1", "gone")})
 	if err == nil {
 		t.Fatal("no error for a missing source")
 	}
@@ -167,7 +181,7 @@ func TestCopyFileKeepsReadOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	to := filepath.Join(tmp, "copy.txt")
-	if err := copyFile(from, to, fi); err != nil {
+	if err := copyFile(from, to); err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.Chmod(from, 0o644); os.Chmod(to, 0o644) })

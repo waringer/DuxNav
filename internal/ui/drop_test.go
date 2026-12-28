@@ -302,7 +302,7 @@ func TestDropStageError(t *testing.T) {
 	tg.vol = fakeVolumes
 	x := filepath.Join(src, "x.txt")
 	free := pt(d.rowPoint(10))
-	stageFiles = func([]string) ([]string, string, error) { return nil, "", errors.New("disk full") }
+	stageFiles = func([]string) ([]string, []stage.Marks, string, error) { return nil, nil, "", errors.New("disk full") }
 	t.Cleanup(func() { stageFiles = stage.Stage })
 
 	refused := func(what string) {

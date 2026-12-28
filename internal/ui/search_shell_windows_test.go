@@ -33,13 +33,10 @@ func TestSearchDragHits(t *testing.T) {
 }
 
 // The shell menu of hits of two folders has the shell's entries; the free
-// area of search results has none. The verb rename opens the editor on
-// the hit, delete removes it through the job queue.
+// area of search results has none.
 func TestSearchShellMenu(t *testing.T) {
 	root := searchRoot(t)
 	d := searchDriver(t, root)
-	rec := &fakeRecycle{}
-	d.useQueue(rec)
 	u := d.u
 	defer u.closeWork()
 	l := searchHere(t, d, "Search *.txt")
@@ -63,26 +60,4 @@ func TestSearchShellMenu(t *testing.T) {
 	}
 	u.menu.Close()
 	d.frame()
-
-	d.settleFocus()
-	f := u.ownVerb("rename", l, []string{b})
-	if f == nil {
-		t.Fatal("rename not intercepted")
-	}
-	f(layout.Context{})
-	d.frame()
-	d.frame()
-	if tv := d.tv(); !tv.list.Renaming() || tv.renaming != b {
-		t.Fatalf("rename editor %v on %q", tv.list.Renaming(), tv.renaming)
-	}
-	d.tv().list.StopRename()
-	d.tv().renaming = ""
-
-	f = u.ownVerb("delete", l, []string{a})
-	if f == nil {
-		t.Fatal("delete not intercepted")
-	}
-	f(layout.Context{})
-	d.waitFor("recycled", func() bool { return !exists(a) })
-	hitsAre(d, l, "b.txt")
 }

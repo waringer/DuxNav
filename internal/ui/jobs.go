@@ -53,6 +53,35 @@ type jobFollow struct {
 	// that fail bring the dialog back with them (newFoldersFailed).
 	folders      []string
 	foldersMulti bool
+	// ended: the job has ended with errors; kept for a retry of it (forRetry).
+	ended bool
+}
+
+// forRetry is what is left of f for a job that repeats the failed steps
+// (Retry failed): what the end of the first job did is not done again.
+func (f jobFollow) forRetry() jobFollow {
+	return jobFollow{l: f.l, dir: f.dir, cut: f.cut, cutSeq: f.cutSeq,
+		from: f.from, windowAsks: f.windowAsks, undo: f.undo, ended: true}
+}
+
+// followOf returns the follow of job i; a retry has that of the job it
+// repeats. It goes by the ID as a job window starts the retry on its own
+// goroutine, and the new job may end before the UI goroutine hears of it.
+func (u *Window) followOf(i job.Info) jobFollow {
+	if f, ok := u.jobs.follow[i.ID]; ok || i.RetryOf == 0 {
+		return f
+	}
+	return u.jobs.follow[i.RetryOf].forRetry()
+}
+
+// pruneFollow drops the follows kept for a retry that can no longer come:
+// neither the job nor a retry of it is in snap.
+func (u *Window) pruneFollow(snap []job.Info) {
+	for id, f := range u.jobs.follow {
+		if f.ended && !slices.ContainsFunc(snap, func(i job.Info) bool { return i.ID == id || i.RetryOf == id }) {
+			delete(u.jobs.follow, id)
+		}
+	}
 }
 
 // undoMax is the number of jobs Strg+Z can take back.
@@ -189,6 +218,7 @@ func (u *Window) jobsChanged() {
 	}
 	last := u.jobs.q.LastID() // before the snapshot, see jobWindows.sync
 	snap := u.jobs.q.Snapshot()
+	u.pruneFollow(snap)
 	u.jobs.summary = summarize(snap, false)
 	u.refreshFreeSpace(snap)
 	u.jobMarks.sync(u.jobs.q) // the window is redrawn after every change anyway
@@ -413,7 +443,7 @@ func (u *Window) askJobsInTabs(snap []job.Info) {
 		if _, asked := u.jobs.tabAsks[i.ID]; asked || i.ID == u.jobs.askingID && u.jobs.asking != nil {
 			continue
 		}
-		l := askTabOf(u.jobs.follow[i.ID])
+		l := askTabOf(u.followOf(i))
 		if l == nil || !u.tabOpen(l) {
 			continue
 		}
@@ -597,7 +627,7 @@ func failureQuestion(id int, k job.Kind, f *job.Failure) jobQuestion {
 
 // jobDone reports errors and selects the results of a finished job.
 func (u *Window) jobDone(i job.Info) {
-	f := u.jobs.follow[i.ID]
+	f := u.followOf(i)
 	delete(u.jobs.follow, i.ID)
 	if f.seq != nil {
 		u.seqJobDone(f.seq, i) // its next line runs in the next frame, after what follows
@@ -631,6 +661,12 @@ func (u *Window) jobDone(i job.Info) {
 	if len(renames) > 0 {
 		u.ws.MovedAll(renames)
 	}
+	// Favorites follow only folders that are gone from the old place.
+	moved := make([]app.Move, len(i.Moved))
+	for k, m := range i.Moved {
+		moved[k] = app.Move{From: m.Src, To: m.Dst}
+	}
+	u.favoritesMoved(folderMoves{inOrder: moved, atOnce: renames})
 	// Tabs in a deleted folder go to the nearest one that still exists.
 	if removed := removedPaths(i.Spec); len(removed) > 0 {
 		u.ws.RemovedAll(removed)
@@ -725,11 +761,14 @@ func (u *Window) jobDone(i job.Info) {
 		text := strings.Join(again.names, "\n")
 		u.newFoldersAsk(f.l, f.dir, f.foldersMulti, text, again.msg)
 	}
-	if f.cut && i.State == job.Done && len(i.Errors) == 0 {
+	// A retry without errors is not enough if the first job left more.
+	if f.cut && i.State == job.Done && len(i.Errors) == 0 && (i.RetryOf == 0 || i.RetryAll) {
 		clearClip(f.cutSeq)
 	}
 	if !hold {
 		u.jobs.q.Forget(i.ID)
+	} else if i.RetryOf == 0 && canRetry(i) { // a retry still has that of the first job
+		u.jobs.follow[i.ID] = f.forRetry()
 	}
 	u.jobsChanged()
 	if hold {

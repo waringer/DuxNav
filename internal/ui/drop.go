@@ -618,11 +618,13 @@ func (t *dropTarget) Drop(paths []string, k dnd.Keys, pt image.Point, e, allowed
 
 // dropped are the paths of a drop. A copy or move from an archiver
 // (stage.Volatile) is staged: paths then lie in the staging folder staged,
-// orig are the source's own and places where those lay then. err is why staging failed; such a drop does
-// nothing but say so.
+// orig are the source's own, places where those lay then and marks what they
+// were (stage.Marks). err is why staging failed; such a drop does nothing but
+// say so.
 type dropped struct {
 	paths, orig, places []string
 
+	marks  []stage.Marks
 	staged string
 	err    error
 	// links: which links the menu of a right drag offers besides shortcuts
@@ -644,7 +646,7 @@ func stageDrop(paths []string) dropped {
 		return d
 	}
 	d.places = elevate.Places(paths) // before: what is staged comes from there
-	staged, dir, err := stageFiles(paths)
+	staged, marks, dir, err := stageFiles(paths)
 	if errors.Is(err, stage.ErrSourceDenied) {
 		dlog.Printf("drop: not staged, the job takes the originals: %v", err)
 		return d
@@ -654,7 +656,7 @@ func stageDrop(paths []string) dropped {
 		d.err = err
 		return d
 	}
-	d.paths, d.staged = staged, dir
+	d.paths, d.marks, d.staged = staged, marks, dir
 	return d
 }
 
@@ -677,7 +679,7 @@ func (u *Window) dropFiles(z dropZone, d dropped, e dnd.Effect) {
 		// moved completely.
 		s := job.Spec{Kind: job.Move, Sources: d.paths, Dest: z.dir, Staged: d.staged}
 		if d.staged != "" {
-			s.Origins = d.places
+			s.Origins, s.OriginMarks = d.places, d.marks
 		}
 		u.addJob(s, f)
 		return

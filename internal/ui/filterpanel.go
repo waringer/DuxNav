@@ -165,7 +165,7 @@ func (u *Window) layoutAdvPanel(gtx layout.Context, p paneParts) layout.Dimensio
 		a.load(l.AdvFilter(), true) // also a field with a bad text
 	}
 	if a.close.Clicked(gtx) {
-		u.closeAdvPanel(p)
+		u.runReported(gtx, cmdTarget{p: p, via: viaButton}, "Filter PANEL CLOSE")
 		return layout.Dimensions{}
 	}
 	if a.presets.Clicked(gtx) {

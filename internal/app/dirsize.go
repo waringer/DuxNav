@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"iter"
-	"maps"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -26,7 +25,8 @@ type DirSize struct {
 	Incomplete bool
 }
 
-// sizeWorkers is how many folder trees are walked at once.
+// sizeWorkers is how many folder trees are walked at once on each volume: a
+// network drive that does not answer holds up only its own.
 const sizeWorkers = 2
 
 // sizeProgressEvery is how often a running walk reports its numbers.
@@ -53,15 +53,30 @@ type DirSizes struct {
 	// tests replace it). It is called in the background: it can wait for a
 	// drive.
 	DriveType func(path string) platform.DriveType
-	types     map[string]platform.DriveType // by volume (volumeKey)
-	asked     map[string]bool               // volumes whose type was asked for
+	drives    map[string]*sizeDrive // by volume (winpath.VolumeKey)
+	dropped   bool                  // jobs were cancelled since the last Update
 
 	mu       sync.Mutex
 	queue    []*sizeJob
-	running  int // workers
+	running  map[string]int // workers by volume, none with 0
 	inbox    []sizeResult
-	newTypes map[string]platform.DriveType // answers for types
+	newTypes map[string]platform.DriveType // answers for drives
 }
+
+// sizeDrive is what is known of the type of a drive.
+type sizeDrive struct {
+	typ    platform.DriveType
+	known  bool // typ was answered
+	asking bool // a question runs; there is at most one
+	// stale: ask again (ForgetDrives). typ holds until the answer; that of a
+	// question running since before is out of date.
+	stale bool
+	at    time.Time // of the last answer
+}
+
+// driveAskAgain is how long after Windows did not know the type of a drive
+// it is asked again.
+var driveAskAgain = 5 * time.Second
 
 type sizeEntry struct {
 	path string
@@ -71,6 +86,7 @@ type sizeEntry struct {
 
 type sizeJob struct {
 	path   string
+	vol    string // winpath.VolumeKey of path
 	ctx    context.Context
 	cancel context.CancelFunc
 	// auto: asked for by RequestAuto, droppable; prio orders those (higher
@@ -104,29 +120,27 @@ type sizeResult struct {
 func NewDirSizes(p vfs.Provider, invalidate func()) *DirSizes {
 	return &DirSizes{fs: p, invalidate: invalidate, m: map[string]*sizeEntry{},
 		kept: map[string]keptAt{}, DriveType: platform.DriveTypeOf,
-		types: map[string]platform.DriveType{}, asked: map[string]bool{}}
+		drives: map[string]*sizeDrive{}, running: map[string]int{}}
 }
 
-// volumeKey is the volume of path as a map key; paths of one volume lie on
-// the same drive.
-func volumeKey(path string) string {
-	if vol := strings.ToLower(filepath.VolumeName(path)); vol != "" {
-		return vol
-	}
-	return string(filepath.Separator)
-}
-
-// AskDrive asks for the type of the drive of dir in the background, once
-// per volume; Update takes the answer.
+// AskDrive asks for the type of the drive of dir in the background; Update
+// takes the answer. It is asked once per volume, again after ForgetDrives
+// and, driveAskAgain later, if Windows did not know it. Call it each frame.
 func (s *DirSizes) AskDrive(dir string) {
 	if s == nil || dir == "" || IsPseudo(dir) {
 		return
 	}
-	vol := volumeKey(dir)
-	if s.asked[vol] {
+	vol := winpath.VolumeKey(dir)
+	d := s.drives[vol]
+	if d == nil {
+		d = &sizeDrive{}
+		s.drives[vol] = d
+	}
+	again := d.stale || d.typ == platform.DriveUnknown && time.Since(d.at) >= driveAskAgain
+	if d.asking || d.known && !again {
 		return
 	}
-	s.asked[vol] = true
+	d.asking, d.stale = true, false
 	typeOf := s.DriveType
 	go func() { // a drive that does not answer can hang here
 		t := typeOf(dir)
@@ -140,14 +154,44 @@ func (s *DirSizes) AskDrive(dir string) {
 	}()
 }
 
-// autoDrive reports whether the drive of dir is a local fixed drive or a
-// RAM disk, and whether that is known yet; if not, it asks.
-func (s *DirSizes) autoDrive(dir string) (ok, known bool) {
-	t, known := s.types[volumeKey(dir)]
-	if !known {
-		s.AskDrive(dir)
+// ForgetDrives has the types of all drives asked for again: a drive was
+// added, removed, connected or disconnected, so a letter may mean another
+// one. The types known hold until the answers.
+func (s *DirSizes) ForgetDrives() {
+	for _, d := range s.drives {
+		d.stale = true
 	}
-	return t == platform.DriveFixed || t == platform.DriveRAM, known
+}
+
+// takeTypes takes over the answers for the types of drives. Sizes on a drive
+// whose type changed are those of another drive and dropped.
+func (s *DirSizes) takeTypes(types map[string]platform.DriveType) {
+	for vol, t := range types {
+		d := s.drives[vol]
+		d.asking = false
+		if d.stale {
+			continue // AskDrive asks again
+		}
+		changed := d.known && d.typ != t
+		d.typ, d.known, d.at = t, true, time.Now()
+		if changed {
+			s.Invalidate(vol + string(filepath.Separator))
+		}
+		if t == platform.DriveUnknown {
+			time.AfterFunc(driveAskAgain, s.invalidate) // a frame to ask in
+		}
+	}
+}
+
+// autoDrive reports whether the drive of dir is a local fixed drive or a
+// RAM disk, and whether that is known yet; it asks if needed.
+func (s *DirSizes) autoDrive(dir string) (ok, known bool) {
+	s.AskDrive(dir)
+	d := s.drives[winpath.VolumeKey(dir)]
+	if d == nil {
+		return false, false
+	}
+	return d.typ == platform.DriveFixed || d.typ == platform.DriveRAM, d.known
 }
 
 // AutoAllowed reports whether folder sizes in dir may be computed
@@ -292,7 +336,7 @@ func (s *DirSizes) Request(path string) {
 
 // start queues the computation j for path.
 func (s *DirSizes) start(path string, j *sizeJob) {
-	j.path = path
+	j.path, j.vol = path, winpath.VolumeKey(path)
 	j.ctx, j.cancel = context.WithCancel(context.Background())
 	s.m[pathKey(path)] = &sizeEntry{path: path, job: j}
 	s.changed = append(s.changed, path)
@@ -310,9 +354,9 @@ func (s *DirSizes) start(path string, j *sizeJob) {
 		}
 		s.queue = slices.Insert(s.queue, i, j)
 	}
-	if s.running < sizeWorkers {
-		s.running++
-		go s.work()
+	if s.running[j.vol] < sizeWorkers {
+		s.running[j.vol]++
+		go s.work(j.vol)
 	}
 	s.mu.Unlock()
 }
@@ -413,6 +457,7 @@ func (s *DirSizes) InvalidateUp(path string) {
 func (s *DirSizes) drop(k string, e *sizeEntry) {
 	if e.job != nil {
 		e.job.cancel()
+		s.dropped = true
 		if e.job.auto {
 			s.autoJobs--
 		}
@@ -433,8 +478,13 @@ func (s *DirSizes) Update() {
 	s.mu.Lock()
 	in, types := s.inbox, s.newTypes
 	s.inbox, s.newTypes = nil, nil
+	if s.dropped {
+		// Behind walks that hang they would pile up.
+		s.dropped = false
+		s.queue = slices.DeleteFunc(s.queue, func(j *sizeJob) bool { return j.ctx.Err() != nil })
+	}
 	s.mu.Unlock()
-	maps.Copy(s.types, types)
+	s.takeTypes(types)
 	for _, r := range in {
 		e, ok := s.m[pathKey(r.job.path)]
 		if !ok || e.job != r.job {
@@ -464,7 +514,7 @@ func (s *DirSizes) Changed() []string {
 func (s *DirSizes) Idle() bool {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return s.running == 0 && len(s.inbox) == 0
+	return len(s.running) == 0 && len(s.inbox) == 0
 }
 
 func (s *DirSizes) post(r sizeResult) {
@@ -474,34 +524,44 @@ func (s *DirSizes) post(r sizeResult) {
 	s.invalidate()
 }
 
-// next takes the next computation from the queue (mu held): the earliest
-// asked for by Request, else the automatic one with the highest priority.
-// Cancelled ones go first, they end at once.
-func (s *DirSizes) next() *sizeJob {
-	best := 0
+// next takes the next computation on the volume vol from the queue (mu
+// held), nil if there is none: the earliest asked for by Request, else the
+// automatic one with the highest priority. Cancelled ones go first, they end
+// at once.
+func (s *DirSizes) next(vol string) *sizeJob {
+	best := -1
 	for i, j := range s.queue {
+		if j.vol != vol {
+			continue
+		}
 		if !j.auto || j.ctx.Err() != nil {
 			best = i
 			break
 		}
-		if j.prio > s.queue[best].prio {
+		if best < 0 || j.prio > s.queue[best].prio {
 			best = i
 		}
+	}
+	if best < 0 {
+		return nil
 	}
 	j := s.queue[best]
 	s.queue = slices.Delete(s.queue, best, best+1)
 	return j
 }
 
-func (s *DirSizes) work() {
+// work walks the folders waiting on the volume vol.
+func (s *DirSizes) work(vol string) {
 	for {
 		s.mu.Lock()
-		if len(s.queue) == 0 {
-			s.running--
+		j := s.next(vol)
+		if j == nil {
+			if s.running[vol]--; s.running[vol] == 0 {
+				delete(s.running, vol)
+			}
 			s.mu.Unlock()
 			return
 		}
-		j := s.next()
 		s.mu.Unlock()
 		if j.ctx.Err() == nil {
 			s.walk(j)

@@ -1340,7 +1340,7 @@ func TestMoveRemovesOrigins(t *testing.T) {
 
 	q := newQueue(t, Config{})
 	noErrors(t, run(t, q, Spec{Kind: Move, Sources: staged, Dest: dest, Policy: Skip,
-		Staged: filepath.Join(root, "staged"), Origins: orig}))
+		Staged: filepath.Join(root, "staged"), Origins: orig, OriginMarks: originMarks(t, orig...)}))
 	if exists(orig[0]) {
 		t.Error("original of the moved source stays")
 	}

@@ -20,7 +20,7 @@ A lister shows one folder. DuxNav has two of them:
 Each lister has its own tabs.
 - **Ctrl+T** opens a copy of the current tab, **Ctrl+W** closes it, **Ctrl+Tab** and **Ctrl+Shift+Tab** switch tabs. A double click on the free part of the tab bar opens a new tab, a middle click on a tab closes it.
 - A middle click on a folder opens it in a background tab; “Open in new tab” in its context menu opens it in a tab in front.
-- Drag a tab to reorder it. Drag it onto the other lister's tab bar or list to move it there, with its history, view and columns; hold Ctrl to copy it instead. The last tab of a lister is always copied. Esc cancels the drag. “Move to other lister” in the tab context menu does the same.
+- Drag a tab to reorder it, or move the current tab with **Alt+Shift+←** and **Alt+Shift+→** (`Tab MOVE`). Drag it onto the other lister's tab bar or list to move it there, with its history, view and columns; hold Ctrl to copy it instead. The last tab of a lister is always copied. Esc cancels the drag. “Move to other lister” in the tab context menu does the same.
 - The mouse wheel scrolls a tab bar that has more tabs than fit.
 - Whether a tab shows its close button ×, and whether a tab name includes the drive, can be set in the panel “Settings”.
 
@@ -29,7 +29,7 @@ Each lister has its own tabs.
 - **Locked, changes allowed:** you can navigate, but when you leave the tab or click it again, it returns to its folder.
 - “Close others” leaves locked tabs open. With the setting “Closing a locked tab” set to “Ask first” (page “Tabs” in [Settings](settings.md#tabs)), ×, middle click, Ctrl+W and “Close” ask before closing a locked tab.
 
-**Tab groups** (tab context menu “Groups”) save the tabs of one or both listers under a name. Loading a group replaces the current tabs; DuxNav first offers to save the current tabs as a group. Groups can be renamed and deleted from the same menu.
+**Tab groups** (tab context menu “Groups”) save the tabs of one or both listers under a name. Loading a group replaces the current tabs; DuxNav first offers to save the current tabs as a group. Groups can be renamed and deleted from the same menu. They are stored in `tabgroups.json`; while that file [cannot be read](configuration.md#files-that-cannot-be-read), groups can only be loaded.
 
 ### Session
 
@@ -82,7 +82,7 @@ In the tile views and in Power, images (JPEG, PNG, GIF, BMP, TIFF, WebP) show a 
 
 ### Columns and sorting
 
-- Click a column header to sort, click again to reverse. **Shift+click** adds a second and third sort level.
+- Click a column header to sort, click again to reverse. **Shift+click** adds a second and third sort level; by command, for example `Set SORT=type THEN=size`.
 - Folders always come first, in a [grouped](#grouping) list within their group. Names are sorted by the rules of a language (by default the system language; selectable in the panel “Settings”), with numbers by value: `file2` before `file10`.
 - Right-click a header to choose columns: Name, Size, Type, Modified, Created, Extension, Attributes, Hard links (column “Links”, see [Links](links.md#recognizing-hard-links)). “Reset columns” restores the defaults. The Recycle Bin, search results and This PC have columns of their own, shared by all tabs there.
 - Drag a header to move the column (Name stays first), drag the edge of a header to change the width. A double click on the edge fits that column to its content, Ctrl+double click fits all columns (also “Size all columns to fit” in the header menu).
@@ -98,7 +98,7 @@ In the tile views and in Power, images (JPEG, PNG, GIF, BMP, TIFF, WebP) show a 
 - As in Explorer: click, Ctrl+click, Shift+click, and the cursor keys with Shift.
 - **Rubber band:** drag outside the Name column (in the other views, next to icon and name). Shift adds, Ctrl inverts; the list scrolls at its edge.
 - **Ctrl+A** selects all, **Ctrl+I** inverts, **Ctrl+Space** toggles the cursor row.
-- **Ctrl+Plus** and **Ctrl+Minus** select and deselect by pattern: a wildcard such as `*.txt`, or `re:` followed by a regular expression.
+- **Ctrl+Plus** and **Ctrl+Minus** select and deselect by pattern: a wildcard such as `*.txt`, or `re:` followed by a regular expression. If the pattern is invalid, the reason appears below the field, which stays open.
 - **Ctrl+Shift+S** selects the same names as in the other lister.
 
 In Details view, the whole row belongs to the entry by default. With “Selection in Details view” set to “Only the icon and the name”, the area next to them is free space: a click there clears the selection, a drag starts a rubber band, a right click opens the folder's menu.
@@ -113,7 +113,13 @@ For filters by size, date or attributes see the panel [“Filter”](filter.md) 
 
 - **Ctrl+H** shows or hides hidden files, **Ctrl+Shift+H** system files.
 - **Ctrl+Alt+S** (or “Calculate size” in the context menu) calculates the size of the selected folders in the background; the size grows while it is counted. Sizes count when sorting by size and in the totals and stay until something in the folder changes or you press F5.
-- The switch “Folder sizes” in the tab context menu makes a tab calculate all its folder sizes by itself, visible ones first. This works on local drives only; new tabs inherit the switch.
+- The switch “Folder sizes” in the tab context menu makes a tab calculate all its folder sizes by itself, visible ones first. This works on local drives only; new tabs inherit the switch. If a drive letter is assigned anew or connected later, the switch follows without a restart.
+
+### Network drives that do not answer
+
+Windows can take a long time to give up on a drive that does not answer. Meanwhile the viewer, folder sizes and thumbnails keep working on other drives; only requests to the same drive or share wait. In the folder tree, pressing F5 repeatedly on such a folder starts no further attempts; once it answers, DuxNav reads it again.
+
+A local path that leads to a network drive through a junction or symbolic link counts as local here and can hold up the local drive.
 
 ### Special places
 
@@ -167,12 +173,12 @@ The tree on the left has the groups Favorites, User Folders, This PC and Network
 - A click opens a folder in the active lister, a double click or a click on ▸ expands it, a middle click opens it in a background tab.
 - The header above the tree collapses everything, switches following on and off, and hides the tree. **F8** shows or hides the tree, **Ctrl+Shift+E** moves the focus into it.
 - In the panel “Settings” you choose which groups appear and in which order, whether hidden and system folders show, and where the Recycle Bin appears.
-- F2 renames a folder or favorite, Del and Shift+Del delete a folder or remove a favorite.
+- F2 renames a folder or favorite, Del and Shift+Del delete a folder or remove a favorite. Favorites [follow](favorites.md#renamed-and-moved-folders) folders that DuxNav renames or moves.
 
 ## Path bar
 
 - Each segment of the path can be clicked. The ❯ after a segment opens a menu of its subfolders.
-- **Ctrl+L**, **F4** or a click on the free part of the path bar edits the path. Suggestions appear while you type; ↓ ↑ choose, Tab or → accept, Enter goes there, Esc closes. `%VAR%` and `~` are resolved. A file path opens the file's folder with the cursor on the file; nothing is run.
+- **Ctrl+L**, **F4** or a click on the free part of the path bar edits the path. Suggestions appear while you type; ↓ ↑ choose, Tab or → accept, Enter goes there, Esc closes. `%VAR%` and `~` are resolved, except in the part that already names the current folder. A file path opens the file's folder with the cursor on the file; nothing is run.
 - A relative path such as `sub` or `..\other` starts at the lister's folder, `\x` at the root of its drive (see [Relative paths](commands.md#relative-paths)).
 - ← → ↑ ⟳ go back, forward, up and reload. A right click on ← or → shows the history. The mouse buttons 4 and 5 also go back and forward.
 - Back and forward put the cursor on the entry it was on and the list where it stood, also in the icon views. Up does the same when you came down from the parent folder through this folder; otherwise the cursor goes to the folder you came from.

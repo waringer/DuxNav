@@ -4,6 +4,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
 )
 
@@ -36,7 +37,7 @@ func switchHolds(on bool, v string) bool {
 // setChecked is the Checked of Set.
 func setChecked(c *cmdCtx, a command.Args) bool {
 	u, l := c.u, c.p.l
-	needsList := a.Has("VIEW") || a.Has("SORT") || a.Has("SORTORDER") || a.Has("GROUP") || a.Has("HIDDEN") || a.Has("SYSTEM") || a.Has("FOLDERSIZES")
+	needsList := a.Has("VIEW") || a.Has("SORT") || a.Has("THEN") || a.Has("SORTORDER") || a.Has("GROUP") || a.Has("HIDDEN") || a.Has("SYSTEM") || a.Has("FOLDERSIZES")
 	if needsList && l == nil {
 		return false
 	}
@@ -48,6 +49,9 @@ func setChecked(c *cmdCtx, a command.Args) bool {
 	}
 	check("VIEW", func(v string) bool { m, ok := viewArgs[v]; return ok && l.View == m })
 	check("SORT", func(v string) bool { return l.Sort.Key == sortKey(v) })
+	check("THEN", func(v string) bool {
+		return slices.ContainsFunc(l.Sort.Levels()[1:], func(lv app.SortLevel) bool { return lv.Key == sortKey(v) })
+	})
 	check("SORTORDER", func(v string) bool { return v == "asc" && !l.Sort.Desc || v != "asc" && l.Sort.Desc })
 	check("GROUP", func(v string) bool { return l.Sort.Group == groupOf(v) })
 	check("HIDDEN", func(v string) bool { return switchHolds(l.ShowHidden, v) })

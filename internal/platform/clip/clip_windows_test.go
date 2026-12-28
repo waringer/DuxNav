@@ -10,13 +10,6 @@ import (
 	"time"
 )
 
-func TestDropFilesRoundtrip(t *testing.T) {
-	paths := []string{`C:\a b\Ümläut.txt`, `\server\share\x`, `D:\😀`}
-	if got := decodeDropFiles(encodeDropFiles(paths)); !slices.Equal(got, paths) {
-		t.Fatalf("%q", got)
-	}
-}
-
 func TestDecodeDIB(t *testing.T) {
 	// 2x2, 24 bit, bottom-up: bottom row red, blue; top row green, white.
 	b := make([]byte, 40, 40+16)

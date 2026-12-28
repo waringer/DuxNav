@@ -79,6 +79,8 @@ var defaultListBindings = append([]binding{
 	{"W", key.ModShortcut, 0, "Tab CLOSE"},
 	{key.NameTab, key.ModShortcut, 0, "Tab NEXT"},
 	{key.NameTab, key.ModShortcut | key.ModShift, 0, "Tab PREV"},
+	{key.NameLeftArrow, key.ModAlt | key.ModShift, 0, "Tab MOVE=left"},
+	{key.NameRightArrow, key.ModAlt | key.ModShift, 0, "Tab MOVE=right"},
 	{"Q", key.ModShortcut | key.ModShift, 0, "Tab QUESTION"},
 	{"D", key.ModShortcut, 0, "Favorite TOGGLE"},
 	{"J", key.ModShortcut, 0, "Jobs"},
@@ -176,15 +178,34 @@ func (u *Window) runReported(gtx layout.Context, x cmdTarget, line string) {
 	}
 }
 
+// runButton runs line on the active lister for a button of the window (a
+// panel or a dialog).
+func (u *Window) runButton(gtx layout.Context, line string) {
+	x := u.toolbarTarget()
+	x.via = viaButton
+	u.runReported(gtx, x, line)
+}
+
 // cmdItem adds menu item it that runs line on x: the key text comes from
 // the binding table, and the item is greyed out if the command has nothing
 // to do there.
 func (u *Window) cmdItem(b *menuBuilder, it widget.MenuItem, x cmdTarget, line string) {
+	bs := u.keys.list
+	if x.tree {
+		bs = u.keys.tree
+	}
+	u.cmdItemKeys(b, it, x, bs, line)
+}
+
+// pageItem is cmdItem for the menus of the pages of the panel "Settings":
+// line works on the page, bs are the keys of its section.
+func (u *Window) pageItem(b *menuBuilder, it widget.MenuItem, bs []binding, line string) {
+	u.cmdItemKeys(b, it, u.toolbarTarget(), bs, line)
+}
+
+// cmdItemKeys is cmdItem with the key text from bs.
+func (u *Window) cmdItemKeys(b *menuBuilder, it widget.MenuItem, x cmdTarget, bs []binding, line string) {
 	if it.Shortcut == "" { // the favorites menu shows the path there
-		bs := u.keys.list
-		if x.tree {
-			bs = u.keys.tree
-		}
 		it.Shortcut = shortcutIn(bs, line)
 	}
 	it.Disabled = it.Disabled || u.commandDisabled(x, line)

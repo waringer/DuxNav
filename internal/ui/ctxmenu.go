@@ -229,23 +229,25 @@ func readContextMenu() ctxMenuRead {
 // (u.ctxMenu is replaced, not changed). While an entry is edited
 // (ctxMenuBusy) it waits for that to end (applyPendingCtxMenu).
 func (u *Window) reloadContextMenu(r ctxMenuRead) {
+	if r.st.exists && r.st.readErr == nil && u.ctxMenuState.readErr == nil && u.ctxMenuOwn.Read(r.st.key, u.ctxMenuSaver.idle()) {
+		u.ctxMenuPending = nil // the file has what this window wrote again
+		return
+	}
 	if u.ctxMenuBusy() {
 		u.ctxMenuPending = &r
 		return
 	}
 	u.ctxMenuPending = nil
 	switch {
-	case r.st.exists && r.st.readErr == nil && u.ctxMenuState.readErr == nil && slices.Contains(u.ctxMenuOwn, r.st.key):
-		return
 	case !r.st.exists:
-		u.ctxMenu, u.ctxMenuState = nil, r.st
+		u.ctxMenu, u.ctxMenuState, u.ctxMenuOwn = nil, r.st, nil
 		u.closeConfigError(contextMenuFile)
 	case r.st.readErr != nil:
 		dlog.Errorf("context menu: %v", r.st.readErr)
 		u.ctxMenuState.readErr = r.st.readErr
 		u.showConfigError(contextMenuFile, configErrRead, "Context menu", fmt.Sprintf("%s cannot be read:\n%v\nThe own entries stay as they were until the file can be read again.", contextMenuFile, r.st.readErr))
 	default:
-		u.ctxMenu, u.ctxMenuState = r.es, r.st
+		u.ctxMenu, u.ctxMenuState, u.ctxMenuOwn = r.es, r.st, nil
 		if len(r.problems) > 0 {
 			for _, p := range r.problems {
 				dlog.Printf("context menu: %s", p)
@@ -277,8 +279,7 @@ func (u *Window) applyPendingCtxMenu() {
 // takePendingCtxMenu settles a reloaded contextmenu.json that waited
 // while an entry was changed here, before the change is saved: the change
 // replaces it, with a message, unless it is missing (written again by the
-// change), cannot be read (applied: nothing is written) or was written
-// here.
+// change) or cannot be read (applied: nothing is written).
 func (u *Window) takePendingCtxMenu() {
 	r := u.ctxMenuPending
 	if r == nil {
@@ -291,7 +292,6 @@ func (u *Window) takePendingCtxMenu() {
 		dlog.Errorf("context menu: %v", r.st.readErr)
 		u.ctxMenuState.readErr = r.st.readErr
 		u.showConfigError(contextMenuFile, configErrRead, "Context menu", fmt.Sprintf("%s cannot be read:\n%v\nThe own entries stay as they were until the file can be read again.", contextMenuFile, r.st.readErr))
-	case slices.Contains(u.ctxMenuOwn, r.st.key):
 	default:
 		dlog.Printf("context menu: changed outside while changed here; replaced")
 		u.showError("Context menu", fmt.Sprintf("%s was changed outside DuxNav while the context menu was changed here.\nThe change made here replaces it.", contextMenuFile))
@@ -309,7 +309,7 @@ func (u *Window) ctxMenuChanged() {
 	st.exists, st.plain = true, true
 	u.ctxMenu = st.good()
 	doc := st.doc()
-	noteOwn(&u.ctxMenuOwn, canonKey(doc))
+	u.ctxMenuOwn.Note(canonKey(doc))
 	u.ctxMenuSaver.save(doc)
 }
 

@@ -197,7 +197,7 @@ func (u *Window) keyPanelEvents(gtx layout.Context) {
 	for i := range p.btns {
 		if p.btns[i].Clicked(gtx) && u.keyActionEnabled(i) {
 			gtx.Execute(key.FocusCmd{Tag: tag})
-			u.keyPanelAction(gtx, i)
+			u.runButton(gtx, "Keymap "+keyPanelArgs[i])
 		}
 	}
 	if p.show && p.focusReq {
@@ -328,9 +328,7 @@ func (u *Window) keyContextMenu(pos image.Point) {
 		labels = mousePanelButtons
 	}
 	for act, label := range labels {
-		shortcut := shortcutIn(u.keys.keys, "Keymap "+keyPanelArgs[act])
-		b.add(dwidget.MenuItem{Label: label, Shortcut: shortcut, Disabled: !u.keyActionEnabled(act)},
-			func(gtx layout.Context) { u.keyPanelAction(gtx, act) })
+		u.pageItem(&b, dwidget.MenuItem{Label: label}, u.keys.keys, "Keymap "+keyPanelArgs[act])
 	}
 	u.openMenu(&b, pos)
 }

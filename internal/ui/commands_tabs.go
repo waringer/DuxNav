@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"fmt"
 	"slices"
 
 	"github.com/waringer/DuxNav/internal/app"
@@ -36,7 +37,9 @@ func favoriteTarget(c *cmdCtx, a command.Args) (what, path string, i int, ok boo
 	}
 	switch {
 	case a.Has("PATH"):
-		path = expandPath(a.String("PATH"))
+		if path, err = goPath(c.p.l.Path, a.Marked("PATH")); err != nil {
+			return what, "", -1, false, fmt.Errorf("%s: %w", "Favorite", err)
+		}
 	case c.tree:
 		n := c.node
 		if n == nil || !n.Navigable() {
@@ -55,7 +58,8 @@ func favoriteTarget(c *cmdCtx, a command.Args) (what, path string, i int, ok boo
 // favoriteEnabled: ADD of a favorite and REMOVE of another folder have
 // nothing to do; MOVE and ICON need a favorite, MOVE one that can move. In
 // the tree, REMOVE without PATH only removes a favorite node (Del on a
-// plain folder does nothing). MANAGE always works.
+// plain folder does nothing). While favorites.json cannot be read, nothing
+// changes them. MANAGE always works.
 func favoriteEnabled(c *cmdCtx, a command.Args) error {
 	what, _, i, ok, err := favoriteTarget(c, a)
 	if err != nil {
@@ -76,8 +80,11 @@ func favoriteEnabled(c *cmdCtx, a command.Args) error {
 	if what == "REMOVE" && c.tree && !a.Has("PATH") && (c.node == nil || c.node.Kind != app.NodeFavorite) {
 		off = true
 	}
-	if off {
+	switch {
+	case off:
 		return notHere("Favorite " + what)
+	case c.u.favorites.Err != nil && what != "MANAGE" && what != "MENU":
+		return fileLocked("Favorite "+what, app.FavoritesFile)
 	}
 	return nil
 }
@@ -125,7 +132,8 @@ func registerTabCommands(r *command.Registry[*cmdCtx]) {
 	r.Register(command.Spec[*cmdCtx]{
 		Name: "Tab",
 		Args: append(flags("NEW", "SELECT", "DUPLICATE", "CLOSE", "CLOSEOTHERS", "NEXT", "PREV", "COPYTOOTHER", "MOVETOOTHER", "QUESTION"),
-			command.ArgSpec{Name: "LOCK", Kind: command.Enum, Values: []string{"off", "locked", "changes", settingCycle}}),
+			command.ArgSpec{Name: "LOCK", Kind: command.Enum, Values: []string{"off", "locked", "changes", settingCycle}},
+			command.ArgSpec{Name: "MOVE", Kind: command.Enum, Values: []string{"left", "right", "first", "last"}}),
 		CheckArgs: oneOf("Tab", tabWhat...),
 		Run:       runTab,
 		Enabled:   tabEnabled,
@@ -165,21 +173,22 @@ func tabGroupTarget(c *cmdCtx, a command.Args) (what, name string, err error) {
 	if what == "SAVE" {
 		return what, "", nil
 	}
-	if c.u.groupsErr == nil {
-		if i := groupIndex(c.u.groups, a.String(what)); i >= 0 {
-			name = c.u.groups[i].Name
-		}
+	if i := groupIndex(c.u.groups, a.String(what)); i >= 0 {
+		name = c.u.groups[i].Name
 	}
 	return what, name, nil
 }
 
 // tabGroupEnabled: saving both sides needs the other lister; an unknown
-// group cannot be loaded, renamed or deleted.
+// group cannot be loaded, renamed or deleted. While tabgroups.json cannot
+// be read, groups can only be loaded.
 func tabGroupEnabled(c *cmdCtx, a command.Args) error {
 	what, name, err := tabGroupTarget(c, a)
 	switch {
 	case err != nil:
 		return nil // Run reports it
+	case c.u.groupsErr != nil && what != "LOAD":
+		return fileLocked("TabGroup "+what, tabGroupsFile)
 	case what == "SAVE":
 		if a.Has("BOTH") && !c.u.ws.Both() {
 			return errNoOther
@@ -208,7 +217,7 @@ func runTabGroup(c *cmdCtx, a command.Args) error {
 	return nil
 }
 
-var tabWhat = []string{"NEW", "SELECT", "DUPLICATE", "CLOSE", "CLOSEOTHERS", "NEXT", "PREV", "COPYTOOTHER", "MOVETOOTHER", "LOCK", "QUESTION"}
+var tabWhat = []string{"NEW", "SELECT", "DUPLICATE", "CLOSE", "CLOSEOTHERS", "NEXT", "PREV", "COPYTOOTHER", "MOVETOOTHER", "MOVE", "LOCK", "QUESTION"}
 
 // tabIndex returns the index of the tab of the command's lister in its
 // pane: the current tab for keys and the command bar, the clicked one for
@@ -217,15 +226,30 @@ func (c *cmdCtx) tabIndex() int {
 	return c.u.ws.Panes[c.p.idx].Index(c.p.l)
 }
 
-// tabEnabled: the last tab of a lister cannot be closed or moved away;
-// the other lister is needed to copy or move a tab there; QUESTION needs a
+// moveTo returns where Tab MOVE=dir puts tab t of n tabs; t itself if it is
+// there already.
+func moveTo(t, n int, dir string) int {
+	switch dir {
+	case "left":
+		return max(t-1, 0)
+	case "right":
+		return min(t+1, n-1)
+	case "first":
+		return 0
+	}
+	return n - 1
+}
+
+// tabEnabled: the last tab of a lister cannot be closed or moved away; MOVE
+// needs a place to go; the other lister is needed to copy or move a tab there; QUESTION needs a
 // tab with a question.
 func tabEnabled(c *cmdCtx, a command.Args) error {
 	what, err := one("Tab", a, tabWhat...)
 	if err != nil {
 		return nil // Run reports it
 	}
-	single := len(c.u.ws.Panes[c.p.idx].Tabs) == 1
+	n := len(c.u.ws.Panes[c.p.idx].Tabs)
+	single := n == 1
 	switch what {
 	case "QUESTION":
 		if _, _, ok := c.u.nextQuestion(); !ok {
@@ -244,6 +268,10 @@ func tabEnabled(c *cmdCtx, a command.Args) error {
 		}
 		if what == "MOVETOOTHER" && single {
 			return notHere("Tab " + what)
+		}
+	case "MOVE":
+		if t := c.tabIndex(); moveTo(t, n, a.String("MOVE")) == t {
+			return notHere("Tab MOVE")
 		}
 	case "CLOSE", "CLOSEOTHERS":
 		if single {
@@ -288,6 +316,8 @@ func runTab(c *cmdCtx, a command.Args) error {
 	case "MOVETOOTHER":
 		ws.MoveTabToPane(i, t, 1-i, ws.Panes[1-i].Current+1)
 		u.focusList = true
+	case "MOVE":
+		ws.MoveTab(i, t, moveTo(t, len(ws.Panes[i].Tabs), a.String("MOVE")))
 	case "LOCK":
 		v := a.String("LOCK")
 		if v == settingCycle {
