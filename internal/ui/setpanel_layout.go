@@ -384,6 +384,10 @@ func (u *Window) layoutSettingsForm(gtx layout.Context, off string) layout.Dimen
 				fy = u.layoutTreeList(gtx, k, off, fy, k == listGroups && !p.searching())
 				continue
 			}
+			if i == backupListItem {
+				fy = u.layoutBackupList(gtx, fy)
+				continue
+			}
 			if isActionItem(i) {
 				// The buttons of a section that follow each other in a row,
 				// below the name and help of the first, indented.

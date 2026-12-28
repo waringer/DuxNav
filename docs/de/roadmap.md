@@ -4,10 +4,6 @@
 
 Was geplant ist, ungefähr in dieser Reihenfolge. Pläne können sich ändern; nichts hier ist ein Terminversprechen.
 
-## Einstellungen sichern
-
-- Alle Einstellungen in eine Datei sichern und wiederherstellen, ganz oder in Teilen, etwa nur Tasten und Toolbars. Vor dem Wiederherstellen sichert DuxNav den aktuellen Stand.
-
 ## Übersetzung der Oberfläche
 
 - Die Oberfläche lässt sich übersetzen. Englisch bleibt eingebaut und ist der Rückfall; weitere Sprachen kommen als Dateien im Konfigurationsordner dazu (`lang/<Sprache>.json`), ohne DuxNav neu zu bauen. Deutsch wird die erste Übersetzung.

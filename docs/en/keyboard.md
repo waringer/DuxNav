@@ -178,6 +178,7 @@ Applies to all text fields: path bar, filter field, command line, dialogs, renam
 | Alt+M | “Multiple folders, one per line” in “New folders” |
 | Alt+A | “Do this for all further conflicts of this job” in “File already exists” |
 | Alt+V, Alt+C, Alt+S, Alt+G | “View”, “Columns”, “Sort”, “Group” in “Save as preset” |
+| Alt+A, Space | “Everything in the backup” in “Restore settings”; for the keys of the single parts see [Backup](backup.md#parts) |
 
 ## Default bindings
 

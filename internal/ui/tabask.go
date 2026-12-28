@@ -33,6 +33,7 @@ func copyDialog(dst *widget.Dialog, d widget.Dialog) {
 	dst.OptionKey, dst.OnOption, dst.Validate = d.OptionKey, d.OnOption, d.Validate
 	dst.AllMods, dst.Options, dst.Body = d.AllMods, d.Options, d.Body
 	dst.MarkBlanks = d.MarkBlanks
+	dst.OptionColumns, dst.OnOptions, dst.Note = d.OptionColumns, d.OnOptions, d.Note
 }
 
 // tabOpen reports whether l is a tab of a pane.
@@ -123,10 +124,11 @@ func (u *Window) tabError(l *app.Lister, title, text string) {
 }
 
 // cmdError shows "Command failed" for line on target x: in its tab, from
-// the folder tree in the window.
+// the folder tree in the window, as from a button of a panel, which hides
+// the tabs.
 func (u *Window) cmdError(x cmdTarget, line string, err error) {
 	text := line + "\n" + err.Error()
-	if x.tree {
+	if x.tree || x.via == viaButton && u.panelShown() {
 		u.showError("Command failed", text)
 		return
 	}

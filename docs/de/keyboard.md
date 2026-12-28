@@ -178,6 +178,7 @@ Gilt in allen Eingabefeldern: Pfadleiste, Filterfeld, Befehlszeile, Dialoge, Umb
 | Alt+M | „Multiple folders, one per line“ in „New folders“ |
 | Alt+A | „Do this for all further conflicts of this job“ in „File already exists“ |
 | Alt+V, Alt+C, Alt+S, Alt+G | „View“, „Columns“, „Sort“, „Group“ in „Save as preset“ |
+| Alt+A, Leertaste | „Everything in the backup“ in „Restore settings“; die Tasten der einzelnen Teile stehen unter [Backup](backup.md#teile) |
 
 ## Standardbelegung
 

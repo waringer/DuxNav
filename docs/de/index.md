@@ -27,6 +27,7 @@ Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Kn�
 - [Ansichts-Presets](presets.md): Ansicht, Spalten, Sortierung und Gruppierung mit Namen, `presets.json`
 - [Explorer ersetzen](explorer.md): Ordner, Laufwerke und Win+E in DuxNav, andere Dateimanager, was eingetragen wird
 - [Updates](updates.md): Prüfung auf neue Versionen, Installieren, Datenschutz
+- [Backup](backup.md): Einstellungen in eine ZIP-Datei sichern, ganz oder in Teilen wiederherstellen
 - [Fehlersuche](troubleshooting.md): Log, Hänger, Fehler melden
 - [Konfiguration](configuration.md): Konfigurationsordner, Dateien, JSON-Schemas, Dateien, die sich nicht lesen lassen
 

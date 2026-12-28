@@ -102,7 +102,8 @@ func TestSettingsSchemaValid(t *testing.T) {
 			"sortLanguage": "de-u-co-phonebk", "fullRowSelect": false, "runEachAsk": 7, "inexactNames": "direct", "confirmRecycle": true, "confirmNoBin": false, "markBlanks": false, "markExtBlanks": false},
 		"tabs": {"wheelDown": "right", "showDrive": false, "filterBanner": false},
 		"appearance": {"toolbarIcons": "large"},
-		"thumbnails": {"show": false, "cacheDir": "D:\\thumbs", "cacheSize": 2048}}`
+		"thumbnails": {"show": false, "cacheDir": "D:\\thumbs", "cacheSize": 2048},
+		"backup": {"dir": "D:\\backups"}}`
 	if err := validate(t, sch, all); err != nil {
 		t.Fatalf("all fields: %v", err)
 	}
@@ -146,6 +147,7 @@ func TestSettingsSchemaRejects(t *testing.T) {
 		{"thumbnails.cacheSize", 65537},
 		{"thumbnails.cacheSize", "big"},
 		{"thumbnails.other", 1},
+		{"backup.dir", 7},
 		{"tree.follow", "on"},
 		{"tree.groups", []any{map[string]any{"id": "nope", "show": true}}},
 		{"tree.groups", []any{map[string]any{"id": "network", "shown": true}}},

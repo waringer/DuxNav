@@ -545,6 +545,7 @@ var settingDefs = []settingDef{
 	explorerSetting,
 	autostartSetting,
 	startMinimizedSetting,
+	backupDirSetting,
 	{
 		page: setPageJobs, path: "jobs.autoOpen", label: "Open job window",
 		help:   "When a copy, move, delete or rename runs this long, its window opens by itself. A job ending with errors always opens its window; the status bar opens it any time.",
@@ -894,7 +895,7 @@ var setSections = []setSection{
 
 // setActionCount is the number of setActions (arrays of the panel by it
 // cannot use len: setAction refers to Window).
-const setActionCount = 10
+const setActionCount = 11
 
 // setActions are the buttons of the form, shown in their section or below
 // the settings of their page.
@@ -966,4 +967,5 @@ var setActions = [setActionCount]setAction{
 		},
 		note: thumbUsageNote,
 	},
+	backupAction,
 }

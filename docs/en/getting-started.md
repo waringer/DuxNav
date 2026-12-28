@@ -37,7 +37,7 @@ The operation follows Explorer and Directory Opus: double click or Enter opens, 
 
 ## Portable mode
 
-Put an empty file named `duxnav.portable` next to `duxnav.exe`. DuxNav then keeps all its files in a folder `config` next to the program instead of `%APPDATA%\DuxNav`. The folder is created on the first start. Existing settings are not copied over; copy the files from `%APPDATA%\DuxNav` yourself if you want to keep them.
+Put an empty file named `duxnav.portable` next to `duxnav.exe`. DuxNav then keeps all its files in a folder `config` next to the program instead of `%APPDATA%\DuxNav`. The folder is created on the first start. Existing settings are not copied over; to keep them, make a [backup](backup.md) before and restore it in portable mode, or copy the files from `%APPDATA%\DuxNav` yourself.
 
 See [Configuration](configuration.md) for the files in that folder.
 

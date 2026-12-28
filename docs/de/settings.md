@@ -10,7 +10,7 @@ Die Einstellungen stehen in `settings.json` im [Konfigurationsordner](configurat
 
 - **Kopfzeile:** „Settings“, der Pfad von `settings.json`, der Knopf ⓘ für den Dialog „About DuxNav“ und ×.
 - **Links** steht die Liste der Seiten, **rechts** die Einstellungen der gewählten Seite: je eine mit Name, einer Zeile Erklärung und ihren Optionen. Der Balken dazwischen ändert die Breite der Seitenliste.
-- **Seiten:** „Lister“, „Tabs“, „Tree“, „Jobs“, „Appearance“, „Diagnostics“, „Updates“, „System“, dann [Keyboard und Mouse](keymap.md#seiten-keyboard-und-mouse), [Toolbars](toolbars.md#seite-toolbars), [Context menu](contextmenu.md#seite-context-menu) und [Favorites](favorites.md#seite-favorites).
+- **Seiten:** „Lister“, „Tabs“, „Tree“, „Jobs“, „Appearance“, „Diagnostics“, „Updates“, „System“, „Backup“, dann [Keyboard und Mouse](keymap.md#seiten-keyboard-und-mouse), [Toolbars](toolbars.md#seite-toolbars), [Context menu](contextmenu.md#seite-context-menu) und [Favorites](favorites.md#seite-favorites).
 - **Eine Änderung gilt sofort** für alle Lister, Tab-Leisten und den Ordnerbaum und wird im Hintergrund gespeichert. In der Datei wird nur der geänderte Wert ersetzt; unbekannte Felder bleiben, Kommentare gehen verloren. Scheitert das Speichern, nennt ein Dialog den Grund.
 - Ist `settings.json` nicht lesbar, sagt das eine rote Zeile. Beim Start gelten dann die Standardwerte, nach einer Änderung von außen bleiben die bisherigen. Die Einstellungen sind grau, und nichts wird geschrieben, damit die Datei nicht überschrieben wird. Ist sie wieder lesbar, gilt sie sofort.
 
@@ -164,6 +164,17 @@ Darunter zeigt „Status“ den Stand der Prüfung, mit den Knöpfen **Check now
 
 „Replace the Explorer“ und „Start with Windows“ gibt es nur unter Windows; sie gelten nur für das eigene Benutzerkonto und brauchen keine Administratorrechte. Sie zeigen, was Windows eingetragen hat: DuxNav liest das im Hintergrund beim Start und beim Öffnen der Seite, bis dahin sind sie grau. „Start with Windows“ ist der Eintrag `DuxNav` unter `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`; Ausschalten entfernt ihn.
 
+## Backup
+
+| Einstellung | Optionen | `settings.json` |
+|---|---|---|
+| Folder for backups | Feld „Folder:“, **leer**: wohin [Backups](backup.md) kommen. Beim Tippen schlägt eine Liste Ordner vor wie in der Pfadleiste. Leer heißt der Ordner `backups` im [Konfigurationsordner](configuration.md#konfigurationsordner); auch ein relativer Pfad gilt ab dort. Darunter zeigt „In use: …“ den benutzten Ordner | `backup.dir`: ein Pfad oder fehlt |
+
+Darunter, keine Einstellungen:
+
+- **Back up now** (ein Knopf) schreibt alle Einstellungen in eine neue ZIP-Datei, wie [`Backup SAVE`](backup.md#sichern).
+- **Restore a backup:** die Liste der Backups in diesem Ordner, neueste zuerst. Enter, ein Doppelklick oder der Knopf **Restore…** stellt das gewählte wieder her; DuxNav fragt vorher und startet neu. Siehe [Wiederherstellen](backup.md#wiederherstellen).
+
 ## Einstellungen per Befehl
 
 `Settings` mit Pfaden ändert Einstellungen von einem Toolbar-Button, einer Taste oder der Befehlszeile aus, ohne das Panel zu öffnen; `Settings` ohne Pfad öffnet es. Pfade gehen nicht zusammen mit `PAGE`, `SEARCH` oder `CLOSE`. Der Schlüssel ist der Pfad in `settings.json` (Groß- und Kleinschreibung egal); mehrere Einstellungen passen in eine Zeile:
@@ -182,11 +193,11 @@ Bis Version `Alpha-2026-12-13.02` hieß dieser Befehl `Setting`. In eigenen `key
 - **Werte:**
   - **Schalter** (`lister.adminCopies`, `tree.follow`, `tree.showHidden`, `tree.showSystem`, `diagnostics.pprof`, `update.check`, `jobs.keepHardLinks`, `thumbnails.show`, `viewer.wrap`, `shell.replaceExplorer`, `system.autostart`, `system.startMinimized`): `toggle`, `on` oder `off`. Bei `shell.replaceExplorer` und `system.autostart` wirken `on` und `off` immer: `on` trägt das laufende Programm ein, auch anstelle einer anderen Kopie von DuxNav, und `off` entfernt auch die Reste eines teilweisen Eintrags.
   - **Ja/Nein als zwei Optionen** (`lister.fullRowSelect`, `lister.confirmRecycle`, `lister.confirmNoBin`, `lister.relativeDates`, `lister.markBlanks`, `lister.markExtBlanks`, `tabs.showDrive`, `tabs.filterBanner`, `tabs.confirmCloseLocked`): `true` oder `false` wie in der Datei, und wie ein Schalter `toggle`, `on` (`true`) oder `off` (`false`).
-  - **Auswahl:** ein Wert, wie ihn `settings.json` schreibt, z. B. `light`, `jump`, `start`, der Ordner eines eigenen Themes oder der Name einer Schrift (`appearance.font=` für die Systemschrift). Zahlen, soweit die Datei sie erlaubt; `lister.slowClick=nolimit` heißt ohne Zeitgrenze. `thumbnails.cacheDir=` ist der Standardordner; ein Pfad mit Komma geht nur im Panel.
+  - **Auswahl:** ein Wert, wie ihn `settings.json` schreibt, z. B. `light`, `jump`, `start`, der Ordner eines eigenen Themes oder der Name einer Schrift (`appearance.font=` für die Systemschrift). Zahlen, soweit die Datei sie erlaubt; `lister.slowClick=nolimit` heißt ohne Zeitgrenze. `thumbnails.cacheDir=` und `backup.dir=` sind der Standardordner; ein Pfad mit Komma geht nur im Panel.
   - **Eine Liste** `a,b,c`: Ist der aktuelle Wert darin, wird der nächste gewählt, nach dem letzten wieder der erste; sonst der erste.
   - **`next`, `prev`:** die nächste bzw. vorige Option des Panels; sie halten am Ende an.
   - **`cycle`:** die nächste Option wie `next`, aber nach der letzten wieder die erste; ist der aktuelle Wert keine der Optionen, die erste. Nie ausgegraut.
-- **Für Buttons** `toggle` bei Schaltern und Ja/Nein-Einstellungen, `cycle` bei allen anderen außer den freien Feldern `diagnostics.pprofPort` und `thumbnails.cacheDir`. Mit `next` bleibt ein Button am Ende ausgegraut. Ein Button oder Menüeintrag mit `Settings <Pfad>=<Wert>` erscheint gedrückt bzw. mit Haken, solange die Einstellung diesen Wert hat, siehe [Haken und gedrückte Buttons](toolbars.md#haken-und-gedrückte-buttons).
+- **Für Buttons** `toggle` bei Schaltern und Ja/Nein-Einstellungen, `cycle` bei allen anderen außer den freien Feldern `diagnostics.pprofPort`, `thumbnails.cacheDir` und `backup.dir`. Mit `next` bleibt ein Button am Ende ausgegraut. Ein Button oder Menüeintrag mit `Settings <Pfad>=<Wert>` erscheint gedrückt bzw. mit Haken, solange die Einstellung diesen Wert hat, siehe [Haken und gedrückte Buttons](toolbars.md#haken-und-gedrückte-buttons).
 - Die Änderung gilt sofort, wird wie im Panel gespeichert und erscheint im offenen Panel.
 - Ein ungültiger Wert ergibt einen Dialog, und keine der Einstellungen der Zeile ändert sich.
 - Der Befehl ist grau, wenn er nichts bewirken würde (z. B. `lister.rowRightClick` ohne Ganzzeilenauswahl oder `next` bei der letzten Option). Ist `settings.json` nicht lesbar, ändert er nichts und sagt das.

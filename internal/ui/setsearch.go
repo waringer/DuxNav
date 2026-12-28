@@ -26,6 +26,7 @@ type setSearchHits struct {
 	linkPage [linkPages]bool
 	// The buttons of setActions that match.
 	actions [setActionCount]bool
+	backups bool // the list of backups
 }
 
 // linkPages is the number of pages that the search links to: Keyboard,
@@ -50,6 +51,9 @@ func (h setSearchHits) count() int {
 		if ok {
 			n++
 		}
+	}
+	if h.backups {
+		n++
 	}
 	for k, c := range h.links {
 		if c == 0 && h.linkPage[k] {
@@ -136,6 +140,7 @@ func (u *Window) searchHits(q string) setSearchHits {
 	for k, a := range setActions {
 		h.actions[k] = matchesQuery(q, setPageNames[a.page], a.section, a.label, a.help, a.button)
 	}
+	h.backups = matchesQuery(q, setPageNames[setPageBackup], backupListLabel, backupListHelp, backupListButton)
 	return h
 }
 
@@ -155,7 +160,7 @@ func actionItem(k int) int { return -1 - treeListCount - linkPages - k }
 
 // isActionItem reports whether item of formItems is a button of
 // setActions; actionOf is its index.
-func isActionItem(item int) bool { return item <= actionItem(0) }
+func isActionItem(item int) bool { return item <= actionItem(0) && item > backupListItem }
 
 func actionOf(item int) int { return actionItem(0) - item }
 
@@ -178,13 +183,13 @@ const (
 )
 
 // formItems returns the settings the form shows, in their order: indices
-// into settingDefs, treeListItem, actionItem and linkItem. Without a
+// into settingDefs, treeListItem, actionItem, backupListItem and linkItem. Without a
 // search they are those of the page shown; with one, the hits, page by
 // page.
 func (p *setPanel) formItems() []int {
 	pages := []int{p.pages.Value}
 	if p.searching() {
-		pages = []int{setPageLister, setPageTabs, setPageTree, setPageJobs, setPageAppearance, setPageDiagnostics, setPageUpdates, setPageSystem}
+		pages = []int{setPageLister, setPageTabs, setPageTree, setPageJobs, setPageAppearance, setPageDiagnostics, setPageUpdates, setPageSystem, setPageBackup}
 	}
 	var items []int
 	for _, page := range pages {
@@ -210,6 +215,9 @@ func (p *setPanel) formItems() []int {
 			}
 		}
 		add("")
+		if page == setPageBackup && (!p.searching() || p.hits.backups) {
+			items = append(items, backupListItem)
+		}
 		for _, s := range setSections {
 			if s.page == page {
 				add(s.name)
@@ -235,6 +243,8 @@ func itemPage(item int) int {
 		return setPageTree
 	case isLinkItem(item):
 		return linkItemPage(item)
+	case item == backupListItem:
+		return setPageBackup
 	}
 	return settingDefs[item].page
 }
@@ -263,6 +273,8 @@ func (p *setPanel) itemTags(item int) []event.Tag {
 			return nil // grey
 		}
 		return []event.Tag{&p.actions[actionOf(item)].Clickable}
+	case item == backupListItem:
+		return p.backups.tags()
 	}
 	return p.stopTags(item)
 }
@@ -286,6 +298,8 @@ func (p *setPanel) itemFocused(item int) int {
 			return 0
 		}
 		return -1
+	case item == backupListItem:
+		return p.backups.focusedTag()
 	}
 	return p.stopFocused(item)
 }

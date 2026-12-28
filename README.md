@@ -29,6 +29,7 @@ An open-source file manager for Windows, built as a replacement for Explorer and
 - **Batch rename** with patterns and presets, **filters**, **recursive search** including file contents, **view presets**, **themes**.
 - **In place of Explorer, if you like:** folders and drives opened by Windows or other programs, and Win+E, open in DuxNav; it can start with Windows.
 - **Portable mode:** all settings next to the program.
+- **Backup:** all settings in one ZIP file, restored as a whole or in parts.
 - **Updates:** checks GitHub for new versions (if you agree) and installs them on request or at the next start.
 
 ## Getting started
@@ -47,6 +48,7 @@ An open-source file manager for Windows, built as a replacement for Explorer and
 - [Rename](docs/en/rename.md), [Filter](docs/en/filter.md), [Search](docs/en/search.md), [Grouping](docs/en/grouping.md), [View presets](docs/en/presets.md)
 - [Replacing the Explorer](docs/en/explorer.md): folders, drives and Win+E in DuxNav
 - [Updates](docs/en/updates.md): checking for new versions, installing them, privacy
+- [Backup](docs/en/backup.md): backing up and restoring the settings
 - [Troubleshooting](docs/en/troubleshooting.md): log, hangs, bug reports
 - [Configuration](docs/en/configuration.md): configuration folder and files
 - [All documentation](docs/en/index.md)

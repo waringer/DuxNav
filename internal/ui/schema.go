@@ -67,6 +67,7 @@ func settingsSchema() *config.Schema {
 		"thumbnails":  (&config.Schema{Type: "object", Description: "The thumbnails of the tile views and their cache (page Lister)."}).Closed(),
 		"viewer":      (&config.Schema{Type: "object", Description: "The viewer panel (page Lister)."}).Closed(),
 		"system":      (&config.Schema{Type: "object", Description: "DuxNav in Windows (page System)."}).Closed(),
+		"backup":      (&config.Schema{Type: "object", Description: "Backups of the configuration (page Backup)."}).Closed(),
 	}
 	for _, d := range settingDefs {
 		if d.external() {
@@ -165,6 +166,8 @@ func settingSchema(d settingDef) *config.Schema {
 	case d.path == "thumbnails.cacheDir":
 		s.Type = "string"
 		s.Description += " Empty (or none) is the folder \"thumbs\" in the cache folder of DuxNav."
+	case d.path == "backup.dir":
+		s.Type = "string"
 	case d.path == "thumbnails.cacheSize":
 		lo, hi := float64(1), float64(app.MaxThumbCacheSize)
 		s.Type, s.Minimum, s.Maximum = []string{"integer", "null"}, &lo, &hi

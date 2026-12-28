@@ -4,10 +4,6 @@ English | [Deutsch](../de/roadmap.md)
 
 What is planned, roughly in this order. Plans can change; nothing here is a promise of a date.
 
-## Backing up the settings
-
-- Save all settings to a file and restore them, as a whole or in parts, for example only keys and toolbars. Before restoring, DuxNav backs up the current state.
-
 ## Translating the interface
 
 - The interface can be translated. English stays built in and is the fallback; further languages come as files in the configuration folder (`lang/<language>.json`), without building DuxNav again. German will be the first translation.

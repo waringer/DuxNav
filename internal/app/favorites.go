@@ -1,6 +1,7 @@
 package app
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -194,6 +195,13 @@ func ReadFavorites() FavoritesRead {
 	return r
 }
 
+// CheckFavorites reports why this version cannot read data, a favorites.json
+// from elsewhere (a backup). data stays as it is.
+func CheckFavorites(data []byte) error {
+	var doc map[string]any
+	return config.Decode(bytes.Clone(data), &doc, favoritesMigrations)
+}
+
 // LoadFavorites reads favorites.json (ReadFavorites); changes are saved
 // back. A file that cannot be read gives an empty list and Err.
 func LoadFavorites() (*Favorites, error) {
@@ -205,11 +213,11 @@ func LoadFavorites() (*Favorites, error) {
 // be older than Items. Call it once for each r, in the order read
 // (OwnDocs.Read).
 func (f *Favorites) Own(r FavoritesRead) bool {
-	return r.Exists && r.Err == nil && f.Err == nil && f.own.Read(r.key, f.idle())
+	return r.Exists && r.Err == nil && f.Err == nil && f.own.Read(r.key, f.Idle())
 }
 
-// idle reports whether no save is running or waiting.
-func (f *Favorites) idle() bool {
+// Idle reports whether no save is running or waiting.
+func (f *Favorites) Idle() bool {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	return !f.busy

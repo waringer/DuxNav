@@ -25,6 +25,7 @@ internal/command/    command lines: parser, registry, placeholders (no UI)
 internal/job/        job queue for file operations, undo
 internal/rename/     rename engine: patterns, steps, conflicts, order (no disk access)
 internal/config/     configuration files: JSONC, versions, migration, schemas
+internal/backup/     backup of the configuration to a ZIP file and back (no UI)
 internal/vfs/        file system abstraction; vfs/local, vfs/recyclebin
 internal/icons/      file icons from the system, in the background, cached
 internal/elevate/    protocol for file system calls in the elevated helper
@@ -136,6 +137,7 @@ The commands themselves are registered in `internal/ui` (`commands_*.go`), becau
 - The UI watches the files and reloads them when they change on disk. A file that cannot be read keeps the last good state, and the pages that edit it are locked.
 - To tell its own writes from changes made outside, DuxNav remembers the last states it saved (`app.OwnDocs`). Once it has read one of them back, older ones count as changes from outside again, so a restored file applies.
 - A default toolbar with unchanged buttons is stored as a reference (`"default"`), not as a copy, so it gets the buttons of later versions.
+- A restore of a [backup](../backup.md) replaces the files only after the window is closed, in `cmd/duxnav`, when nothing reads or writes them any more; then DuxNav starts anew. The new process gets the outcome in the variable `DUXNAV_RESTORED`. A new configuration file needs an entry in `configWatches` (with `check`) and in `backupParts`, and its saver in `configSaved`.
 - Tests set the folder with `config.SetDir` and never touch the real configuration.
 
 The user's side of this is in [Configuration](../configuration.md).

@@ -37,7 +37,7 @@ Die Bedienung folgt dem Explorer und Directory Opus: Doppelklick oder Enter öff
 
 ## Portable-Modus
 
-Eine leere Datei `duxnav.portable` neben `duxnav.exe` schaltet ihn ein. DuxNav legt seine Dateien dann in einem Ordner `config` neben dem Programm ab statt in `%APPDATA%\DuxNav`. Der Ordner entsteht beim ersten Start. Vorhandene Einstellungen werden nicht übernommen; wer sie behalten will, kopiert die Dateien aus `%APPDATA%\DuxNav` selbst hinüber.
+Eine leere Datei `duxnav.portable` neben `duxnav.exe` schaltet ihn ein. DuxNav legt seine Dateien dann in einem Ordner `config` neben dem Programm ab statt in `%APPDATA%\DuxNav`. Der Ordner entsteht beim ersten Start. Vorhandene Einstellungen werden nicht übernommen; wer sie behalten will, macht vorher ein [Backup](backup.md) und stellt es im Portable-Modus wieder her oder kopiert die Dateien aus `%APPDATA%\DuxNav` selbst hinüber.
 
 Die Dateien in diesem Ordner beschreibt die [Konfiguration](configuration.md).
 

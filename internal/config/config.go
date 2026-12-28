@@ -225,6 +225,10 @@ func load(name string, v any, migrations []Migration, plain bool) (bool, error) 
 	return isPlain, err
 }
 
+// ReadFile reads the configuration file path as it is, failing if it is
+// larger than Load takes.
+func ReadFile(path string) ([]byte, error) { return readLimited(path, maxConfigSize) }
+
 // readLimited reads the file path, failing if it is larger than limit.
 func readLimited(path string, limit int64) ([]byte, error) {
 	f, err := os.Open(path)
@@ -344,6 +348,15 @@ func Save(name string, v any) error {
 		return err
 	}
 	return writeAtomic(filepath.Join(dir, name), data)
+}
+
+// WriteFile writes data as it is to the configuration file path, as Save
+// does, creating its folder if need be.
+func WriteFile(path string, data []byte) error {
+	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+		return err
+	}
+	return writeAtomic(path, data)
 }
 
 // writeTo writes data to f; replaced in tests.

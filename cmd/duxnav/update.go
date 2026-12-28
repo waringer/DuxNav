@@ -18,17 +18,21 @@ import (
 // flag ends it at once (flag.Parse), without a console to say so.
 const updatedFromEnv = "DUXNAV_UPDATED_FROM"
 
-// takeUpdatedFrom returns the version an update replaced ("" if none) and
-// removes it from the environment, so programs DuxNav starts do not get it.
-func takeUpdatedFrom() string {
-	v := os.Getenv(updatedFromEnv)
-	os.Unsetenv(updatedFromEnv)
+// restoredEnv passes on in the same way what came of a restore of the
+// configuration (ui.Restore.Apply).
+const restoredEnv = "DUXNAV_RESTORED"
+
+// takeEnv returns the environment variable name ("" if it is not set) and
+// removes it, so programs DuxNav starts do not get it.
+func takeEnv(name string) string {
+	v := os.Getenv(name)
+	os.Unsetenv(name)
 	return v
 }
 
 // updateCommand starts exe with paths, after an update telling it the
-// version from.
-func updateCommand(exe, from string, paths []string) *exec.Cmd {
+// version from, after a restore what came of it (restored).
+func updateCommand(exe, from, restored string, paths []string) *exec.Cmd {
 	var args []string
 	if len(paths) > 0 {
 		args = append(args, "--")
@@ -38,6 +42,9 @@ func updateCommand(exe, from string, paths []string) *exec.Cmd {
 	cmd.Env = os.Environ()
 	if from != "" {
 		cmd.Env = append(cmd.Env, updatedFromEnv+"="+from)
+	}
+	if restored != "" {
+		cmd.Env = append(cmd.Env, restoredEnv+"="+restored)
 	}
 	return cmd
 }
@@ -93,9 +100,9 @@ func installUpdate() (exe, from string, ok bool) {
 }
 
 // startUpdated starts exe with paths, after an update telling it the
-// version from; a failure is shown in a message box, the window is gone.
-func startUpdated(exe, from string, paths []string) {
-	cmd := updateCommand(exe, from, paths)
+// version from, after a restore what came of it; a failure is shown in a message box, the window is gone.
+func startUpdated(exe, from, restored string, paths []string) {
+	cmd := updateCommand(exe, from, restored, paths)
 	if err := cmd.Start(); err != nil {
 		log.Printf("update: starting %s: %v", exe, err)
 		instance.Alert(fmt.Sprintf("DuxNav cannot be started again: %v", err))

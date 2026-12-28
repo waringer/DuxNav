@@ -157,6 +157,9 @@ func (f *File) Seek(off int64, whence int) (int64, error) {
 	return n, Err(err)
 }
 
+// Sync writes what the system still holds of the file to the disk.
+func (f *File) Sync() error { return Err(f.f.Sync()) }
+
 func (f *File) Stat() (fs.FileInfo, error) {
 	fi, err := f.f.Stat()
 	return fi, Err(err)

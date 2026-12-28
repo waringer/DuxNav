@@ -28,6 +28,7 @@ const (
 	setPageDiagnostics
 	setPageUpdates
 	setPageSystem
+	setPageBackup
 	setPageKeyboard
 	setPageMouse
 	setPageToolbars
@@ -36,8 +37,8 @@ const (
 )
 
 var (
-	setPageNames = [...]string{"Lister", "Tabs", "Tree", "Jobs", "Appearance", "Diagnostics", "Updates", "System", "Keyboard", "Mouse", "Toolbars", "Context menu", "Favorites"}
-	setPageArgs  = [...]string{"lister", "tabs", "tree", "jobs", "appearance", "diagnostics", "updates", "system", "keyboard", "mouse", "toolbars", "contextmenu", "favorites"}
+	setPageNames = [...]string{"Lister", "Tabs", "Tree", "Jobs", "Appearance", "Diagnostics", "Updates", "System", "Backup", "Keyboard", "Mouse", "Toolbars", "Context menu", "Favorites"}
+	setPageArgs  = [...]string{"lister", "tabs", "tree", "jobs", "appearance", "diagnostics", "updates", "system", "backup", "keyboard", "mouse", "toolbars", "contextmenu", "favorites"}
 )
 
 // isKeySetPage reports whether page of the panel "Settings" is a page of
@@ -111,6 +112,8 @@ type setPanel struct {
 	actionOff     [setActionCount]bool   // grey: nothing to do
 	actionX       [setActionCount]int    // left edge of the button in the form, as drawn
 	actionNote    [setActionCount]string // the note drawn above the row (tests)
+	// The backups on page Backup (backuplist.go).
+	backups backupList
 	// The folders that complete a field for a folder (settingDef.dir):
 	// dirField is the field the list is for.
 	dirComp  dwidget.Completer

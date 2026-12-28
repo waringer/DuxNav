@@ -229,10 +229,16 @@ func sortKey(s string) app.SortKey {
 	return app.ByName
 }
 
-// Snapshot returns the current session.
+// Snapshot returns the current session, for saving it: a window moved
+// before no longer counts as moved.
 func (u *Window) Snapshot() Session {
-	ws := u.ws
 	u.moved.Store(false)
+	return u.session()
+}
+
+// session returns the current session.
+func (u *Window) session() Session {
+	ws := u.ws
 	if u.hook != nil {
 		if p := u.hook.placement(); p != nil {
 			u.placement = p
