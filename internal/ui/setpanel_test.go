@@ -20,6 +20,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -308,7 +309,7 @@ func TestSettingsPanel(t *testing.T) {
 	if m := savedSettings(t, u, file); m["lister"].(map[string]any)["typeAhead"] != app.TypeAheadJump {
 		t.Fatalf("saved %v", m)
 	}
-	if err := os.Remove(file); err != nil {
+	if err := testtemp.Remove(file); err != nil {
 		t.Fatal(err)
 	}
 	d.click(d.optionPoint(0, 1))

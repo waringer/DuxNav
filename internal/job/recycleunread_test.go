@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"io/fs"
-	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -12,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -281,7 +281,7 @@ func TestRecycleUnreadableWorks(t *testing.T) {
 // nor when it went while the job asked.
 func TestRecycleGone(t *testing.T) {
 	srcs := threeFiles(t)
-	os.Remove(srcs[0])
+	testtemp.Remove(srcs[0])
 	var calls atomic.Int32
 	q := newQueue(t, Config{Recycle: func(context.Context, []string, func(string, string)) error {
 		calls.Add(1)
@@ -291,7 +291,7 @@ func TestRecycleGone(t *testing.T) {
 	if fl := failure(t, q, id); fl.Path != srcs[1] {
 		t.Fatalf("failure %+v", fl)
 	}
-	os.Remove(srcs[1])
+	testtemp.Remove(srcs[1])
 	q.Answer(id, Retry)
 	i := wait(t, q, id) // hangs if it asks again
 	noErrors(t, i)

@@ -6,7 +6,6 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -48,7 +47,7 @@ func ListFolderFiles(ctx context.Context, p vfs.Provider, dir string, vis Visibi
 	all := slices.Contains(exts, "*")
 	if dir == ThisPC {
 		var out []Folder
-		for _, d := range platform.Drives() {
+		for _, d := range listDrives() {
 			out = append(out, Folder{Name: d.DisplayName(), Path: d.Root})
 		}
 		return out, nil

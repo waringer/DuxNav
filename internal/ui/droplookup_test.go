@@ -16,6 +16,8 @@ import (
 // assumes no junction until the answers are there. A new drag does not ask
 // again while the first question still runs.
 func TestDropOverSlowVolume(t *testing.T) {
+	defer func(old time.Duration) { dropLookupWait = old }(dropLookupWait)
+	dropLookupWait = 50 * time.Millisecond
 	d, root, src := dropDriver(t)
 	d.settleFocus()
 	tg := newDropTarget(d.u)

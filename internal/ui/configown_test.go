@@ -11,6 +11,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // ownFile is a configuration file changed in DuxNav: set changes it to one
@@ -262,9 +263,7 @@ func TestOwnWritePutBackWaits(t *testing.T) {
 // TestWatchOwnWritePutBack: the same with the watcher itself.
 func TestWatchOwnWritePutBack(t *testing.T) {
 	d, files := ownDriver(t)
-	u := d.u
-	t.Cleanup(u.watchConfig())
-	time.Sleep(100 * time.Millisecond) // the watcher is up
+	d.watchConfig()
 	f := files[slices.IndexFunc(files, func(f ownFile) bool { return f.file == app.SettingsFile })]
 	var a string
 	for _, s := range []string{"A", "B"} {
@@ -310,7 +309,7 @@ func TestFavoritesSaveError(t *testing.T) {
 	if got := favNames(d); !slices.Equal(got, []string{"One", "beta"}) {
 		t.Fatalf("kept %v", got)
 	}
-	if err := os.Remove(p); err != nil {
+	if err := testtemp.Remove(p); err != nil {
 		t.Fatal(err)
 	}
 	u.favorites.Rename(1, "Two")

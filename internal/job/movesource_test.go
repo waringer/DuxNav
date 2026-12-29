@@ -73,8 +73,7 @@ func TestMoveRetryKeepsChangedSource(t *testing.T) {
 					}
 				}
 				f.fixed.Store(true)
-				q.Answer(id, Retry)
-				time.Sleep(50 * time.Millisecond) // the question answered goes
+				answer(t, q, id, Retry)
 				if !change {
 					noErrors(t, wait(t, q, id))
 				} else {
@@ -82,8 +81,7 @@ func TestMoveRetryKeepsChangedSource(t *testing.T) {
 						if e := failure(t, q, id); !errors.Is(e.Err, errSourceChanged) || e.CanRetry {
 							t.Fatalf("asked about %+v", e)
 						}
-						q.Answer(id, SkipError)
-						time.Sleep(50 * time.Millisecond)
+						answer(t, q, id, SkipError)
 					}
 					if i := wait(t, q, id); len(i.Errors) != len(names) {
 						t.Fatalf("errors %v", i.Errors)

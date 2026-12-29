@@ -19,6 +19,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/backup"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // putBackups writes backups made n, n-1 … 1 days after backupNow to dir and
@@ -185,7 +186,7 @@ func TestBackupListRead(t *testing.T) {
 	}
 
 	// The panel opens again at this page; the search shows it too.
-	if err := os.Remove(first); err != nil {
+	if err := testtemp.Remove(first); err != nil {
 		t.Fatal(err)
 	}
 	run("Settings CLOSE")
@@ -264,7 +265,7 @@ func TestBackupListEmpty(t *testing.T) {
 	d.cancelRestore(paths[0])
 
 	// Gone meanwhile: a dialog, and the list without it.
-	if err := os.Remove(paths[0]); err != nil {
+	if err := testtemp.Remove(paths[0]); err != nil {
 		t.Fatal(err)
 	}
 	d.click(d.backupRow(0))
@@ -284,7 +285,7 @@ func TestBackupListEmpty(t *testing.T) {
 	d.now += time.Second
 	d.click(d.backupRow(0))
 	d.settleFocus()
-	if err := os.Remove(paths[0]); err != nil || !b.focused {
+	if err := testtemp.Remove(paths[0]); err != nil || !b.focused {
 		t.Fatal(err, b.focused)
 	}
 	u.readBackups()

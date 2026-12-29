@@ -636,7 +636,7 @@ func TestJobViewSkip(t *testing.T) {
 	deadline := time.Now().Add(5 * time.Second)
 	for {
 		snap := q.Snapshot()
-		if k := slices.IndexFunc(snap, func(i job.Info) bool { return i.ID == id }); k >= 0 && canSkip(snap[k]) {
+		if k := slices.IndexFunc(snap, func(i job.Info) bool { return i.ID == id }); k >= 0 && canSkip(snap[k]) && snap[k].CurrentDone == 500 { // held by holdFS
 			break
 		}
 		if time.Now().After(deadline) {

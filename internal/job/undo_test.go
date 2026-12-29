@@ -15,7 +15,7 @@ import (
 // removeRecycle is a recycle bin that deletes.
 func removeRecycle(_ context.Context, ps []string, done func(orig, bin string)) error {
 	for _, p := range ps {
-		if err := os.RemoveAll(p); err != nil {
+		if err := testtemp.RemoveAll(p); err != nil {
 			return err
 		}
 		done(p, "")
@@ -32,7 +32,7 @@ func binRecycle(bin string) func(context.Context, []string, func(orig, bin strin
 			n++
 			name := fmt.Sprintf("%06d%s", n, filepath.Ext(p))
 			r := filepath.Join(bin, "$R"+name)
-			if err := os.Rename(p, r); err != nil {
+			if err := testtemp.Rename(p, r); err != nil {
 				return err
 			}
 			os.WriteFile(filepath.Join(bin, "$I"+name), []byte(p), 0o644)
@@ -233,7 +233,7 @@ func TestUndo(t *testing.T) {
 		if i.Files != 2 || i.FilesDone != 2 {
 			t.Fatalf("progress %d/%d", i.FilesDone, i.Files)
 		}
-		os.RemoveAll(src) // the folder of the entries is gone too
+		testtemp.RemoveAll(src) // the folder of the entries is gone too
 		noErrors(t, undone(t, q, i))
 		if got := tree(t, src); !slices.Equal(got, sampleTree) {
 			t.Fatalf("src %v", got)
@@ -248,7 +248,7 @@ func TestUndo(t *testing.T) {
 		os.Mkdir(bin, 0o755)
 		q := newQueue(t, Config{Recycle: binRecycle(bin)})
 		i := run(t, q, Spec{Kind: Recycle, Sources: two(src)})
-		os.Remove(i.Undo[1].To) // f.txt
+		testtemp.Remove(i.Undo[1].To) // f.txt
 		u := undone(t, q, i)
 		if len(u.Errors) != 1 || !errors.Is(u.Errors[0].Err, errNotInBin) || u.Errors[0].Path != filepath.Join(src, "f.txt") {
 			t.Fatalf("errors %+v", u.Errors)

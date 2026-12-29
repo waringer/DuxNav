@@ -5,7 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"strings"
 	"sync/atomic"
 	"testing"
 	"time"
@@ -17,6 +16,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/job"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -33,6 +33,13 @@ func (d *uiDriver) waitFor(what string, cond func() bool) {
 		case <-d.dirty:
 		case <-time.After(20 * time.Millisecond):
 		case <-deadline:
+			if d.u.jobs.q != nil {
+				for _, i := range d.u.jobs.q.Snapshot() {
+					if i.Failure != nil || len(i.Errors) > 0 {
+						d.t.Logf("job %d: asks %+v, errors %v", i.ID, i.Failure, i.Errors)
+					}
+				}
+			}
 			d.t.Fatalf("timeout waiting for %s", what)
 		}
 	}
@@ -504,7 +511,7 @@ func TestTreeAfterPaste(t *testing.T) {
 // indexer.
 func retryInUse(q *job.Queue) {
 	for _, i := range q.Snapshot() {
-		if f := i.Failure; f != nil && f.CanRetry && inUse(f.Err) {
+		if f := i.Failure; f != nil && f.CanRetry && testtemp.Held(f.Err) {
 			q.Answer(i.ID, job.Retry)
 		}
 	}
@@ -546,7 +553,7 @@ func TestTreeRenameFolder(t *testing.T) {
 	d.waitFor("renamed", func() bool {
 		// Something may have the folder open for a moment (see retryInUse):
 		// the editor is back with the reason, try again.
-		if u.tree.view.Renaming() && strings.Contains(u.tree.view.RenameError(), inUseText()) {
+		if u.tree.view.Renaming() && inUseHint(u.tree.view.RenameError()) {
 			d.key(key.NameReturn, 0)
 		}
 		return exists(filepath.Join(c, "inner")) && !exists(a)

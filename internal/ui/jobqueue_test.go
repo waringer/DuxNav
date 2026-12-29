@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -23,9 +24,11 @@ import (
 type heldFS struct {
 	local.FS
 	open chan struct{}
+	held atomic.Int32 // copies begun: only these can be skipped
 }
 
 func (f *heldFS) CopyFile(ctx context.Context, src, dst string, ow bool, pr func(int64, int64)) error {
+	f.held.Add(1)
 	select {
 	case <-f.open:
 	case <-ctx.Done():

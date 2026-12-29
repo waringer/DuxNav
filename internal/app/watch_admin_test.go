@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -178,7 +179,7 @@ func TestWatchAsAdminEnds(t *testing.T) {
 // Its watch may end with an error, as that of the helper does.
 func TestWatchAsAdminDeleted(t *testing.T) {
 	h, a, w, sub, _ := watchedTree(t)
-	if err := os.RemoveAll(sub); err != nil {
+	if err := testtemp.RemoveAll(sub); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Lstat(sub); errors.Is(err, fs.ErrNotExist) {

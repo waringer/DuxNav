@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // keymapWith returns keymap.json with "$schema" and section sec as v.
@@ -179,7 +180,7 @@ func TestKeymapSchemaRef(t *testing.T) {
 		t.Fatalf("written file: %v", err)
 	}
 
-	if err := os.Remove(u.keymapState.path); err != nil {
+	if err := testtemp.Remove(u.keymapState.path); err != nil {
 		t.Fatal(err)
 	}
 	u.reloadKeymap(readKeymap())

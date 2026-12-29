@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/waringer/DuxNav/internal/platform/winpath"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -357,7 +358,9 @@ func TestFollowLoadsOnce(t *testing.T) {
 		moves = append(moves, Move{filepath.Join(root, fmt.Sprint("m", i)), filepath.Join(root, fmt.Sprint("m", i+1))})
 	}
 	last := moves[len(moves)-1].To
-	renameDir(t, moves[0].From, last)
+	if err := testtemp.Rename(moves[0].From, last); err != nil {
+		t.Fatal(err)
+	}
 	gen := l.gen
 	h.w.MovedInOrder(moves)
 	if l.gen != gen+1 {
@@ -374,7 +377,7 @@ func TestFollowLoadsOnce(t *testing.T) {
 	for i := range 12 {
 		gone = append(gone, filepath.Join(last, fmt.Sprint("x", i)))
 	}
-	if err := os.RemoveAll(last); err != nil {
+	if err := testtemp.RemoveAll(last); err != nil {
 		t.Fatal(err)
 	}
 	h.settle(t)

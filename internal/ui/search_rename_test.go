@@ -12,6 +12,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/job"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // renameSearch is a search below a searchRoot, with the hits at paths
@@ -110,7 +111,7 @@ func TestSearchRenamePatternConflict(t *testing.T) {
 // hits in other folders.
 func TestSearchRenamePatternUnreadable(t *testing.T) {
 	d, _, root := renameSearch(t, "Search *.txt", "a.txt", `sub\b.txt`)
-	if err := os.RemoveAll(filepath.Join(root, "sub")); err != nil {
+	if err := testtemp.RemoveAll(filepath.Join(root, "sub")); err != nil {
 		t.Fatal(err)
 	}
 	d.runReported("Rename PATTERN=x{ext}")
@@ -348,7 +349,7 @@ func TestSearchRenamePanelReading(t *testing.T) {
 // off.
 func TestSearchRenamePanelUnreadable(t *testing.T) {
 	d, l, root := renameSearch(t, "Search *.txt", "a.txt", `sub\b.txt`)
-	if err := os.RemoveAll(filepath.Join(root, "sub")); err != nil {
+	if err := testtemp.RemoveAll(filepath.Join(root, "sub")); err != nil {
 		t.Fatal(err)
 	}
 	r := &d.u.renamePanel
@@ -377,7 +378,7 @@ func TestSearchRenamePanelReturns(t *testing.T) {
 	d.runLine("Rename PANEL PATTERN=x_{name}{ext}")
 	d.waitHits()
 	// The deepest goes first: a.txt is gone, b.txt is renamed before.
-	if err := os.Remove(filepath.Join(root, "a.txt")); err != nil {
+	if err := testtemp.Remove(filepath.Join(root, "a.txt")); err != nil {
 		t.Fatal(err)
 	}
 	d.u.runRenamePanel()
@@ -458,7 +459,7 @@ func TestSearchRenameRecursiveRefused(t *testing.T) {
 	}
 	d.tq().Close()
 	l.Path = path
-	if err := os.RemoveAll(filepath.Join(root, "sub")); err != nil {
+	if err := testtemp.RemoveAll(filepath.Join(root, "sub")); err != nil {
 		t.Fatal(err)
 	}
 	// Both in one frame: the list still shows the folder.

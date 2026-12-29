@@ -31,6 +31,21 @@ func watchActive(dir string, on bool) {
 	}
 }
 
+// watchConfig starts the watcher of the configuration until the test ends
+// and waits until it is registered: changes before that are never reported.
+func (d *uiDriver) watchConfig() {
+	d.t.Helper()
+	k := watchKey(filepath.Dir(d.u.settingsPath))
+	count := func() int {
+		watched.mu.Lock()
+		defer watched.mu.Unlock()
+		return watched.n[k]
+	}
+	before := count()
+	d.t.Cleanup(d.u.watchConfig())
+	d.waitFor("the watch of the configuration", func() bool { return count() > before })
+}
+
 // unwatched tells whether a shown lister of a folder is not watched yet:
 // the watch starts in a goroutine after loading, and changes before it are
 // never reported. Both panes may show the same folder, each with its watch.

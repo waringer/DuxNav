@@ -190,7 +190,7 @@ func TestRetryFailed(t *testing.T) {
 				}
 			}
 			for _, p := range ps {
-				os.Remove(p)
+				testtemp.Remove(p)
 			}
 			return nil
 		}})

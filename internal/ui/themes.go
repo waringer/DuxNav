@@ -99,8 +99,8 @@ func themeIcons(s *app.Settings, themes []customTheme) *uiicons.Overrides {
 type themeList struct {
 	themes []customTheme
 	dirs   []string
-	// incomplete: a folder has no theme.json, maybe for a moment while an
-	// editor saves it.
+	// incomplete: a folder has no theme.json or it cannot be read, maybe for
+	// a moment while an editor saves it or its folder is being deleted.
 	incomplete bool
 }
 
@@ -162,7 +162,9 @@ func readThemeList() themeList {
 			continue
 		}
 		t := customTheme{id: id, label: id}
-		if err == nil {
+		if err != nil {
+			l.incomplete = true
+		} else {
 			var f theme.File
 			f, t.problems, err = theme.Parse(data)
 			t.base, t.colors = f.Base, f.Colors

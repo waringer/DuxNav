@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/waringer/DuxNav/internal/job"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // A job that moved, renamed or deleted many entries: tab, history and
@@ -65,9 +66,9 @@ func TestJobDoneManyEntries(t *testing.T) {
 		}
 		var err error
 		if tc.to == "" {
-			err = os.RemoveAll(sub)
+			err = testtemp.RemoveAll(sub)
 		} else {
-			err = os.Rename(sub, tc.to)
+			err = testtemp.Rename(sub, tc.to)
 		}
 		if err != nil {
 			t.Fatal(err)
@@ -82,7 +83,7 @@ func TestJobDoneManyEntries(t *testing.T) {
 		d.u.ws.SelectTab(0, slices.Index(d.u.ws.Panes[0].Tabs, in))
 		d.waitFor("tab in "+tc.tab, func() bool { return in.Path == tc.tab && !in.Loading })
 		if tc.to != "" {
-			if err := os.RemoveAll(tc.to); err != nil {
+			if err := testtemp.RemoveAll(tc.to); err != nil {
 				t.Logf("left: %v", err) // still watched; the next case uses other names
 			}
 		}

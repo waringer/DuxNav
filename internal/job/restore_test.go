@@ -7,6 +7,7 @@ import (
 	"slices"
 	"testing"
 
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
@@ -33,7 +34,7 @@ func binSetup(t *testing.T, names ...string) (src, bin string, items []Item) {
 func TestRestore(t *testing.T) {
 	t.Run("restore and undo", func(t *testing.T) {
 		src, bin, items := binSetup(t, "dir", "f.txt")
-		os.RemoveAll(src) // the original folder is gone too: made again
+		testtemp.RemoveAll(src) // the original folder is gone too: made again
 		s := RestoreSpec(items)
 		if s.Kind != Restore || !slices.Equal(s.Sources, []string{filepath.Join(src, "dir"), filepath.Join(src, "f.txt")}) || s.Dest != src {
 			t.Fatalf("spec %+v", s)
@@ -61,7 +62,7 @@ func TestRestore(t *testing.T) {
 	})
 	t.Run("not in the bin", func(t *testing.T) {
 		src, _, items := binSetup(t, "f.txt")
-		os.Remove(items[0].Src)
+		testtemp.Remove(items[0].Src)
 		i := run(t, newQueue(t, Config{}), RestoreSpec(items))
 		if len(i.Errors) != 1 || !errors.Is(i.Errors[0].Err, errNotInBin) || i.Errors[0].Path != filepath.Join(src, "f.txt") {
 			t.Fatalf("errors %+v", i.Errors)
@@ -87,14 +88,14 @@ func TestRestore(t *testing.T) {
 	})
 	t.Run("retry", func(t *testing.T) {
 		src, bin, items := binSetup(t, "dir")
-		os.RemoveAll(src)
+		testtemp.RemoveAll(src)
 		write(t, src, "in the way") // the original folder cannot be made
 		q := newQueue(t, Config{})
 		i := run(t, q, RestoreSpec(items))
 		if len(i.Errors) != 1 || i.Errors[0].Redo == nil {
 			t.Fatalf("errors %+v", i.Errors)
 		}
-		os.Remove(src)
+		testtemp.Remove(src)
 		id, ok := q.RetryFailed(i.ID)
 		if !ok {
 			t.Fatal("not repeated")

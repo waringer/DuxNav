@@ -18,7 +18,13 @@ func heldStat(t *testing.T) (n *atomic.Int32, answer chan error) {
 	n, answer = &atomic.Int32{}, make(chan error)
 	statPathHook.use(t, func(p string) (os.FileInfo, error) {
 		n.Add(1)
-		if err := <-answer; err != nil {
+		err, ok := <-answer
+		if !ok {
+			// A check that outlives its test ends here: a second look would
+			// count in the next test.
+			return nil, errors.New("the test has ended")
+		}
+		if err != nil {
 			return nil, err
 		}
 		return os.Stat(p)

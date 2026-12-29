@@ -158,7 +158,7 @@ func NewTree(p vfs.Provider, invalidate func(), s TreeSettings, known []platform
 		ShowSystem:  s.SystemShown(),
 		Follow:      s.Follow,
 		fs:          p,
-		drivesFor:   platform.Drives,
+		drivesFor:   listDrives,
 		invalidate:  invalidate,
 		ctx:         ctx,
 		cancel:      cancel,

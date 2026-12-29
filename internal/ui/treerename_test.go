@@ -4,13 +4,12 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
-	"time"
 
 	"gioui.org/io/key"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // treeRename opens the tree's rename editor on n, as F2 there does.
@@ -25,27 +24,10 @@ func (d *uiDriver) treeRename(n *app.Node) {
 	}
 }
 
-// retryWhileInUse runs f again for up to 5 s while something has its file
-// open for a moment (see retryInUse; the tree's probe may, too).
-func retryWhileInUse(t *testing.T, f func() error) {
-	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for {
-		err := f()
-		if err == nil {
-			return
-		}
-		if !inUse(err) || time.Now().After(deadline) {
-			t.Fatal(err)
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
-}
-
 // enterWhileInUse presses Enter again if the tree's rename editor is back
 // because something had the folder open for a moment (see retryInUse).
 func (d *uiDriver) enterWhileInUse() {
-	if v := d.u.tree.view; v.Renaming() && strings.Contains(v.RenameError(), inUseText()) {
+	if v := d.u.tree.view; v.Renaming() && inUseHint(v.RenameError()) {
 		d.key(key.NameReturn, 0)
 	}
 }
@@ -77,8 +59,8 @@ func TestTreeRenameRowsMove(t *testing.T) {
 				if err := os.Mkdir(p("a"), 0o755); err != nil {
 					t.Fatal(err)
 				}
-			} else {
-				retryWhileInUse(t, func() error { return os.Remove(p("a")) })
+			} else if err := testtemp.Remove(p("a")); err != nil {
+				t.Fatal(err)
 			}
 			m.ReloadPath(root)
 			d.waitFor("the tree has it", func() bool { return (treeNodeOf(m, p("a")) != nil) == appear })
@@ -183,7 +165,9 @@ func TestTreeRenameGone(t *testing.T) {
 	expandTreeRoot(d, root, "m")
 	gone := filepath.Join(root, "m")
 	d.treeRename(treeNodeOf(m, gone))
-	retryWhileInUse(t, func() error { return os.Remove(gone) })
+	if err := testtemp.Remove(gone); err != nil {
+		t.Fatal(err)
+	}
 	m.ReloadPath(root)
 	d.waitFor("m gone", func() bool { return treeNodeOf(m, gone) == nil })
 	d.settleFocus()

@@ -13,6 +13,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/stage"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
@@ -24,7 +25,7 @@ type vanishFS struct {
 	once sync.Once
 }
 
-func (f *vanishFS) vanish() { f.once.Do(func() { os.RemoveAll(f.dir) }) }
+func (f *vanishFS) vanish() { f.once.Do(func() { testtemp.RemoveAll(f.dir) }) }
 
 func (f *vanishFS) Rename(src, dst string) error {
 	f.vanish()
@@ -70,7 +71,7 @@ func TestMoveKeepsOriginsWhenStagingGone(t *testing.T) {
 			}
 			marks := originMarks(t, orig)
 			if c.before {
-				os.RemoveAll(staging)
+				testtemp.RemoveAll(staging)
 			}
 			cfg := Config{FS: &vanishFS{dir: staging}}
 			if c.cross {
@@ -120,7 +121,7 @@ func TestMoveRemovesFolderOrigins(t *testing.T) {
 func replaceFile(t *testing.T, p, data string) {
 	t.Helper()
 	write(t, p+".new", data)
-	if err := os.Rename(p+".new", p); err != nil {
+	if err := testtemp.Rename(p+".new", p); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -165,14 +166,14 @@ func TestMoveKeepsChangedOrigins(t *testing.T) {
 		{"unchanged folder", "dir", nil, "", nil, []string{"f.txt=f"}},
 		{"file replaced", "f.txt", func(t *testing.T, o string) { replaceFile(t, filepath.Join(o, "f.txt"), "F") },
 			"f.txt", errOriginChanged, []string{"dir/", "dir/a.txt=a", "dir/ro.txt=r", "dir/sub/", "dir/sub/b.txt=b", "f.txt=F"}},
-		{"file gone", "f.txt", func(t *testing.T, o string) { os.Remove(filepath.Join(o, "f.txt")) },
+		{"file gone", "f.txt", func(t *testing.T, o string) { testtemp.Remove(filepath.Join(o, "f.txt")) },
 			"", nil, []string{"dir/", "dir/a.txt=a", "dir/ro.txt=r", "dir/sub/", "dir/sub/b.txt=b"}},
 		{"file in folder replaced", "dir", func(t *testing.T, o string) { replaceFile(t, filepath.Join(o, "dir", "sub", "b.txt"), "B") },
 			"dir/sub/b.txt", errOriginChanged, []string{"dir/", "dir/sub/", "dir/sub/b.txt=B", "f.txt=f"}},
 		{"file added", "dir", func(t *testing.T, o string) { write(t, filepath.Join(o, "dir", "sub", "new.txt"), "n") },
 			"dir/sub/new.txt", errOriginAdded, []string{"dir/", "dir/sub/", "dir/sub/new.txt=n", "f.txt=f"}},
 		{"folder replaced", "dir", func(t *testing.T, o string) {
-			if err := os.Rename(filepath.Join(o, "dir"), o+"-old"); err != nil {
+			if err := testtemp.Rename(filepath.Join(o, "dir"), o+"-old"); err != nil {
 				t.Fatal(err)
 			}
 			write(t, filepath.Join(o, "dir", "a.txt"), "other")

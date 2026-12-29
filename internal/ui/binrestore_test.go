@@ -13,6 +13,7 @@ import (
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform/dnd"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // binOther is a window with the fake recycle bin (originals) in the active
@@ -74,7 +75,7 @@ func TestRecycleBinRestoreOther(t *testing.T) {
 	}
 
 	// Without its record an item goes too, by its $R name.
-	if err := os.Remove(binRecord(items[1])); err != nil {
+	if err := testtemp.Remove(binRecord(items[1])); err != nil {
 		t.Fatal(err)
 	}
 	d.runLine("Go REFRESH")

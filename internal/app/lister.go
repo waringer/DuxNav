@@ -259,7 +259,7 @@ const freeInterval = time.Second
 func NewLister(p vfs.Provider, invalidate func()) *Lister {
 	return &Lister{
 		fs:         p,
-		drivesFor:  newDrives,
+		drivesFor:  listDrives,
 		diskFree:   newDiskFree,
 		driveType:  newDriveType,
 		realCase:   newRealCase,

@@ -38,7 +38,7 @@ func openDir(dir string) (*winpath.File, error) {
 }
 
 func tryOpen(dir string) (*winpath.File, error) {
-	d, err := winpath.Open(dir)
+	d, err := winpath.OpenDir(dir)
 	if err != nil {
 		tried, rerr := reconnect(dir)
 		if !tried {
@@ -47,7 +47,7 @@ func tryOpen(dir string) (*winpath.File, error) {
 		if rerr != nil {
 			return nil, rerr
 		}
-		if d, err = winpath.Open(dir); err != nil {
+		if d, err = winpath.OpenDir(dir); err != nil {
 			return nil, err
 		}
 	}

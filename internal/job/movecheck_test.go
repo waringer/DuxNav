@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
@@ -72,7 +73,7 @@ func TestMoveKeepsChangedSource(t *testing.T) {
 			tmp := src + ".tmp"
 			os.WriteFile(tmp, []byte("data"), 0o644)
 			os.Chtimes(tmp, old, old)
-			if err := os.Rename(tmp, src); err != nil {
+			if err := testtemp.Rename(tmp, src); err != nil {
 				t.Error(err)
 			}
 		}, "data"},

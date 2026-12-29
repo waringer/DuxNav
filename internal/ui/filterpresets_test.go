@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"gioui.org/io/key"
 
@@ -208,20 +207,9 @@ func TestReloadFilterPresets(t *testing.T) {
 func TestWatchConfigFilters(t *testing.T) {
 	d := filterPresetsDriver(t, filtersExample)
 	u := d.u
-	t.Cleanup(u.watchConfig())
-	time.Sleep(100 * time.Millisecond) // the watcher is up
+	d.watchConfig()
 	writeFilters(t, strings.Replace(filtersExample, `"This week"`, `"Far"`, 1))
-	deadline := time.Now().Add(5 * time.Second)
-	for !slices.Contains(filterPresetNames(u), "Far") {
-		if time.Now().After(deadline) {
-			t.Fatalf("timed out: %v", filterPresetNames(u))
-		}
-		select {
-		case <-d.dirty:
-		case <-time.After(50 * time.Millisecond):
-		}
-		d.frame()
-	}
+	d.waitFor("Far", func() bool { return slices.Contains(filterPresetNames(u), "Far") })
 }
 
 // Filter PRESET= sets the criteria of the named filter (its name ignoring

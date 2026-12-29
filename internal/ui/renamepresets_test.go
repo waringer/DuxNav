@@ -9,7 +9,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"gioui.org/f32"
 	"gioui.org/io/key"
@@ -345,20 +344,9 @@ func TestReloadRenamePresets(t *testing.T) {
 func TestWatchConfigRenamePresets(t *testing.T) {
 	d := renamePresetsDriver(t, renamePresetsExample)
 	u := d.u
-	t.Cleanup(u.watchConfig())
-	time.Sleep(100 * time.Millisecond) // the watcher is up
+	d.watchConfig()
 	writeRenamePresets(t, strings.Replace(renamePresetsExample, `"Tidy"`, `"Far"`, 1))
-	deadline := time.Now().Add(5 * time.Second)
-	for !slices.Contains(renamePresetNames(u), "Far") {
-		if time.Now().After(deadline) {
-			t.Fatalf("timed out: %v", renamePresetNames(u))
-		}
-		select {
-		case <-d.dirty:
-		case <-time.After(50 * time.Millisecond):
-		}
-		d.frame()
-	}
+	d.waitFor("Far", func() bool { return slices.Contains(renamePresetNames(u), "Far") })
 }
 
 // TestRenamePresetCommand: Rename PRESET= renames the selection by the

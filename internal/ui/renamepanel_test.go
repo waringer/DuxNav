@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -9,6 +8,7 @@ import (
 	"gioui.org/io/key"
 
 	"github.com/waringer/DuxNav/internal/rename"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // renamePanelDriver shows the files names, selects sel and opens the rename
@@ -263,7 +263,7 @@ func TestRenamePanelReturns(t *testing.T) {
 	l := d.u.lister()
 	d.setPattern("x_{name}{ext}")
 	// b.txt is gone since the preview: its rename fails after a.txt's.
-	if err := os.Remove(l.Join("b.txt")); err != nil {
+	if err := testtemp.Remove(l.Join("b.txt")); err != nil {
 		t.Fatal(err)
 	}
 	d.key(key.NameReturn, 0)

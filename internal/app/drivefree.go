@@ -1,6 +1,7 @@
 package app
 
 import (
+	"sync/atomic"
 	"time"
 
 	"github.com/waringer/DuxNav/internal/platform"
@@ -16,17 +17,20 @@ type driveAsk struct {
 	at  time.Time // when the last one began
 }
 
-// newDrives is how new listers list the drives (a variable for tests).
-var newDrives = platform.Drives
+// drivesOf stands in for platform.Drives (tests); nil is the system.
+var drivesOf atomic.Pointer[func() []platform.Drive]
 
-// SetDrives replaces how new listers list the drives (tests); nil is the
-// system.
-func SetDrives(f func() []platform.Drive) {
-	newDrives = platform.Drives
-	if f != nil {
-		newDrives = f
+// listDrives lists the drives for This PC, the folder tree and the path bar.
+func listDrives() []platform.Drive {
+	if f := drivesOf.Load(); f != nil {
+		return (*f)()
 	}
+	return platform.Drives()
 }
+
+// SetDrives replaces how the drives are listed: the tests of other packages
+// do not depend on those of the machine.
+func SetDrives(f func() []platform.Drive) { drivesOf.Store(&f) }
 
 // onNetwork reports whether d counts as a network drive for the free space.
 func onNetwork(d platform.Drive) bool { return d.Type == platform.DriveNetwork }

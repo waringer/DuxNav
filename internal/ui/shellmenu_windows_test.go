@@ -24,6 +24,21 @@ import (
 // shellMenuBuilt reports whether u has built the shell menu.
 func shellMenuBuilt(u *Window) bool { return u.native.menus != nil }
 
+// quietShell gives u a shell whose menus are empty: the real one asks the
+// extensions of the machine and may take long. Tests of it call realShell.
+func (u *Window) quietShell() { u.native.fake = emptyShell{} }
+
+// realShell gives u the shell of the machine.
+func (u *Window) realShell() { u.native.fake = nil }
+
+type emptyShell struct{}
+
+func (emptyShell) Invoking(string) bool { return false }
+
+func (emptyShell) Query(_ context.Context, _ shell.Request, base func(shellMenu, []shell.Item, []shell.Extension, error), _ func(shell.Extension, shellMenu, []shell.Item, error)) {
+	base(&fakeMenu{}, nil, nil, nil)
+}
+
 // waitShell renders frames until the shell part of m is there. A shell that
 // does not answer (an extension hangs on this machine) skips the test once
 // the menu says so for long enough.
@@ -65,6 +80,7 @@ func loading(m *widget.Menu) bool { return hint(m) != "" }
 func TestShellEntriesInMenu(t *testing.T) {
 	d := newFileDriver(t, "a.txt")
 	u := d.u
+	u.realShell()
 	defer u.closeWork()
 	l := u.lister()
 	pos := image.Pt(100, 100)
@@ -111,6 +127,7 @@ func TestShellEntriesInMenu(t *testing.T) {
 func TestShellEntriesOnRightClick(t *testing.T) {
 	d := newFileDriver(t, "file.txt")
 	u := d.u
+	u.realShell()
 	defer u.closeWork()
 	if err := os.Mkdir(filepath.Join(u.lister().Path, "dir"), 0o755); err != nil {
 		t.Fatal(err)
@@ -202,6 +219,7 @@ func TestShellItemImages(t *testing.T) {
 // operations starts: a job still running may need it.
 func TestStopMenus(t *testing.T) {
 	u := newDriver(t).u
+	u.realShell()
 	if _, err := u.binLane(); err != nil {
 		t.Fatal(err)
 	}

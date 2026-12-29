@@ -2,12 +2,12 @@ package app
 
 import (
 	"errors"
-	"os"
 	"path/filepath"
 	"slices"
 	"testing"
 
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // TestFavoritesMoved: favorites follow moved folders and those above them;
@@ -124,7 +124,8 @@ func TestTreeMoveFavorite(t *testing.T) {
 	wait("s", func() bool { return sub.Loaded })
 	tr.Len()
 	tr.SetCursor(slices.Index(tr.visible, sub))
-	if err := os.Rename(from, to); err != nil {
+	// The probes of a and of deep may still run: they hold up the rename.
+	if err := testtemp.Rename(from, to); err != nil {
 		t.Fatal(err)
 	}
 	gen := top.gen

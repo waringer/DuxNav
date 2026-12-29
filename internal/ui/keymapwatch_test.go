@@ -4,12 +4,12 @@ import (
 	"os"
 	"strings"
 	"testing"
-	"time"
 
 	"gioui.org/io/key"
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // reloadKeymapFile writes keymap.json from outside of the window and
@@ -165,7 +165,7 @@ func TestReloadKeymapSkipped(t *testing.T) {
 func TestReloadKeymapGone(t *testing.T) {
 	d := keyPanelDriver(t, `{"version": 1, "list": {"Ctrl+J": "Go UP"}, "future": {"x": 1}}`)
 	u := d.u
-	if err := os.Remove(u.keymapState.path); err != nil {
+	if err := testtemp.Remove(u.keymapState.path); err != nil {
 		t.Fatal(err)
 	}
 	u.reloadKeymap(readKeymap())
@@ -190,26 +190,11 @@ func TestWatchConfigKeymap(t *testing.T) {
 	d := keyPanelDriver(t, `{"version": 1}`)
 	u := d.u
 	t.Cleanup(u.settingsSaver.wait)
-	t.Cleanup(u.watchConfig())
-	time.Sleep(100 * time.Millisecond) // the watcher is up
-	wait := func(what string, ok func() bool) {
-		t.Helper()
-		deadline := time.Now().Add(5 * time.Second)
-		for !ok() {
-			if time.Now().After(deadline) {
-				t.Fatalf("%s: timed out", what)
-			}
-			select {
-			case <-d.dirty:
-			case <-time.After(50 * time.Millisecond):
-			}
-			d.frame()
-		}
-	}
+	d.watchConfig()
 	writeSettings(t, u.settingsPath, `{"version": 1, "lister": {"typeAhead": "jump"}}`)
-	wait("settings.json", func() bool { return u.settings.Lister.TypeAhead == app.TypeAheadJump })
+	d.waitFor("settings.json", func() bool { return u.settings.Lister.TypeAhead == app.TypeAheadJump })
 	if err := os.WriteFile(u.keymapState.path, []byte(`{"version": 1, "list": {"Ctrl+J": "Go UP"}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	wait("keymap.json", func() bool { return lineOf(u.keys.list, "J", key.ModCtrl) == "Go UP" })
+	d.waitFor("keymap.json", func() bool { return lineOf(u.keys.list, "J", key.ModCtrl) == "Go UP" })
 }

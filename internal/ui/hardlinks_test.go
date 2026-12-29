@@ -8,6 +8,7 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
@@ -24,8 +25,17 @@ type fakeLinks struct {
 	asked  map[string]int
 }
 
+// waitLinks waits until no query for hard links runs: they call linkCountOf
+// and linkNamesOf in the background, which must not be replaced meanwhile.
+func waitLinks() {
+	for end := time.Now().Add(20 * time.Second); linksAsking.Load() > 0 && time.Now().Before(end); {
+		time.Sleep(time.Millisecond)
+	}
+}
+
 func useFakeLinks(t *testing.T, counts map[string]uint32) *fakeLinks {
 	f := &fakeLinks{counts: counts, asked: map[string]int{}}
+	waitLinks()
 	old := linkCountOf
 	linkCountOf = func(path string) (uint32, error) {
 		f.mu.Lock()
@@ -37,7 +47,7 @@ func useFakeLinks(t *testing.T, counts map[string]uint32) *fakeLinks {
 		}
 		return 1, nil
 	}
-	t.Cleanup(func() { linkCountOf = old })
+	t.Cleanup(func() { waitLinks(); linkCountOf = old })
 	return f
 }
 
@@ -129,12 +139,13 @@ func TestHardLinkFolderNotAsked(t *testing.T) {
 
 // useFakeLinkNames answers linkNamesOf from names by file name.
 func useFakeLinkNames(t *testing.T, names map[string][]string) {
+	waitLinks()
 	old := linkNamesOf
 	linkNamesOf = func(path string, limit int) ([]string, error) {
 		ns := names[filepath.Base(path)]
 		return ns[:min(len(ns), limit)], nil
 	}
-	t.Cleanup(func() { linkNamesOf = old })
+	t.Cleanup(func() { waitLinks(); linkNamesOf = old })
 }
 
 // TestHardLinkMenu: the menu of a file with hard links lists its other

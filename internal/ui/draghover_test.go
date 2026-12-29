@@ -24,6 +24,15 @@ func (d *uiDriver) holdOver(tg *dropTarget, paths []string, p image.Point, dur t
 	d.frame()
 }
 
+// holdUntil lets a drag rest at p, frame by frame, until ok.
+func (d *uiDriver) holdUntil(tg *dropTarget, paths []string, p image.Point, what string, ok func() bool) {
+	d.t.Helper()
+	d.waitFor(what, func() bool {
+		tg.Over(paths, 0, p)
+		return ok()
+	})
+}
+
 func TestDropAutoScroll(t *testing.T) {
 	var names []string
 	for i := range 200 {
@@ -50,35 +59,30 @@ func TestDropAutoScroll(t *testing.T) {
 
 	// In the bottom edge zone: it scrolls.
 	bottom := image.Pt(mid.X, lr.Max.Y-3)
-	d.holdOver(tg, []string{x}, bottom, 300*time.Millisecond)
-	f1, _ := list.VisibleRows()
-	if f1 == 0 {
-		t.Fatal("no auto scroll at the bottom edge")
-	}
+	first := func() int { f, _ := list.VisibleRows(); return f }
+	d.holdUntil(tg, []string{x}, bottom, "auto scroll at the bottom edge", func() bool { return first() > 2 })
 
-	// Leaving stops it.
+	// Leaving stops it. The next frame still shows what was scrolled before.
 	tg.Leave()
 	d.frame()
+	f1 := first()
 	time.Sleep(100 * time.Millisecond)
 	d.frame()
 	d.frame()
-	if f2, _ := list.VisibleRows(); f2 > f1+1 {
+	if f2 := first(); f2 != f1 {
 		t.Fatalf("scrolled after leave: %d -> %d", f1, f2)
 	}
 
 	// The top edge scrolls back.
 	top := image.Pt(mid.X, lr.Min.Y+int(d.u.th.RowHeight)+4+3)
-	d.holdOver(tg, []string{x}, top, 300*time.Millisecond)
-	if f3, _ := list.VisibleRows(); f3 >= f1 {
-		t.Fatalf("no scroll at the top edge: %d -> %d", f1, f3)
-	}
+	d.holdUntil(tg, []string{x}, top, "scroll at the top edge", func() bool { return first() < f1 })
 	tg.Leave()
 	d.frame()
 }
 
 func TestDropHoverOpen(t *testing.T) {
 	defer func(old time.Duration) { hoverOpenDelay = old }(hoverOpenDelay)
-	hoverOpenDelay = 60 * time.Millisecond
+	hoverOpenDelay = time.Hour
 
 	d, root, src := dropDriver(t)
 	os.Mkdir(filepath.Join(root, "sub", "inner"), 0o755)
@@ -97,10 +101,8 @@ func TestDropHoverOpen(t *testing.T) {
 	if d.u.ws.Panes[0].Current != 0 {
 		t.Fatal("tab selected before the delay")
 	}
-	d.holdOver(tg, []string{x}, tab, 150*time.Millisecond)
-	if d.u.ws.Panes[0].Current != 1 {
-		t.Fatal("hovered tab not selected")
-	}
+	hoverOpenDelay = 60 * time.Millisecond
+	d.holdUntil(tg, []string{x}, tab, "hovered tab selected", func() bool { return d.u.ws.Panes[0].Current == 1 })
 	tg.Leave()
 	d.frame()
 	tg.Leave()
@@ -136,10 +138,7 @@ func TestDropHoverExpand(t *testing.T) {
 		t.Fatal("root not visible")
 	}
 	p := image.Pt(20, top+int(d.u.th.RowHeight)/2)
-	d.holdOver(tg, []string{x}, p, 150*time.Millisecond)
-	if !sub.Expanded {
-		t.Fatal("hovered node not expanded")
-	}
+	d.holdUntil(tg, []string{x}, p, "hovered node expanded", func() bool { return sub.Expanded })
 
 	// After leaving, nothing more opens.
 	sub.Expanded = false
@@ -165,10 +164,7 @@ func TestDropAutoScrollTree(t *testing.T) {
 		t.Skipf("the tree fits: %d rows, %d visible", d.u.tree.model.Len(), n)
 	}
 	bottom := image.Pt(20, 600-3) // the test window is 600 px high
-	d.holdOver(tg, []string{x}, bottom, 300*time.Millisecond)
-	if f, _ := v.VisibleRows(); f == 0 {
-		t.Fatal("tree did not scroll at the bottom edge")
-	}
+	d.holdUntil(tg, []string{x}, bottom, "tree scrolled at the bottom edge", func() bool { f, _ := v.VisibleRows(); return f > 0 })
 	tg.Leave()
 	d.frame()
 }

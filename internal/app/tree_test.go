@@ -12,6 +12,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -163,7 +164,7 @@ func TestTreeTouched(t *testing.T) {
 	}
 
 	// A cut and paste of src into dst: the job reports both folders.
-	if err := os.Rename(filepath.Join(root, "src"), filepath.Join(root, "dst", "src")); err != nil {
+	if err := testtemp.Rename(filepath.Join(root, "src"), filepath.Join(root, "dst", "src")); err != nil {
 		t.Fatal(err)
 	}
 	tr.Touched(nil) // nothing to do

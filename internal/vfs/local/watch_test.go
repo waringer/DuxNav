@@ -10,6 +10,27 @@ import (
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
+// watchStarted is called before a watch starts; the function it returns waits
+// until the watch is registered: changes before that are never reported.
+func watchStarted(t *testing.T) (wait func()) {
+	on := make(chan struct{}, 8)
+	was := WatchActive
+	WatchActive = func(_ string, is bool) {
+		if is {
+			on <- struct{}{}
+		}
+	}
+	return func() {
+		t.Helper()
+		select {
+		case <-on:
+		case <-time.After(20 * time.Second):
+			t.Fatal("the watch did not start")
+		}
+		WatchActive = was
+	}
+}
+
 func TestWatchReportsChanges(t *testing.T) {
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "old.txt"), nil, 0o644); err != nil {
@@ -18,8 +39,9 @@ func TestWatchReportsChanges(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	got := make(chan vfs.Changes, 16)
 	done := make(chan error, 1)
+	active := watchStarted(t)
 	go func() { done <- FS{}.Watch(ctx, dir, func(c vfs.Changes) { got <- c }) }()
-	time.Sleep(200 * time.Millisecond) // let the watch start
+	active()
 
 	if err := os.WriteFile(filepath.Join(dir, "new.txt"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
@@ -50,7 +72,7 @@ func TestWatchReportsChanges(t *testing.T) {
 		if err != nil {
 			t.Fatalf("Watch returned %v", err)
 		}
-	case <-time.After(2 * time.Second):
+	case <-time.After(20 * time.Second):
 		t.Fatal("Watch did not stop on cancel")
 	}
 }

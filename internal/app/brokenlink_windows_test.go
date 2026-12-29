@@ -7,6 +7,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"testing"
+
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // A junction whose target is gone is not handed to the shell (which opens
@@ -22,7 +24,7 @@ func TestActivateBrokenJunction(t *testing.T) {
 	if out, err := exec.Command("cmd", "/c", "mklink", "/J", j, gone).CombinedOutput(); err != nil {
 		t.Skipf("mklink: %v %s", err, out)
 	}
-	if err := os.Remove(gone); err != nil {
+	if err := testtemp.Remove(gone); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "a.txt"), nil, 0o644); err != nil {

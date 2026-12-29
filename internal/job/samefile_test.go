@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -98,7 +99,7 @@ func TestOverwriteLinkTarget(t *testing.T) {
 		root, src, dst := setup(t)
 		file := filepath.Join(root, "c", "file")
 		write(t, file, "data")
-		os.Remove(dst)
+		testtemp.Remove(dst)
 		symlink(t, file, dst)
 		symlink(t, filepath.Join("..", "b", "x.txt"), src)
 		refused(t, root, src, dst, Config{})

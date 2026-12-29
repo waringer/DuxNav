@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"gioui.org/io/key"
 	"gioui.org/layout"
@@ -17,6 +16,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // favFile returns favorites.json with the folders names of root.
@@ -50,7 +50,7 @@ func writeConfigFile(t *testing.T, name, data string) {
 	t.Helper()
 	var err error
 	if p := configFile(t, name); data == "" {
-		err = os.Remove(p)
+		err = testtemp.Remove(p)
 	} else {
 		err = os.WriteFile(p, []byte(data), 0o644)
 	}
@@ -380,8 +380,7 @@ func TestFavNodeGone(t *testing.T) {
 // the window.
 func TestWatchConfigFavorites(t *testing.T) {
 	d, root := favWatchDriver(t, favTwo(t))
-	t.Cleanup(d.u.watchConfig())
-	time.Sleep(100 * time.Millisecond) // the watcher is up
+	d.watchConfig()
 	writeConfigFile(t, app.FavoritesFile, favFile(t, root, "gamma"))
 	d.waitFor("gamma", func() bool { return slices.Equal(favNames(d), []string{"gamma"}) })
 }

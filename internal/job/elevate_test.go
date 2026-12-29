@@ -15,7 +15,6 @@ import (
 	"time"
 
 	"github.com/waringer/DuxNav/internal/elevate"
-	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
@@ -321,7 +320,14 @@ func TestRetryElevatedLink(t *testing.T) {
 	root := t.TempDir()
 	sample(t, root)
 	denied := func(context.Context, string, string) error { return os.ErrPermission }
-	q := newQueue(t, Config{Link: denied, Elevate: pipeElevate(t)})
+	pipe := pipeElevate(t)
+	q := newQueue(t, Config{Link: denied, Elevate: func(ctx context.Context, r elevate.Roots) (FS, func(), error) {
+		f, done, err := pipe(ctx, r)
+		if err != nil {
+			return nil, nil, err
+		}
+		return linkFS{f.(clientFS)}, done, nil
+	}})
 	id := q.Add(Spec{Kind: Link, Sources: []string{filepath.Join(root, "f.txt")}, Dest: filepath.Join(root, "dir")})
 	if f := failure(t, q, id); !f.CanElevate {
 		t.Fatalf("failure %+v: want CanElevate", f)
@@ -329,9 +335,18 @@ func TestRetryElevatedLink(t *testing.T) {
 	q.Answer(id, RetryElevated)
 	i := wait(t, q, id)
 	noErrors(t, i)
-	if got, err := platform.LinkTarget(filepath.Join(root, "dir", "f.txt - Shortcut.lnk")); err != nil || !strings.EqualFold(got, filepath.Join(root, "f.txt")) {
+	if got, err := os.ReadFile(filepath.Join(root, "dir", "f.txt - Shortcut.lnk")); err != nil || !strings.EqualFold(string(got), filepath.Join(root, "f.txt")) {
 		t.Fatalf("shortcut to %q, %v", got, err)
 	}
+}
+
+// linkFS creates shortcuts without the shell of the machine, which may take
+// long to answer: files with the target as contents. (TestLink in elevate
+// tests Lease.Link.)
+type linkFS struct{ clientFS }
+
+func (f linkFS) Link(_ context.Context, lnk, target string) error {
+	return f.Create(lnk, []byte(target))
 }
 
 // TestRetryElevatedLinkUnsupported: a helper without shortcuts reports

@@ -15,6 +15,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"github.com/waringer/DuxNav/internal/platform/winpath"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // Jobs on "foo." must not touch or read foo next to it, which Win32 takes
@@ -270,7 +271,7 @@ func TestRecycleInexactInside(t *testing.T) {
 				}
 				got = append(got, ps...)
 				for _, p := range ps {
-					os.Remove(p)
+					testtemp.Remove(p)
 					done(p, "")
 				}
 				return nil

@@ -163,10 +163,11 @@ func TestSyncPlaceholdersPaced(t *testing.T) {
 	l := newMemLister(nil)
 	l.fs = statFS{}
 	var key atomic.Uint64
-	var second time.Time
+	var first, second time.Time // when the first question ended, the second came
 	pending := func(string) []vfs.Entry {
 		if key.Load() == 1 {
 			time.Sleep(20 * time.Millisecond)
+			first = time.Now()
 		} else if second.IsZero() {
 			second = time.Now()
 		}
@@ -181,7 +182,6 @@ func TestSyncPlaceholdersPaced(t *testing.T) {
 	}
 	key.Store(1)
 	syncUntil(t, l, 1, pending, "first", ghostsAre(l, "1"))
-	first := time.Now()
 	key.Store(2)
 	for !ghostsAre(l, "2")() { // a frame only when the list asks for one
 		l.Update()

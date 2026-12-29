@@ -38,6 +38,7 @@ func TestSearchShellMenu(t *testing.T) {
 	root := searchRoot(t)
 	d := searchDriver(t, root)
 	u := d.u
+	u.realShell()
 	defer u.closeWork()
 	l := searchHere(t, d, "Search *.txt")
 	a, b := filepath.Join(root, "a.txt"), filepath.Join(root, `sub\b.txt`)
