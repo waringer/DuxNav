@@ -15,6 +15,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/job"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // favPaths returns the paths of the favorites relative to root.
@@ -43,7 +44,9 @@ func favMoveDriver(t *testing.T) (*uiDriver, string) {
 func moveFolder(t *testing.T, d *uiDriver, root, from, to string) {
 	t.Helper()
 	from, to = filepath.Join(root, from), filepath.Join(root, to)
-	retryWhileInUse(t, func() error { return os.Rename(from, to) })
+	if err := testtemp.Rename(from, to); err != nil {
+		t.Fatal(err)
+	}
 	d.u.jobDone(job.Info{ID: 1, State: job.Done,
 		Undo:  []job.UndoStep{{Op: job.UndoMove, From: from, To: to}},
 		Moved: []job.Item{{Src: from, Dst: to}}})
@@ -68,7 +71,9 @@ func TestFavoritesFollowJobs(t *testing.T) {
 	p := func(n string) string { return filepath.Join(root, n) }
 	node := func() *app.Node { return u.tree.model.Group(app.GroupFavorites).Children[0] }
 	was := node()
-	u.addJob(job.Spec{Kind: job.Rename, Sources: []string{p("alpha")}, Names: []string{"new"}}, jobFollow{})
+	// AskErrors, so that retryInUse can answer: a rename does not ask by
+	// itself, and the tree's probe may still have the folder open.
+	u.addJob(job.Spec{Kind: job.Rename, AskErrors: true, Sources: []string{p("alpha")}, Names: []string{"new"}}, jobFollow{})
 	want("rename", "new", "beta")
 	if node() != was {
 		t.Error("the node in the tree is another one")

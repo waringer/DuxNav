@@ -8,6 +8,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 )
 
@@ -191,7 +192,7 @@ func TestToolbarsSchemaRef(t *testing.T) {
 		t.Fatalf("written file: %v", err)
 	}
 
-	if err := os.Remove(u.toolbarsState.path); err != nil {
+	if err := testtemp.Remove(u.toolbarsState.path); err != nil {
 		t.Fatal(err)
 	}
 	u.reloadToolbars(readToolbars())

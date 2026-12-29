@@ -6,6 +6,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // wantMoved checks Info.Moved: pairs of from and to, relative to root.
@@ -64,7 +66,7 @@ func TestMovedAcrossVolumes(t *testing.T) {
 	i := run(t, q, c)
 	noErrors(t, i)
 	wantMoved(t, root, i)
-	if err := os.RemoveAll(filepath.Join(root, "b", "dir")); err != nil {
+	if err := testtemp.RemoveAll(filepath.Join(root, "b", "dir")); err != nil {
 		t.Fatal(err)
 	}
 	i = run(t, q, s)

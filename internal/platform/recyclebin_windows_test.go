@@ -24,7 +24,7 @@ func TestWatchRecycleBin(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-	case <-time.After(2 * time.Second):
+	case <-time.After(20 * time.Second):
 		t.Fatal("the watcher did not end")
 	}
 	// A second watcher after the first: the class is registered once.

@@ -319,11 +319,9 @@ func TestMarksFolderMade(t *testing.T) {
 	a := func(n string) string { return filepath.Join(root, "a", n) }
 	id := q.Add(Spec{Kind: Copy, Sources: []string{a("e"), a("d"), a("f.txt")}, Dest: filepath.Join(root, "b")})
 	paths := []string{"a/e", "b/e", "a/d", "a/d/e", "b/d/e", "a/f.txt"}
-	<-fsys.mkdirs                     // b/e
-	time.Sleep(20 * time.Millisecond) // the scan has listed the empty folders
-	if got := roles(q, root, paths...); got != "s t s s t s" {
-		t.Fatalf("before mkdir b/e: %q", got)
-	}
+	<-fsys.mkdirs // b/e
+	// Once the scan has listed the empty folders.
+	waitRoles(t, q, root, "s t s s t s", paths...)
 	fsys.mkdirOpen <- struct{}{}
 	<-fsys.mkdirs // b/d/e
 	if got := roles(q, root, paths...); got != "- - s s t s" {

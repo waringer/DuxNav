@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
@@ -68,7 +69,7 @@ func TestLinkTargetExact(t *testing.T) {
 	must(t, os.Mkdir(gone, 0o755), os.Mkdir(there, 0o755))
 	fsys := local.FS{}
 	must(t, fsys.Junction(there, filepath.Join(dir, "j")), fsys.Junction(gone, filepath.Join(dir, "j.")))
-	must(t, os.Remove(gone))
+	must(t, testtemp.Remove(gone))
 	if _, err := os.Lstat(long + "j."); err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +143,7 @@ func TestListerBrokenLinkExact(t *testing.T) {
 	must(t, os.Mkdir(gone, 0o755), os.Mkdir(there, 0o755))
 	fsys := local.FS{}
 	must(t, fsys.Junction(there, filepath.Join(dir, "j")), fsys.Junction(gone, filepath.Join(dir, "j.")))
-	must(t, os.Remove(gone))
+	must(t, testtemp.Remove(gone))
 	h := newHarness(t)
 	l, link := h.l, filepath.Join(dir, "j.")
 	for _, how := range []string{"typed", "activated"} {

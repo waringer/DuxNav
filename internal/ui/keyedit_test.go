@@ -770,13 +770,14 @@ func TestKeyPanelMouseEdit(t *testing.T) {
 	t.Cleanup(func() { widget.DoubleClickTime = old })
 	i = shownIndex(u, "List", "F8")
 	p.cursor = i
+	d.clock = time.Now()
 	d.frame()
 	d.click(d.cellAt(i, keyColCommand))
 	d.frame()
 	if p.edit.on {
 		t.Fatal("editing before the double click time passed")
 	}
-	time.Sleep(80 * time.Millisecond)
+	d.clock = d.clock.Add(80 * time.Millisecond)
 	d.frame()
 	d.settleFocus()
 	if txt, _ := p.list.RenameText(); !p.edit.on || p.edit.cell != keyColCommand || txt != "Go UP" {
@@ -789,7 +790,7 @@ func TestKeyPanelMouseEdit(t *testing.T) {
 	// (The row above: below the cursor row the horizontal scrollbar of the
 	// narrower table covers the next one.)
 	d.click(d.cellAt(i-1, keyColCommand))
-	time.Sleep(80 * time.Millisecond)
+	d.clock = d.clock.Add(80 * time.Millisecond)
 	d.frame()
 	d.settleFocus()
 	if p.edit.on || p.cursor != i-1 {
@@ -800,7 +801,7 @@ func TestKeyPanelMouseEdit(t *testing.T) {
 	off := 0
 	u.settings.Lister.SlowClick = &off
 	d.click(d.cellAt(i-1, keyColCommand))
-	time.Sleep(80 * time.Millisecond)
+	d.clock = d.clock.Add(80 * time.Millisecond)
 	d.frame()
 	d.settleFocus()
 	if p.edit.on {

@@ -14,6 +14,7 @@ import (
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform/dnd"
 	"github.com/waringer/DuxNav/internal/stage"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
@@ -121,7 +122,7 @@ func TestDropOriginReplaced(t *testing.T) {
 		if err := os.WriteFile(x+".new", []byte("new"), 0o644); err != nil {
 			t.Error(err)
 		}
-		if err := os.Rename(x+".new", x); err != nil {
+		if err := testtemp.Rename(x+".new", x); err != nil {
 			t.Error(err)
 		}
 		return staged, marks, dir, err

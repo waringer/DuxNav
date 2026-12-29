@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"os"
 	"slices"
 	"strings"
 	"testing"
@@ -10,6 +9,7 @@ import (
 	"gioui.org/io/key"
 
 	"github.com/waringer/DuxNav/internal/rename"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // tabTo presses Tab until tag has the focus.
@@ -207,7 +207,7 @@ func TestRenameStepsReturns(t *testing.T) {
 	l := d.u.lister()
 	d.setPattern("{name}_1{ext}")
 	d.addPatternStep("x_{name}{ext}")
-	if err := os.Remove(l.Join("b.txt")); err != nil {
+	if err := testtemp.Remove(l.Join("b.txt")); err != nil {
 		t.Fatal(err)
 	}
 	d.key(key.NameReturn, 0)

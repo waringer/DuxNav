@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
@@ -264,6 +265,7 @@ func TestWorkspaceDualAndSuspend(t *testing.T) {
 	w.AddTab(0, root, -1, true)
 	r := w.AddTab(1, root, -1, true)
 	h.settle(t)
+	waitWatched(t, root, 2)
 	w.SetActive(1)
 	w.ToggleDual()
 	if w.Dual || w.Active != 1 || w.Other() != nil || w.Panes[0].Lister().suspended != true {
@@ -274,7 +276,6 @@ func TestWorkspaceDualAndSuspend(t *testing.T) {
 		t.Fatal("hidden pane must not become active")
 	}
 
-	time.Sleep(200 * time.Millisecond) // let the watch of pane 1 start
 	// A change while suspended shows up after Resume.
 	if err := os.WriteFile(filepath.Join(root, "new.txt"), nil, 0o644); err != nil {
 		t.Fatal(err)
@@ -359,7 +360,9 @@ func TestWorkspaceMoved(t *testing.T) {
 	h.settle(t)
 
 	na := filepath.Join(root, "b", "a")
-	renameDir(t, a, na)
+	if err := testtemp.Rename(a, na); err != nil {
+		t.Fatal(err)
+	}
 	w.MovedInOrder([]Move{{spelled(a, strings.ToUpper(a)), na}})
 	h.settle(t)
 	if l.Path != na || l.Message != "" {
@@ -422,7 +425,7 @@ func TestWorkspaceRemoved(t *testing.T) {
 
 	// The watched folder itself can be deleted; it is gone once the
 	// lister lets go of it.
-	if err := os.RemoveAll(a); err != nil {
+	if err := testtemp.RemoveAll(a); err != nil {
 		t.Fatal(err)
 	}
 	w.RemovedAll([]string{spelled(a, strings.ToUpper(a)), x}) // the deletion of x failed: it is still there

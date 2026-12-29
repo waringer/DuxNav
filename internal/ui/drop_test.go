@@ -17,6 +17,7 @@ import (
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/dnd"
 	"github.com/waringer/DuxNav/internal/stage"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -421,7 +422,7 @@ func TestDropFromArchiver(t *testing.T) {
 	free := pt(d.rowPoint(10))
 
 	tg.Drop([]string{x, filepath.Join(src, "dir")}, dnd.Ctrl, free, dnd.Copy, dnd.Copy|dnd.Move|dnd.Link)
-	if err := os.RemoveAll(src); err != nil { // the archiver cleans up
+	if err := testtemp.RemoveAll(src); err != nil { // the archiver cleans up
 		t.Fatal(err)
 	}
 	d.waitFor("copied", func() bool { return len(d.u.jobs.follow) == 0 && exists(filepath.Join(root, "dir", "deep", "y.txt")) })
@@ -445,7 +446,7 @@ func TestDropFromArchiver(t *testing.T) {
 	d.waitFor("dir listed", func() bool { return d.u.lister().IndexOf("dir") >= 0 })
 	sub := pt(d.rowPoint(d.u.lister().IndexOf("sub")))
 	tg.Drop([]string{m1}, 0, sub, dnd.Move, dnd.Copy|dnd.Move|dnd.Link)
-	if err := os.RemoveAll(src); err != nil {
+	if err := testtemp.RemoveAll(src); err != nil {
 		t.Fatal(err)
 	}
 	d.waitFor("moved", func() bool { return len(d.u.jobs.follow) == 0 && exists(filepath.Join(root, "sub", "m1.txt")) })

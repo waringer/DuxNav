@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
@@ -52,7 +53,7 @@ func (f *rightsFS) CopyFile(ctx context.Context, src, dst string, ow bool, pr fu
 		f.plain.Add(1)
 	}
 	if n <= f.noCopy {
-		os.Remove(dst) // as CopyFileEx does
+		testtemp.Remove(dst) // as CopyFileEx does
 		return errors.New("disk on fire")
 	}
 	if !f.own && n <= f.take {

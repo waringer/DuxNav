@@ -126,6 +126,8 @@ Die Tests berühren weder die eigene Konfiguration noch die Zwischenablage oder 
 
 Tests weisen Paketvariablen, die Goroutinen im Hintergrund lesen, etwa `statPath` oder `readLink`, nie selbst zu: Eine Goroutine kann ihren Test überleben, und der Race-Detector meldet das. Stattdessen die Funktion dahinter austauschen (`testHook.use` in `internal/ui/hooks_test.go`, `useReadLink` in `internal/app/main_test.go`).
 
+Die Tests von `internal/app`, `internal/job` und `internal/ui` benennen Dateien mit `Rename`, `Remove` und `RemoveAll` aus `internal/testtemp` um bzw. löschen sie damit, nicht mit denen aus `os`: Im Hintergrund kann etwas einen Ordner kurz offen haben, und Windows lehnt dann ab. Die Helfer versuchen es bis zu 5 Sekunden lang erneut. `TestGuard` in `internal/testtemp/guard_test.go` setzt das durch, ausgenommen in `Cleanup`. Außerdem warten Tests auf ein Ereignis, etwa eine angemeldete Überwachung, nie eine feste Zeit.
+
 In PowerShell die Variable für die Sitzung setzen und die Tests starten:
 
 ```powershell

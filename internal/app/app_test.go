@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -427,7 +428,7 @@ func TestListerHistoryMissing(t *testing.T) {
 	h.settle(t)
 	h.l.Navigate(root)
 	h.settle(t)
-	if err := os.RemoveAll(inner); err != nil {
+	if err := testtemp.RemoveAll(inner); err != nil {
 		t.Fatal(err)
 	}
 	h.l.Back()
@@ -453,7 +454,7 @@ func TestListerHistoryMissing(t *testing.T) {
 	}
 	h.l.Navigate(deep)
 	h.settle(t)
-	if err := os.RemoveAll(filepath.Join(root, "x")); err != nil {
+	if err := testtemp.RemoveAll(filepath.Join(root, "x")); err != nil {
 		t.Fatal(err)
 	}
 	h.l.Up()
@@ -639,28 +640,10 @@ func (h *harness) waitWatching(t *testing.T) {
 		}
 		return false
 	})
-	if err := os.Remove(p); err != nil {
+	if err := testtemp.Remove(p); err != nil {
 		t.Fatal(err)
 	}
 	h.waitFor(t, "watch probe gone", func() bool { return h.l.IndexOf("watch-probe") < 0 })
-}
-
-// renameDir moves a folder that was shown or watched just before. Windows
-// refuses while a handle below it is open, and a stopped watch closes its
-// handle in its goroutine, a moment later: try again for a while.
-func renameDir(t *testing.T, from, to string) {
-	t.Helper()
-	deadline := time.Now().Add(5 * time.Second)
-	for {
-		err := os.Rename(from, to)
-		if err == nil {
-			return
-		}
-		if time.Now().After(deadline) {
-			t.Fatal(err)
-		}
-		time.Sleep(10 * time.Millisecond)
-	}
 }
 
 func TestListerWatcher(t *testing.T) {
@@ -683,7 +666,7 @@ func TestListerWatcher(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "added.txt"), nil, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.Remove(filepath.Join(root, "file0.txt")); err != nil {
+	if err := testtemp.Remove(filepath.Join(root, "file0.txt")); err != nil {
 		t.Fatal(err)
 	}
 	h.waitFor(t, "changes", func() bool {

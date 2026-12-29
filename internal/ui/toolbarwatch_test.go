@@ -6,12 +6,12 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"gioui.org/io/key"
 	"gioui.org/io/pointer"
 
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // watchToolbars is a toolbars.json with one toolbar of two buttons.
@@ -261,7 +261,7 @@ func TestReloadToolbarsSkipped(t *testing.T) {
 func TestReloadToolbarsGone(t *testing.T) {
 	d := toolPanelDriver(t, strings.Replace(watchToolbars, `{"version": 1,`, `{"version": 1, "future": 1,`, 1))
 	u := d.u
-	if err := os.Remove(u.toolbarsState.path); err != nil {
+	if err := testtemp.Remove(u.toolbarsState.path); err != nil {
 		t.Fatal(err)
 	}
 	u.reloadToolbars(readToolbars())
@@ -273,7 +273,7 @@ func TestReloadToolbarsGone(t *testing.T) {
 	d = toolbarDriver(t, `{`)
 	u = d.u
 	t.Cleanup(u.toolbarsSaver.wait)
-	if err := os.Remove(u.toolbarsState.path); err != nil {
+	if err := testtemp.Remove(u.toolbarsState.path); err != nil {
 		t.Fatal(err)
 	}
 	u.reloadToolbars(readToolbars())
@@ -299,21 +299,10 @@ func TestReloadToolbarsGone(t *testing.T) {
 func TestWatchConfigToolbars(t *testing.T) {
 	d := toolPanelDriver(t, watchToolbars)
 	u := d.u
-	t.Cleanup(u.watchConfig())
-	time.Sleep(100 * time.Millisecond) // the watcher is up
+	d.watchConfig()
 	path := filepath.Join(filepath.Dir(u.settingsPath), toolbarsFile)
 	if err := os.WriteFile(path, []byte(strings.Replace(watchToolbars, `"Back"`, `"Far"`, 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	deadline := time.Now().Add(5 * time.Second)
-	for bar0(u) != "Up,Far" {
-		if time.Now().After(deadline) {
-			t.Fatalf("timed out: %q", bar0(u))
-		}
-		select {
-		case <-d.dirty:
-		case <-time.After(50 * time.Millisecond):
-		}
-		d.frame()
-	}
+	d.waitFor("Up,Far", func() bool { return bar0(u) == "Up,Far" })
 }

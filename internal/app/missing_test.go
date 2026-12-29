@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -58,7 +59,7 @@ func TestResumeMissingRetry(t *testing.T) {
 	h.l.Navigate(inner)
 	h.settle(t)
 	h.l.Suspend()
-	if err := os.RemoveAll(inner); err != nil {
+	if err := testtemp.RemoveAll(inner); err != nil {
 		t.Fatal(err)
 	}
 	h.l.Resume()
@@ -82,7 +83,7 @@ func TestWatchMissing(t *testing.T) {
 	inner := filepath.Join(root, "beta", "inner")
 	h.l.Navigate(inner)
 	h.settle(t)
-	if err := os.Remove(inner); err != nil {
+	if err := testtemp.Remove(inner); err != nil {
 		t.Fatal(err)
 	}
 	h.waitFor(t, "Missing", func() bool { return h.l.Missing && !h.l.Loading })
@@ -238,7 +239,7 @@ func TestRemovedSuspendedFallsBack(t *testing.T) {
 	h.l.Navigate(inner)
 	h.settle(t)
 	h.l.Suspend()
-	if err := os.RemoveAll(inner); err != nil {
+	if err := testtemp.RemoveAll(inner); err != nil {
 		t.Fatal(err)
 	}
 	h.l.removed(newGoneIndex([]string{inner}))

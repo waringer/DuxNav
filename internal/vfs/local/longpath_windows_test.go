@@ -59,8 +59,9 @@ func TestLongPathRead(t *testing.T) {
 	defer cancel()
 	got := make(chan vfs.Changes, 16)
 	done := make(chan error, 1)
+	active := watchStarted(t)
 	go func() { done <- f.Watch(ctx, dir, func(c vfs.Changes) { got <- c }) }()
-	time.Sleep(200 * time.Millisecond) // let the watch start
+	active()
 	if err := f.Create(filepath.Join(dir, "new"), nil); err != nil {
 		t.Fatal(err)
 	}

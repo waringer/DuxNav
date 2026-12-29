@@ -23,6 +23,7 @@ import (
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/dnd"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -532,7 +533,7 @@ func TestRecycleBinRestoreDisabled(t *testing.T) {
 	}
 	d.waitFor("a.txt restored", func() bool { return exists(a) && !exists(items[0]) })
 	// Without the record of b.txt its place is unknown.
-	if err := os.Remove(filepath.Join(filepath.Dir(items[1]), "$I"+filepath.Base(items[1])[2:])); err != nil {
+	if err := testtemp.Remove(filepath.Join(filepath.Dir(items[1]), "$I"+filepath.Base(items[1])[2:])); err != nil {
 		t.Fatal(err)
 	}
 	d.runLine("Go REFRESH")

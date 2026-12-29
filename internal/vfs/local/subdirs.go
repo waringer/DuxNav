@@ -50,6 +50,9 @@ func (FS) HasSubdirs(ctx context.Context, dir string) (bool, error) {
 		}
 		read += len(des)
 		if errors.Is(rerr, io.EOF) {
+			if deleted(d) {
+				return false, &fs.PathError{Op: "readdir", Path: dir, Err: fs.ErrNotExist}
+			}
 			return false, nil
 		}
 		if rerr != nil {

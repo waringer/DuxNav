@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -80,7 +81,7 @@ func wait(t *testing.T, q *Queue, id int) Info {
 		}
 		time.Sleep(5 * time.Millisecond)
 	}
-	t.Fatalf("job %d did not finish", id)
+	t.Fatalf("job %d did not finish\n%s", id, testtemp.Goroutines())
 	return Info{}
 }
 
@@ -451,11 +452,12 @@ func TestPauseAndCancel(t *testing.T) {
 	id := q.Add(Spec{Kind: Copy, Sources: srcs, Dest: dst})
 	<-fsys.started
 	q.Pause(id)
-	time.Sleep(50 * time.Millisecond)
-	n := len(tree(t, dst))
-	if st := snapshot(q, id).State; st != Paused {
-		t.Fatalf("state %v", st)
+	for end := time.Now().Add(10 * time.Second); snapshot(q, id).State != Paused; time.Sleep(time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatalf("state %v", snapshot(q, id).State)
+		}
 	}
+	n := len(tree(t, dst))
 	time.Sleep(100 * time.Millisecond)
 	if m := len(tree(t, dst)); m > n+1 {
 		t.Fatalf("copied on while paused: %d → %d", n, m)
@@ -577,9 +579,10 @@ func TestLargeFileProgress(t *testing.T) {
 	if i.BytesDone != int64(len(data)) || i.Bytes != int64(len(data)) {
 		t.Fatalf("bytes %d/%d", i.BytesDone, i.Bytes)
 	}
-	time.Sleep(150 * time.Millisecond)
-	if calls.Load() == 0 {
-		t.Fatal("OnChange never called")
+	for end := time.Now().Add(10 * time.Second); calls.Load() == 0; time.Sleep(time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("OnChange never called")
+		}
 	}
 }
 
@@ -652,6 +655,19 @@ func failure(t *testing.T, q *Queue, id int) *Failure {
 	}
 	t.Fatal("no failure question")
 	return nil
+}
+
+// answer answers the failure question of job id with a and waits until it is
+// gone: until then failure returns it again.
+func answer(t *testing.T, q *Queue, id int, a ErrorAction) {
+	t.Helper()
+	f := failure(t, q, id)
+	q.Answer(id, a)
+	for end := time.Now().Add(10 * time.Second); snapshot(q, id).Failure == f; time.Sleep(time.Millisecond) {
+		if time.Now().After(end) {
+			t.Fatal("the question answered stays")
+		}
+	}
 }
 
 func TestAskErrors(t *testing.T) {

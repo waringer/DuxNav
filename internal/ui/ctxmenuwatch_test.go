@@ -7,10 +7,10 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 )
 
@@ -31,7 +31,7 @@ func reloadCtxMenuFile(t *testing.T, u *Window, data string) {
 	t.Helper()
 	p := ctxMenuPath(t)
 	if data == "" {
-		if err := os.Remove(p); err != nil {
+		if err := testtemp.Remove(p); err != nil {
 			t.Fatal(err)
 		}
 	} else if err := os.WriteFile(p, []byte(data), 0o644); err != nil {
@@ -150,22 +150,11 @@ func TestReloadContextMenuGone(t *testing.T) {
 func TestWatchConfigContextMenu(t *testing.T) {
 	d := ctxMenuDriver(t, ctxMenuEntries, "a.jpg")
 	u := d.u
-	t.Cleanup(u.watchConfig())
-	time.Sleep(100 * time.Millisecond) // the watcher is up
+	d.watchConfig()
 	if err := os.WriteFile(ctxMenuPath(t), []byte(strings.Replace(ctxMenuEntries, `"AnyFile"`, `"Far"`, 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	deadline := time.Now().Add(5 * time.Second)
-	for !strings.Contains(ownTexts(u), "Far") {
-		if time.Now().After(deadline) {
-			t.Fatalf("timed out: %q", ownTexts(u))
-		}
-		select {
-		case <-d.dirty:
-		case <-time.After(50 * time.Millisecond):
-		}
-		d.frame()
-	}
+	d.waitFor("Far", func() bool { return strings.Contains(ownTexts(u), "Far") })
 }
 
 // ctxMenuOf returns contextmenu.json with "$schema" and entries es.

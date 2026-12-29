@@ -15,6 +15,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/rename"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // makeTree creates the files paths (slash separated) below root, with
@@ -312,7 +313,7 @@ func TestRenamePanelSubfoldersReturns(t *testing.T) {
 	d.runLine(`Rename PANEL RECURSIVE PATTERN="x_{name}{ext}"`)
 	d.waitTree("tree")
 	// d.jpg is gone since the preview: its rename fails after the others.
-	if err := os.Remove(filepath.Join(root, "Fotos", "2024", "d.jpg")); err != nil {
+	if err := testtemp.Remove(filepath.Join(root, "Fotos", "2024", "d.jpg")); err != nil {
 		t.Fatal(err)
 	}
 	d.u.runRenamePanel()

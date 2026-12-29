@@ -149,14 +149,18 @@ func TestOpenWatchSteady(t *testing.T) {
 	dir := t.TempDir()
 	got := make(chan vfs.Changes, 1000)
 	startOpenWatch(t, dir, func(c vfs.Changes) { got <- c })
-	f, end := filepath.Join(dir, "log"), time.Now().Add(6*WatchDebounce)
-	for i := 0; time.Now().Before(end); i++ {
+	f, start := filepath.Join(dir, "log"), time.Now()
+	for i := 0; len(got) < 4; i++ {
+		if time.Since(start) > 20*time.Second {
+			t.Fatalf("%d reports in %v", len(got), time.Since(start))
+		}
 		if err := os.WriteFile(f, fmt.Append(nil, i), 0o644); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if n := len(got); n < 2 || n > 7 {
-		t.Errorf("%d reports in 6 times the time they are collected", n)
+	// They are collected, not reported one by one.
+	if d := time.Since(start); d < 3*WatchDebounce {
+		t.Errorf("%d reports in %v", len(got), d)
 	}
 }
 

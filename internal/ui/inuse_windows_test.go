@@ -1,41 +1,43 @@
 package ui
 
 import (
-	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
-// inUse reports whether err is a sharing violation: something has the file
-// open for a moment. Compared by code, not by its (localized) text.
-func inUse(err error) bool { return errors.Is(err, windows.ERROR_SHARING_VIOLATION) }
+// inUseHint reports whether a rename hint says that something has the entry
+// or one below it open, by the messages of the system in its language.
+func inUseHint(hint string) bool {
+	return strings.Contains(hint, windows.ERROR_SHARING_VIOLATION.Error()) ||
+		strings.Contains(hint, windows.ERROR_ACCESS_DENIED.Error())
+}
 
-// inUseText is the system's message for a sharing violation, in the
-// system's language, as a rename hint shows it.
-func inUseText() string { return windows.ERROR_SHARING_VIOLATION.Error() }
-
-// A file another handle holds without sharing: removing it is recognized
-// as in use, by code and by the message.
+// A folder that is open, or has an open one below it, cannot be renamed:
+// recognized by code (retryInUse) and by the message (enterWhileInUse).
 func TestInUse(t *testing.T) {
-	p := filepath.Join(t.TempDir(), "held.txt")
-	if err := os.WriteFile(p, nil, 0o644); err != nil {
-		t.Fatal(err)
+	for _, open := range []string{"a", `a\inner`} {
+		root := t.TempDir()
+		a := filepath.Join(root, "a")
+		if err := os.MkdirAll(filepath.Join(a, "inner"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		f, err := os.Open(filepath.Join(root, open))
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = os.Rename(a, a+"2")
+		f.Close()
+		if !testtemp.Held(err) || !inUseHint(err.Error()) {
+			t.Errorf("%s open: not in use: %v", open, err)
+		}
 	}
-	u, _ := windows.UTF16PtrFromString(p)
-	h, err := windows.CreateFile(u, windows.GENERIC_READ, 0, nil, windows.OPEN_EXISTING, windows.FILE_ATTRIBUTE_NORMAL, 0)
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer windows.CloseHandle(h)
-	err = os.Remove(p)
-	if !inUse(err) || !strings.Contains(err.Error(), inUseText()) {
-		t.Fatalf("not in use: %v", err)
-	}
-	if inUse(os.ErrNotExist) {
-		t.Fatal("ErrNotExist in use")
+	if testtemp.Held(os.ErrNotExist) || inUseHint(os.ErrNotExist.Error()) {
+		t.Error("ErrNotExist in use")
 	}
 }

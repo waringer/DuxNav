@@ -22,6 +22,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/icons"
 	"github.com/waringer/DuxNav/internal/job"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -35,6 +36,7 @@ type uiDriver struct {
 	dirty  chan struct{}
 	now    time.Duration
 	skew   time.Duration // added to the frame time (tooltip delays)
+	clock  time.Time     // if set, the frame time, which then stands still
 	wider  int           // added to the width of the window, 1000
 	taller int           // added to the height of the window, 600
 	ended  []job.Info    // by the queue of useQueueFS, see allJobs
@@ -50,6 +52,7 @@ func newDriver(t *testing.T) *uiDriver {
 	}, func(string) {})
 	// No OS icons: they would load in the background and redraw at random.
 	d.u.icons = icons.New(noIcons{}, nil)
+	d.u.quietShell()
 	// Most tests click at fixed positions of the panes; tree tests show it.
 	d.u.setTreeShown(false)
 	// The window is never closed: its listers would watch on, each watch
@@ -60,6 +63,18 @@ func newDriver(t *testing.T) *uiDriver {
 				l.Close()
 			}
 		}
+		// The cache is opened in the background and makes its folder in the
+		// configuration folder of the test: not while that is removed.
+		for end := time.Now().Add(20 * time.Second); d.u.thumbView.opening && time.Now().Before(end); time.Sleep(time.Millisecond) {
+			d.u.runPosted()
+		}
+		waitLinks()
+		// Threads and workers left behind slow down the tests after this one.
+		for _, w := range append(d.u.stopMenus(), d.u.stopOps()...) {
+			w.Stop()
+		}
+		d.u.icons.Close()
+		d.u.tree.model.Close()
 		d.u.thumbView.close() // its workers
 		if c := d.u.thumbView.cache; c != nil {
 			c.Close() // waits: the cache is in the test folder
@@ -99,6 +114,9 @@ func (d *uiDriver) frame() {
 		Now:         time.Now().Add(d.skew),
 		Source:      d.router.Source(),
 	}
+	if !d.clock.IsZero() {
+		gtx.Now = d.clock
+	}
 	d.u.Layout(gtx)
 	d.router.Frame(gtx.Ops)
 }
@@ -117,7 +135,7 @@ func (d *uiDriver) settle() {
 		case <-d.dirty:
 		case <-time.After(10 * time.Millisecond): // a watch starts without a frame
 		case <-deadline:
-			d.t.Fatal("did not settle")
+			d.t.Fatalf("did not settle: busy %v, unwatched %v\n%s", d.busy(), d.unwatched(), testtemp.Goroutines())
 		}
 	}
 }

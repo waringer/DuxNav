@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
@@ -40,7 +41,7 @@ func (f *lossyFS) CopyFile(ctx context.Context, src, dst string, overwrite bool,
 		<-ctx.Done()
 		err = ctx.Err()
 	}
-	os.Remove(dst)
+	testtemp.Remove(dst)
 	return err
 }
 

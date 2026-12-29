@@ -7,7 +7,6 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/waringer/DuxNav/internal/config"
 )
@@ -207,8 +206,7 @@ func TestTabGroupGoneWhileAsking(t *testing.T) {
 // the window.
 func TestWatchConfigTabGroups(t *testing.T) {
 	d, root := groupsWatchDriver(t, func(root string) string { return groupsFile(t, root, "A") })
-	t.Cleanup(d.u.watchConfig())
-	time.Sleep(100 * time.Millisecond) // the watcher is up
+	d.watchConfig()
 	writeConfigFile(t, tabGroupsFile, groupsFile(t, root, "Far"))
 	d.waitFor("Far", func() bool { return slices.Equal(memGroups(d.u), []string{"Far"}) })
 }

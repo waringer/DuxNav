@@ -4,6 +4,11 @@
 
 Was sich für Nutzer ändert, neueste oben. Versionen heißen `Alpha-<Datum>.<Nummer>`, etwa `Alpha-2026-12-09.01` für die erste Version dieses Tages.
 
+## Unreleased
+
+- **Behoben:** Während DuxNav einen Ordner las, konnte ihn niemand umbenennen, verschieben oder löschen („… is being used by another process“), weder andere Programme noch Jobs in DuxNav selbst. Wird ein Ordner weiter unten gelesen, kann Windows es weiterhin ablehnen.
+- **Behoben:** Hielt ein anderes Programm die `theme.json` eines eigenen Themes kurz gesperrt, etwa beim Speichern, meldete DuxNav sofort, sie sei nicht zu gebrauchen. Jetzt liest es die Datei kurz darauf noch einmal.
+
 ## Alpha-2026-12-28.02: Einstellungen sichern und wiederherstellen
 
 - **Einstellungen sichern:** „Back up now“ auf der neuen Seite „Backup“ in „Settings“ bzw. der Befehl `Backup SAVE` schreibt Einstellungen, Tasten, Toolbars, Kontextmenü, Presets, Filter, Favoriten, Tab-Gruppen, eigene Themes und die Sitzung in eine neue ZIP-Datei. Der Ordner ist einstellbar (`backup.dir`), `Backup SAVE TO=…` schreibt einmalig woanders hin. Vorhandene Dateien werden nie ersetzt. Die Datei ist nicht verschlüsselt: Pfade, Favoriten und offene Tabs sind darin lesbar ([Backup](backup.md)).

@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // TestRecycleOtherEntry: that another entry went to the recycle bin is an
@@ -32,12 +33,12 @@ func TestRecycleOtherEntry(t *testing.T) {
 				calls[p]++
 				if filepath.Base(p) == "b" {
 					if !back {
-						os.Remove(p)
+						testtemp.Remove(p)
 					}
 					return &fs.PathError{Op: "recycle", Path: p, Err: platform.ErrOtherEntry}
 				}
 				to := filepath.Join(bin, filepath.Base(p))
-				os.Rename(p, to)
+				testtemp.Rename(p, to)
 				done(p, to)
 			}
 			return nil

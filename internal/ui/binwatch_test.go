@@ -43,21 +43,25 @@ func until(t *testing.T, d *uiDriver, what string, cond func() bool) {
 func TestDebouncer(t *testing.T) {
 	var n atomic.Int64
 	d := &debouncer{quiet: 40 * time.Millisecond, max: 120 * time.Millisecond, f: func() { n.Add(1) }}
+	d.quiet, d.max = time.Second, time.Hour // the five are one burst, however slow
 	for range 5 {
 		d.poke()
 	}
-	time.Sleep(150 * time.Millisecond)
+	for end := time.Now().Add(20 * time.Second); n.Load() == 0 && time.Now().Before(end); {
+		time.Sleep(5 * time.Millisecond)
+	}
+	time.Sleep(50 * time.Millisecond)
+	d.quiet, d.max = 40*time.Millisecond, 120*time.Millisecond
 	if got := n.Load(); got != 1 {
 		t.Fatalf("burst: %d calls", got)
 	}
 	n.Store(0)
-	end := time.Now().Add(400 * time.Millisecond)
-	for time.Now().Before(end) {
+	for end := time.Now().Add(20 * time.Second); n.Load() < 2 && time.Now().Before(end); {
 		d.poke()
 		time.Sleep(10 * time.Millisecond)
 	}
 	if got := n.Load(); got < 2 {
-		t.Fatalf("ongoing pokes: %d calls in 400 ms", got)
+		t.Fatalf("ongoing pokes: %d calls", got)
 	}
 	d.stop()
 }

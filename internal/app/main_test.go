@@ -8,6 +8,8 @@ import (
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/testtemp"
+	"github.com/waringer/DuxNav/internal/testtemp/testdrives"
+	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
 // TestMain keeps the tests from opening files with their applications
@@ -16,6 +18,8 @@ import (
 func TestMain(m *testing.M) {
 	openFile = func(string) error { return nil }
 	newRealCase = func(p string) string { return p } // paths as the tests built them
+	SetDrives(testdrives.List)
+	local.WatchActive = watchActive
 	installHooks()
 	cleanup := testtemp.Setup()
 	code := m.Run()

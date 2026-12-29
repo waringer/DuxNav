@@ -12,6 +12,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/job"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // seqDriver starts a window with a toolbar of one button "Seq" running
@@ -112,7 +113,7 @@ func TestSequencePrompt(t *testing.T) {
 		t.Fatalf("after %v, p %v, dialog %q", isDir(filepath.Join(sub, "after")), isDir(filepath.Join(sub, "p")), d.u.dlg.Text)
 	}
 
-	if err := os.Remove(filepath.Join(sub, "after")); err != nil {
+	if err := testtemp.Remove(filepath.Join(sub, "after")); err != nil {
 		t.Fatal(err)
 	}
 	d.run("Go UP")

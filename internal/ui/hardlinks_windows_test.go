@@ -2,13 +2,13 @@ package ui
 
 import (
 	"errors"
-	"os"
 	"os/exec"
 	"path/filepath"
 	"slices"
 	"testing"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // junction makes link a junction to target (mklink /J).
@@ -28,7 +28,7 @@ func TestOpenLinkTarget(t *testing.T) {
 	gone := mkdir(t, filepath.Join(root, "gone"))
 	junction(t, filepath.Join(root, "j"), target)
 	junction(t, filepath.Join(root, "dead"), gone)
-	if err := os.Remove(gone); err != nil {
+	if err := testtemp.Remove(gone); err != nil {
 		t.Fatal(err)
 	}
 	d.run("Go REFRESH")

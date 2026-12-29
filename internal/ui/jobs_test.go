@@ -21,6 +21,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -49,13 +50,7 @@ func (f *fakeRecycle) recycle(ctx context.Context, paths []string, done func(ori
 	for _, p := range paths {
 		f.paths = append(f.paths, p)
 		if f.bin == "" {
-			// Something outside the tests may have the folder open for a
-			// moment; after that, the failure is the job's.
-			err := os.RemoveAll(p)
-			for deadline := time.Now().Add(5 * time.Second); err != nil && time.Now().Before(deadline); err = os.RemoveAll(p) {
-				time.Sleep(10 * time.Millisecond)
-			}
-			if err != nil {
+			if err := testtemp.RemoveAll(p); err != nil {
 				return err
 			}
 			done(p, "")
@@ -63,7 +58,7 @@ func (f *fakeRecycle) recycle(ctx context.Context, paths []string, done func(ori
 		}
 		name := fmt.Sprintf("%06d%s", len(f.paths), filepath.Ext(p))
 		r := filepath.Join(f.bin, "$R"+name)
-		if err := os.Rename(p, r); err != nil {
+		if err := testtemp.Rename(p, r); err != nil {
 			return err
 		}
 		os.WriteFile(filepath.Join(f.bin, "$I"+name), []byte(p), 0o644)
@@ -867,8 +862,9 @@ func TestSlowClickRename(t *testing.T) {
 	d := newFileDriver(t, "a.txt", "b.txt")
 	d.settleFocus()
 	l, tv := d.u.lister(), d.tv()
+	d.clock = time.Now()
 	wait := func() {
-		time.Sleep(80 * time.Millisecond)
+		d.clock = d.clock.Add(80 * time.Millisecond)
 		d.frame()
 		d.frame()
 	}
@@ -1042,7 +1038,7 @@ func TestDeleteConfirmNoBin(t *testing.T) {
 	skip("Delete", a)
 	undoCopy()
 	skip("Undo", x)
-	if err := os.Remove(x); err != nil {
+	if err := testtemp.Remove(x); err != nil {
 		t.Fatal(err)
 	}
 

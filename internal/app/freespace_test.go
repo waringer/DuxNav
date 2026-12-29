@@ -2,12 +2,12 @@ package app
 
 import (
 	"errors"
-	"os"
 	"sync/atomic"
 	"testing"
 	"time"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // RefreshFree rereads the free space in the background, keeps the entries,
@@ -200,7 +200,7 @@ func TestHasFreeSpace(t *testing.T) {
 	if l.HasFreeSpace(false) || !l.HasFreeSpace(true) || time.Since(l.FreeReadAt(true)) > 10*time.Second {
 		t.Fatalf("loaded: local %v, network %v, read at %v", l.HasFreeSpace(false), l.HasFreeSpace(true), l.FreeReadAt(true))
 	}
-	if err := os.RemoveAll(root); err != nil {
+	if err := testtemp.RemoveAll(root); err != nil {
 		t.Fatal(err)
 	}
 	l.Refresh()

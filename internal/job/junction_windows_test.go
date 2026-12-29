@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 func junction(t *testing.T, link, target string) {
@@ -66,7 +68,7 @@ func TestMoveJunctionOverItsTarget(t *testing.T) {
 	if got, err := os.Readlink(dst); err != nil || !samePath(got, real) {
 		t.Fatalf("target leads to %q, %v", got, err)
 	}
-	if err := os.Remove(src); err != nil {
+	if err := testtemp.Remove(src); err != nil {
 		t.Fatal(err)
 	}
 	junction(t, src, real)

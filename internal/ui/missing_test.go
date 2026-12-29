@@ -15,6 +15,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/icons"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -91,7 +92,7 @@ func TestMissingNotice(t *testing.T) {
 	}
 
 	// Go up opens the nearest parent that exists.
-	if err := os.Remove(gone); err != nil {
+	if err := testtemp.Remove(gone); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Mkdir(filepath.Join(root, "x"), 0o755); err != nil {

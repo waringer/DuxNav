@@ -86,6 +86,9 @@ func (f FS) list(ctx context.Context, dir string, check func(real string) error,
 			buf = buf[:0]
 		}
 		if errors.Is(rerr, io.EOF) {
+			if deleted(d) {
+				return &fs.PathError{Op: "readdir", Path: dir, Err: fs.ErrNotExist}
+			}
 			return nil
 		}
 		if rerr != nil {

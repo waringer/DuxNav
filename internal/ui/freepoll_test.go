@@ -10,6 +10,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/testtemp/testdrives"
 )
 
 // fakeSpace is the free space of the drives of a test: the folders below a
@@ -189,7 +190,7 @@ func thisPCDriver(t *testing.T, lister string) (*uiDriver, *fakeSpace) {
 			{Root: `N:\`, Type: platform.DriveNetwork, Ready: true, Total: 5000, Free: 1000},
 		}
 	})
-	t.Cleanup(func() { app.SetDrives(nil) })
+	t.Cleanup(func() { app.SetDrives(testdrives.List) })
 	d, f, root := freeDriver(t, lister)
 	d.u.ws.Panes[1].Lister().Navigate(filepath.Join(root, "disk"))
 	d.u.ws.Panes[0].Lister().Navigate(app.ThisPC)

@@ -11,6 +11,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // writeSettings replaces settings.json from outside of the window.
@@ -182,7 +183,7 @@ func TestReloadSettingsGoneClosesError(t *testing.T) {
 	if !u.dlg.IsOpen() {
 		t.Fatal("no dialog")
 	}
-	if err := os.Remove(file); err != nil {
+	if err := testtemp.Remove(file); err != nil {
 		t.Fatal(err)
 	}
 	u.reloadSettings(readSettings())
@@ -214,7 +215,7 @@ func TestReloadSettingsGone(t *testing.T) {
 	u := d.u
 	gone := func() {
 		t.Helper()
-		if err := os.Remove(file); err != nil {
+		if err := testtemp.Remove(file); err != nil {
 			t.Fatal(err)
 		}
 		u.reloadSettings(readSettings())
@@ -246,24 +247,9 @@ func TestReloadSettingsGone(t *testing.T) {
 func TestWatchSettings(t *testing.T) {
 	d, file := setPanelDriver(t, `{"version": 1}`)
 	u := d.u
-	t.Cleanup(u.watchConfig())
-	time.Sleep(100 * time.Millisecond) // the watcher is up
-	wait := func(what string, ok func() bool) {
-		t.Helper()
-		deadline := time.Now().Add(5 * time.Second)
-		for !ok() {
-			if time.Now().After(deadline) {
-				t.Fatalf("%s: timed out", what)
-			}
-			select {
-			case <-d.dirty:
-			case <-time.After(50 * time.Millisecond):
-			}
-			d.frame()
-		}
-	}
+	d.watchConfig()
 	writeSettings(t, file, `{"version": 1, "lister": {"typeAhead": "jump"}}`)
-	wait("change from outside", func() bool { return u.settings.Lister.TypeAhead == app.TypeAheadJump })
+	d.waitFor("change from outside", func() bool { return u.settings.Lister.TypeAhead == app.TypeAheadJump })
 	u.setSetting(settingDefs[defIndex(t, "lister.typeAhead")], app.TypeAheadFilter)
 	u.settingsSaver.wait()
 	time.Sleep(300 * time.Millisecond)

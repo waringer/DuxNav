@@ -10,6 +10,7 @@ import (
 	"gioui.org/io/key"
 
 	"github.com/waringer/DuxNav/internal/job"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // TestRenamePattern: Rename PATTERN= renames the selection as one job, in
@@ -85,7 +86,7 @@ func TestRenamePatternAsks(t *testing.T) {
 	l := d.u.lister()
 	a, b := l.Join("a.txt"), l.Join("b.txt")
 	// b.txt is gone since the preview: its rename fails after a.txt's.
-	if err := os.Remove(b); err != nil {
+	if err := testtemp.Remove(b); err != nil {
 		t.Fatal(err)
 	}
 	d.u.addJob(job.Spec{Kind: job.BulkRename, Sources: []string{a, b}, Names: []string{"x.txt", "y.txt"}, Dest: l.Path},

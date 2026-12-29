@@ -75,7 +75,7 @@ func TestUndoAsksWhenChanged(t *testing.T) {
 			tmp := p + ".tmp"
 			os.WriteFile(tmp, []byte("data"), 0o644)
 			os.Chtimes(tmp, old, old)
-			if err := os.Rename(tmp, p); err != nil {
+			if err := testtemp.Rename(tmp, p); err != nil {
 				t.Fatal(err)
 			}
 		}, "data"},
@@ -155,10 +155,10 @@ func TestUndoFolderStamp(t *testing.T) {
 		dir := filepath.Join(dest, "dir")
 		var answers []ErrorAction
 		if replace {
-			gone := func() error { return os.RemoveAll(dir) }
+			gone := func() error { return testtemp.RemoveAll(dir) }
 			if runtime.GOOS != "windows" {
 				// Linux gives the inode of a removed folder to the next one.
-				gone = func() error { return os.Rename(dir, filepath.Join(t.TempDir(), "dir")) }
+				gone = func() error { return testtemp.Rename(dir, filepath.Join(t.TempDir(), "dir")) }
 			}
 			if err := gone(); err != nil {
 				t.Fatal(err)

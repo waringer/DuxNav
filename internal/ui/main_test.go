@@ -15,6 +15,7 @@ import (
 	"github.com/waringer/DuxNav/internal/fontlist"
 	"github.com/waringer/DuxNav/internal/platform/clip"
 	"github.com/waringer/DuxNav/internal/testtemp"
+	"github.com/waringer/DuxNav/internal/testtemp/testdrives"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -32,6 +33,7 @@ func TestMain(m *testing.M) {
 	runAdmin = func(string, string, string, bool, uintptr) error { return nil }
 	startAsAdmin = func(uintptr, string, string) error { return nil }
 	app.SetRealCase(func(p string) string { return p }) // paths as the tests built them
+	app.SetDrives(testdrives.List)
 	// The recycle bin is empty: no test reads the real one.
 	binSource = func(*Window) func(context.Context) ([]string, error) {
 		return func(context.Context) ([]string, error) { return nil, nil }
@@ -53,6 +55,9 @@ func TestMain(m *testing.M) {
 	// Files have one name; no test holds handles of files the cleanup of
 	// its temporary folder wants to remove (hard link tests set their own).
 	linkCountOf = func(string) (uint32, error) { return 1, nil }
+	// The drop target gets its answers, however slow the machine is
+	// (TestDropOverSlowVolume sets its own).
+	dropLookupWait = 20 * time.Second
 	// settle waits until the shown folders are watched.
 	local.WatchActive = watchActive
 	// The system is in dark mode and does not change, whatever the machine.

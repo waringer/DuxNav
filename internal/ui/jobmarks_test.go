@@ -134,9 +134,12 @@ func TestJobMarksDimRows(t *testing.T) {
 	}
 
 	close(fsys.open)
-	d.waitFor("jobs done", func() bool { return l.IndexOf("a.txt") < 0 && rowDimmed(u, "x.txt") == "- -" })
-	if got := rowDimmed(u, "b.txt"); got != "- -" || rowBadge(u, "b.txt") {
-		t.Errorf("b.txt after the copy: %q, badge %v", got, rowBadge(u, "b.txt"))
+	// All three: they end in no fixed order.
+	d.waitFor("jobs done", func() bool {
+		return l.IndexOf("a.txt") < 0 && rowDimmed(u, "x.txt") == "- -" && !rowBadge(u, "b.txt")
+	})
+	if got := rowDimmed(u, "b.txt"); got != "- -" {
+		t.Errorf("b.txt after the copy: %q", got)
 	}
 }
 

@@ -44,7 +44,7 @@ func newLaneDriver(t *testing.T, n int) *laneDriver {
 		d.ids = append(d.ids, id)
 		d.waitFor("job in its place", func() bool {
 			i := jobInfo(d.u.jobs.q, id)
-			return k == 0 && canSkip(i) || k > 0 && i.Queued == k
+			return k == 0 && canSkip(i) && d.fs.held.Load() > 0 || k > 0 && i.Queued == k
 		})
 	}
 	t.Cleanup(d.u.jobs.q.CancelAll)

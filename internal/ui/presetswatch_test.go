@@ -7,9 +7,9 @@ import (
 	"slices"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // presetsDriver starts a window with presets.json data ("" none), read at
@@ -34,7 +34,7 @@ func reloadPresetsFile(t *testing.T, u *Window, data string) {
 	}
 	p := filepath.Join(dir, presetsFile)
 	if data == "" {
-		if err := os.Remove(p); err != nil {
+		if err := testtemp.Remove(p); err != nil {
 			t.Fatal(err)
 		}
 	} else if err := os.WriteFile(p, []byte(data), 0o644); err != nil {
@@ -141,22 +141,11 @@ func TestReloadPresetsBroken(t *testing.T) {
 func TestWatchConfigPresets(t *testing.T) {
 	d := presetsDriver(t, presetsTwo)
 	u := d.u
-	t.Cleanup(u.watchConfig())
-	time.Sleep(100 * time.Millisecond) // the watcher is up
+	d.watchConfig()
 	if err := os.WriteFile(presetsPath(t), []byte(strings.Replace(presetsTwo, `"B"`, `"Far"`, 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	deadline := time.Now().Add(5 * time.Second)
-	for !slices.Contains(presetNames(u), "Far") {
-		if time.Now().After(deadline) {
-			t.Fatalf("timed out: %v", presetNames(u))
-		}
-		select {
-		case <-d.dirty:
-		case <-time.After(50 * time.Millisecond):
-		}
-		d.frame()
-	}
+	d.waitFor("Far", func() bool { return slices.Contains(presetNames(u), "Far") })
 }
 
 // presetsExample is the example of docs/presets.md.

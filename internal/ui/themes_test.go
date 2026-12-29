@@ -11,6 +11,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 )
@@ -35,7 +36,7 @@ func writeTheme(t *testing.T, id, data string) {
 	}
 	td := filepath.Join(dir, themesDir, id)
 	if data == "" {
-		if err := os.RemoveAll(td); err != nil {
+		if err := testtemp.RemoveAll(td); err != nil {
 			t.Fatal(err)
 		}
 		return
@@ -183,6 +184,19 @@ func TestThemeSchema(t *testing.T) {
 	}
 }
 
+// watchThemes starts the watchers of the folder themes, with the theme mine
+// in it, until the test ends and waits until they are registered.
+func (d *uiDriver) watchThemes() {
+	d.t.Helper()
+	themes := filepath.Join(filepath.Dir(d.u.settingsPath), themesDir)
+	d.t.Cleanup(d.u.watchThemes())
+	d.waitFor("the watchers", func() bool {
+		watched.mu.Lock()
+		defer watched.mu.Unlock()
+		return watched.n[watchKey(themes)] > 0 && watched.n[watchKey(filepath.Join(themes, "mine"))] > 0
+	})
+}
+
 // TestThemeWatch: changes of the folder themes take effect while DuxNav
 // runs: a changed file, a broken one (the colors stay, with a dialog), a
 // new folder, and the chosen one deleted.
@@ -193,8 +207,7 @@ func TestThemeWatch(t *testing.T) {
 	ok := `{"base": "light", "colors": {"fgDir": "#c00000"}}`
 	d, _ := themeDriver(t, `{"version": 1, "appearance": {"theme": "mine"}}`, map[string]string{"mine": ok})
 	u := d.u
-	t.Cleanup(u.watchThemes())
-	time.Sleep(100 * time.Millisecond) // the watchers are up
+	d.watchThemes()
 	d.settle()
 	wantTheme(t, u, "start", mineColors())
 	if u.dlg.IsOpen() {

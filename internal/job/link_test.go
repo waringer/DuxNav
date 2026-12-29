@@ -15,6 +15,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/elevate"
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -184,7 +185,7 @@ func TestHardLinks(t *testing.T) {
 	q := newQueue(t, Config{
 		Recycle: func(_ context.Context, ps []string, done func(string, string)) error {
 			for _, p := range ps {
-				if err := os.Remove(p); err != nil {
+				if err := testtemp.Remove(p); err != nil {
 					return err
 				}
 				done(p, "")

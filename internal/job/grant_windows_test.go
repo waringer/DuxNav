@@ -10,6 +10,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"github.com/waringer/DuxNav/internal/platform"
+	"github.com/waringer/DuxNav/internal/testtemp"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
@@ -36,7 +37,7 @@ func TestGrantOtherFolder(t *testing.T) {
 	swap := func() {
 		t.Helper()
 		for _, r := range [][2]string{{a, a + "2"}, {b, a}, {a + "2", b}} {
-			if err := os.Rename(r[0], r[1]); err != nil {
+			if err := testtemp.Rename(r[0], r[1]); err != nil {
 				t.Fatal(err)
 			}
 		}

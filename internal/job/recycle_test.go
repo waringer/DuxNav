@@ -9,6 +9,8 @@ import (
 	"sync/atomic"
 	"testing"
 	"time"
+
+	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
 // threeFiles creates three files to recycle.
@@ -152,7 +154,7 @@ func TestRecycleNoBin(t *testing.T) {
 						return ErrNoBin
 					}
 					recycled = append(recycled, filepath.Base(p))
-					os.RemoveAll(p)
+					testtemp.RemoveAll(p)
 					done(p, "")
 				}
 				return nil
