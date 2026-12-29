@@ -126,6 +126,8 @@ The tests do not touch your configuration, the clipboard or the Recycle Bin: the
 
 Tests never assign package variables that background goroutines read, such as `statPath` or `readLink`: a goroutine can outlive its test, and the race detector reports it. Swap the function behind them instead (`testHook.use` in `internal/ui/hooks_test.go`, `useReadLink` in `internal/app/main_test.go`).
 
+The tests of `internal/app`, `internal/job` and `internal/ui` rename and remove files with `Rename`, `Remove` and `RemoveAll` from `internal/testtemp`, not with those of `os`: something in the background may have a folder open for a moment, and Windows then refuses. The helpers try again for up to 5 seconds. `TestGuard` in `internal/testtemp/guard_test.go` enforces this, except in `Cleanup`. Tests also wait for an event, such as a watch that has started, never for a fixed time.
+
 In PowerShell, set a variable for the session and run the tests:
 
 ```powershell

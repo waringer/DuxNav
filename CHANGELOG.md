@@ -4,6 +4,11 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
+## Unreleased
+
+- **Fixed:** while DuxNav was reading a folder, nobody could rename, move or delete it (“… is being used by another process”), neither other programs nor jobs in DuxNav itself. If a folder further down is being read, Windows can still refuse.
+- **Fixed:** if another program held the `theme.json` of your own theme for a moment, for example while saving it, DuxNav reported at once that it cannot be used. It now reads the file again shortly afterwards.
+
 ## Alpha-2026-12-28.02: backing up and restoring the settings
 
 - **Backing up the settings:** “Back up now” on the new page “Backup” in “Settings”, or the command `Backup SAVE`, writes settings, keys, toolbars, context menu, presets, filters, favorites, tab groups, your own themes and the session to a new ZIP file. The folder can be set (`backup.dir`), `Backup SAVE TO=…` writes somewhere else once. Existing files are never replaced. The file is not encrypted: paths, favorites and open tabs can be read in it ([Backup](docs/en/backup.md)).
