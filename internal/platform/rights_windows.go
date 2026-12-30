@@ -4,14 +4,14 @@ package platform
 
 import (
 	"encoding/hex"
-	"errors"
-	"fmt"
 	"io/fs"
 	"runtime"
 	"slices"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // Types and flags of an ACE (winnt.h).
@@ -33,8 +33,8 @@ const (
 )
 
 var (
-	errBadRights = errors.New("invalid access rights")
-	errNoDACL    = errors.New("the folder has no access rights to add to")
+	errBadRights = i18n.Errorf("invalid access rights")
+	errNoDACL    = i18n.Errorf("the folder has no access rights to add to")
 )
 
 // CurrentUserSID returns the SID of the account this process runs under.
@@ -310,7 +310,7 @@ func (d *dacl) write(h windows.Handle, sid *windows.SID, want []ace) error {
 		size += len(a)
 	}
 	if size > 0xffff {
-		return fmt.Errorf("too many access rights: %w", errBadRights)
+		return i18n.Errorf("too many access rights: %w", errBadRights)
 	}
 	buf := make([]uint32, (size+3)/4) // aligned
 	b := unsafe.Slice((*byte)(unsafe.Pointer(&buf[0])), len(buf)*4)

@@ -3,8 +3,10 @@ package shellreg
 import (
 	"fmt"
 	"os"
+	"strings"
 	"sync/atomic"
 	"testing"
+	"time"
 
 	"golang.org/x/sys/windows/registry"
 )
@@ -39,7 +41,7 @@ func TestEnableDisable(t *testing.T) {
 		t.Fatalf("fresh: %v", st)
 	}
 	exe := `C:\Tools\DuxNav\duxnav.exe`
-	if err := c.Enable(exe); err != nil {
+	if err := c.Enable(exe, "Open in DuxNav"); err != nil {
 		t.Fatal(err)
 	}
 	if st, got := status(t, c); st != On || got != exe {
@@ -74,7 +76,7 @@ func TestDisableRestoresOthers(t *testing.T) {
 	if err := setString(c.winEVerb()+`\command`, "", `"C:\Other\other.exe"`); err != nil {
 		t.Fatal(err)
 	}
-	if err := c.Enable(`C:\d.exe`); err != nil {
+	if err := c.Enable(`C:\d.exe`, "Open in DuxNav"); err != nil {
 		t.Fatal(err)
 	}
 	if st, _ := status(t, c); st != On {
@@ -112,7 +114,7 @@ func TestDisableKeepsForeignWinE(t *testing.T) {
 
 func TestPartial(t *testing.T) {
 	c := testClasses(t)
-	if err := c.Enable(`C:\d.exe`); err != nil {
+	if err := c.Enable(`C:\d.exe`, "Open in DuxNav"); err != nil {
 		t.Fatal(err)
 	}
 	if err := deleteTree(c.key(`Drive\shell\duxnav`)); err != nil {
@@ -121,7 +123,7 @@ func TestPartial(t *testing.T) {
 	if st, exe := status(t, c); st != Partial || exe != `C:\d.exe` {
 		t.Fatalf("partial: %v %q", st, exe)
 	}
-	if err := c.Enable(`C:\e.exe`); err != nil {
+	if err := c.Enable(`C:\e.exe`, "Open in DuxNav"); err != nil {
 		t.Fatal(err)
 	}
 	if st, exe := status(t, c); st != On || exe != `C:\e.exe` {
@@ -157,4 +159,58 @@ func readString(path, name string) (string, error) {
 
 func setString(path, name, v string) error {
 	return Classes{}.put(path, name, value{s: v, set: true})
+}
+
+// TestSetLabel: only the text of the verb changes, and only where it runs
+// this program and has another text.
+func TestSetLabel(t *testing.T) {
+	const exe, en, de = `C:\Tools\DuxNav\duxnav.exe`, "Open in DuxNav", "In DuxNav öffnen"
+	c := testClasses(t)
+	labels := func() string {
+		a, _ := readString(c.key(`Directory\shell\duxnav`), "")
+		b, _ := readString(c.key(`Drive\shell\duxnav`), "")
+		return a + "|" + b
+	}
+	if err := c.SetLabel(exe, de); err != nil || labels() != "|" {
+		t.Fatalf("not registered: %v, %q", err, labels())
+	}
+	if _, err := registry.OpenKey(registry.CURRENT_USER, c.key(`Directory\shell\duxnav`), registry.QUERY_VALUE); err == nil {
+		t.Fatal("not registered: a key was made")
+	}
+	if err := c.Enable(exe, en); err != nil {
+		t.Fatal(err)
+	}
+	if err := c.SetLabel(strings.ToUpper(exe), de); err != nil || labels() != de+"|"+de {
+		t.Fatalf("%v, %q", err, labels())
+	}
+	if st, got := status(t, c); st != On || got != exe {
+		t.Fatalf("after it: %v %q", st, got)
+	}
+	if err := c.SetLabel(`C:\other.exe`, en); err != nil || labels() != de+"|"+de {
+		t.Fatalf("another program: %v, %q", err, labels())
+	}
+	// Without a difference nothing is written: the time of the key stays.
+	stamp := func() time.Time {
+		k, err := registry.OpenKey(registry.CURRENT_USER, c.key(`Directory\shell\duxnav`), registry.QUERY_VALUE)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer k.Close()
+		i, err := k.Stat()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return i.ModTime()
+	}
+	old := stamp()
+	time.Sleep(30 * time.Millisecond)
+	if err := c.SetLabel(exe, de); err != nil || !stamp().Equal(old) {
+		t.Errorf("the same text was written again (%v)", err)
+	}
+	if err := c.Disable(); err != nil {
+		t.Fatal(err)
+	}
+	if st, _ := status(t, c); st != Off || labels() != "|" {
+		t.Errorf("disabled: %v, %q", st, labels())
+	}
 }

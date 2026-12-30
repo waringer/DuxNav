@@ -16,6 +16,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/com"
 	"github.com/waringer/DuxNav/internal/platform/hdrop"
 )
@@ -311,15 +312,15 @@ const (
 // describe is the description of a drop with effect e and label l.
 func describe(e Effect, l Label) dropDesc {
 	kind := int32(dropImageLink)
-	msg := "Create link in %1"
+	msg := i18n.T("Create link in %1")
 	switch e {
 	case None:
 		// A text of its own tells why not (or how), as "Hold Alt to …".
 		return dropDesc{kind: dropImageNone, msg: l.Text}
 	case Copy:
-		kind, msg = dropImageCopy, "Copy to %1"
+		kind, msg = dropImageCopy, i18n.T("Copy to %1")
 	case Move:
-		kind, msg = dropImageMove, "Move to %1"
+		kind, msg = dropImageMove, i18n.T("Move to %1")
 	}
 	switch {
 	case l.Text != "":

@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"path/filepath"
@@ -21,6 +20,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -458,7 +458,7 @@ func (u *Window) layoutPane(gtx layout.Context, i int) layout.Dimensions {
 			if f := l.AdvFilter(); !f.Empty() {
 				s.Items = append([]widget.StatusItem{{
 					Text:  u.filterStatus(f),
-					Short: "Filter ▾", // a narrow window
+					Short: i18n.T("Filter ▾"), // a narrow window
 					Color: th.Accent,
 					Tag:   &p.pv.filterBtn,
 					Open:  u.menuOpenFrom(p.pv.filterGen),
@@ -555,7 +555,7 @@ func (u *Window) layoutTopBar(gtx layout.Context, p paneParts) layout.Dimensions
 				} else if path, err := goPath(l.Path, target); err != nil {
 					// Checked here first: what was typed is no command line
 					// that failed.
-					u.tabError(l, "Cannot open", err.Error())
+					u.tabError(l, i18n.T("Cannot open"), i18n.ErrText(err))
 				} else {
 					u.runReported(gtx, x, goLine(path))
 				}
@@ -581,6 +581,15 @@ func (u *Window) layoutTopBar(gtx layout.Context, p paneParts) layout.Dimensions
 	)
 }
 
+// patternLabel is the label of the bar for a pattern, which selects or
+// deselects.
+func (tv *tabView) patternLabel() string {
+	if tv.patternSelect {
+		return i18n.T("Select:")
+	}
+	return i18n.T("Deselect:")
+}
+
 // layoutPatternBar draws the bar "Select:" of pane p and runs what is
 // submitted; a pattern that is not valid shows why, and the bar stays.
 func (u *Window) layoutPatternBar(gtx layout.Context, p paneParts) layout.Dimensions {
@@ -588,14 +597,10 @@ func (u *Window) layoutPatternBar(gtx layout.Context, p paneParts) layout.Dimens
 	if !tv.pattern.Open {
 		return layout.Dimensions{}
 	}
-	label := "Select:"
-	if !tv.patternSelect {
-		label = "Deselect:"
-	}
 	tv.pattern.MarkBlanks = u.settings.Lister.MarksBlanks()
-	if s, ok := tv.pattern.Layout(gtx, u.th, label); ok {
+	if s, ok := tv.pattern.Layout(gtx, u.th, tv.patternLabel()); ok {
 		if _, err := app.ParsePattern(s); err != nil {
-			tv.pattern.Hint = err.Error()
+			tv.pattern.Hint = i18n.ErrText(err)
 			gtx.Execute(op.InvalidateCmd{})
 		} else {
 			line := "Select PATTERN=" + command.Quote(s)
@@ -611,12 +616,22 @@ func (u *Window) layoutPatternBar(gtx layout.Context, p paneParts) layout.Dimens
 }
 
 func (u *Window) layoutFilterBar(gtx layout.Context, l *app.Lister, tv *tabView) layout.Dimensions {
-	if j := tv.jumpPrefix(gtx.Now); j != "" {
-		return widget.LayoutStatus(gtx, u.th, widget.Status{Left: "Jump: " + j, LeftColor: u.th.Accent})
+	jump, count := filterBarTexts(l, tv, gtx.Now)
+	if jump != "" {
+		return widget.LayoutStatus(gtx, u.th, widget.Status{Left: jump, LeftColor: u.th.Accent})
 	}
 	tv.filter.Clear = true // × clears by mouse
 	tv.filter.MarkBlanks = u.settings.Lister.MarksBlanks()
-	return tv.filter.Layout(gtx, u.th, fmt.Sprintf("%d of %d", l.Matching(), l.Dirs+l.Files))
+	return tv.filter.Layout(gtx, u.th, count)
+}
+
+// filterBarTexts returns the text shown while typing jumps in the list ("":
+// not now), and how many entries the filter leaves.
+func filterBarTexts(l *app.Lister, tv *tabView, now time.Time) (jump, count string) {
+	if j := tv.jumpPrefix(now); j != "" {
+		jump = i18n.Tf("Jump: %s", j)
+	}
+	return jump, i18n.Tf("%d of %d", l.Matching(), l.Dirs+l.Files)
 }
 
 // filterEvents keeps the filter field of pane p in step with its filter
@@ -902,12 +917,12 @@ func (u *Window) closeTab(i, t int) {
 	u.focusList = true
 	where := l.LockPath
 	if where == app.ThisPC {
-		where = widget.RootLabel
+		where = i18n.T(widget.RootLabel)
 	}
 	u.askTab(l, widget.Dialog{
-		Title:   "Close locked tab",
-		Text:    fmt.Sprintf("The tab is locked to %s.\nClose it anyway?", where),
-		Buttons: []string{"Close", "Cancel"},
+		Title:   i18n.T("Close locked tab"),
+		Text:    i18n.Tf("The tab is locked to %s.\nClose it anyway?", where),
+		Buttons: []string{i18n.T("Close"), i18n.T("Cancel")},
 		Cancel:  1,
 	}, 0, func(r widget.DialogResult) {
 		if r.Button != 0 || !l.Locked() {
@@ -936,7 +951,7 @@ func (u *Window) closeTabNow(i, t int) {
 // (`DuxNav`); a drive root is `F:` either way.
 func tabLabel(path string, drive bool) string {
 	if path == app.ThisPC {
-		return widget.RootLabel
+		return i18n.T(widget.RootLabel)
 	}
 	if app.IsVirtual(path) {
 		return tabLabelFull(path)

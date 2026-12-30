@@ -5,6 +5,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // The character steps Remove, Insert and Trim work on the part of a name
@@ -46,9 +48,9 @@ type Remove struct {
 func NewRemove(r Remove) (*Remove, error) {
 	switch {
 	case r.Count < 0 || r.Count > maxAt:
-		return nil, fmt.Errorf("count must be a number from 0 to %d", maxAt)
+		return nil, i18n.Errorf("count must be a number from 0 to %d", maxAt)
 	case r.At < 0 || r.At > maxAt:
-		return nil, fmt.Errorf("position must be a number from 0 to %d", maxAt)
+		return nil, i18n.Errorf("position must be a number from 0 to %d", maxAt)
 	}
 	if err := checkScope(r.Scope); err != nil {
 		return nil, err
@@ -82,7 +84,7 @@ type Insert struct {
 // NewInsert checks the values of an Insert step.
 func NewInsert(i Insert) (*Insert, error) {
 	if i.At < 0 || i.At > maxAt {
-		return nil, fmt.Errorf("position must be a number from 0 to %d", maxAt)
+		return nil, i18n.Errorf("position must be a number from 0 to %d", maxAt)
 	}
 	if err := checkScope(i.Scope); err != nil {
 		return nil, err

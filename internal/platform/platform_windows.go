@@ -182,7 +182,7 @@ func Open(path string) error {
 }
 
 // UIFont is the preferred UI typeface of the platform.
-func UIFont() string { return "Segoe UI" }
+func UIFont() string { return "Segoe UI" } //i18n:skip the name of a font
 
 // DriveTypeOf returns the type of the drive path lies on; UNC paths are
 // network drives.

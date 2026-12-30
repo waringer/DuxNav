@@ -13,6 +13,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -122,21 +123,21 @@ func (u *Window) entryMenu(p paneParts, row int, pos image.Point, extended bool)
 	x := cmdTarget{p: p, items: paths, entry: e.Name}
 	switch {
 	case app.IsSearch(l.Path):
-		u.cmdItem(&b, widget.MenuItem{Label: "Open", Icon: uiicons.MenuOpen, Default: true}, x, "Open")
-		u.cmdItem(&b, widget.MenuItem{Label: "Open containing folder", Icon: uiicons.MenuOpen}, x, "Open CONTAINING")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Open"), Icon: uiicons.MenuOpen, Default: true}, x, "Open")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Open containing folder"), Icon: uiicons.MenuOpen}, x, "Open CONTAINING")
 	case app.IsVirtual(l.Path): // nothing in the recycle bin opens
-		u.cmdItem(&b, widget.MenuItem{Label: "Restore", Icon: uiicons.MenuRestore}, x, "Restore")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Restore"), Icon: uiicons.MenuRestore}, x, "Restore")
 		if o := u.ws.Panes[1-p.idx].Lister(); u.ws.Both() && !app.IsPseudo(o.Path) {
-			u.cmdItem(&b, widget.MenuItem{Label: "Restore to other lister", Icon: uiicons.MenuMoveOther}, x, "Restore OTHER")
+			u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Restore to other lister"), Icon: uiicons.MenuMoveOther}, x, "Restore OTHER")
 		}
-		u.cmdItem(&b, widget.MenuItem{Label: "Delete permanently", Icon: uiicons.MenuDeletePermanent}, x, "Delete")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Delete permanently"), Icon: uiicons.MenuDeletePermanent}, x, "Delete")
 	default:
-		u.cmdItem(&b, widget.MenuItem{Label: "Open", Icon: uiicons.MenuOpen, Default: true}, x, "Open")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Open"), Icon: uiicons.MenuOpen, Default: true}, x, "Open")
 	}
 	if e.IsDir() && (!app.IsVirtual(l.Path) || app.IsSearch(l.Path)) {
-		u.cmdItem(&b, widget.MenuItem{Label: "Open in new tab", Icon: uiicons.MenuOpenTab}, x, "Open NEWTAB")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Open in new tab"), Icon: uiicons.MenuOpenTab}, x, "Open NEWTAB")
 		if u.ws.Both() {
-			u.cmdItem(&b, widget.MenuItem{Label: "Open in other lister", Icon: uiicons.MenuOpenOther}, x, "Open OTHER")
+			u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Open in other lister"), Icon: uiicons.MenuOpenOther}, x, "Open OTHER")
 		}
 	}
 	if len(paths) == 1 {
@@ -145,31 +146,31 @@ func (u *Window) entryMenu(p paneParts, row int, pos image.Point, extended bool)
 	b.sep()
 	search := app.IsSearch(l.Path)
 	if !app.IsPseudo(l.Path) || search { // hits are real files
-		u.cmdItem(&b, widget.MenuItem{Label: "Cut", Icon: uiicons.MenuCut}, x, "Clipboard CUT")
-		u.cmdItem(&b, widget.MenuItem{Label: "Copy", Icon: uiicons.MenuCopy}, x, "Clipboard COPY")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Cut"), Icon: uiicons.MenuCut}, x, "Clipboard CUT")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Copy"), Icon: uiicons.MenuCopy}, x, "Clipboard COPY")
 		if e.IsDir() && len(paths) == 1 && canPaste() {
 			to := " TO=" + command.Quote(full)
-			u.cmdItem(&b, widget.MenuItem{Label: "Paste into folder", Icon: uiicons.MenuPaste}, x, "Clipboard PASTE"+to)
+			u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Paste into folder"), Icon: uiicons.MenuPaste}, x, "Clipboard PASTE"+to)
 			if canPasteLinks() {
-				u.cmdItem(&b, widget.MenuItem{Label: "Paste as shortcut into folder", Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK"+to)
-				u.pasteLinkMenu(&b, x, "Paste as link into folder", to)
+				u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Paste as shortcut into folder"), Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK"+to)
+				u.pasteLinkMenu(&b, x, i18n.T("Paste as link into folder"), to)
 			}
 		}
 		if o := u.ws.Panes[1-p.idx].Lister(); u.ws.Both() && !app.IsPseudo(o.Path) {
-			u.cmdItem(&b, widget.MenuItem{Label: "Copy to other lister", Icon: uiicons.MenuCopyOther}, x, "Copy")
-			u.cmdItem(&b, widget.MenuItem{Label: "Move to other lister", Icon: uiicons.MenuMoveOther}, x, "Move")
+			u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Copy to other lister"), Icon: uiicons.MenuCopyOther}, x, "Copy")
+			u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Move to other lister"), Icon: uiicons.MenuMoveOther}, x, "Move")
 		}
 		b.sep()
 		if len(paths) == 1 {
-			u.cmdItem(&b, widget.MenuItem{Label: "Rename", Icon: uiicons.MenuRename}, x, "Rename")
+			u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Rename"), Icon: uiicons.MenuRename}, x, "Rename")
 		}
-		u.cmdItem(&b, widget.MenuItem{Label: "Delete", Icon: uiicons.MenuDelete}, x, "Delete")
-		u.cmdItem(&b, widget.MenuItem{Label: "Delete permanently", Icon: uiicons.MenuDeletePermanent}, x, "Delete PERMANENT")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Delete"), Icon: uiicons.MenuDelete}, x, "Delete")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Delete permanently"), Icon: uiicons.MenuDeletePermanent}, x, "Delete PERMANENT")
 		b.sep()
 	}
-	label := "Copy path"
+	label := i18n.T("Copy path")
 	if len(paths) > 1 {
-		label = "Copy paths"
+		label = i18n.T("Copy paths")
 	}
 	u.cmdItem(&b, widget.MenuItem{Label: label, Icon: uiicons.MenuCopyPath}, x, "Clipboard COPYPATHS")
 	// The entries the menu is for, from the list (no file system); the
@@ -185,7 +186,7 @@ func (u *Window) entryMenu(p paneParts, row int, pos image.Point, extended bool)
 	}
 	dirs := slices.ContainsFunc(items, func(it ctxItem) bool { return it.dir })
 	if dirs && !app.IsPseudo(l.Path) {
-		u.cmdItem(&b, widget.MenuItem{Label: "Calculate size", Icon: uiicons.MenuSize}, x, "Sizes")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Calculate size"), Icon: uiicons.MenuSize}, x, "Sizes")
 	}
 	u.addOwnEntries(&b, x, items)
 	if m := u.openMenu(&b, pos); m != nil {
@@ -208,20 +209,20 @@ func folderTarget(p paneParts) cmdTarget {
 // folderMenu fills the menu for a click on the free area of a list.
 func (u *Window) folderMenu(b *menuBuilder, p paneParts) {
 	l, x := p.l, cmdTarget{p: p}
-	u.cmdItem(b, widget.MenuItem{Label: "Refresh", Icon: uiicons.MenuRefresh}, x, "Go REFRESH")
+	u.cmdItem(b, widget.MenuItem{Label: i18n.T("Refresh"), Icon: uiicons.MenuRefresh}, x, "Go REFRESH")
 	if !app.IsPseudo(l.Path) {
-		u.cmdItem(b, widget.MenuItem{Label: "Copy path", Icon: uiicons.MenuCopyPath}, x, "Clipboard COPYPATHS {source}")
+		u.cmdItem(b, widget.MenuItem{Label: i18n.T("Copy path"), Icon: uiicons.MenuCopyPath}, x, "Clipboard COPYPATHS {source}")
 		b.sep()
-		u.cmdItem(b, widget.MenuItem{Label: "Paste", Icon: uiicons.MenuPaste}, x, "Clipboard PASTE")
-		u.cmdItem(b, widget.MenuItem{Label: "Paste as shortcut", Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK")
-		u.pasteLinkMenu(b, x, "Paste as link", "")
-		u.cmdItem(b, widget.MenuItem{Label: "New folders…", Icon: uiicons.MenuNewFolder}, x, "CreateFolder")
+		u.cmdItem(b, widget.MenuItem{Label: i18n.T("Paste"), Icon: uiicons.MenuPaste}, x, "Clipboard PASTE")
+		u.cmdItem(b, widget.MenuItem{Label: i18n.T("Paste as shortcut"), Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK")
+		u.pasteLinkMenu(b, x, i18n.T("Paste as link"), "")
+		u.cmdItem(b, widget.MenuItem{Label: i18n.T("New folders…"), Icon: uiicons.MenuNewFolder}, x, "CreateFolder")
 	}
 	if l.Path == app.RecycleBin {
-		u.cmdItem(b, widget.MenuItem{Label: "Empty recycle bin", Icon: uiicons.MenuEmptyBin}, x, "Delete RECYCLEBIN")
+		u.cmdItem(b, widget.MenuItem{Label: i18n.T("Empty recycle bin"), Icon: uiicons.MenuEmptyBin}, x, "Delete RECYCLEBIN")
 	}
 	b.sep()
-	u.cmdItem(b, widget.MenuItem{Label: "Select all", Icon: uiicons.MenuSelectAll}, x, "Select ALL")
+	u.cmdItem(b, widget.MenuItem{Label: i18n.T("Select all"), Icon: uiicons.MenuSelectAll}, x, "Select ALL")
 	u.tabSettings(b, x)
 }
 
@@ -229,28 +230,28 @@ func (u *Window) folderMenu(b *menuBuilder, p paneParts) {
 // the pane with the tab they work on.
 func (u *Window) tabSettings(b *menuBuilder, x cmdTarget) {
 	l := x.p.l
-	b.sub("View", uiicons.MenuView, func(sb *menuBuilder) { u.viewMenu(sb, x) })
-	b.sub("Sort by", uiicons.MenuSort, func(sb *menuBuilder) { u.sortMenu(sb, x) })
-	b.sub("Group by", uiicons.MenuGroupBy, func(sb *menuBuilder) { u.groupMenu(sb, x) })
+	b.sub(i18n.T("View"), uiicons.MenuView, func(sb *menuBuilder) { u.viewMenu(sb, x) })
+	b.sub(i18n.T("Sort by"), uiicons.MenuSort, func(sb *menuBuilder) { u.sortMenu(sb, x) })
+	b.sub(i18n.T("Group by"), uiicons.MenuGroupBy, func(sb *menuBuilder) { u.groupMenu(sb, x) })
 	u.presetsMenu(b, x)
-	u.cmdItem(b, widget.MenuItem{Label: "Show hidden files", Checked: l.ShowHidden}, x, "Set HIDDEN=toggle")
-	u.cmdItem(b, widget.MenuItem{Label: "Show system files", Checked: l.ShowSystem}, x, "Set SYSTEM=toggle")
-	b.sub("Filter", uiicons.MenuFilter, func(sb *menuBuilder) {
-		u.cmdItem(sb, widget.MenuItem{Label: "Edit filter…", Icon: uiicons.MenuFilter}, x, "Filter PANEL")
+	u.cmdItem(b, widget.MenuItem{Label: i18n.T("Show hidden files"), Checked: l.ShowHidden}, x, "Set HIDDEN=toggle")
+	u.cmdItem(b, widget.MenuItem{Label: i18n.T("Show system files"), Checked: l.ShowSystem}, x, "Set SYSTEM=toggle")
+	b.sub(i18n.T("Filter"), uiicons.MenuFilter, func(sb *menuBuilder) {
+		u.cmdItem(sb, widget.MenuItem{Label: i18n.T("Edit filter…"), Icon: uiicons.MenuFilter}, x, "Filter PANEL")
 		sb.sep()
 		u.filterPresetItems(sb, x, false)
 		if !l.AdvFilter().Empty() || l.Filter != "" { // Filter CLEAR clears both
 			sb.sep()
-			u.cmdItem(sb, widget.MenuItem{Label: "Clear filter", Icon: uiicons.MenuFilterClear}, x, "Filter CLEAR")
+			u.cmdItem(sb, widget.MenuItem{Label: i18n.T("Clear filter"), Icon: uiicons.MenuFilterClear}, x, "Filter CLEAR")
 		}
 		sb.trimSep()
 	})
 	// Like Ctrl+F: also at This PC, where the panel searches its From.
-	u.cmdItem(b, widget.MenuItem{Label: "Search…", Icon: uiicons.MenuSearch}, x, "Search PANEL")
+	u.cmdItem(b, widget.MenuItem{Label: i18n.T("Search…"), Icon: uiicons.MenuSearch}, x, "Search PANEL")
 	if !app.IsPseudo(l.Path) {
-		label := "Folder sizes"
+		label := i18n.T("Folder sizes")
 		if l.Sizes.AutoRefused(l.Path) {
-			label = "Folder sizes (local drives only)" // greyed out: Set FOLDERSIZES is not available
+			label = i18n.T("Folder sizes (local drives only)") // greyed out: Set FOLDERSIZES is not available
 		}
 		u.cmdItem(b, widget.MenuItem{Label: label, Checked: l.FolderSizes}, x, "Set FOLDERSIZES=toggle")
 	}
@@ -263,7 +264,7 @@ func (u *Window) tabMenu(i, t int, pos image.Point) {
 	if t < 0 {
 		// The free area of the tab bar: the current tab of the lister.
 		x := cmdTarget{p: u.tabParts(i, pane.Lister())}
-		u.cmdItem(&b, widget.MenuItem{Label: "New tab", Icon: uiicons.MenuOpenTab}, x, "Tab NEW")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("New tab"), Icon: uiicons.MenuOpenTab}, x, "Tab NEW")
 		b.sep()
 		u.groupsMenu(&b, x)
 		u.openMenu(&b, pos)
@@ -276,15 +277,15 @@ func (u *Window) tabMenu(i, t int, pos image.Point) {
 	u.lockMenu(&b, x)
 	u.tabSettings(&b, x)
 	b.sep()
-	u.cmdItem(&b, widget.MenuItem{Label: "Duplicate", Icon: uiicons.MenuTabDuplicate}, x, "Tab DUPLICATE")
+	u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Duplicate"), Icon: uiicons.MenuTabDuplicate}, x, "Tab DUPLICATE")
 	if u.ws.Both() {
-		u.cmdItem(&b, widget.MenuItem{Label: "Open in other lister", Icon: uiicons.MenuOpenOther}, x, "Tab COPYTOOTHER")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Open in other lister"), Icon: uiicons.MenuOpenOther}, x, "Tab COPYTOOTHER")
 		// Like dragging it there; the last tab of a lister stays.
-		u.cmdItem(&b, widget.MenuItem{Label: "Move to other lister", Icon: uiicons.MenuMoveOther}, x, "Tab MOVETOOTHER")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Move to other lister"), Icon: uiicons.MenuMoveOther}, x, "Tab MOVETOOTHER")
 	}
 	b.sep()
-	u.cmdItem(&b, widget.MenuItem{Label: "Close", Icon: uiicons.MenuTabClose}, x, "Tab CLOSE")
-	u.cmdItem(&b, widget.MenuItem{Label: "Close others", Icon: uiicons.MenuTabClose}, x, "Tab CLOSEOTHERS")
+	u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Close"), Icon: uiicons.MenuTabClose}, x, "Tab CLOSE")
+	u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Close others"), Icon: uiicons.MenuTabClose}, x, "Tab CLOSEOTHERS")
 	u.openMenu(&b, pos)
 }
 
@@ -325,7 +326,7 @@ func goLine(path string) string {
 // tabLabelFull is the full path, or the root label for ThisPC.
 func tabLabelFull(p string) string {
 	if p == app.ThisPC {
-		return widget.RootLabel
+		return i18n.T(widget.RootLabel)
 	}
 	if n := app.VirtualName(p); n != "" {
 		return n
@@ -382,11 +383,11 @@ func (u *Window) favoritesMenu(p paneParts, pos image.Point) {
 	}
 	b.sep()
 	if u.favorites.Index(p.l.Path) >= 0 {
-		u.cmdItem(&b, widget.MenuItem{Label: "Remove this folder", Icon: uiicons.MenuFavoriteRemove}, x, "Favorite TOGGLE")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Remove this folder"), Icon: uiicons.MenuFavoriteRemove}, x, "Favorite TOGGLE")
 	} else {
-		u.cmdItem(&b, widget.MenuItem{Label: "Add this folder", Icon: uiicons.MenuFavoriteAdd}, x, "Favorite TOGGLE")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Add this folder"), Icon: uiicons.MenuFavoriteAdd}, x, "Favorite TOGGLE")
 	}
-	u.cmdItem(&b, widget.MenuItem{Label: "Manage favorites…", Icon: uiicons.MenuFavoriteManage}, x, "Favorite MANAGE")
+	u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Manage favorites…"), Icon: uiicons.MenuFavoriteManage}, x, "Favorite MANAGE")
 	u.openMenu(&b, pos)
 }
 
@@ -404,13 +405,13 @@ func (u *Window) runMenuClosed() {
 // it holds only files.
 func (u *Window) pasteLinkMenu(b *menuBuilder, x cmdTarget, label, to string) {
 	b.sub(label, uiicons.MenuPaste, func(sb *menuBuilder) {
-		u.cmdItem(sb, widget.MenuItem{Label: "Shortcut", Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK"+to)
+		u.cmdItem(sb, widget.MenuItem{Label: i18n.T("Shortcut"), Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK"+to)
 		if !u.clipOwn.onlyFolders() {
-			u.cmdItem(sb, widget.MenuItem{Label: "Hard link", Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK TYPE=hard"+to)
+			u.cmdItem(sb, widget.MenuItem{Label: i18n.T("Hard link"), Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK TYPE=hard"+to)
 		}
-		u.cmdItem(sb, widget.MenuItem{Label: "Symbolic link", Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK TYPE=symbolic"+to)
+		u.cmdItem(sb, widget.MenuItem{Label: i18n.T("Symbolic link"), Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK TYPE=symbolic"+to)
 		if !u.clipOwn.onlyFiles() {
-			u.cmdItem(sb, widget.MenuItem{Label: "Junction", Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK TYPE=junction"+to)
+			u.cmdItem(sb, widget.MenuItem{Label: i18n.T("Junction"), Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK TYPE=junction"+to)
 		}
 	})
 }

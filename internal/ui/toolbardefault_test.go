@@ -318,7 +318,7 @@ func TestDefaultToolbarsWork(t *testing.T) {
 	d.openDefault("Second lister")
 	d.choose(0, "Viewer position")
 	d.waitFor("submenu", func() bool { return u.menu.Levels() == 2 })
-	if got := d.menuLabels(1); !slices.Equal(got, viewerPositionLabels) {
+	if got := d.menuLabels(1); !slices.Equal(got, englishTexts(viewerPositionLabels)) {
 		t.Errorf("Viewer position: %q", got)
 	}
 	for i, it := range u.menu.Menu(1).Items { // the default place, bottom, is checked

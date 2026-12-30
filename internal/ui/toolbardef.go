@@ -13,6 +13,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 )
 
@@ -50,7 +51,7 @@ const maxOffset = 10000
 // checkOffset reports why o cannot be the offset of a toolbar.
 func checkOffset(o *int) error {
 	if o != nil && (*o < 0 || *o > maxOffset) {
-		return fmt.Errorf("offset must be a whole number from 0 to %d", maxOffset)
+		return i18n.Errorf("offset must be a whole number from 0 to %d", maxOffset)
 	}
 	return nil
 }
@@ -65,12 +66,16 @@ func offsetOf(placed bool, o int) *int {
 }
 
 // The positions of a toolbar (toolbarDef.Position).
+//
+//i18n:skip values of the file
 const (
 	posTop    = "top"
 	posBottom = "bottom"
 )
 
 // The rows (toolbarDef.Row) and alignments (toolbarDef.Align) of a toolbar.
+//
+//i18n:skip values of the file
 const (
 	rowNew     = "new"
 	rowSame    = "same"
@@ -102,7 +107,7 @@ func checkRow(r string) error {
 	case "", rowNew, rowSame:
 		return nil
 	}
-	return fmt.Errorf("row must be %q or %q", rowSame, rowNew)
+	return i18n.Errorf("row must be %q or %q", rowSame, rowNew)
 }
 
 // checkAlign reports why a cannot be the alignment of a toolbar.
@@ -111,7 +116,7 @@ func checkAlign(a string) error {
 	case "", alignLeft, alignRight:
 		return nil
 	}
-	return fmt.Errorf("align must be %q or %q", alignLeft, alignRight)
+	return i18n.Errorf("align must be %q or %q", alignLeft, alignRight)
 }
 
 // positionOf returns toolbarDef.Position for a toolbar at the bottom or
@@ -129,7 +134,7 @@ func checkPosition(p string) error {
 	case "", posTop, posBottom:
 		return nil
 	}
-	return fmt.Errorf("position must be %q or %q", posTop, posBottom)
+	return i18n.Errorf("position must be %q or %q", posTop, posBottom)
 }
 
 // toolButton is a button of a toolbar: command lines, a menu or both (a
@@ -148,16 +153,19 @@ type toolButton struct {
 }
 
 // label is how messages and the more menu name the button.
-func (b toolButton) label() string {
+func (b toolButton) label() string { return b.labelIn(english) }
+
+// labelIn is label with text for what stands for a missing name.
+func (b toolButton) labelIn(text func(i18n.Msg) string) string {
 	for _, s := range []string{b.Text, b.Tip, b.Command.first()} {
 		if s != "" {
 			return s
 		}
 	}
 	if b.Menu != nil {
-		return "menu"
+		return text("menu")
 	}
-	return "separator"
+	return text("separator")
 }
 
 // split reports whether b is a split button: a command and a menu.
@@ -183,7 +191,7 @@ func (c *cmdLines) UnmarshalJSON(data []byte) error {
 	}
 	var l []string
 	if err := json.Unmarshal(data, &l); err != nil {
-		return errors.New("command is neither a string nor a list of strings")
+		return i18n.Errorf("command is neither a string nor a list of strings")
 	}
 	*c = l
 	return nil
@@ -208,7 +216,7 @@ type toolbarsState struct {
 	kept     bool
 	key      string // the file as read (canonKey), "" if it was not read
 	plain    bool   // no comments or trailing commas
-	other    []string
+	other    []error
 	rawOther map[string]json.RawMessage // the unknown fields of other, saved as they are
 	bars     []toolbarState
 	// draft is the place of the entry being added in the panel (toolnew.go);
@@ -369,15 +377,40 @@ func (s *toolbarsState) errCount() int {
 // itemError is why item index of a menu cannot be used.
 type itemError struct {
 	index int // 0-based
-	label string
+	item  toolButton
 	err   error
 }
 
+const itemErrorText i18n.Msg = "item %d (%s): %v"
+
 func (e *itemError) Error() string {
-	return fmt.Sprintf("item %d (%s): %v", e.index+1, e.label, e.err)
+	return fmt.Sprintf(english(itemErrorText), e.index+1, e.item.label(), e.err)
+}
+
+// ErrText is Error in the language of the interface (i18n.ErrText).
+func (e *itemError) ErrText() string {
+	return i18n.Tf(itemErrorText, e.index+1, e.item.labelIn(i18n.T), e.err)
 }
 
 func (e *itemError) Unwrap() error { return e.err }
+
+// fieldError is why the text of a field (toolField…) cannot be used.
+type fieldError struct {
+	field string
+	err   error
+}
+
+func (e *fieldError) Error() string   { return e.err.Error() }
+func (e *fieldError) ErrText() string { return i18n.ErrText(e.err) }
+func (e *fieldError) Unwrap() error   { return e.err }
+
+// inField returns err as an error of field; nil stays nil.
+func inField(field string, err error) error {
+	if err == nil {
+		return nil
+	}
+	return &fieldError{field, err}
+}
 
 // errPath returns the menu items (0-based, outermost first) that err of
 // checkToolButton is about; nil if it is about the button itself.
@@ -399,7 +432,7 @@ func errPath(err error) []int {
 // and buttons are left out one by one. It reads the disk: at the start,
 // before the first frame, and on the goroutine that watches the
 // configuration (configwatch.go).
-func loadToolbars() ([]toolbarDef, toolbarsState, []string) {
+func loadToolbars() ([]toolbarDef, toolbarsState, []error) {
 	st := toolbarsState{plain: true}
 	if dir, err := config.Dir(); err == nil {
 		st.path = filepath.Join(dir, toolbarsFile)
@@ -422,26 +455,26 @@ func loadToolbars() ([]toolbarDef, toolbarsState, []string) {
 	}
 	if err != nil {
 		st.readErr = err
-		return defaultToolbars(), st, []string{fmt.Sprintf("%s cannot be read:\n%v\nThe default toolbars are used; the file is left as it is.", toolbarsFile, err)}
+		return defaultToolbars(), st, []error{i18n.Errorf("%s cannot be read:\n%v\nThe default toolbars are used; the file is left as it is.", toolbarsFile, err)}
 	}
 	st.key = canonKey(f)
 	tbs, bars, ps := parseToolbars(raws)
 	st.bars = bars
 	for _, k := range slices.Sorted(maps.Keys(f)) {
 		if k != "version" && k != "toolbars" && k != "$schema" { // "$schema" is written by doc
-			p := fmt.Sprintf(`unknown field "%s"`, k)
+			p := i18n.Errorf(`unknown field "%s"`, k)
 			st.other = append(st.other, p)
 			if st.rawOther == nil {
 				st.rawOther = map[string]json.RawMessage{}
 			}
 			st.rawOther[k] = f[k]
-			ps = append(ps, p)
+			ps = append(ps, p.Error()) //i18n:skip the reason in the dialog and the log is English
 		}
 	}
 	if len(ps) > 0 {
-		ps = []string{fmt.Sprintf("%s has errors; these entries are skipped:\n%s", toolbarsFile, strings.Join(ps, "\n"))}
+		return tbs, st, []error{i18n.Errorf("%s has errors; these entries are skipped:\n%s", toolbarsFile, strings.Join(ps, "\n"))}
 	}
-	return tbs, st, ps
+	return tbs, st, nil
 }
 
 // parseToolbars decodes and checks the toolbars of toolbars.json; it
@@ -484,7 +517,7 @@ func parseToolbars(raws []json.RawMessage) ([]toolbarDef, []toolbarState, []stri
 			std, err = defaultReferred(*tb.Default, tb.Buttons != nil)
 		}
 		if err != nil {
-			ps = append(ps, fmt.Sprintf("toolbar %d: %v", i+1, err))
+			ps = append(ps, fmt.Sprintf("toolbar %d: %v", i+1, err)) //i18n:skip the reason in the dialog and the log is English
 			bars = append(bars, toolbarState{raw: raw, err: err})
 			continue
 		}
@@ -513,7 +546,7 @@ func parseToolbars(raws []json.RawMessage) ([]toolbarDef, []toolbarState, []stri
 			}
 			bs.buttons = append(bs.buttons, buttonState{raw: rb, def: b, decoded: decoded, err: err})
 			if err != nil {
-				ps = append(ps, fmt.Sprintf(`toolbar "%s", button %d (%s): %v`, name, k+1, b.label(), err))
+				ps = append(ps, fmt.Sprintf(`toolbar "%s", button %d (%s): %v`, name, k+1, b.label(), err)) //i18n:skip the reason in the dialog and the log is English
 				continue
 			}
 			def.Buttons = append(def.Buttons, b)
@@ -539,25 +572,25 @@ func checkToolButton(b toolButton) error {
 	}
 	switch {
 	case b.Command == nil && b.Menu == nil:
-		return errors.New("no command or menu")
+		return inField(toolFieldCommand, i18n.Errorf("no command or menu"))
 	case b.Text == "" && b.Icon == "":
-		return errors.New("needs a text or an icon")
+		return inField(toolFieldText, i18n.Errorf("needs a text or an icon"))
 	}
 	if b.Command != nil {
 		if err := checkLines(b.Command); err != nil {
-			return err
+			return inField(toolFieldCommand, err)
 		}
 	}
 	if err := checkMenu(b.Menu); err != nil {
 		return err
 	}
-	return checkIcon(b.Icon)
+	return inField(toolFieldIcon, checkIcon(b.Icon))
 }
 
 // checkSeparator reports why separator b cannot be used.
 func checkSeparator(b toolButton) error {
 	if b.Text != "" || b.Icon != "" || b.Tip != "" || b.Command != nil || b.Menu != nil {
-		return errors.New("a separator has no other fields")
+		return i18n.Errorf("a separator has no other fields")
 	}
 	return nil
 }
@@ -569,7 +602,7 @@ func checkMenu(items []toolButton) error {
 		return nil
 	}
 	if len(items) == 0 {
-		return errors.New("empty menu")
+		return inField(toolFieldCommand, i18n.Errorf("empty menu"))
 	}
 	for i, it := range items {
 		var err error
@@ -577,24 +610,24 @@ func checkMenu(items []toolButton) error {
 		case it.Separator:
 			err = checkSeparator(it)
 		case it.Text == "":
-			err = errors.New("needs a text")
+			err = inField(toolFieldText, i18n.Errorf("needs a text"))
 		case it.Command != nil && it.Menu != nil:
-			err = errors.New("a command or a menu, not both")
+			err = inField(toolFieldCommand, i18n.Errorf("a command or a menu, not both"))
 		case it.Command == nil && it.Menu == nil:
-			err = errors.New("no command or menu")
+			err = inField(toolFieldCommand, i18n.Errorf("no command or menu"))
 		case it.Tip != "" && it.Menu != nil:
 			// Its submenu opens before the tip would show.
-			err = errors.New("a submenu has no tip")
+			err = inField(toolFieldTip, i18n.Errorf("a submenu has no tip"))
 		case it.Command != nil:
-			err = checkLines(it.Command)
+			err = inField(toolFieldCommand, checkLines(it.Command))
 		default:
 			err = checkMenu(it.Menu)
 		}
 		if err == nil {
-			err = checkIcon(it.Icon)
+			err = inField(toolFieldIcon, checkIcon(it.Icon))
 		}
 		if err != nil {
-			return &itemError{index: i, label: it.label(), err: err}
+			return &itemError{index: i, item: it, err: err}
 		}
 	}
 	return nil
@@ -607,46 +640,46 @@ func checkIcon(icon string) error {
 	}
 	if name, ok := strings.CutPrefix(icon, app.IconTabler); ok {
 		if !uiicons.HasNamed(name) {
-			return fmt.Errorf(`unknown icon "%s"`, icon)
+			return i18n.Errorf(`unknown icon "%s"`, icon)
 		}
 		return nil
 	}
 	if path, ok := strings.CutPrefix(icon, iconShell); ok {
 		if path == "" {
-			return fmt.Errorf(`icon "%s" names no file or folder`, icon)
+			return i18n.Errorf(`icon "%s" names no file or folder`, icon)
 		}
 		return nil
 	}
 	if _, _, ok := app.ParseFileIcon(icon); !ok {
-		return fmt.Errorf(`icon "%s" is neither %s<name>, %s<path> nor <file>,<index>`, icon, app.IconTabler, iconShell)
+		return i18n.Errorf(`icon "%s" is neither %s<name>, %s<path> nor <file>,<index>`, icon, app.IconTabler, iconShell)
 	}
 	return nil
 }
 
 // iconShell prefixes the icon the shell shows for a file or folder, as in
 // the lister ("shell:C:\Tools\app.exe").
-const iconShell = "shell:"
+const iconShell = "shell:" //i18n:skip a prefix in the file
 
 // checkLines reports why command lines c cannot run; with several lines
 // the message names the line.
 func checkLines(c cmdLines) error {
 	if len(c) == 0 {
-		return errors.New("no command")
+		return i18n.Errorf("no command")
 	}
 	for i, line := range c {
 		var err error
 		switch {
 		case strings.ContainsAny(line, "\r\n"):
-			err = errors.New("only one command line; use a list for several")
+			err = i18n.Errorf("only one command line; use a list for several")
 		case strings.TrimSpace(line) == "" && len(c) == 1:
-			err = errors.New("no command")
+			err = i18n.Errorf("no command")
 		case strings.TrimSpace(line) == "":
-			err = errors.New("empty")
+			err = i18n.Errorf("empty")
 		default:
 			err = commands.Validate(line)
 		}
 		if err != nil && len(c) > 1 {
-			err = fmt.Errorf("line %d: %w", i+1, err)
+			err = i18n.Errorf("line %d: %w", i+1, err)
 		}
 		if err != nil {
 			return err

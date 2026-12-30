@@ -6,18 +6,19 @@ package vfs
 
 import (
 	"context"
-	"errors"
 	"io"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // ErrCrossVolume is matched (errors.Is) by a rename error whose target lies
 // on another volume than the source, e.g. behind a junction: such a move
 // has to copy.
-var ErrCrossVolume = errors.New("not on the same volume")
+var ErrCrossVolume = i18n.Errorf("not on the same volume")
 
 // ErrUnsupported is returned by a provider (or Mux) asked for something it
 // cannot do at that location, such as watching a virtual folder.
-var ErrUnsupported = errors.New("not supported here")
+var ErrUnsupported = i18n.Errorf("not supported here")
 
 // Attr is a set of entry attributes.
 type Attr uint16
@@ -57,9 +58,9 @@ type EntryExt struct {
 	Deleted int64  // unix seconds the item was deleted (recycle bin)
 
 	// Drives (ThisPC; Size is the capacity).
-	Free int64  // bytes free
-	FS   string // file system
-	Kind string // type name, e.g. "Local Disk"
+	Free int64    // bytes free
+	FS   string   // file system
+	Kind i18n.Msg // type name, e.g. "Local Disk"
 }
 
 // DisplayName is the name shown for the entry: Ext.Display if set, else

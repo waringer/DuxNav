@@ -1,0 +1,533 @@
+== lister.typeAhead
+
+Tippen in einer Liste
+Was das Tippen von Buchstaben in einer Dateiliste bewirkt.
+Liste filtern (Schnellfilter)
+Zum nächsten Namen springen, der mit dem getippten Text beginnt
+
+
+== lister.fullRowSelect
+
+Auswahl in der Ansicht „Details“
+Was in einer Zeile zum Eintrag gehört. Neben Icon und Name hebt ein Klick die Auswahl auf, Ziehen spannt einen Auswahlrahmen auf, ein Rechtsklick öffnet das Menü des Ordners.
+Die ganze Zeile
+Nur Icon und Name
+
+
+== lister.rowRightClick
+
+Rechtsklick in der Ansicht „Details“
+Was ein Rechtsklick in einer Zeile außerhalb der Namensspalte öffnet. Nur, wenn die ganze Zeile zum Eintrag gehört.
+Das Menü des Eintrags in der Zeile
+Das Menü des Ordners, wie auf freier Fläche (nur der Name ist der Eintrag)
+
+
+== tabs.wheelDown
+
+Mausrad über der Tab-Leiste
+Wohin Drehen nach unten eine Tab-Leiste scrollt, in die nicht alle Tabs passen.
+Tabs weiter links zeigen
+Tabs weiter rechts zeigen
+
+
+== tree.follow
+
+Dem Lister folgen
+Der Baum klappt den Weg zum Ordner des aktiven Listers auf und setzt seinen Cursor dorthin.
+
+
+== tree.showHidden
+
+Versteckte Ordner anzeigen
+Ordner mit dem Attribut „Versteckt“. „Systemordner anzeigen“ richtet sich danach, bis du es selbst umschaltest.
+
+
+== tree.showSystem
+
+Systemordner anzeigen
+Ordner mit dem Attribut „System“.
+
+
+== lister.slowClick
+
+Langsamer Doppelklick auf einen Namen
+Benennt den Eintrag um, wenn du seinen Namen innerhalb dieser Zeit nach dem vorigen Klick noch einmal anklickst, langsamer als bei einem Doppelklick. Ohne Zeitgrenze genügt ein Klick auf einen ausgewählten Namen.
+Aus
+Innerhalb von 1 Sekunde
+Innerhalb von 2,5 Sekunden
+Innerhalb von 5 Sekunden
+Ohne Zeitgrenze (wie im Explorer)
+Innerhalb von 200 ms (settings.json)
+
+
+== lister.runEachAsk
+
+Vor dem Start eines Programms für viele Dateien fragen
+Run EACH startet ein Programm einmal je ausgewähltem Eintrag. Ab so vielen Einträgen fragt es vorher.
+Nie
+Ab 2 Dateien
+Ab 5 Dateien
+Ab 10 Dateien
+Ab 25 Dateien
+Ab 100 Dateien
+Ab 17 Dateien (settings.json)
+Ab 1 Datei (settings.json)
+
+
+== lister.inexactNames
+
+Öffnen von Namen mit Punkt oder Leerzeichen am Ende
+Windows kann Dateien und Programme mit solchen Namen nicht öffnen: Es hält „name.“ für „name“. DuxNav kann das Programm selbst mit dem genauen Pfad starten, manche Programme öffnen aber auch dann ohne Hinweis den Eintrag ohne Punkt oder Leerzeichen. Das gilt auch für solche Namen bei Ordnern auf dem Weg zu einer Datei.
+Ablehnen
+Direkt starten
+
+
+== lister.confirmRecycle
+
+Verschieben in den Papierkorb
+Ob „Löschen“ fragt, bevor es Dateien und Ordner in den Papierkorb verschiebt. Umschalt+Entf fragt immer.
+Ohne Nachfrage
+Vorher fragen
+
+
+== lister.confirmNoBin
+
+Löschen ohne Papierkorb
+Ob „Löschen“ und das Rückgängigmachen einer Kopie fragen, bevor sie endgültig löschen, was nicht in den Papierkorb kann, zum Beispiel in WSL. Ohne Nachfrage ist es sofort weg und lässt sich nicht wiederherstellen. Umschalt+Entf fragt immer.
+Vorher fragen
+Ohne Nachfrage
+
+
+== lister.relativeDates
+
+Datum in Listen
+Ob die Datumsspalten für die letzten drei Tage „Heute“, „Gestern“ und „Vorgestern“ mit der Uhrzeit zeigen statt des Datums. Sortiert wird immer nach dem Datum.
+Immer das Datum
+Heute, Gestern, Vorgestern
+
+
+== lister.markBlanks
+
+Leerzeichen am Anfang oder Ende von Namen
+Ob Listen, der Ordnerbaum, die Vorschau beim Umbenennen und die Felder für Namen solche Leerzeichen kennzeichnen, die sonst nicht zu sehen sind. Viele Programme können Namen mit einem Leerzeichen am Ende nicht öffnen.
+Kennzeichnen
+Nicht kennzeichnen
+
+
+== lister.markExtBlanks
+
+Leerzeichen vor der Endung
+Ob Listen, ihr Feld für einen neuen Namen und die Vorschau beim Umbenennen Leerzeichen zwischen dem Namen einer Datei und ihrer Endung kennzeichnen, wie in „name .txt“.
+Kennzeichnen
+Nicht kennzeichnen
+
+
+== lister.freeSpaceLocal
+
+Freier Speicher auf lokalen Laufwerken
+Wie oft der freie Speicher in der Statusleiste und in „Dieser PC“ neu gelesen wird, damit er zeigt, was andere Programme schreiben und löschen. Nie: nur beim Laden eines Ordners und nach Jobs.
+Nie
+Alle 5 Sekunden
+Alle 10 Sekunden
+Alle 30 Sekunden
+Jede Minute
+Alle 5 Minuten
+
+
+== lister.freeSpaceNetwork
+
+Freier Speicher auf Netzlaufwerken
+Dasselbe für Netzlaufwerke und für Ordner darauf oder auf Freigaben. Regelmäßiges Lesen kann eine Verbindung oder einen Server wach halten.
+Nie
+Alle 5 Sekunden
+Alle 10 Sekunden
+Alle 30 Sekunden
+Jede Minute
+Alle 5 Minuten
+
+
+== lister.adminCopies
+
+Kopien von als Admin geöffneten Dateien anbieten
+Beim Öffnen einer Datei aus einem als Admin geöffneten Ordner steht dann auch eine schreibgeschützte Kopie zur Wahl.
+Die Kopie liegt ungeschützt im Temp-Ordner: Bis DuxNav beendet wird, kann jedes Programm unter deinem Konto sie lesen, auch wenn nur Administratoren das Original lesen dürfen. Ausschalten entfernt die Kopien.
+
+
+== appearance.theme
+
+Theme
+Die Farben des Hauptfensters und der Job-Fenster. „System“ folgt dem hellen oder dunklen Modus des Systems für Apps, auch wenn er wechselt. Eigene Themes sind die Ordner unter „themes“ im Konfigurationsordner, jeder mit einer theme.json.
+
+
+== appearance.fontSize
+
+Schriftgröße
+Die Größe des Texts im Hauptfenster und in den Job-Fenstern; Zeilen und Leisten wachsen mit. Icons, Abstände und Breiten bleiben, wie sie sind.
+10 pt
+11 pt
+12 pt
+13 pt
+14 pt
+15 pt
+16 pt
+18 pt
+20 pt
+24 pt
+17 pt (settings.json)
+
+
+== appearance.font
+
+Schriftart
+Die Schriftart des Texts im Hauptfenster und in den Job-Fenstern. Zeichen, die ihr fehlen, kommen aus anderen Schriftarten. Tippen filtert; Eingabe oder ein Klick wählt.
+Schriftart
+
+
+== lister.sortLanguage
+
+Namen nach Sprache sortieren
+Nach den Regeln welcher Sprache Namen sortiert werden, etwa wo Buchstaben mit Akzent stehen. Tippen filtert; Eingabe oder ein Klick wählt.
+Sprache
+
+
+== tabs.showDrive
+
+Laufwerk im Tab-Namen
+Ob ein Tab vor dem Ordnernamen das Laufwerk oder die Freigabe zeigt, wie in „F: DuxNav“. Das Stammverzeichnis eines Laufwerks behält seinen Namen.
+Laufwerk anzeigen
+Nur der Ordnername
+
+
+== appearance.toolbarIcons
+
+Größe der Toolbar-Icons
+Die Größe der Icons in den Toolbars des Hauptfensters. Mit großen Icons werden die Toolbar-Zeilen höher.
+Klein
+Groß
+
+
+== tree.recycleBin
+
+Papierkorb
+Wo der Papierkorb im Ordnerbaum steht. Go RECYCLEBIN und das Pfadfeld öffnen ihn in jedem Fall.
+Unter „Benutzerordner“
+Unter „Dieser PC“, nach den Laufwerken
+Nicht angezeigt
+
+
+== tabs.searchResults
+
+Suchergebnisse
+Wo der Befehl Search zeigt, was er findet. Search NEWTAB und Search HERE legen es für eine Suche fest.
+In neuem Tab öffnen
+Aktuellen Tab ersetzen
+
+
+== tabs.searchMaxFileSize
+
+Inhaltssuche: größte Datei
+Search CONTAINS liest keine größeren Dateien; sie sind keine Treffer. Eine Änderung gilt ab der nächsten Suche.
+1 MB
+16 MB
+64 MB
+256 MB
+1024 MB
+7 MB (settings.json)
+
+
+== tabs.filterBanner
+
+Filterhinweis in Suchergebnissen
+Ob Suchergebnisse über der Liste melden, dass ein erweiterter Filter Treffer ausblendet, mit Knöpfen zum Löschen und Bearbeiten.
+Anzeigen
+Nicht anzeigen
+
+
+== diagnostics.pprof
+
+Profiling-Server
+Profiling-Server starten (pprof)
+Zeigt unter http://127.0.0.1:PORT/debug/pprof/, wo jede Goroutine steht, und mehr, auch wenn DuxNav hängt. Nur dieser Computer erreicht ihn.
+
+
+== diagnostics.pprofPort
+
+Profiling-Server
+Port des Profiling-Servers
+An diesem Port auf 127.0.0.1 wartet der Profiling-Server auf Anfragen. Eingabe, Tab oder das Verlassen des Felds übernimmt ihn.
+Port:
+Gib eine ganze Zahl von 1024 bis 65535 ein.
+
+
+== diagnostics.logLevel
+
+Protokoll
+Protokollstufe
+Was DuxNav in duxnav.log im Konfigurationsordner schreibt: nur Fehler; bei „Normal“ auch Hinweise sowie Start und Ende; bei „Debug“ zusätzlich Drag & Drop, Befehle und Jobs.
+Stufe:
+Nur Fehler
+Normal
+Debug
+
+
+== tabs.closeButton
+
+Schließen-Knopf an Tabs
+Wann ein Tab sein × zeigt. Unter der Maus verdeckt es das Ende des Namens und braucht keinen Platz. Mittelklick, Strg+W und „Schließen“ im Tab-Menü gehen auch ohne.
+Unter der Maus, über dem Ende des Namens
+Immer, mit eigenem Platz
+Nie
+
+
+== tabs.confirmCloseLocked
+
+Schließen eines gesperrten Tabs
+Ob das Schließen eines gesperrten Tabs (×, Mittelklick, Strg+W, „Schließen“ im Tab-Menü) vorher fragt. „Andere schließen“ schließt gesperrte Tabs nie.
+Ohne Nachfrage
+Vorher fragen
+
+
+== update.check
+
+Auf GitHub nach neuen Versionen suchen
+Fragt GitHub 10 Sekunden nach dem Start und dann einmal am Tag nach den Releases von DuxNav. GitHub sieht die Adresse dieses Computers und die Version von DuxNav, sonst wird nichts gesendet.
+
+
+== update.channel
+
+Gesuchte Versionen
+Vorabversionen (Alpha, Beta) kommen früher und öfter; „Nur Releases“ wartet auf das nächste Release. Ohne Festlegung sucht eine Vorabversion nach Vorabversionen. Eine ältere Version als die laufende wird nie angeboten.
+Vorabversionen und Releases
+Nur Releases
+
+
+== update.install
+
+Wenn es eine neue Version gibt
+Vorher fragen: Der Knopf „Update“ lädt sie herunter, installiert sie und startet DuxNav neu. Beim nächsten Start: DuxNav lädt sie sofort herunter und prüft sie; der nächste Start installiert sie.
+Vor dem Installieren fragen
+Beim nächsten Start installieren
+
+
+== shell.replaceExplorer
+
+Explorer ersetzen
+Ordner und Laufwerke, die Windows oder andere Programme öffnen, und Win+E öffnen sich in DuxNav. Nur für diesen Benutzer; ausgeschaltet öffnet sie wieder der Explorer. Steht nicht in settings.json: Gezeigt wird, was in Windows eingetragen ist. Programme, die das Verb „open“ oder „explore“ ausdrücklich verlangen, bekommen weiter den Explorer.
+
+
+== system.autostart
+
+Mit Windows starten
+DuxNav startet, wenn du dich bei Windows anmeldest. Nur für diesen Benutzer; der Task-Manager führt es unter „Autostart von Apps“. Steht nicht in settings.json: Gezeigt wird, was in Windows eingetragen ist.
+
+
+== system.startMinimized
+
+Minimiert starten
+Startet Windows DuxNav bei der Anmeldung, öffnet sich das Fenster minimiert in der Taskleiste. Von Hand gestartet öffnet es sich wie gewohnt.
+
+
+== backup.dir
+
+Ordner für Backups
+Wohin Backups kommen. Leer ist „backups“ im Konfigurationsordner; ein relativer Pfad beginnt dort.
+Ordner:
+Gib einen Ordner ohne Steuerzeichen ein oder nichts für den Standard.
+
+
+== jobs.autoOpen
+
+Job-Fenster öffnen
+Läuft ein Kopieren, Verschieben, Löschen oder Umbenennen so lange, öffnet sich sein Fenster von selbst. Endet ein Job mit Fehlern, öffnet es sich immer; über die Statusleiste geht es jederzeit auf.
+Nie
+Sofort
+Nach 1 Sekunde
+Nach 3 Sekunden
+Nach 10 Sekunden
+
+
+== jobs.elevatedIdle
+
+Admin-Helfer nach einem Job behalten
+Ein Job mit Administratorrechten startet einen Helfer (UAC-Abfrage), ebenso ein als Admin geöffneter Ordner, solange ein Tab ihn zeigt. So lange läuft der Helfer nach dem letzten solchen Job oder Ordner weiter, und weitere brauchen keine Abfrage. In dieser Zeit könnte ihn auch ein Programm unter deinem Konto nutzen, das DuxNav unter seine Kontrolle bringt.
+Sofort beenden
+30 Sekunden
+2 Minuten
+10 Minuten
+
+
+== jobs.keepHardLinks
+
+Hardlinks beim Kopieren erhalten
+Weitere Namen einer Datei, die derselbe Job kopiert, werden zu Hardlinks auf ihre erste Kopie; nur von lokalen Laufwerken.
+
+
+== thumbnails.show
+
+Miniaturansichten
+Miniaturansichten in den Icon-Ansichten und in „Power“ anzeigen
+Bilder (JPEG, PNG, GIF, BMP, TIFF, WebP) zeigen ihren Inhalt statt des Icons ihres Typs. Nicht in „Details“ und „Liste“, nicht im Papierkorb.
+
+
+== thumbnails.cacheDir
+
+Miniaturansichten
+Ordner des Caches der Miniaturansichten
+Wo Miniaturansichten aufbewahrt werden. Leer ist der Standard; ein relativer Pfad beginnt im Konfigurationsordner.
+Ordner:
+Gib einen Ordner ohne Steuerzeichen ein oder nichts für den Standard.
+
+
+== thumbnails.cacheSize
+
+Miniaturansichten
+Größe des Caches der Miniaturansichten
+Wird der Cache größer, werden die ältesten Miniaturansichten entfernt.
+Größe:
+128 MB
+256 MB
+512 MB
+1024 MB
+4096 MB
+77 MB (settings.json)
+
+
+== viewer.position
+
+Viewer
+Platz des Viewers
+Der Viewer (F3) zeigt die Datei am Cursor der aktiven Liste. Zwischen den Listen: zwischen den beiden Listen, bei nur einer Liste darunter. Anstelle der anderen Liste: Das Fenster ist geteilt wie mit zwei Listen, der offene Viewer nimmt die Hälfte der anderen Liste ein.
+Unter den Listen
+Zwischen den Listen
+Rechts von den Listen
+Links von den Listen
+Anstelle der anderen Liste
+
+
+== viewer.wrap
+
+Viewer
+Zeilen umbrechen
+Lange Textzeilen gehen in der nächsten Zeile weiter. Ausgeschaltet laufen sie nach rechts hinaus und lassen sich seitwärts scrollen.
+
+
+== viewer.textLimit
+
+Viewer
+Höchstens gelesener Text
+Der Viewer zeigt den Anfang einer Textdatei bis zu dieser Größe.
+Größe:
+256 KB
+1 MB
+4 MB
+16 MB
+77 KB (settings.json)
+
+
+== appearance.language
+
+Sprache
+Die Sprache der Oberfläche, wirkt sofort.
+
+
+== button 0
+
+Profiling-Server
+Im Browser öffnen
+
+
+== button 1
+
+Profiling-Server
+Link kopieren
+
+
+== button 2
+
+Protokoll
+Protokoll öffnen
+
+
+== button 3
+
+Protokoll
+Ordner anzeigen
+
+
+== button 4
+
+Goroutine-Dump
+Goroutine-Dump
+Schreibt in eine Datei im Konfigurationsordner, wo jede Goroutine steht. Wenn DuxNav hängt, hilft nur der Profiling-Server.
+Goroutine-Dump schreiben
+
+
+== button 5
+
+Goroutine-Dump
+Ordner anzeigen
+
+
+== button 6
+
+Eigene Übersetzungen
+Der Ordner lang im Konfigurationsordner: duxnav.pot enthält alle Texte. Eine Datei wie fr.po daneben ergänzt eine Sprache oder ersetzt Texte einer eingebauten.
+Ordner anzeigen
+
+
+== button 7
+
+Status
+Jetzt prüfen
+
+
+== button 8
+
+Update
+
+
+== button 9
+
+Neuerungen
+
+
+== button 10
+
+Miniaturansichten
+Cache der Miniaturansichten
+Entfernt die Miniaturansichten auf dem Datenträger; die sichtbaren werden neu erzeugt.
+Cache leeren
+
+
+== button 11
+
+Einstellungen sichern
+Einstellungen, Tasten, Toolbars, Menüs, Presets, Favoriten, Themes und Sitzung in einer neuen ZIP-Datei.
+Jetzt sichern
+
+
+== section
+
+Profiling-Server
+
+
+== section
+
+Protokoll
+
+
+== section
+
+Goroutine-Dump
+
+
+== section
+
+Miniaturansichten
+
+
+== section
+
+Viewer
+
+

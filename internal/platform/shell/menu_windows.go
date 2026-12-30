@@ -15,6 +15,7 @@ import (
 	"unsafe"
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/com"
 )
@@ -181,7 +182,7 @@ func (w *Worker) ask(gone func() bool, f func()) {
 func (w *Worker) Invoking() bool { return w.invoking.Load() }
 
 // ErrClosed is returned for work asked of a worker that was closed.
-var ErrClosed = errors.New("the shell worker is closed")
+var ErrClosed = i18n.Errorf("the shell worker is closed")
 
 // closeWait is how long Close waits for the worker thread to end. A job the
 // shell is busy with (a large move, a question it waits for) can keep it
@@ -590,7 +591,7 @@ func (m *Menu) Invoke(cmd int, o InvokeOptions, done func(error)) {
 	}
 	if !m.w.do(func() {
 		if m.closed {
-			done(errors.New("shell menu closed"))
+			done(i18n.Errorf("shell menu closed"))
 			return
 		}
 		m.w.invoking.Store(true)

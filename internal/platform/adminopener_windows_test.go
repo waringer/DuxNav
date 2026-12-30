@@ -67,7 +67,7 @@ func TestAdminOpener(t *testing.T) {
 		}
 	}
 	commandOf = func(string) (string, string) { return `C:\e\n.exe`, `n.exe "%1"` }
-	if _, _, err := AdminOpener(`C:\x.txt.`); !errors.Is(err, winpath.ErrInexact) || !strings.Contains(err.Error(), whyAdmin) {
+	if _, _, err := AdminOpener(`C:\x.txt.`); !errors.Is(err, winpath.ErrInexact) || !strings.Contains(err.Error(), whyAdmin.Error()) {
 		t.Errorf("inexact: %v", err)
 	}
 }

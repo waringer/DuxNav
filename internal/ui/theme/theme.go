@@ -109,6 +109,7 @@ func (t *Theme) LineHeight() float32 {
 		PxPerEm:  fixed.Int26_6(math.Round(float64(t.TextSize) * 64)),
 		MaxWidth: 1 << 20,
 		MaxLines: 1,
+		//i18n:skip only measured
 	}, "H")
 	var h float32
 	for g, ok := t.Theme.Shaper.NextGlyph(); ok; g, ok = t.Theme.Shaper.NextGlyph() {

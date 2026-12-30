@@ -15,7 +15,7 @@ import (
 	"github.com/waringer/DuxNav/internal/config"
 )
 
-var names = Names{Files: []string{"a.json", "b.json", "c.json"}, Session: "session.json", Themes: "themes"}
+var names = Names{Files: []string{"a.json", "b.json", "c.json"}, Session: "session.json", Themes: "themes", Langs: "lang"}
 
 const okManifest = `{"format": 1, "version": "v1"}`
 
@@ -62,9 +62,9 @@ func tree(t *testing.T, dir string) map[string]string {
 // files the backup lacks and foreign ones in the themes stay.
 func TestRoundTrip(t *testing.T) {
 	dir := t.TempDir()
-	saved := map[string]string{"a.json": "{\r\n // x\r\n}", "b.json": "", "themes/mine/theme.json": "{}", "themes/mine/i/a.svg": "<svg/>"}
+	saved := map[string]string{"a.json": "{\r\n // x\r\n}", "b.json": "", "themes/mine/theme.json": "{}", "themes/mine/i/a.svg": "<svg/>", "lang/fr.po": "x"}
 	put(t, dir, saved)
-	data, err := Build(Source{Dir: dir, Files: names.Files, Themes: "themes", Extra: map[string][]byte{"session.json": []byte("s")}}, Manifest{Version: "v1", Created: at})
+	data, err := Build(Source{Dir: dir, Files: names.Files, Themes: "themes", Langs: "lang", Extra: map[string][]byte{"session.json": []byte("s")}}, Manifest{Version: "v1", Created: at})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,12 +76,12 @@ func TestRoundTrip(t *testing.T) {
 		t.Errorf("manifest %+v, unknown %v", c.Manifest, c.Unknown)
 	}
 	to := t.TempDir()
-	put(t, to, map[string]string{"a.json": "new", "c.json": "stays", "themes/mine/theme.json": "new", "themes/mine/notes.txt": "mine"})
+	put(t, to, map[string]string{"a.json": "new", "c.json": "stays", "themes/mine/theme.json": "new", "themes/mine/notes.txt": "mine", "lang/fr.po": "new", "lang/sv.po": "stays"})
 	if err := Apply(to, c.Files, c.Manifest.Absent); err != nil {
 		t.Fatal(err)
 	}
 	want := maps.Clone(saved)
-	want["session.json"], want["c.json"], want["themes/mine/notes.txt"] = "s", "stays", "mine"
+	want["session.json"], want["c.json"], want["themes/mine/notes.txt"], want["lang/sv.po"] = "s", "stays", "mine", "stays"
 	if got := tree(t, to); !maps.Equal(got, want) {
 		t.Errorf("got %q\nwant %q", got, want)
 	}
@@ -151,14 +151,15 @@ func TestReadRejects(t *testing.T) {
 // passed over.
 func TestReadUnknown(t *testing.T) {
 	c, err := Read(zipOf(t, entry{ManifestFile, okManifest}, entry{"z.json", "1"}, entry{"themes/", ""}, entry{"themes/x.svg", "1"},
-		entry{"themes/a/readme.txt", "1"}, entry{"themes/a/b/theme.json", "1"}, entry{"themes/a/b/x.SVG", "1"}, entry{"themes/com10/theme.json", "1"}), names)
+		entry{"themes/a/readme.txt", "1"}, entry{"themes/a/b/theme.json", "1"}, entry{"themes/a/b/x.SVG", "1"}, entry{"themes/com10/theme.json", "1"},
+		entry{"lang/", ""}, entry{"lang/fr.po", "1"}, entry{"lang/duxnav.pot", "1"}, entry{"lang/a/fr.po", "1"}, entry{"fr.po", "1"}), names)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"themes/a/b/theme.json", "themes/a/readme.txt", "themes/x.svg", "z.json"}; !slices.Equal(c.Unknown, want) {
+	if want := []string{"fr.po", "lang/a/fr.po", "lang/duxnav.pot", "themes/a/b/theme.json", "themes/a/readme.txt", "themes/x.svg", "z.json"}; !slices.Equal(c.Unknown, want) {
 		t.Errorf("unknown %q", c.Unknown)
 	}
-	if got := slices.Sorted(maps.Keys(c.Files)); !slices.Equal(got, []string{"themes/a/b/x.SVG", "themes/com10/theme.json"}) {
+	if got := slices.Sorted(maps.Keys(c.Files)); !slices.Equal(got, []string{"lang/fr.po", "themes/a/b/x.SVG", "themes/com10/theme.json"}) {
 		t.Errorf("files %q", got)
 	}
 }

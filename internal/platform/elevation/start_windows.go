@@ -2,12 +2,12 @@ package elevation
 
 import (
 	"errors"
-	"fmt"
 	"path/filepath"
 	"time"
 
 	"golang.org/x/sys/windows"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
@@ -53,7 +53,7 @@ func startWith(run func(args ...string) (windows.Handle, error), place, id strin
 	case err != nil:
 		return err
 	case ev != windows.WAIT_OBJECT_0:
-		return fmt.Errorf("the program has not started after %v", startTimeout)
+		return i18n.Errorf("the program has not started after %v", startTimeout)
 	}
 	var code uint32
 	if err := windows.GetExitCodeProcess(h, &code); err != nil {
@@ -67,7 +67,7 @@ func startWith(run func(args ...string) (windows.Handle, error), place, id strin
 	case code&startFailed != 0:
 		return windows.Errno(code &^ startFailed)
 	}
-	return fmt.Errorf("starting it failed (exit code %d)", code)
+	return i18n.Errorf("starting it failed (exit code %d)", code)
 }
 
 // checkProgram returns an error unless path is one for the starter: the full
@@ -78,9 +78,9 @@ func checkProgram(path, id string) error {
 	case winpath.Inexact(path):
 		return winpath.ErrInexact
 	case !filepath.IsAbs(path) || !platform.IsProgram(path):
-		return errors.New("not the full path of a program")
+		return i18n.Errorf("not the full path of a program")
 	case id == "":
-		return errors.New("not known which file the program is")
+		return i18n.Errorf("not known which file the program is")
 	}
 	return platform.CheckBatch(path)
 }

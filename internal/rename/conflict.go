@@ -5,6 +5,7 @@ import (
 	"runtime"
 	"unicode/utf16"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
@@ -47,7 +48,7 @@ type Row struct {
 	Old, New string
 	Folder   string // Item.Folder
 	Issue    Issue
-	Detail   string // explanation of the issue, for the user
+	Detail   error // why, for the user; nil if the issue does not block
 }
 
 // maxName is the longest name a folder entry may have: 255 UTF-16 units
@@ -89,13 +90,13 @@ func Check(rows []Row, existing []string) {
 	final := make(map[string][]int, len(rows))
 	for i := range rows {
 		r := &rows[i]
-		r.Issue, r.Detail = None, ""
+		r.Issue, r.Detail = None, nil
 		if r.New == r.Old {
 			r.Issue = Unchanged
 		} else if err := job.ValidName(r.New); err != nil {
-			r.Issue, r.Detail = Invalid, err.Error()
+			r.Issue, r.Detail = Invalid, err
 		} else if nameLen(r.New) > maxName {
-			r.Issue, r.Detail = TooLong, fmt.Sprintf("the name is longer than %d characters", maxName)
+			r.Issue, r.Detail = TooLong, i18n.Errorf("the name is longer than %d characters", maxName)
 		}
 		k := key(r.New)
 		final[k] = append(final[k], i)
@@ -108,7 +109,7 @@ func Check(rows []Row, existing []string) {
 		}
 		k := key(r.New)
 		if taken[k] {
-			r.Issue, r.Detail = Exists, fmt.Sprintf(`"%s" already exists`, r.New)
+			r.Issue, r.Detail = Exists, i18n.Errorf(`"%s" already exists`, r.New)
 			continue
 		}
 		for _, j := range final[k] {
@@ -116,9 +117,9 @@ func Check(rows []Row, existing []string) {
 				continue
 			}
 			if rows[j].Issue == Unchanged {
-				r.Issue, r.Detail = Exists, fmt.Sprintf(`"%s" already exists and keeps its name`, rows[j].Old)
+				r.Issue, r.Detail = Exists, i18n.Errorf(`"%s" already exists and keeps its name`, rows[j].Old)
 			} else {
-				r.Issue, r.Detail = Duplicate, fmt.Sprintf(`"%s" gets the same name`, rows[j].Old)
+				r.Issue, r.Detail = Duplicate, i18n.Errorf(`"%s" gets the same name`, rows[j].Old)
 			}
 			break
 		}

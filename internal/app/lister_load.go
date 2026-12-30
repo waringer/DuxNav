@@ -3,11 +3,11 @@ package app
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io/fs"
 	"path/filepath"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -52,13 +52,13 @@ type inbox struct {
 	pendingKeys []NameKey // sort keys of pending
 	done        bool
 	err         error
-	errMsg      string      // describeError of err, made by the loader
-	unreachable string      // err is a network error: its reason (netReason)
+	report      error       // err as the user reads it (describeError), made by the loader
+	unreachable error       // err is a network error: its reason (netReason)
 	brokenLink  string      // err is not found for a link: its target
 	denied      bool        // err is missing rights for a folder
 	deniedLink  string      // denied: the link followed to the folder, "" if none
 	deniedAdmin bool        // denied: also with administrator rights
-	adminErr    string      // denied: why there are no administrator rights
+	adminErr    error       // denied: why there are no administrator rights
 	adminEnded  bool        // the grant used works no longer
 	grant       *adminGrant // administrator rights for the location, new
 	loadTime    time.Duration
@@ -70,7 +70,7 @@ type inbox struct {
 	selectName  string // retarget to the folder of a file: its name
 	realPath    string // the folder listed in the case of the system, if that differs
 	view        *viewResult
-	message     string
+	message     error  // for Lister.Message
 	follow      string // a shortcut to a folder: navigate there
 	watch       []watchUpdate
 	watchErr    error
@@ -113,13 +113,13 @@ func (l *Lister) load(t loadTarget) {
 		kc := newNameCollator() // this goroutine computes the sort keys
 		var (
 			err         error
-			errMsg      string
-			unreachable string
+			report      error
+			unreachable error
 			brokenLink  string
 			denied      bool
 			deniedLink  string
 			deniedAdmin bool
-			adminErr    string
+			adminErr    error
 			adminEnded  bool
 			drives      map[string]platform.Drive
 			free, total uint64
@@ -139,7 +139,7 @@ func (l *Lister) load(t loadTarget) {
 		if aerr != nil { // still denied, as before
 			err, denied, deniedLink = &fs.PathError{Op: "open", Path: t.path, Err: fs.ErrPermission}, true, oldLink
 			if !errors.Is(aerr, ErrAdminDeclined) {
-				adminErr = aerr.Error()
+				adminErr = aerr
 			}
 		} else if t.path == ThisPC {
 			ds := drivesFor()
@@ -179,7 +179,7 @@ func (l *Lister) load(t loadTarget) {
 							}
 							err = &fs.PathError{Op: "open", Path: path, Err: fs.ErrPermission}
 							if !errors.Is(aerr, ErrAdminDeclined) {
-								adminErr = aerr.Error()
+								adminErr = aerr
 							}
 							break
 						}
@@ -222,12 +222,12 @@ func (l *Lister) load(t loadTarget) {
 					realPath = r
 				}
 			case IsSearch(path):
-				errMsg = searchError(path, err)
+				report = searchError(path, err)
 			case IsVirtual(path):
-				errMsg = fmt.Sprintf("Cannot read the %s: %v", VirtualName(path), err)
+				report = i18n.Errorf("Cannot read the Recycle Bin: %v", err)
 			case platform.IsNetworkError(err):
 				unreachable = netReason(err)
-				errMsg = UnreachableText(path, err)
+				report = UnreachableError(path, err)
 			default:
 				// Reads the disk: here, not in finishLoad. A followed link is
 				// named with its target.
@@ -239,7 +239,7 @@ func (l *Lister) load(t loadTarget) {
 				if lerr != nil {
 					target = ""
 				}
-				errMsg = describeLinkError(from, target, err)
+				report = describeLinkError(from, target, err)
 				switch {
 				case errors.Is(err, fs.ErrPermission):
 					denied = true
@@ -259,7 +259,7 @@ func (l *Lister) load(t loadTarget) {
 		l.mu.Lock()
 		if l.inbox.gen == gen && !l.inbox.closed {
 			l.inbox.done = true
-			l.inbox.err, l.inbox.errMsg, l.inbox.unreachable, l.inbox.brokenLink = err, errMsg, unreachable, brokenLink
+			l.inbox.err, l.inbox.report, l.inbox.unreachable, l.inbox.brokenLink = err, report, unreachable, brokenLink
 			l.inbox.denied, l.inbox.deniedLink = denied, deniedLink
 			l.inbox.deniedAdmin, l.inbox.adminErr, l.inbox.adminEnded = deniedAdmin, adminErr, adminEnded
 			l.inbox.loadTime = time.Since(t.start)
@@ -333,7 +333,7 @@ func (l *Lister) Update() {
 	l.inbox.pending, l.inbox.pendingKeys = nil, nil
 	l.inbox.done = false
 	l.inbox.view = nil
-	l.inbox.message = ""
+	l.inbox.message = nil
 	l.inbox.follow = ""
 	l.inbox.watch = nil
 	l.inbox.watchErr = nil
@@ -353,8 +353,8 @@ func (l *Lister) Update() {
 		}
 	}
 	l.tickFree()
-	if in.message != "" {
-		l.Message = in.message
+	if in.message != nil {
+		l.Message = i18n.ErrText(in.message)
 	}
 	if in.follow != "" && in.gen == l.gen {
 		l.Navigate(in.follow) // the rest of in belongs to the old folder
@@ -445,17 +445,17 @@ func (l *Lister) finishLoad(in inbox) {
 		l.setGrant(nil)
 	}
 	if in.err != nil && !errors.Is(in.err, context.Canceled) {
-		notFound := errors.Is(in.err, fs.ErrNotExist) && in.unreachable == ""
+		notFound := errors.Is(in.err, fs.ErrNotExist) && in.unreachable == nil
 		switch {
 		case IsSearch(l.target.path):
 			// The search is shown, empty, with the reason: F5 tries again.
-			l.Message = in.errMsg
+			l.Message = i18n.ErrText(in.report)
 			l.switchToTarget()
 			l.LoadTime = in.loadTime
 			l.Free, l.Total = 0, 0
 			l.recompute(true)
 			return
-		case (notFound || in.unreachable != "") && l.target.missing:
+		case (notFound || in.unreachable != nil) && l.target.missing:
 			l.showMissing(in)
 			return
 		case in.denied && !l.switched:
@@ -463,11 +463,11 @@ func (l *Lister) finishLoad(in inbox) {
 			// after its first entries keeps them, with a message.
 			l.showMissing(in)
 			return
-		case (notFound || in.unreachable != "") && l.target.orThisPC && !l.switched:
+		case (notFound || in.unreachable != nil) && l.target.orThisPC && !l.switched:
 			l.load(loadTarget{path: ThisPC}) // not even the drive is there
 			return
 		}
-		msg := in.errMsg
+		msg := i18n.ErrText(in.report)
 		if !l.switched {
 			if !l.hasPath && l.target.path != ThisPC {
 				// Nothing shown yet (failed start path): fall back to ThisPC.
@@ -529,9 +529,9 @@ func (l *Lister) switchToTarget() {
 	l.Path = t.path
 	l.hasPath = true
 	// showMissing sets them again for a location that cannot be shown.
-	l.Missing, l.Unreachable, l.BrokenLink = false, "", ""
+	l.Missing, l.Unreachable, l.BrokenLink = false, nil, ""
 	l.Denied, l.DeniedLink, l.deniedName = false, "", ""
-	l.DeniedAdmin, l.AdminError = false, ""
+	l.DeniedAdmin, l.AdminError = false, nil
 	if l.grant != nil && !l.grant.covers(l.Path) {
 		l.setGrant(nil) // the tab left the folder opened as admin
 	}
@@ -631,7 +631,7 @@ var readLink = winpath.Readlink
 
 // describeError is the message for a folder that cannot be listed. It may
 // read the disk (a broken link): not on the UI goroutine.
-func describeError(path string, err error) string {
+func describeError(path string, err error) error {
 	target, lerr := readLink(path)
 	if lerr != nil {
 		target = ""
@@ -641,46 +641,55 @@ func describeError(path string, err error) string {
 
 // describeLinkError is describeError for path, a link to target ("": no
 // link); it reads nothing.
-func describeLinkError(path, target string, err error) string {
+func describeLinkError(path, target string, err error) error {
 	switch {
 	case errors.Is(err, fs.ErrPermission):
 		if target != "" {
-			return fmt.Sprintf("Access denied: %s (link to %s)", path, target)
+			return i18n.Errorf("Access denied: %s (link to %s)", path, target)
 		}
-		return "Access denied: " + path
+		return i18n.Errorf("Access denied: %s", path)
 	case errors.Is(err, fs.ErrNotExist):
 		if target != "" {
-			return fmt.Sprintf("Not found: %s (the link target %s does not exist)", path, target)
+			return i18n.Errorf("Not found: %s (the link target %s does not exist)", path, target)
 		}
-		return "Not found: " + path
+		return i18n.Errorf("Not found: %s", path)
 	}
-	return fmt.Sprintf("Cannot open %s: %v", path, err)
+	return i18n.Errorf("Cannot open %s: %v", path, err)
 }
 
 // UnreachableTitle names what is not reachable for path, which failed with
 // a network error: a server for UNC paths, else the drive.
 func UnreachableTitle(path string) string {
-	if _, _, ok := vfs.SplitUNC(path); ok {
-		return "Server not reachable"
+	if onServer(path) {
+		return i18n.T("Server not reachable")
 	}
-	return "Drive not connected"
+	return i18n.T("Drive not connected")
 }
 
-// UnreachableText is the message for path, which failed with the network
+// onServer reports whether path is a UNC path.
+func onServer(path string) bool {
+	_, _, ok := vfs.SplitUNC(path)
+	return ok
+}
+
+// UnreachableError is the message for path, which failed with the network
 // error err: what is not reachable, the path and the reason.
-func UnreachableText(path string, err error) string {
-	return fmt.Sprintf("%s: %s (%s)", UnreachableTitle(path), path, netReason(err))
+func UnreachableError(path string, err error) error {
+	if onServer(path) {
+		return i18n.Errorf("Server not reachable: %s (%v)", path, netReason(err))
+	}
+	return i18n.Errorf("Drive not connected: %s (%v)", path, netReason(err))
 }
 
-// netReason is the reason of a network error: the text of the OS error
-// without the operation and path, or the whole text of a failed reconnect
-// (it names the drive and a missing sign-in).
-func netReason(err error) string {
+// netReason is the reason of a network error: the OS error without the
+// operation and path, or the whole error of a failed reconnect (it names the
+// drive and a missing sign-in).
+func netReason(err error) error {
 	var pe *fs.PathError
 	if errors.As(err, &pe) {
-		err = pe.Err
+		return pe.Err
 	}
-	return err.Error()
+	return err
 }
 
 // StopLoading ends the listing under way, keeping what it delivered so far
@@ -696,7 +705,7 @@ func (l *Lister) StopLoading() {
 	if !l.inbox.closed {
 		l.inbox.closed = true
 		l.inbox.done, l.inbox.stopped = true, true
-		l.inbox.err, l.inbox.errMsg, l.inbox.unreachable, l.inbox.brokenLink = nil, "", "", ""
+		l.inbox.err, l.inbox.report, l.inbox.unreachable, l.inbox.brokenLink = nil, nil, nil, ""
 		l.inbox.denied, l.inbox.deniedLink = false, ""
 		l.inbox.loadTime = time.Since(l.target.start)
 	}
@@ -706,7 +715,7 @@ func (l *Lister) StopLoading() {
 
 // SearchSkipped returns how many folders and files the search shown could
 // not read and the first of them with the reason (see SearchReport).
-func (l *Lister) SearchSkipped() (int, []string) {
+func (l *Lister) SearchSkipped() (int, []error) {
 	if !IsSearch(l.Path) {
 		return 0, nil
 	}

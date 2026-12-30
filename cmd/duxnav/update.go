@@ -1,11 +1,11 @@
 package main
 
 import (
-	"fmt"
 	"log"
 	"os"
 	"os/exec"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/instance"
 	"github.com/waringer/DuxNav/internal/update"
@@ -105,7 +105,7 @@ func startUpdated(exe, from, restored string, paths []string) {
 	cmd := updateCommand(exe, from, restored, paths)
 	if err := cmd.Start(); err != nil {
 		log.Printf("update: starting %s: %v", exe, err)
-		instance.Alert(fmt.Sprintf("DuxNav cannot be started again: %v", err))
+		instance.Alert(i18n.Tf("DuxNav cannot be started again: %v", err))
 		return
 	}
 	cmd.Process.Release()

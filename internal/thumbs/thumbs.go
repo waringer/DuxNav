@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 
 	_ "golang.org/x/image/bmp"
@@ -42,10 +43,10 @@ var (
 
 var (
 	// ErrTooLarge: the file or the image is larger than the limits.
-	ErrTooLarge = errors.New("image too large for a thumbnail")
+	ErrTooLarge = i18n.Errorf("image too large for a thumbnail")
 	// ErrUnsupported: the file is no image that can be decoded (unknown
 	// format, damaged, an animated WebP).
-	ErrUnsupported = errors.New("no image that can be decoded")
+	ErrUnsupported = i18n.Errorf("no image that can be decoded")
 )
 
 // exts are the name extensions of the formats with a decoder.
@@ -206,7 +207,7 @@ func readHead(name string, r io.ReaderAt, size int64) (hd head, err error) {
 		return head{}, decodeErr(err)
 	}
 	if cfg.Width <= 0 || cfg.Height <= 0 {
-		return head{}, fmt.Errorf("%w: empty image", ErrUnsupported)
+		return head{}, i18n.Errorf("%w: empty image", ErrUnsupported)
 	}
 	if int64(cfg.Width)*int64(cfg.Height) > maxPixels {
 		return head{}, ErrTooLarge
@@ -229,7 +230,7 @@ func readHead(name string, r io.ReaderAt, size int64) (hd head, err error) {
 func guard(path string, err *error) {
 	if r := recover(); r != nil {
 		dlog.Errorf("image %s: panic: %v\n%s", path, r, debug.Stack())
-		*err = fmt.Errorf("%w: internal error: %v", ErrUnsupported, r)
+		*err = i18n.Errorf("%w: internal error: %v", ErrUnsupported, r)
 	}
 }
 
@@ -241,7 +242,7 @@ func decodeErr(err error) error {
 	if errors.As(err, &pe) {
 		return err
 	}
-	return fmt.Errorf("%w: %v", ErrUnsupported, err)
+	return i18n.Errorf("%w: %v", ErrUnsupported, err)
 }
 
 // scale returns src as RGBA with its longer edge at most px.

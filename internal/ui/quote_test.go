@@ -2,6 +2,7 @@ package ui
 
 import (
 	"encoding/json"
+	"errors"
 	"strings"
 	"testing"
 
@@ -35,7 +36,7 @@ func TestMessagesKeepBackslash(t *testing.T) {
 	_, clash := applyKeymap(nil, map[string]*string{`Ctrl+\`: nil, `ctrl+\`: nil}, "list", nil)
 	keys := keymapState{errs: map[string]map[string]error{"list": clash, "mouse": {`Row a\b`: errRunNeedsPath}}}
 	_, option := settingItems(settingDef{path: "x"}, []string{`C:\x`}, `C:\a`)
-	_, field := settingItems(settingDef{path: "x", field: true, fieldHint: "a folder"}, nil, `C:\a`)
+	_, field := settingItems(settingDef{path: "x", field: true, fieldHint: errors.New("a folder")}, nil, `C:\a`)
 	_, click := parseClick("Row", `a\b`)
 	_, unknownKey := parseKey(`a\b`)
 	_, _, bars := parseToolbars([]json.RawMessage{json.RawMessage(`{"name": "a\\b", "buttons": [{}]}`)})

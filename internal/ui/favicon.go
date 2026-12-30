@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"image"
 	"os"
 	"path/filepath"
@@ -19,6 +18,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/icons"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
@@ -90,7 +90,7 @@ type iconPanel struct {
 
 	file    string // icon source: "" for the built-in icons, else a file
 	count   int    // icons in file; -1 while counting
-	problem string // why file shows no icons
+	problem error  // why file shows no icons; nil if it does
 	gen     int    // counting generation; older results are dropped
 
 	closeBtn, sourceBtn, defaultBtn, undoBtn dwidget.Button
@@ -115,13 +115,16 @@ func (p *iconPanel) init() {
 	p.rsplit = dwidget.Splitter{Bar: 4, MinSize: iconPanelMinWidth, Size: iconPanelDefaultWidth, SizeSecond: true}
 	p.grid = dwidget.NewIconGrid()
 	p.browse.init()
-	p.path.Hint = "Path to .ico, .exe, .dll…"
+	p.setHint()
 	p.pathSug = pathSuggest{
 		show:   p.path.SetSuggestions,
 		active: func() bool { return p.show && p.path.Focused() },
 		exts:   iconFileExts,
 	}
 }
+
+// setHint sets the hint of the path field.
+func (p *iconPanel) setHint() { p.path.Hint = i18n.T("Path to .ico, .exe, .dll…") }
 
 // favoriteIcon returns the icon of a favorite at path with the chosen icon
 // (Favorite.Icon): a built-in icon in the text color or an icon of a file,
@@ -338,7 +341,7 @@ func (u *Window) currentIcon() string {
 // is counted in the background.
 func (u *Window) setIconSource(file string) {
 	p := &u.iconPanel
-	p.file, p.problem = file, ""
+	p.file, p.problem = file, nil
 	p.gen++
 	p.pathGen++
 	p.showPath(file)
@@ -351,13 +354,14 @@ func (u *Window) setIconSource(file string) {
 	p.grid.Reset(0, -1)
 	gen := p.gen
 	go func() {
-		n, problem := 0, ""
+		n := 0
+		var problem error
 		if _, err := winpath.Stat(file); err != nil {
-			problem = "File not found: " + file
+			problem = i18n.Errorf("File not found: %s", file)
 		} else if n, err = platform.IconCount(file); err != nil {
-			problem = "Cannot " + err.Error() + "."
+			problem = i18n.Errorf("Cannot %v.", err)
 		} else if n == 0 {
-			problem = "No icons in " + filepath.Base(file) + "."
+			problem = i18n.Errorf("No icons in %s.", filepath.Base(file))
 		}
 		u.post(func() {
 			if gen != p.gen {
@@ -413,7 +417,7 @@ func (u *Window) setTargetIcon(icon string) {
 			return
 		}
 		if err := u.favorites.Err; err != nil {
-			u.showError("Favorites", fmt.Sprintf("%s cannot be read, so the icon is not changed:\n%v", app.FavoritesFile, err))
+			u.showError(i18n.T("Favorites"), i18n.Tf("%s cannot be read, so the icon is not changed:\n%v", app.FavoritesFile, err))
 			return
 		}
 		u.favorites.SetIcon(i, icon)
@@ -429,7 +433,7 @@ func (u *Window) setTargetIcon(icon string) {
 func (u *Window) iconSourceMenu() {
 	p := &u.iconPanel
 	var b menuBuilder
-	b.add(dwidget.MenuItem{Label: "Built-in", Checked: p.file == ""}, func(layout.Context) { u.setIconSource("") })
+	b.add(dwidget.MenuItem{Label: i18n.C("icons", "Built-in"), Checked: p.file == ""}, func(layout.Context) { u.setIconSource("") })
 	system := p.system // found in the background (openIconPanel)
 	add := func(f string) {
 		b.add(dwidget.MenuItem{Label: filepath.Base(f), Checked: app.SamePath(f, p.file)},
@@ -441,11 +445,11 @@ func (u *Window) iconSourceMenu() {
 	}
 	if lp := u.listerIconPath(); lp != "" {
 		b.sep()
-		b.add(dwidget.MenuItem{Label: "From lister: " + filepath.Base(lp)},
+		b.add(dwidget.MenuItem{Label: i18n.Tf("From lister: %s", filepath.Base(lp))},
 			func(layout.Context) { u.useIconPath(lp) })
 	} else {
 		b.sep()
-		b.add(dwidget.MenuItem{Label: "From lister", Disabled: true}, func(layout.Context) {})
+		b.add(dwidget.MenuItem{Label: i18n.T("From lister"), Disabled: true}, func(layout.Context) {})
 	}
 	b.sep()
 	for _, f := range p.files {
@@ -568,9 +572,9 @@ func (u *Window) layoutIconPanel(gtx layout.Context) layout.Dimensions {
 	theme.Fill(gtx, th.Bar, size)
 
 	name, ok := u.iconTargetName()
-	title, i := "Icon", -1 // i < 0: no target (iconPanelStatus)
+	title, i := i18n.T("Icon"), -1 // i < 0: no target (iconPanelStatus)
 	if ok {
-		title, i = "Icon for "+name, 0
+		title, i = i18n.Tf("Icon for %s", name), 0
 	}
 	cur := u.currentIcon()
 	p.grid.Sel = u.iconIndex(cur)
@@ -578,9 +582,9 @@ func (u *Window) layoutIconPanel(gtx layout.Context) layout.Dimensions {
 	p.grid.Message = ""
 	switch {
 	case p.count < 0:
-		p.grid.Message = "Loading…"
-	case p.problem != "":
-		p.grid.Message = p.problem
+		p.grid.Message = i18n.T("Loading…")
+	case p.problem != nil:
+		p.grid.Message = i18n.ErrText(p.problem)
 	}
 	p.grid.N = max(p.count, 0)
 	p.grid.Icon = u.iconPanelIcon
@@ -670,10 +674,10 @@ func (u *Window) layoutIconPanel(gtx layout.Context) layout.Dimensions {
 			bw := (w - gtx.Dp(8)) / 2
 			bg := gtx
 			bg.Constraints = layout.Exact(image.Pt(bw, rowH))
-			panelButton(bg, th, &p.defaultBtn, "Default", i >= 0 && cur != "", text.Middle)
+			panelButton(bg, th, &p.defaultBtn, i18n.C("icon", "Default"), i >= 0 && cur != "", text.Middle)
 			defer op.Offset(image.Pt(w-bw, 0)).Push(gtx.Ops).Pop()
 			undo := i >= 0 && (cur != p.undo || u.toolIconPending())
-			return panelButton(bg, th, &p.undoBtn, "Undo", undo, text.Middle)
+			return panelButton(bg, th, &p.undoBtn, i18n.T("Undo"), undo, text.Middle)
 		}),
 	)
 	return layout.Dimensions{Size: size}
@@ -757,7 +761,7 @@ func (u *Window) layoutSourceBox(gtx layout.Context) layout.Dimensions {
 		theme.Frame(gtx, th.Border, sz, gtx.Dp(1))
 		pad := gtx.Dp(th.Pad)
 		px := gtx.Dp(th.UIIcon)
-		name := "Built-in"
+		name := i18n.C("icons", "Built-in")
 		if p.file != "" {
 			name = filepath.Base(p.file)
 		}
@@ -796,9 +800,9 @@ func (u *Window) iconPanelStatus(target int) string {
 	toolbar := p.kind == iconForToolbar
 	if target < 0 {
 		if toolbar {
-			return "Edit an entry with an icon (F2)."
+			return i18n.T("Edit an entry with an icon (F2).")
 		}
-		return "Select a favorite in the tree."
+		return i18n.T("Select a favorite in the tree.")
 	}
 	i := p.grid.Sel
 	if p.grid.Focused() && p.grid.Cursor >= 0 {
@@ -809,15 +813,15 @@ func (u *Window) iconPanelStatus(target int) string {
 		switch {
 		case u.currentIcon() != "":
 		case toolbar:
-			return "No icon"
+			return i18n.T("No icon")
 		default:
-			return "Folder icon"
+			return i18n.T("Folder icon")
 		}
 		return ""
 	case p.file == "":
 		return uiicons.FavoriteIcons[i]
 	default:
-		return fmt.Sprintf("%s, icon %d of %d", filepath.Base(p.file), i+1, p.grid.N)
+		return i18n.Tf("%s, icon %d of %d", filepath.Base(p.file), i+1, p.grid.N)
 	}
 }
 

@@ -68,19 +68,19 @@ func TestRestoreUnreachable(t *testing.T) {
 
 	h.l.Restore(gone)
 	h.settle(t)
-	if !h.l.Missing || h.l.Unreachable != rerr.Error() || h.l.Path != gone || h.l.Message != "" {
-		t.Fatalf("restore: missing %v, unreachable %q, path %q, message %q", h.l.Missing, h.l.Unreachable, h.l.Path, h.l.Message)
+	if !h.l.Missing || h.l.Unreachable != rerr || h.l.Path != gone || h.l.Message != "" {
+		t.Fatalf("restore: missing %v, unreachable %v, path %q, message %q", h.l.Missing, h.l.Unreachable, h.l.Path, h.l.Message)
 	}
 	h.l.Refresh()
 	h.settle(t)
-	if !h.l.Missing || h.l.Unreachable == "" || h.l.Message != "" {
-		t.Fatalf("retry: missing %v, unreachable %q, message %q", h.l.Missing, h.l.Unreachable, h.l.Message)
+	if !h.l.Missing || h.l.Unreachable == nil || h.l.Message != "" {
+		t.Fatalf("retry: missing %v, unreachable %v, message %q", h.l.Missing, h.l.Unreachable, h.l.Message)
 	}
 	delete(f.fail, gone)
 	h.l.Refresh()
 	h.settle(t)
-	if h.l.Missing || h.l.Unreachable != "" || h.l.Len() != 1 {
-		t.Fatalf("retry when back: missing %v, unreachable %q, %d entries", h.l.Missing, h.l.Unreachable, h.l.Len())
+	if h.l.Missing || h.l.Unreachable != nil || h.l.Len() != 1 {
+		t.Fatalf("retry when back: missing %v, unreachable %v, %d entries", h.l.Missing, h.l.Unreachable, h.l.Len())
 	}
 
 	f.fail[gone] = rerr
@@ -105,8 +105,8 @@ func TestNavigateUnreachable(t *testing.T) {
 	h, _ := newUnreachableHarness(t, home, gone, rerr)
 	h.l.Navigate(gone)
 	h.settle(t)
-	if !h.l.Missing || h.l.Unreachable != rerr.Error() || h.l.Path != gone || h.l.Message != "" {
-		t.Fatalf("navigate: missing %v, unreachable %q, path %q, message %q", h.l.Missing, h.l.Unreachable, h.l.Path, h.l.Message)
+	if !h.l.Missing || h.l.Unreachable != rerr || h.l.Path != gone || h.l.Message != "" {
+		t.Fatalf("navigate: missing %v, unreachable %v, path %q, message %q", h.l.Missing, h.l.Unreachable, h.l.Path, h.l.Message)
 	}
 	h.l.Back()
 	h.settle(t)

@@ -14,6 +14,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
@@ -251,7 +252,7 @@ func (c *updateCheck) record(r update.Release, ok bool, err error, current strin
 // updateCheckNote is the note of update.check on the page Updates.
 func updateCheckNote(*Window) (string, bool) {
 	if v := appVersion(); !update.IsRelease(v) {
-		return "This build (" + v + ") is no release and never checks.", false
+		return i18n.Tf("This build (%s) is no release and never checks.", v), false
 	}
 	return "", false
 }
@@ -261,7 +262,7 @@ func clockOf(t time.Time) string {
 	if y, m, d := t.Date(); y == time.Now().Year() && m == time.Now().Month() && d == time.Now().Day() {
 		return t.Format("15:04")
 	}
-	return t.Format("Jan 2, 15:04")
+	return t.Format(i18n.T("Jan 2, 15:04"))
 }
 
 // updateStatus is the line of About on the check: its text, whether it is
@@ -270,25 +271,25 @@ func (u *Window) updateStatus() (s string, bad, canCheck, news bool) {
 	c := &u.upd
 	switch {
 	case !update.IsRelease(appVersion()):
-		return "This build never checks for updates.", false, false, false
+		return i18n.T("This build never checks for updates."), false, false, false
 	case c.inst.dl != nil:
 		return downloadText(c.inst.dl), false, c.run == nil, true
 	case c.run != nil:
-		return "Checking for updates…", false, false, u.releaseTag() != ""
+		return i18n.T("Checking for updates…"), false, false, u.releaseTag() != ""
 	case c.inst.staged != "":
 		return u.stagedText(), false, true, true
 	case c.inst.err != nil && !c.inst.errAt.Before(c.checked) && !c.inst.errAt.Before(c.errAt):
-		return "Download failed at " + clockOf(c.inst.errAt) + ": " + c.inst.err.Error(), true, true, c.found.Tag != ""
+		return i18n.Tf("Download failed at %s: %s", clockOf(c.inst.errAt), c.inst.err), true, true, c.found.Tag != ""
 	case c.err != nil && !c.errAt.Before(c.checked):
-		return "Check failed at " + clockOf(c.errAt) + ": " + c.err.Error(), true, true, c.found.Tag != ""
+		return i18n.Tf("Check failed at %s: %s", clockOf(c.errAt), c.err), true, true, c.found.Tag != ""
 	case c.found.Tag != "":
-		return c.found.Tag + " is available (checked " + clockOf(c.checked) + ")", false, true, true
+		return i18n.Tf("%s is available (checked %s)", c.found.Tag, clockOf(c.checked)), false, true, true
 	case !c.checked.IsZero():
-		return "Up to date (checked " + clockOf(c.checked) + ")", false, true, false
+		return i18n.Tf("Up to date (checked %s)", clockOf(c.checked)), false, true, false
 	case u.settings.Update.CheckOn():
-		return "Not checked yet", false, true, false
+		return i18n.T("Not checked yet"), false, true, false
 	}
-	return "Checks for updates are off", false, true, false
+	return i18n.T("Checks for updates are off"), false, true, false
 }
 
 // openURL opens url in the browser, off the UI thread (ShellExecute may
@@ -296,7 +297,7 @@ func (u *Window) updateStatus() (s string, bad, canCheck, news bool) {
 func (u *Window) openURL(title, url string) {
 	go func() {
 		if err := app.OpenURL(url); err != nil {
-			u.post(func() { u.showError(title, err.Error()) })
+			u.post(func() { u.showError(title, i18n.ErrText(err)) })
 		}
 	}()
 }
@@ -312,7 +313,7 @@ func (u *Window) openReleasePage() {
 	default:
 		url = releasePage(t)
 	}
-	u.openURL("What's new", url)
+	u.openURL(i18n.T(whatsNew), url)
 }
 
 // updateAskShown reports whether the question of the first start shows:
@@ -378,7 +379,7 @@ func (u *Window) updateBarEvents(gtx layout.Context) {
 	case n.page.Clicked(gtx):
 		if kind == barUpdated {
 			// Not Update PAGE: this version, not a newer one found.
-			u.openURL("What's new", releasePage(appVersion()))
+			u.openURL(i18n.T(whatsNew), releasePage(appVersion()))
 		} else {
 			u.runButton(gtx, "Update PAGE")
 		}
@@ -423,11 +424,14 @@ func (u *Window) dismissUpdate() {
 }
 
 // updateAskText is the question of the first start.
-const updateAskText = "Should DuxNav check GitHub for new versions once a day? You can change this on the page Updates of the settings."
+const updateAskText = i18n.Msg("Should DuxNav check GitHub for new versions once a day? You can change this on the page Updates of the settings.")
+
+// whatsNew is the button to the page of a release.
+const whatsNew = i18n.Msg("What's new")
 
 // updateNewsText is the line of a newer release.
 func updateNewsText(tag string) string {
-	return "DuxNav " + tag + " is available (this is " + appVersion() + ")."
+	return i18n.Tf("DuxNav %s is available (this is %s).", tag, appVersion())
 }
 
 // layoutUpdateBar draws the question or the line of a newer release at y
@@ -443,28 +447,28 @@ func (u *Window) layoutUpdateBar(gtx layout.Context, y int) int {
 	case barNone:
 		return 0
 	case barAsk:
-		a.text = updateAskText
-		rs, h := u.layoutBar(gtx, y, a.text, []string{"Yes", "No"}, []*widget.Button{&a.yes, &a.no}, &a.close)
+		a.text = i18n.T(updateAskText)
+		rs, h := u.layoutBar(gtx, y, a.text, []string{i18n.T("Yes"), i18n.T("No")}, []*widget.Button{&a.yes, &a.no}, &a.close)
 		a.yesRect, a.noRect, a.closeRect = rs[0], rs[1], rs[2]
 		return h
 	case barUpdated:
-		n.text = "DuxNav " + appVersion() + " was installed (was " + c.inst.updatedFrom + ")."
-		rs, h := u.layoutBar(gtx, y, n.text, []string{"What's new"}, []*widget.Button{&n.page}, &n.close)
+		n.text = i18n.Tf("DuxNav %s was installed (was %s).", appVersion(), c.inst.updatedFrom)
+		rs, h := u.layoutBar(gtx, y, n.text, []string{i18n.T(whatsNew)}, []*widget.Button{&n.page}, &n.close)
 		n.pageRect, n.closeRect = rs[0], rs[1]
 		return h
 	case barDownload:
-		n.text, n.actText = downloadText(c.inst.dl), "Cancel"
+		n.text, n.actText = downloadText(c.inst.dl), i18n.T("Cancel")
 		rs, h := u.layoutBar(gtx, y, n.text, []string{n.actText}, []*widget.Button{&n.act}, &n.close)
 		n.actRect, n.closeRect = rs[0], rs[1]
 		return h
 	}
 	if kind == barReady {
-		n.text = "DuxNav " + u.stagedText() + "."
+		n.text = u.stagedLine()
 	} else {
 		n.text = updateNewsText(c.found.Tag)
 	}
 	n.actText, _ = u.updateAction()
-	rs, h := u.layoutBar(gtx, y, n.text, []string{n.actText, "What's new"}, []*widget.Button{&n.act, &n.page}, &n.close)
+	rs, h := u.layoutBar(gtx, y, n.text, []string{n.actText, i18n.T(whatsNew)}, []*widget.Button{&n.act, &n.page}, &n.close)
 	n.actRect, n.pageRect, n.closeRect = rs[0], rs[1], rs[2]
 	return h
 }
@@ -503,7 +507,7 @@ func (u *Window) layoutBar(gtx layout.Context, y int, msg string, labels []strin
 	}
 	at(image.Rect(0, 0, h, h), func(gtx layout.Context) {
 		if !widget.UIIcon(gtx, th, uiicons.About, th.Accent, gtx.Dp(th.UIIcon)) {
-			th.Text(gtx, "i", text.Middle, th.Accent)
+			th.Text(gtx, "i", text.Middle, th.Accent) //i18n:skip in place of an icon
 		}
 	})
 	at(image.Rect(left, 0, max(right-pad, left), h), func(gtx layout.Context) { th.Text(gtx, msg, text.Start, th.Fg) })
@@ -523,7 +527,7 @@ func (u *Window) layoutBar(gtx layout.Context, y int, msg string, labels []strin
 }
 
 // errNoUpdate is Update INSTALL without a newer release.
-var errNoUpdate = errors.New("INSTALL: no newer version was found yet; Update CHECK looks for one")
+var errNoUpdate = i18n.Errorf("INSTALL: no newer version was found yet; Update CHECK looks for one")
 
 // registerUpdateCommand registers Update: CHECK shows About and checks
 // now, PAGE opens the page of the release found (else the list of

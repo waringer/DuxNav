@@ -112,8 +112,8 @@ func TestDiagnosticsPprof(t *testing.T) {
 	}
 	typePort(strconv.Itoa(port))
 	d.key(key.NameReturn, 0)
-	if got, _ := u.settings.Diagnostics.PprofPortOf(); got != port || saved("pprofPort") != float64(port) || f.hint != "" {
-		t.Fatalf("port %d: settings %d, saved %v, hint %q", port, got, saved("pprofPort"), f.hint)
+	if got, _ := u.settings.Diagnostics.PprofPortOf(); got != port || saved("pprofPort") != float64(port) || f.hint != nil {
+		t.Fatalf("port %d: settings %d, saved %v, hint %v", port, got, saved("pprofPort"), f.hint)
 	}
 	// Leaving the field with Tab applies it as well.
 	typePort("5000")
@@ -136,7 +136,7 @@ func TestDiagnosticsPprof(t *testing.T) {
 		typePort(bad)
 		d.key(key.NameReturn, 0)
 		if f.hint != settingDefs[fi].fieldHint || f.edit.Text() != bad {
-			t.Fatalf("%s: hint %q, text %q", bad, f.hint, f.edit.Text())
+			t.Fatalf("%s: hint %v, text %q", bad, f.hint, f.edit.Text())
 		}
 		d.key(key.NameTab, 0) // leaving the field
 		d.settleFocus()
@@ -149,8 +149,8 @@ func TestDiagnosticsPprof(t *testing.T) {
 			t.Fatalf("%s: settings %d, saved %v", bad, got, saved("pprofPort"))
 		}
 		d.key(key.NameEscape, 0)
-		if f.hint != "" || f.edit.Text() != strconv.Itoa(port) || !p.show {
-			t.Fatalf("%s, Esc: hint %q, text %q, panel %v", bad, f.hint, f.edit.Text(), p.show)
+		if f.hint != nil || f.edit.Text() != strconv.Itoa(port) || !p.show {
+			t.Fatalf("%s, Esc: hint %v, text %q, panel %v", bad, f.hint, f.edit.Text(), p.show)
 		}
 	}
 
@@ -172,7 +172,7 @@ func TestDiagnosticsPprof(t *testing.T) {
 	if pprofAnswers(port2) || saved("pprof") != false {
 		t.Fatalf("off: answers %v, saved %v", pprofAnswers(port2), saved("pprof"))
 	}
-	if err := run("Settings diagnostics.pprofPort=80"); err == nil || !strings.Contains(err.Error(), settingDefs[fi].fieldHint) {
+	if err := run("Settings diagnostics.pprofPort=80"); err == nil || !strings.Contains(err.Error(), settingDefs[fi].fieldHint.Error()) {
 		t.Fatalf("Settings with port 80: %v", err)
 	}
 

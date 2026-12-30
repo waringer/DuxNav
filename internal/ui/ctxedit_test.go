@@ -39,7 +39,7 @@ func (d *uiDriver) ctxEdit() {
 	d.key(key.NameF2, 0)
 	d.settleFocus()
 	if ed := &d.u.ctxPanel.edit; !ed.on || !ed.active {
-		d.t.Fatalf("F2: editing %v, field focused %v (note %q)", ed.on, ed.active, d.u.ctxPanel.note)
+		d.t.Fatalf("F2: editing %v, field focused %v (note %q)", ed.on, ed.active, errStr(d.u.ctxPanel.note))
 	}
 }
 
@@ -170,8 +170,8 @@ func TestCtxEditItem(t *testing.T) {
 	d.frame()
 	d.key(key.NameF2, 0)
 	d.settleFocus()
-	if p.edit.on || p.note != "A separator has no fields." {
-		t.Fatalf("separator: editing %v, note %q", p.edit.on, p.note)
+	if p.edit.on || errStr(p.note) != "A separator has no fields." {
+		t.Fatalf("separator: editing %v, note %q", p.edit.on, errStr(p.note))
 	}
 }
 
@@ -191,8 +191,8 @@ func TestCtxEditKeepsGood(t *testing.T) {
 		if !p.edit.on {
 			t.Fatalf("%s %q: applied", c.field, c.text)
 		}
-		if f := d.ctxField(); f.name != c.field || f.err == "" {
-			t.Fatalf("%s %q: editing %v, field %s, reason %q", c.field, c.text, p.edit.on, f.name, f.err)
+		if f := d.ctxField(); f.name != c.field || errStr(f.err) == "" {
+			t.Fatalf("%s %q: editing %v, field %s, reason %q", c.field, c.text, p.edit.on, f.name, errStr(f.err))
 		}
 		d.key(key.NameEscape, 0)
 		d.settleFocus()
@@ -206,7 +206,7 @@ func TestCtxEditKeepsGood(t *testing.T) {
 	d.key(key.NameReturn, key.ModShortcut)
 	d.settleFocus()
 	if p.edit.on {
-		t.Fatalf("B fixed: still editing (%q)", d.ctxField().err)
+		t.Fatalf("B fixed: still editing (%q)", errStr(d.ctxField().err))
 	}
 	for _, r := range p.rows {
 		if (r.label() == "Half" || r.label() == "B") && (r.err != nil || r.kind == toolKindError) {
@@ -229,8 +229,8 @@ func TestCtxRowMenu(t *testing.T) {
 	d.ctxToTable("Git")
 	d.key("L", key.ModShortcut)
 	d.settleFocus()
-	if !u.toolCmds.show || p.note != "" {
-		t.Fatalf("Ctrl+L: commands %v, note %q", u.toolCmds.show, p.note)
+	if !u.toolCmds.show || errStr(p.note) != "" {
+		t.Fatalf("Ctrl+L: commands %v, note %q", u.toolCmds.show, errStr(p.note))
 	}
 	d.key("L", key.ModShortcut)
 	d.settleFocus()
@@ -307,8 +307,8 @@ func TestCtxEditUnreadable(t *testing.T) {
 	d.ctxToTable("Conv")
 	d.key(key.NameF2, 0)
 	d.settleFocus()
-	if p.edit.on || p.note != "contextmenu.json cannot be read; editing is off." {
-		t.Fatalf("F2: editing %v, note %q", p.edit.on, p.note)
+	if p.edit.on || errStr(p.note) != "contextmenu.json cannot be read; editing is off." {
+		t.Fatalf("F2: editing %v, note %q", p.edit.on, errStr(p.note))
 	}
 }
 
@@ -331,8 +331,8 @@ func TestCtxEditIcon(t *testing.T) {
 	d.key(key.NameReturn, 0)
 	d.frame()
 	want := "tabler:" + uiicons.FavoriteIcons[c]
-	if f.editor.Text() != want || f.err != "" {
-		t.Fatalf("field %q (%s), want %q", f.editor.Text(), f.err, want)
+	if f.editor.Text() != want || errStr(f.err) != "" {
+		t.Fatalf("field %q (%s), want %q", f.editor.Text(), errStr(f.err), want)
 	}
 	if _, es := savedCtxEntries(t, u); es[4]["icon"] != want {
 		t.Fatalf("saved %v", es[4])

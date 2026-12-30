@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"image"
 	"strings"
 	"time"
@@ -16,15 +15,16 @@ import (
 	"gioui.org/unit"
 
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
 
-const (
-	errToolEditing    toolNote = "Not while an entry is edited or added."
-	errToolUnreadable toolNote = toolbarsFile + " cannot be read; editing is off."
-	errToolSeqRuns    toolNote = "Not while a command sequence runs."
-	errCmdHeading     toolNote = "This command needs an argument; take one of the lines below it."
+var (
+	errToolEditing    = toolNote{msg: "Not while an entry is edited or added."}
+	errToolUnreadable = readOnly(toolbarsFile)
+	errToolSeqRuns    = toolNote{msg: "Not while a command sequence runs."}
+	errCmdHeading     = toolNote{msg: "This command needs an argument; take one of the lines below it."}
 )
 
 // cmdEntry is a row of the command list of the panel "Toolbars": a
@@ -109,7 +109,7 @@ type toolCmds struct {
 	focused  bool
 	filterOn bool // the filter had the focus in the last frame
 	focusReq bool
-	note     string // why the line was not added; "" none
+	note     error // why the line was not added; nil none
 	drag     cmdDrag
 	origin   image.Point // of the list's panel in the window
 	rowsAt   image.Point // top left of the rows in the list's panel
@@ -125,7 +125,7 @@ type cmdDrag struct {
 
 func (c *toolCmds) init() {
 	c.split = dwidget.Splitter{Bar: 4, MinSize: iconPanelMinWidth, Size: iconPanelDefaultWidth, SizeSecond: true}
-	c.list = dwidget.NewColumnList([]dwidget.Column{{Title: "Command", Width: 300, MinWidth: 80}})
+	c.list = dwidget.NewColumnList([]dwidget.Column{{Title: i18n.T("Command"), Width: 300, MinWidth: 80}})
 	c.list.FixedCols = 1
 	c.list.DragRows = true
 	c.list.DragOut = true
@@ -163,7 +163,7 @@ func (c *toolCmds) refilter() {
 		c.shown = append(c.shown, i)
 	}
 	c.setCursor(0)
-	c.note = ""
+	c.note = nil
 }
 
 func (c *toolCmds) moveKey(e key.Event) {
@@ -182,7 +182,7 @@ func (c *toolCmds) moveKey(e key.Event) {
 	case key.NameEnd:
 		c.setCursor(len(c.shown) - 1)
 	}
-	c.note = ""
+	c.note = nil
 }
 
 // toggleToolCmds shows or hides the command list (Ctrl+L, Toolbars
@@ -227,7 +227,7 @@ func (u *Window) closeToolCmds() {
 // hideToolCmds hides the command list, keeping the focus where it is.
 func (u *Window) hideToolCmds() {
 	c := &u.toolCmds
-	c.show, c.note = false, ""
+	c.show, c.note = false, nil
 	c.drag = cmdDrag{}
 	c.filter.Close()
 	u.stopMenuDragScroll()
@@ -274,17 +274,17 @@ func (c *toolCmds) windowPt(pos f32.Point) image.Point {
 // menu, else after its button.
 func (u *Window) addToolCmd() {
 	c := &u.toolCmds
-	c.note = ""
+	c.note = nil
 	e, ok := c.cursorEntry()
 	switch {
 	case !ok:
 		return
 	case !e.ok:
-		c.note = string(errCmdHeading)
+		c.note = errCmdHeading
 		return
 	}
 	if err := u.toolAddBlocked(); err != nil {
-		c.note = err.Error()
+		c.note = err
 		return
 	}
 	mp := u.menuPage
@@ -301,7 +301,7 @@ func (u *Window) addToolCmd() {
 		err = u.addToolButtonAt(cmdButton(e.line), at, true)
 	}
 	if err != nil {
-		c.note = err.Error()
+		c.note = err
 	}
 }
 
@@ -367,7 +367,7 @@ func (u *Window) toolCmdsEvents(gtx layout.Context) {
 			gtx.Execute(key.FocusCmd{Tag: c.list.Tag()})
 			if in {
 				c.setCursor(ev.Index)
-				c.note = ""
+				c.note = nil
 			}
 		case dwidget.RowActivated:
 			if in {
@@ -381,7 +381,7 @@ func (u *Window) toolCmdsEvents(gtx layout.Context) {
 			c.drag.armed = false
 			e := c.all[c.shown[ev.Index]]
 			if !e.ok {
-				c.note = string(errCmdHeading)
+				c.note = errCmdHeading
 				continue
 			}
 			err := u.toolAddBlocked()
@@ -389,7 +389,7 @@ func (u *Window) toolCmdsEvents(gtx layout.Context) {
 				err = mp.doc.locked()
 			}
 			if err != nil {
-				c.note = err.Error()
+				c.note = err
 				continue
 			}
 			c.drag = cmdDrag{on: true, line: e.line, pt: c.windowPt(ev.Pos)}
@@ -408,7 +408,7 @@ func (u *Window) toolCmdsEvents(gtx layout.Context) {
 				continue
 			}
 			if err := u.addToolButtonAt(cmdButton(line), fd.to, fd.panel); err != nil {
-				c.note = err.Error()
+				c.note = err
 			}
 		}
 	}
@@ -534,7 +534,7 @@ func (u *Window) layoutToolCmds(gtx layout.Context) layout.Dimensions {
 			w := gtx.Constraints.Max.X
 			tg := gtx
 			tg.Constraints = layout.Exact(image.Pt(max(w-rowH, 0), rowH))
-			th.TextWeight(tg, "Commands", text.Start, th.Fg, font.Bold)
+			th.TextWeight(tg, i18n.T("Commands"), text.Start, th.Fg, font.Bold)
 			st := op.Offset(image.Pt(w-rowH, 0)).Push(gtx.Ops)
 			bg := gtx
 			bg.Constraints = layout.Exact(image.Pt(rowH, rowH))
@@ -576,9 +576,9 @@ func (u *Window) layoutToolCmds(gtx layout.Context) layout.Dimensions {
 		}),
 		gap,
 		row(func(gtx layout.Context) {
-			s, col := fmt.Sprintf("%d of %d lines", len(c.shown), len(c.all)), th.FgDim
-			if c.note != "" {
-				s, col = c.note, th.Fg
+			s, col := i18n.Tf("%d of %d lines", len(c.shown), len(c.all)), th.FgDim
+			if c.note != nil {
+				s, col = i18n.ErrText(c.note), th.Fg
 			}
 			th.Text(gtx, s, text.Start, col)
 		}),

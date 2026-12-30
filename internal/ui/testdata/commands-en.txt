@@ -1,0 +1,399 @@
+== syntax Foo
+Command failed
+Foo
+unknown command "Foo" at 1
+<*OK>
+== syntax "Go"
+Command failed
+"Go"
+invalid command name "Go" at 1
+<*OK>
+== syntax Go "
+Command failed
+Go "
+unterminated quote at 4
+<*OK>
+== syntax Copy BAR=1
+Command failed
+Copy BAR=1
+unknown argument BAR for Copy at 6
+<*OK>
+== syntax Copy BOTH=1
+Command failed
+Copy BOTH=1
+unknown argument BOTH for Copy at 6
+<*OK>
+== syntax Go UP=1
+Command failed
+Go UP=1
+UP takes no value at 4
+<*OK>
+== syntax Go COUNT=x BACK
+Command failed
+Go COUNT=x BACK
+COUNT: "x" is not a number at 4
+<*OK>
+== syntax Go COUNT=0 BACK
+Command failed
+Go COUNT=0 BACK
+COUNT must be at least 1
+<*OK>
+== syntax Go UP BACK
+Command failed
+Go UP BACK
+Go: UP and BACK exclude each other
+<*OK>
+== syntax Go
+Command failed
+Go
+Go needs one of UP, BACK, FORWARD, REFRESH, ADMIN, GRANT, PATH, THISPC or RECYCLEBIN
+<*OK>
+== syntax Go PATH=
+Command failed
+Go PATH=
+PATH: empty path at 4
+<*OK>
+== syntax Go NEWTAB
+Command failed
+Go NEWTAB
+Go needs one of UP, BACK, FORWARD, REFRESH, ADMIN, GRANT, PATH, THISPC or RECYCLEBIN
+<*OK>
+== syntax Go UP BACKGROUND
+Command failed
+Go UP BACKGROUND
+BACKGROUND needs NEWTAB
+<*OK>
+== syntax Go UP COUNT=2
+Command failed
+Go UP COUNT=2
+COUNT needs BACK or FORWARD
+<*OK>
+== syntax Go UP MENU
+Command failed
+Go UP MENU
+MENU needs BACK or FORWARD
+<*OK>
+== syntax Go BACK MENU COUNT=2
+Command failed
+Go BACK MENU COUNT=2
+MENU takes no COUNT
+<*OK>
+== syntax Set
+Command failed
+Set
+Set needs one of VIEW, HIDDEN, SYSTEM, DUAL, HORIZONTAL, TREE, VIEWER, VIEWERMODE, TOOLBAR, SORT, THEN, SORTORDER, GROUP or FOLDERSIZES
+<*OK>
+== syntax Set SORT=foo
+Command failed
+Set SORT=foo
+SORT: "foo" is not one of name, size, type, modified, attr, created, ext, origin, deleted, folder, free, used, fs at 5
+<*OK>
+== syntax Set SORT=name THEN=name
+Command failed
+Set SORT=name THEN=name
+SORT and THEN need different columns
+<*OK>
+== syntax Select DESELECT ALL
+Command failed
+Select DESELECT ALL
+DESELECT needs PATTERN or PROMPT
+<*OK>
+== syntax Cursor UP EXTEND KEEPSEL=1
+Command failed
+Cursor UP EXTEND KEEPSEL=1
+KEEPSEL takes no value at 18
+<*OK>
+== syntax Run
+Command failed
+Run
+Run: PATH= names the program
+<*OK>
+== syntax Run PATH=x.exe DIRECT ADMIN
+Command failed
+Run PATH=x.exe DIRECT ADMIN
+Run: DIRECT cannot be combined with ADMIN
+<*OK>
+== syntax Run PATH=x.exe {foo}
+Command failed
+Run PATH=x.exe {foo}
+unknown placeholder {foo} at 16
+<*OK>
+== syntax Run PATH=x.exe {file
+Command failed
+Run PATH=x.exe {file
+unterminated placeholder at 16
+<*OK>
+== syntax Run PATH={sel}
+Command failed
+Run PATH={sel}
+{sel} cannot be the value of PATH at 5
+<*OK>
+== syntax Run PATH=x.exe a{sel}
+Command failed
+Run PATH=x.exe a{sel}
+{sel} must stand alone as an argument at 16
+<*OK>
+== syntax Run PATH=x.exe {prompt}
+Command failed
+Run PATH=x.exe {prompt}
+prompt needs a label at 16
+<*OK>
+== syntax Run PATH=x.exe {prompt:{a}}
+Command failed
+Run PATH=x.exe {prompt:{a}}
+prompt label cannot contain { or } at 16
+<*OK>
+== syntax Run PATH=x.exe {prompt:a|{prompt:b}}
+Command failed
+Run PATH=x.exe {prompt:a|{prompt:b}}
+{prompt} cannot be nested at 16
+<*OK>
+== syntax Open CONTAINING LINKTARGET
+Command failed
+Open CONTAINING LINKTARGET
+Open: CONTAINING and LINKTARGET exclude each other
+<*OK>
+== syntax Open LINKTARGET x
+Command failed
+Open LINKTARGET x
+Open: LINKTARGET takes no PATH
+<*OK>
+== syntax Open BACKGROUND x
+Command failed
+Open BACKGROUND x
+Open: BACKGROUND needs NEWTAB
+<*OK>
+== syntax Rename RECURSIVE
+Command failed
+Rename RECURSIVE
+RECURSIVE (Rename) needs PATTERN, PRESET or PANEL
+<*OK>
+== syntax Rename CLOSE
+Command failed
+Rename CLOSE
+CLOSE (Rename) goes with PANEL alone
+<*OK>
+== syntax Clipboard COPY TYPE=symbolic
+Command failed
+Clipboard COPY TYPE=symbolic
+TYPE needs PASTELINK
+<*OK>
+== syntax Clipboard PASTELINK RELATIVE
+Command failed
+Clipboard PASTELINK RELATIVE
+RELATIVE needs TYPE=symbolic
+<*OK>
+== syntax Clipboard COPY TO=x
+Command failed
+Clipboard COPY TO=x
+TO needs PASTE or PASTELINK
+<*OK>
+== syntax Clipboard PASTE x
+Command failed
+Clipboard PASTE x
+PASTE and PASTELINK take no files
+<*OK>
+== syntax Jobs SKIP
+Command failed
+Jobs SKIP
+Jobs SKIP needs ID=<n>
+<*OK>
+== syntax Search CASE NAME=x
+Command failed
+Search CASE NAME=x
+Search: CASE needs CONTAINS
+<*OK>
+== syntax Search CONTAINS=
+Command failed
+Search CONTAINS=
+Search: CONTAINS needs a text
+<*OK>
+== syntax Search PANEL NAME=x
+Command failed
+Search PANEL NAME=x
+Search: PANEL takes only CLOSE
+<*OK>
+== syntax Search CLOSE
+Command failed
+Search CLOSE
+Search: CLOSE needs PANEL
+<*OK>
+== syntax Search STOP NAME=x
+Command failed
+Search STOP NAME=x
+Search: STOP takes nothing else
+<*OK>
+== syntax Search NAME=x NEWTAB HERE
+Command failed
+Search NAME=x NEWTAB HERE
+Search: NEWTAB and HERE exclude each other
+<*OK>
+== syntax Favorite MENU PATH=x
+Command failed
+Favorite MENU PATH=x
+MENU takes no PATH
+<*OK>
+== syntax TabGroup LOAD=x BOTH
+Command failed
+TabGroup LOAD=x BOTH
+BOTH needs SAVE
+<*OK>
+== syntax Tree REFRESH NEWTAB
+Command failed
+Tree REFRESH NEWTAB
+NEWTAB and OTHER need OPEN
+<*OK>
+== syntax Tree OPEN NEWTAB OTHER
+Command failed
+Tree OPEN NEWTAB OTHER
+NEWTAB and OTHER exclude each other
+<*OK>
+== syntax Tree OPEN BACKGROUND
+Command failed
+Tree OPEN BACKGROUND
+BACKGROUND needs NEWTAB
+<*OK>
+== syntax Tree REFRESH PERMANENT
+Command failed
+Tree REFRESH PERMANENT
+PERMANENT needs DELETE
+<*OK>
+== Copy TO=nowhere\
+Command failed
+Copy TO=nowhere\
+TO: folder "R:\root\nowhere" not found
+<*OK>
+== Copy TO=nowhere\x
+Command failed
+Copy TO=nowhere\x
+TO: folder "R:\root\nowhere" not found
+<*OK>
+== Copy TO=b.txt\
+Command failed
+Copy TO=b.txt\
+TO: "R:\root\b.txt" is not a folder
+<*OK>
+== Copy TO=a?b
+Command failed
+Copy TO=a?b
+TO: CreateFile R:\root\a?b: The filename, directory name, or volume label syntax is incorrect.
+<*OK>
+== Jobs ABORT ID=99
+Command failed
+Jobs ABORT ID=99
+no job 99
+<*OK>
+== Open NEWTAB b.txt
+Command failed
+Open NEWTAB b.txt
+Open: NEWTAB and OTHER need a folder
+<*OK>
+== Undo
+Command failed
+Undo
+Undo: not available here
+<*OK>
+== Run PATH=nosuch.exe
+Command failed
+Run PATH=nosuch.exe
+Run: nosuch.exe: why
+<*OK>
+== Run EACH PATH=nosuch.exe
+Command failed
+Run EACH PATH=nosuch.exe
+Run: nosuch.exe: why (0 of 1 started)
+<*OK>
+== link target
+Command failed
+Open LINKTARGET
+Open LINKTARGET: not available here
+<*OK>
+== target of no link
+Command failed
+Open LINKTARGET
+Open: cannot go to the target of R:\root\gone: readlink R:\root\gone: The system cannot find the file specified.
+<*OK>
+== run each
+Run
+Start nosuch.exe for 1 file?
+<*Start><Cancel>
+== no answer
+Command failed
+Open x
+no answer after 30s
+<*OK>
+== still running
+Command failed
+Open x
+Open is still running
+<*OK>
+== preset for folders
+Command failed
+Preset APPLY=P
+Preset APPLY: not available here: the preset "P" is for folders
+<*OK>
+== preset for recycleBin
+Command failed
+Preset APPLY=P
+Preset APPLY: not available here: the preset "P" is for the recycle bin
+<*OK>
+== preset for search
+Command failed
+Preset APPLY=P
+Preset APPLY: not available here: the preset "P" is for search results
+<*OK>
+== preset for thisPC
+Command failed
+Preset APPLY=P
+Preset APPLY: not available here: the preset "P" is for This PC
+<*OK>
+== locked favorites
+Command failed
+Favorite ADD
+Favorite ADD: not available here: favorites.json cannot be read
+<*OK>
+== locked groups
+Command failed
+TabGroup SAVE
+TabGroup SAVE: not available here: tabgroups.json cannot be read
+<*OK>
+== This PC Run PATH=x.exe {sel}
+Command failed
+Run PATH=x.exe {sel}
+no files for {sel} at 16
+<*OK>
+== This PC Run PATH=x.exe {file}
+Command failed
+Run PATH=x.exe {file}
+no file for {file} at 16
+<*OK>
+== This PC Run PATH=x.exe {source}
+Command failed
+Run PATH=x.exe {source}
+no folder for {source} at 16
+<*OK>
+== This PC Search NAME=x
+Command failed
+Search NAME=x
+Search: not available here
+<*OK>
+== This PC Search NAME=x FROM=""
+Command failed
+Search NAME=x FROM=""
+FROM: empty path at 15
+<*OK>
+== one lister Run PATH=x.exe {dest}
+Command failed
+Run PATH=x.exe {dest}
+no destination lister for {dest} at 16
+<*OK>
+== one lister Copy
+Command failed
+Copy
+no other lister
+<*OK>
+== one lister Focus OTHER
+Command failed
+Focus OTHER
+no other lister
+<*OK>

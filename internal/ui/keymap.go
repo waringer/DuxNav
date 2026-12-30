@@ -15,6 +15,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // keymapFile holds the user's keys of the list, the tree and the key panel in the
@@ -90,13 +91,62 @@ var modNames = map[string]key.Modifiers{
 	"ctrl": key.ModCtrl, "alt": key.ModAlt, "shift": key.ModShift, "cmd": key.ModCommand,
 }
 
+// fileMod and fileKey look up the name of a modifier and of a key in
+// keymap.json, in any case.
+func fileMod(s string) (key.Modifiers, bool) {
+	m, ok := modNames[strings.ToLower(s)]
+	return m, ok
+}
+
+func fileKey(s string) ([]key.Name, bool) {
+	ns, ok := keyNames[strings.ToLower(s)]
+	return ns, ok
+}
+
+// shownMod and shownKey are fileMod and fileKey that also know the names in
+// the language of the interface; those come first, so what is shown is read
+// as it was meant.
+func shownMod(s string) (key.Modifiers, bool) {
+	for _, m := range shownModNames {
+		if strings.EqualFold(i18n.T(m.name), s) {
+			return m.mod, true
+		}
+	}
+	return fileMod(s)
+}
+
+func shownKey(s string) ([]key.Name, bool) {
+	// An own translation may name two keys the same: always take the first.
+	var found key.Name
+	for n, m := range shownKeys {
+		if strings.EqualFold(i18n.T(m), s) && (found == "" || n < found) {
+			found = n
+		}
+	}
+	switch found {
+	case "":
+		return fileKey(s)
+	case key.NameEnter, key.NameReturn:
+		return fileKey("enter") // both have the same name
+	}
+	return []key.Name{found}, true
+}
+
 // parseKey parses a key of keymap.json such as "Ctrl+Shift+P", "Alt+Up" or
 // "Ctrl++": modifiers in any order and case, then the key. Enter gives both
-// Enter keys.
-func parseKey(s string) ([]keyCombo, error) {
+// Enter keys. The names are English in every language.
+func parseKey(s string) ([]keyCombo, error) { return parseKeyAs(s, fileMod, fileKey) }
+
+// parseShownKey is parseKey for a key typed on the page "Keyboard": it takes
+// the names in the language of the interface ("Strg+Entf") and those of
+// keymap.json.
+func parseShownKey(s string) ([]keyCombo, error) { return parseKeyAs(s, shownMod, shownKey) }
+
+// parseKeyAs is parseKey with the names that modOf and keyOf know.
+func parseKeyAs(s string, modOf func(string) (key.Modifiers, bool), keyOf func(string) ([]key.Name, bool)) ([]keyCombo, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
-		return nil, errors.New("no key")
+		return nil, i18n.Errorf("no key")
 	}
 	mods, name, hasMods := "", s, false
 	switch {
@@ -112,35 +162,35 @@ func parseKey(s string) ([]keyCombo, error) {
 	if hasMods {
 		for p := range strings.SplitSeq(mods, "+") {
 			p = strings.TrimSpace(p)
-			mod, ok := modNames[strings.ToLower(p)]
+			mod, ok := modOf(p)
 			switch {
 			case p == "":
-				return nil, errors.New("empty modifier")
+				return nil, i18n.Errorf("empty modifier")
 			case !ok:
-				return nil, fmt.Errorf(`unknown modifier "%s"`, p)
+				return nil, i18n.Errorf(`unknown modifier "%s"`, p)
 			case m&mod != 0:
-				return nil, fmt.Errorf("%s given twice", p)
+				return nil, i18n.Errorf("%s given twice", p)
 			}
 			m |= mod
 		}
 	}
 	if name == "" {
-		return nil, errors.New("no key after the modifiers")
+		return nil, i18n.Errorf("no key after the modifiers")
 	}
-	if _, ok := modNames[strings.ToLower(name)]; ok {
-		return nil, fmt.Errorf("no key after %s", name)
+	if _, ok := modOf(name); ok {
+		return nil, i18n.Errorf("no key after %s", name)
 	}
-	if strings.ContainsAny(name, " \t") { // a mouse click: "Row MiddleClick"
+	names, ok := keyOf(name)
+	if !ok && strings.ContainsAny(name, " \t") { // a mouse click: "Row MiddleClick"
 		g, err := parseGesture(name)
 		if err != nil {
 			return nil, err
 		}
 		return []keyCombo{{g, m}}, nil
 	}
-	names, ok := keyNames[strings.ToLower(name)]
 	if !ok {
 		if utf8.RuneCountInString(name) != 1 {
-			return nil, fmt.Errorf(`unknown key "%s"`, name)
+			return nil, i18n.Errorf(`unknown key "%s"`, name)
 		}
 		names = []key.Name{key.Name(strings.ToUpper(name))} // letters as Gio names them
 	}
@@ -181,24 +231,24 @@ var foldKeys = map[key.Name]bool{key.NameLeftArrow: true, key.NameRightArrow: tr
 func keyAllowed(c keyCombo, section string) error {
 	if isGesture(c.name) != (section == "mouse") {
 		if section == "mouse" {
-			return errors.New("a key, not a click")
+			return i18n.Errorf("a key, not a click")
 		}
-		return errors.New("a mouse click: belongs to the section mouse")
+		return i18n.Errorf("a mouse click: belongs to the section mouse")
 	}
 	if section == "mouse" {
 		return gestureAllowed(c.name)
 	}
 	if !namedKeys[c.name] && c.mods&(key.ModCtrl|key.ModAlt|key.ModCommand) == 0 {
-		return errors.New("types text (filter, jump): needs Ctrl or Alt")
+		return i18n.Errorf("types text (filter, jump): needs Ctrl or Alt")
 	}
 	if c.name == key.NameEscape && section == "list" {
-		return errors.New("fixed in the list (filter, sizes, panels, selection)")
+		return i18n.Errorf("fixed in the list (filter, sizes, panels, selection)")
 	}
 	if section == "keys" && c.mods == 0 && panelFixedKeys[c.name] {
-		return errors.New("fixed in the key panel (cursor, filter)")
+		return i18n.Errorf("fixed in the key panel (cursor, filter)")
 	}
 	if section == "menus" && c.mods == 0 && (panelFixedKeys[c.name] || foldKeys[c.name]) {
-		return errors.New("fixed in the page (cursor, filter)")
+		return i18n.Errorf("fixed in the page (cursor, filter)")
 	}
 	return nil
 }
@@ -243,8 +293,8 @@ func applyKeymap(defaults []binding, entries map[string]*string, section string,
 		for _, c := range cs {
 			if o, ok := owner[c]; ok && o != k {
 				clash[o], clash[k] = true, true
-				report(o, fmt.Errorf(`the same key as "%s"`, k))
-				report(k, fmt.Errorf(`the same key as "%s"`, o))
+				report(o, i18n.Errorf(`the same key as "%s"`, k))
+				report(k, i18n.Errorf(`the same key as "%s"`, o))
 			}
 			owner[c] = k
 		}
@@ -274,6 +324,8 @@ func applyKeymap(defaults []binding, entries map[string]*string, section string,
 }
 
 // keymapSections are the sections of keymap.json.
+//
+//i18n:skip names of keymap.json
 var keymapSections = []string{"list", "tree", "keys", "menus", "mouse"}
 
 // panelSection reports whether section sec holds the keys of pages of the
@@ -287,13 +339,15 @@ func lineValidator(sec string) func(string) error {
 	if !panelSection(sec) {
 		return commands.Validate
 	}
-	where := "the key panel"
+	outside := func() error { return i18n.Errorf("only Keymap, Toolbars and Settings commands in the key panel") }
 	if sec == "menus" {
-		where = "the pages Toolbars and Context menu"
+		outside = func() error {
+			return i18n.Errorf("only Keymap, Toolbars and Settings commands in the pages Toolbars and Context menu")
+		}
 	}
 	return func(line string) error {
 		if call, err := command.Parse(line); err == nil && !panelCommand(call.Name) {
-			return errors.New("only Keymap, Toolbars and Settings commands in " + where)
+			return outside()
 		}
 		return commands.Validate(line)
 	}
@@ -317,7 +371,7 @@ type keymapState struct {
 	errs    map[string]map[string]error   // section → key → why the entry is skipped
 	other   []string                      // problems outside the entries (unknown sections)
 	raw     map[string]json.RawMessage    // sections not read (unknown or broken), saved as they are
-	locked  string                        // why the keys cannot be changed in the panel, "" if they can
+	locked  error                         // why the keys cannot be changed in the panel, nil if they can
 	key     string                        // the file as read (canonKey), to tell own writes
 }
 
@@ -333,7 +387,7 @@ func entriesFor(entries map[string]*string, c keyCombo) []string {
 	return ks
 }
 
-// comboLabel is the spelling of c in keymap.json and in menus.
+// comboLabel is the spelling of c in keymap.json.
 func comboLabel(c keyCombo) string { return binding{name: c.name, mods: c.mods}.label() }
 
 // putEntry binds c to line (nil: removes the default key): it replaces
@@ -401,10 +455,10 @@ func (s *keymapState) problems() []string {
 		for _, k := range slices.Sorted(maps.Keys(s.errs[sec])) {
 			if sec == "mouse" { // as written: by target
 				t, c := splitEntry(k)
-				ps = append(ps, fmt.Sprintf(`%s "%s" "%s": %v`, sec, t, c, s.errs[sec][k]))
+				ps = append(ps, fmt.Sprintf(`%s "%s" "%s": %v`, sec, t, c, s.errs[sec][k])) //i18n:skip the reason in the dialog and the log is English
 				continue
 			}
-			ps = append(ps, fmt.Sprintf(`%s "%s": %v`, sec, k, s.errs[sec][k]))
+			ps = append(ps, fmt.Sprintf(`%s "%s": %v`, sec, k, s.errs[sec][k])) //i18n:skip the reason in the dialog and the log is English
 		}
 	}
 	return ps
@@ -414,7 +468,7 @@ func (s *keymapState) problems() []string {
 // (for the key panel) and the messages of its errors. A missing file is
 // the default binding; a file that cannot be read is left as it is. It
 // reads the disk: only at the start, before the first frame.
-func loadKeymap() (keymap, keymapState, []string) {
+func loadKeymap() (keymap, keymapState, []error) {
 	km := defaultKeymap()
 	st := keymapState{entries: map[string]map[string]*string{}, errs: map[string]map[string]error{}, raw: map[string]json.RawMessage{}, plain: true}
 	if dir, err := config.Dir(); err == nil {
@@ -428,8 +482,8 @@ func loadKeymap() (keymap, keymapState, []string) {
 	st.exists, st.plain = true, plain
 	if err != nil {
 		st.readErr = err
-		st.locked = fmt.Sprintf("%s cannot be read: %v. The default keys are used; editing is off.", keymapFile, err)
-		return km, st, []string{fmt.Sprintf("%s cannot be read:\n%v\nThe default keys are used; the file is left as it is.", keymapFile, err)}
+		st.locked = i18n.Errorf("%s cannot be read: %v. The default keys are used; editing is off.", keymapFile, err)
+		return km, st, []error{i18n.Errorf("%s cannot be read:\n%v\nThe default keys are used; the file is left as it is.", keymapFile, err)}
 	}
 	st.key = canonKey(f)
 	sections := map[string]*[]binding{"list": &km.list, "tree": &km.tree, "keys": &km.keys, "menus": &km.menus, "mouse": &km.mouse}
@@ -439,6 +493,7 @@ func loadKeymap() (keymap, keymapState, []string) {
 		}
 		bs, ok := sections[name]
 		if !ok {
+			//i18n:skip only for the dialog and the log
 			st.other = append(st.other, fmt.Sprintf(`unknown section "%s" (%s)`, name, strings.Join(keymapSections, ", ")))
 			st.raw[name] = f[name]
 			continue
@@ -454,9 +509,9 @@ func loadKeymap() (keymap, keymapState, []string) {
 			err = json.Unmarshal(f[name], &entries)
 		}
 		if err != nil {
-			st.other = append(st.other, fmt.Sprintf("%s: %v", name, err))
+			st.other = append(st.other, fmt.Sprintf("%s: %v", name, err)) //i18n:skip the reason in the dialog and the log is English
 			st.raw[name] = f[name]
-			st.locked = fmt.Sprintf(`Section "%s" of %s is not a list of keys; editing is off.`, name, keymapFile)
+			st.locked = i18n.Errorf(`Section "%s" of %s is not a list of keys; editing is off.`, name, keymapFile)
 			continue
 		}
 		st.entries[name] = entries
@@ -464,7 +519,7 @@ func loadKeymap() (keymap, keymapState, []string) {
 	}
 	ps := st.problems()
 	if len(ps) > 0 {
-		ps = []string{fmt.Sprintf("%s has errors; these entries are skipped:\n%s", keymapFile, strings.Join(ps, "\n"))}
+		return km, st, []error{i18n.Errorf("%s has errors; these entries are skipped:\n%s", keymapFile, strings.Join(ps, "\n"))}
 	}
-	return km, st, ps
+	return km, st, nil
 }

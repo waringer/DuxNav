@@ -15,6 +15,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -33,7 +34,7 @@ const (
 	toolKindError
 )
 
-var toolKindNames = [...]string{"Toolbar", "Button", "Menu button", "Split button", "Item", "Submenu", "Separator", "Error"}
+var toolKindNames = [...]i18n.Msg{"Toolbar", "Button", "Menu button", "Split button", "Item", "Submenu", "Separator", "Error"}
 
 // The columns of the table; a document picks those it shows
 // (menuDoc.columns).
@@ -46,14 +47,24 @@ const (
 	toolColPath // the folder of a favorite
 )
 
-// toolColumns are the columns by toolCol*: title and widths.
+// toolColumns are the widths of the columns by toolCol*, toolColTitles
+// their titles.
 var toolColumns = [...]dwidget.Column{
-	toolColName:    {Title: "Name", Width: 260, MinWidth: 80},
-	toolColKind:    {Title: "Kind", Width: 110, MinWidth: 50},
-	toolColCommand: {Title: "Command", Width: 320, MinWidth: 80},
-	toolColIcon:    {Title: "Icon", Width: 200, MinWidth: 50},
-	toolColFor:     {Title: "For", Width: 200, MinWidth: 50},
-	toolColPath:    {Title: "Path", Width: 420, MinWidth: 80},
+	toolColName:    {Width: 260, MinWidth: 80},
+	toolColKind:    {Width: 110, MinWidth: 50},
+	toolColCommand: {Width: 320, MinWidth: 80},
+	toolColIcon:    {Width: 200, MinWidth: 50},
+	toolColFor:     {Width: 200, MinWidth: 50},
+	toolColPath:    {Width: 420, MinWidth: 80},
+}
+
+var toolColTitles = [...]i18n.Msg{
+	toolColName:    "Name",
+	toolColKind:    "Kind",
+	toolColCommand: "Command",
+	toolColIcon:    "Icon",
+	toolColFor:     "For",
+	toolColPath:    "Path",
 }
 
 // toolRow is a row of the panel "Toolbars": a toolbar, a button, a menu
@@ -63,6 +74,7 @@ type toolRow struct {
 	parent int // index of the parent row, -1 for none
 	kind   toolKind
 	name   string          // of a toolbar
+	key    string          // name in English if it is made up ("Toolbar 2"), else ""
 	def    toolButton      // of a button or item
 	raw    json.RawMessage // of an entry left out, as written
 	err    error           // why the entry is left out, or the error of its button about this item
@@ -84,8 +96,9 @@ type toolRow struct {
 	// rows of other documents and the items in its menus.
 	forText string
 	// path is the folder of a favorite (favdoc.go); "" for the rows of
-	// other documents.
-	path string
+	// other documents. pathEN is its English name if it is a place that
+	// has one in every language (englishPlace).
+	path, pathEN string
 
 	// Where the row is in toolbarsState: bar -1 for a problem outside
 	// the toolbars, button -1 for a toolbar, item the menu path within
@@ -100,7 +113,18 @@ func (r toolRow) samePlace(o toolRow) bool {
 }
 
 // label is the text of the name column.
-func (r toolRow) label() string {
+func (r toolRow) label() string { return r.labelIn(i18n.T) }
+
+// englishLabel is label with what is made up in English.
+func (r toolRow) englishLabel() string {
+	if r.key != "" {
+		r.name = r.key
+	}
+	return r.labelIn(english)
+}
+
+// labelIn is label with text for what stands for a missing name.
+func (r toolRow) labelIn(text func(i18n.Msg) string) string {
 	if r.draft && r.kind != toolKindSeparator {
 		// What it has so far, without the fallbacks of label.
 		for _, l := range []string{r.name, r.def.Text, r.def.Tip, r.def.Command.first()} {
@@ -108,7 +132,7 @@ func (r toolRow) label() string {
 				return l
 			}
 		}
-		return "(new)"
+		return text("(new)")
 	}
 	switch r.kind {
 	case toolKindToolbar:
@@ -120,7 +144,7 @@ func (r toolRow) label() string {
 			return r.name
 		}
 	}
-	return r.def.label()
+	return r.def.labelIn(text)
 }
 
 // cell returns the text of column j.
@@ -131,21 +155,21 @@ func (r toolRow) cell(j int) string {
 	case toolColKind:
 		var marks []string
 		if r.hidden {
-			marks = append(marks, "hidden")
+			marks = append(marks, i18n.C("toolbar", "hidden"))
 		}
 		if r.bottom {
-			marks = append(marks, posBottom)
+			marks = append(marks, i18n.C("toolbar", "bottom"))
 		}
 		if r.sameRow && !r.noRow {
-			marks = append(marks, "same row")
+			marks = append(marks, i18n.C("toolbar", "same row"))
 		}
 		if r.right {
-			marks = append(marks, alignRight)
+			marks = append(marks, i18n.C("toolbar", "right"))
 		}
 		if len(marks) > 0 {
-			return toolKindNames[r.kind] + " (" + strings.Join(marks, ", ") + ")"
+			return i18n.T(toolKindNames[r.kind]) + " (" + strings.Join(marks, ", ") + ")"
 		}
-		return toolKindNames[r.kind]
+		return i18n.T(toolKindNames[r.kind])
 	case toolColCommand:
 		c := r.def.Command.first()
 		if n := len(r.def.Command); n > 1 {
@@ -213,18 +237,19 @@ func toolRows(st *toolbarsState, defs []toolbarDef) []toolRow {
 		return rows
 	}
 	for _, p := range st.other {
-		add(toolRow{parent: -1, kind: toolKindError, name: p, err: fmt.Errorf("%s", p), bar: -1, button: -1})
+		add(toolRow{parent: -1, kind: toolKindError, name: i18n.ErrText(p), err: p, bar: -1, button: -1,
+			key: p.Error()}) //i18n:skip the key is English in every language
 	}
 	for n, tb := range st.bars {
-		name := tb.name
-		if name == "" {
-			name = fmt.Sprintf("Toolbar %d", n+1)
+		name, key := st.toolbarName(n), ""
+		if tb.name == "" {
+			key = fmt.Sprintf(english(toolbarNumber), n+1)
 		}
 		if tb.err != nil {
-			add(toolRow{parent: -1, kind: toolKindError, name: name, raw: tb.raw, err: tb.err, bar: n, button: -1})
+			add(toolRow{parent: -1, kind: toolKindError, name: name, key: key, raw: tb.raw, err: tb.err, bar: n, button: -1})
 			continue
 		}
-		t := add(toolRow{parent: -1, kind: toolKindToolbar, name: name, hidden: tb.hidden, bottom: tb.bottom,
+		t := add(toolRow{parent: -1, kind: toolKindToolbar, name: name, key: key, hidden: tb.hidden, bottom: tb.bottom,
 			sameRow: tb.sameRow, noRow: tb.sameRow && !st.canJoinRow(n), right: tb.right,
 			placed: tb.placed, offset: tb.offset, follows: followedName(tb.buttons), bar: n, button: -1})
 		for k, b := range tb.buttons {
@@ -248,7 +273,7 @@ func toolRows(st *toolbarsState, defs []toolbarDef) []toolRow {
 			if r.bar == d.bar && r.button == d.button && len(r.item) >= len(d.item) && slices.Equal(r.item[:len(d.item)], d.item) {
 				r.draft = true
 				if r.kind == toolKindToolbar {
-					r.name = st.bars[r.bar].name // "(new)" while it has none
+					r.name, r.key = st.bars[r.bar].name, "" // "(new)" while it has none
 				}
 			}
 		}
@@ -313,7 +338,7 @@ type toolPanel struct {
 	tableHeader int         // height of its header, px
 	details     int         // lines kept for the details, the most of any row
 	edit        toolEdit    // the fields of the cursor row being edited (tooledit.go)
-	note        string      // why the cursor row cannot be edited, in the status row; "" none
+	note        error       // why the cursor row cannot be edited, in the status row; nil none
 	// collapsed: the rows hiding their children, by foldKey (toolfold.go).
 	collapsed map[string]bool
 	drag      toolDrag // a row being dragged (tooldrag.go)
@@ -344,6 +369,7 @@ func (p *toolPanel) init(doc menuDoc) {
 		cs = append(cs, toolColumns[c])
 	}
 	p.list = dwidget.NewColumnList(cs)
+	p.setTitles()
 	p.list.FixedCols = len(cs) // the cells go by position
 	p.list.DragRows = true
 }
@@ -376,17 +402,19 @@ func (p *toolPanel) refilter() {
 }
 
 // toolRowMatches reports whether the name, a command line or the path of
-// r contains q (lower case).
+// r contains q (lower case); a name and a place also in English, one of the
+// default toolbars also as the window shows it.
 func toolRowMatches(r toolRow, q string) bool {
-	if strings.Contains(strings.ToLower(r.label()), q) || strings.Contains(strings.ToLower(r.path), q) {
+	if matchesQuery(q, r.label(), r.englishLabel(), r.path, r.pathEN) || matchesQuery(q, r.def.Command...) {
 		return true
 	}
-	return slices.ContainsFunc(r.def.Command, func(l string) bool { return strings.Contains(strings.ToLower(l), q) })
+	named := r.def.Text != "" || r.def.Tip != ""
+	return named && matchesQuery(q, shownLabel(r.def))
 }
 
 func (p *toolPanel) setCursor(i int) {
 	p.cursor = max(min(i, len(p.shown)-1), 0)
-	p.note = ""
+	p.note = nil
 	p.list.EnsureVisible(p.cursor)
 }
 
@@ -681,41 +709,41 @@ type toolDetail struct {
 // and why it is left out.
 func toolDetails(r toolRow) []toolDetail {
 	var ds []toolDetail
-	field := func(label, value string) {
+	field := func(label i18n.Msg, value string) {
 		if value != "" {
-			ds = append(ds, toolDetail{label: label, value: value})
+			ds = append(ds, toolDetail{label: i18n.T(label), value: value})
 		}
 	}
 	switch {
 	case r.kind == toolKindToolbar:
 		field("Name", r.name)
 		if r.hidden {
-			field("Hidden", "yes: not shown in the window")
+			field("Hidden", i18n.T("yes: not shown in the window"))
 		}
 		if r.bottom {
-			field("Position", "bottom of the window")
+			field("Position", i18n.T("bottom of the window"))
 		}
 		if r.sameRow {
-			v := "same as the toolbar before"
+			v := i18n.T("same as the toolbar before")
 			if r.noRow {
-				v += ": none before it at the same position, so a row of its own"
+				v = i18n.T("same as the toolbar before: none before it at the same position, so a row of its own")
 			}
 			field("Row", v)
 		}
 		if r.right {
-			field("Align", "right of its row")
+			field("Align", i18n.T("right of its row"))
 		}
 		if r.placed {
-			side := "left"
+			v := i18n.Tf("%d dp from the left edge", r.offset)
 			if r.right {
-				side = "right"
+				v = i18n.Tf("%d dp from the right edge", r.offset)
 			}
-			field("Offset", fmt.Sprintf("%d dp from the %s edge", r.offset, side))
+			field("Offset", v)
 		}
 		if r.follows != "" {
-			field("Buttons", fmt.Sprintf("default (%s), follows updates of DuxNav", r.follows))
+			field("Buttons", i18n.Tf("default (%s), follows updates of DuxNav", r.follows))
 		} else if _, ok := defaultToolbarNamed(r.name); ok {
-			field("Buttons", "changed; Reset to default brings back the default buttons")
+			field("Buttons", i18n.T("changed; Reset to default brings back the default buttons"))
 		}
 	case r.raw != nil:
 		field("As written", string(r.raw))
@@ -723,28 +751,28 @@ func toolDetails(r toolRow) []toolDetail {
 		field("Name", r.def.Text)
 		field("Path", r.path)
 		if r.def.Icon != "" {
-			ds = append(ds, toolDetail{label: "Icon", value: r.def.Icon, icon: r.icon})
+			ds = append(ds, toolDetail{label: i18n.T("Icon"), value: r.def.Icon, icon: r.icon})
 		}
 	default:
 		field("Text", r.def.Text)
 		if r.def.Icon != "" {
-			ds = append(ds, toolDetail{label: "Icon", value: r.def.Icon, icon: r.icon})
+			ds = append(ds, toolDetail{label: i18n.T("Icon"), value: r.def.Icon, icon: r.icon})
 		}
 		field("Tip", r.def.Tip)
 		field("For", r.forText)
 		for i, l := range r.def.Command {
 			label := ""
 			if i == 0 {
-				label = "Command"
+				label = i18n.T("Command")
 			}
 			ds = append(ds, toolDetail{label: label, value: l})
 		}
 	}
 	if r.err != nil {
-		for i, l := range strings.Split(r.err.Error(), "\n") {
+		for i, l := range strings.Split(i18n.ErrText(r.err), "\n") {
 			label := ""
 			if i == 0 {
-				label = "Error"
+				label = i18n.T("Error")
 			}
 			ds = append(ds, toolDetail{label: label, value: l, err: true})
 		}
@@ -757,26 +785,34 @@ func toolDetails(r toolRow) []toolDetail {
 func (u *Window) toolPanelHint() string {
 	st := &u.toolbarsState
 	if st.readErr != nil && st.kept {
-		return fmt.Sprintf("%s cannot be read: %v. The toolbars stay as they were; editing is off until the file can be read again.", toolbarsFile, st.readErr)
+		return i18n.Tf("%s cannot be read: %v. The toolbars stay as they were; editing is off until the file can be read again.", toolbarsFile, st.readErr)
 	}
 	if st.readErr != nil {
-		return fmt.Sprintf("%s cannot be read: %v. The default toolbars are shown; editing is off.", toolbarsFile, st.readErr)
+		return i18n.Tf("%s cannot be read: %v. The default toolbars are shown; editing is off.", toolbarsFile, st.readErr)
 	}
-	switch n := st.errCount(); n {
-	case 0:
+	return leftOutHint(st.errCount())
+}
+
+// leftOutHint is the line above the table for n entries left out, "" for
+// none.
+func leftOutHint(n int) string {
+	if n == 0 {
 		return ""
-	case 1:
-		return "1 entry is left out because of an error (Kind Error)."
-	default:
-		return fmt.Sprintf("%d entries are left out because of errors (Kind Error).", n)
 	}
+	return i18n.N(n, "%d entry is left out because of an error (Kind %s).", "%d entries are left out because of errors (Kind %s).",
+		n, i18n.T(toolKindNames[toolKindError]))
+}
+
+// commentsNote says that a change loses the comments in file.
+func commentsNote(file string) string {
+	return i18n.Tf("%s has comments or trailing commas; they are lost when something is changed here.", file)
 }
 
 // toolPanelNote returns the line that says that comments in toolbars.json
 // are lost by a change, "" if there are none.
 func (u *Window) toolPanelNote() string {
 	if st := &u.toolbarsState; st.exists && !st.plain && st.readErr == nil {
-		return toolbarsFile + " has comments or trailing commas; they are lost when something is changed here."
+		return commentsNote(toolbarsFile)
 	}
 	return ""
 }
@@ -785,7 +821,7 @@ func (u *Window) toolPanelNote() string {
 func (u *Window) toolPanelPath() string {
 	st := &u.toolbarsState
 	if !st.exists {
-		return "Default toolbars (no " + toolbarsFile + ")"
+		return i18n.Tf("Default toolbars (no %s)", toolbarsFile)
 	}
 	return st.path
 }
@@ -877,19 +913,19 @@ func (u *Window) layoutMenuPage(gtx layout.Context, p *toolPanel) layout.Dimensi
 		}),
 		gap,
 		row(func(gtx layout.Context) {
-			s, c := fmt.Sprintf("%d of %d entries", len(p.shown), len(p.rows)), th.FgDim
+			s, c := i18n.Tf("%d of %d entries", len(p.shown), len(p.rows)), th.FgDim
 			switch {
 			case p.edit.on:
 				s = p.toolEditStatus()
 			case u.fileDrop.on && u.fileDrop.panel && u.fileDrop.err != nil:
-				s, c = u.fileDrop.err.Error(), th.Fg
-			case p.note != "":
-				s, c = p.note, th.Fg
+				s, c = i18n.ErrText(u.fileDrop.err), th.Fg
+			case p.note != nil:
+				s, c = i18n.ErrText(p.note), th.Fg
 			}
 			th.Text(gtx, s, text.Start, c)
 		}),
 	)
-	labelW := gtx.Dp(unit.Dp(90))
+	labelW := p.labelWidth(gtx, th)
 	if p.edit.on {
 		children = append(children, u.toolFieldChildren(p, rowH, labelW)...)
 		layout.Flex{Axis: layout.Vertical}.Layout(inner, children...)

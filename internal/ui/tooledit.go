@@ -14,11 +14,13 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
 
 // The fields of the panel "Toolbars".
+// toolFieldLabels has the texts.
 const (
 	toolFieldName    = "Name"
 	toolFieldText    = "Text"
@@ -33,7 +35,24 @@ const (
 	toolFieldDir = "Path"
 )
 
+// toolFieldLabels are the labels of the fields.
+var toolFieldLabels = map[string]i18n.Msg{
+	toolFieldName:        "Name",
+	toolFieldText:        "Text",
+	toolFieldIcon:        "Icon",
+	toolFieldTip:         "Tip",
+	toolFieldCommand:     "Command",
+	toolFieldFiles:       "Files",
+	toolFieldPatterns:    "Patterns",
+	toolFieldFolders:     "Folders",
+	toolFieldDir:         "Path",
+	toolFieldItemText:    "Item text",
+	toolFieldItemCommand: "Item command",
+}
+
 // checkOn is the text of a switch that is on; "" is off.
+//
+//i18n:skip a value, never shown
 const checkOn = "on"
 
 // checkValue returns the text of a switch.
@@ -50,7 +69,7 @@ func isCheckField(name string) bool {
 }
 
 // checkLabels are the texts beside the switches.
-var checkLabels = map[string]string{
+var checkLabels = map[string]i18n.Msg{
 	toolFieldFiles:   "shown for files",
 	toolFieldFolders: "shown for folders and drives",
 }
@@ -61,7 +80,7 @@ type toolField struct {
 	editor  widget.Editor
 	check   *dwidget.Checkbox // a switch instead of the editor; nil for text
 	orig    string            // the text as applied
-	err     string            // why the text cannot be applied; "" none
+	err     error             // why the text cannot be applied; nil none
 	errText string            // the text err is about: err goes when it changes
 }
 
@@ -69,7 +88,7 @@ type toolField struct {
 // stop them (a favorite's folder not found), shown below the field while
 // it holds the applied text and has no err.
 type fieldInfoer interface {
-	fieldInfo(r toolRow, name string) string
+	fieldInfo(r toolRow, name string) i18n.Msg
 }
 
 // multi reports whether the field takes several lines: one command line
@@ -196,15 +215,15 @@ func (u *Window) startToolEdit(gtx layout.Context, p *toolPanel) {
 	doc := p.doc
 	names := doc.fieldNames(r) // a new menu comes with its first item
 	if err := doc.locked(); err != nil {
-		p.note = err.Error()
+		p.note = err
 		return
 	}
 	switch {
 	case len(names) == 0 && r.kind == toolKindSeparator:
-		p.note = "A separator has no fields."
+		p.note = toolNote{msg: "A separator has no fields."}
 		return
 	case len(names) == 0:
-		p.note = "This entry cannot be read; fix it in " + doc.file() + "."
+		p.note = toolNote{"This entry cannot be read; fix it in %s.", doc.file()}
 		return
 	}
 	ed := toolEdit{on: true, row: r, focusReq: true}
@@ -221,7 +240,7 @@ func (u *Window) startToolEdit(gtx layout.Context, p *toolPanel) {
 	}
 	selectAll(&ed.fields[0].editor)
 	p.edit = ed
-	p.note = ""
+	p.note = nil
 	p.cmdComp.Reset("")
 	p.cmdSug.reset() // list the folder anew
 	gtx.Execute(op.InvalidateCmd{})
@@ -271,11 +290,11 @@ func (u *Window) commitToolFieldAt(p *toolPanel, k int) bool {
 	f := ed.fields[k]
 	text := f.text()
 	if text == f.orig || ed.fieldOff(f) {
-		f.err = ""
+		f.err = nil
 		return true
 	}
 	if err := p.doc.setField(ed.row, f.name, text); err != nil {
-		f.err, f.errText = err.Error(), text
+		f.err, f.errText = err, text
 		return false
 	}
 	if v := p.doc.fieldValue(ed.row, f.name); f.check == nil && !f.multi() && v != text {
@@ -284,7 +303,7 @@ func (u *Window) commitToolFieldAt(p *toolPanel, k int) bool {
 		f.editor.SetText(v)
 		text = v
 	}
-	f.orig, f.err = text, ""
+	f.orig, f.err = text, nil
 	p.doc.changed()
 	return true
 }
@@ -310,7 +329,7 @@ func (u *Window) switchToolField(p *toolPanel, k int) {
 		return
 	}
 	if !f.check.Checked {
-		pf.orig, pf.err = "", ""
+		pf.orig, pf.err = "", nil
 		return
 	}
 	if i := slices.Index(ed.fields, pf); !u.commitToolFieldAt(p, i) {
@@ -358,7 +377,7 @@ func (u *Window) leaveToolEdit(p *toolPanel) bool {
 				k = ed.cur
 			}
 			f := ed.fields[k]
-			f.err, f.errText = innerErr(err).Error(), f.editor.Text()
+			f.err, f.errText = innerErr(err), f.editor.Text()
 			ed.cur, ed.focusReq = k, true
 			return false
 		}
@@ -508,8 +527,8 @@ func (u *Window) toolEditEvents(gtx layout.Context, p *toolPanel) {
 		}
 	}
 	for _, f := range ed.fields {
-		if f.err != "" && f.text() != f.errText {
-			f.err = ""
+		if f.err != nil && f.text() != f.errText {
+			f.err = nil
 		}
 	}
 	if ed.focusReq {
@@ -650,11 +669,11 @@ func (p *toolPanel) editRow() (toolRow, bool) {
 func (p *toolPanel) toolEditStatus() string {
 	ed := &p.edit
 	if f := ed.fields[ed.cur]; f.check != nil {
-		return "Space switches, Enter applies, Esc cancels, Tab: next field"
+		return i18n.T("Space switches, Enter applies, Esc cancels, Tab: next field")
 	} else if ed.fieldOff(f) {
-		return string(errPatternsOff)
+		return i18n.ErrText(errPatternsOff)
 	} else if f.name == toolFieldPatterns {
-		return "Patterns separated by spaces, in quotes if they have one. Enter applies, Esc cancels, Tab: next field"
+		return i18n.T("Patterns separated by spaces, in quotes if they have one. Enter applies, Esc cancels, Tab: next field")
 	} else if f.multi() {
 		// The syntax of the command in the caret's line, as in the panel
 		// "Keys".
@@ -662,13 +681,13 @@ func (p *toolPanel) toolEditStatus() string {
 		if ls, le := cursorLine(t, caret); commandSyntax(t[ls:le]) != "" {
 			return commandSyntax(t[ls:le])
 		}
-		return "One command per line. Ctrl+Enter applies, Esc cancels, Tab: next field"
+		return i18n.T("One command per line. Ctrl+Enter applies, Esc cancels, Tab: next field")
 	} else if f.name == toolFieldIcon {
-		return "Enter applies, Esc cancels, Ctrl+Space: icons, Tab: next field"
+		return i18n.T("Enter applies, Esc cancels, Ctrl+Space: icons, Tab: next field")
 	} else if f.name == toolFieldDir {
-		return "A full folder path. ↓ ↑ suggestions, Enter applies, Esc cancels, Tab: next field"
+		return i18n.T("A full folder path. ↓ ↑ suggestions, Enter applies, Esc cancels, Tab: next field")
 	}
-	return "Enter applies, Esc cancels, Tab: next field"
+	return i18n.T("Enter applies, Esc cancels, Tab: next field")
 }
 
 // layoutToolCompletions draws the completions of field f (Command, its box
@@ -709,13 +728,13 @@ func (u *Window) toolFieldChildren(p *toolPanel, rowH, labelW int) []layout.Flex
 			w := gtx.Constraints.Max.X
 			lg := gtx
 			lg.Constraints = layout.Exact(image.Pt(min(labelW, w), rowH))
-			th.Text(lg, f.name, text.Start, th.FgDim)
+			th.Text(lg, i18n.T(toolFieldLabels[f.name]), text.Start, th.FgDim)
 			x := labelW
 			if f.check != nil {
 				cg := gtx
 				cg.Constraints = layout.Exact(image.Pt(max(w-x, 0), rowH))
 				st := op.Offset(image.Pt(x, 0)).Push(gtx.Ops)
-				f.check.Layout(cg, th, checkLabels[f.name], false)
+				f.check.Layout(cg, th, i18n.T(checkLabels[f.name]), false)
 				st.Pop()
 				return layout.Dimensions{Size: image.Pt(w, rowH)}
 			}
@@ -790,9 +809,11 @@ func (u *Window) toolFieldChildren(p *toolPanel, rowH, labelW int) []layout.Flex
 			}
 			return layout.Dimensions{Size: image.Pt(w, h)}
 		}))
-		msg, col := f.err, th.Error
+		msg, col := i18n.ErrText(f.err), th.Error
 		if fi, ok := p.doc.(fieldInfoer); ok && msg == "" && f.text() == f.orig {
-			msg, col = fi.fieldInfo(r, f.name), th.FgDim
+			if info := fi.fieldInfo(r, f.name); info != "" {
+				msg, col = i18n.T(info), th.FgDim
+			}
 		}
 		if msg != "" {
 			children = append(children, layout.Rigid(func(gtx layout.Context) layout.Dimensions {

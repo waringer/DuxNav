@@ -23,7 +23,7 @@ func keymapWith(t *testing.T, sec string, v any) string {
 
 // keymapProblems returns what DuxNav reports when it reads data as
 // keymap.json.
-func keymapProblems(t *testing.T, data string) []string {
+func keymapProblems(t *testing.T, data string) []error {
 	t.Helper()
 	writeKeymap(t, data)
 	_, _, ps := loadKeymap()
@@ -127,7 +127,7 @@ func TestKeymapSchemaCovers(t *testing.T) {
 	root := keymapSchema()
 	mouse := root.Properties["mouse"]
 	for _, tg := range mouseTargets {
-		if p := mouse.Properties[tg.name]; p == nil || !strings.Contains(p.Description, tg.label) {
+		if p := mouse.Properties[tg.name]; p == nil || !strings.Contains(p.Description, english(tg.label)) {
 			t.Errorf("target %s: %+v", tg.name, p)
 		}
 	}
@@ -164,7 +164,7 @@ func TestKeymapSchemaRef(t *testing.T) {
 	d := keyPanelDriver(t, `{"version": 1}`)
 	u := d.u
 	line := func(s string) *string { return &s }
-	u.editKeys("List", "", func() { u.entriesOf("list")["Ctrl+J"] = line("Go UP") })
+	u.editKeys("list", "", func() { u.entriesOf("list")["Ctrl+J"] = line("Go UP") })
 	saved := savedKeymap(t, u)
 	if string(saved["$schema"]) != `"./schemas/keymap.schema.json"` {
 		t.Fatalf("$schema %s", saved["$schema"])

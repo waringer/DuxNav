@@ -2,6 +2,8 @@ package command
 
 import (
 	"strings"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // Candidate is one completion: Text replaces the completed part of the
@@ -272,23 +274,26 @@ func completePlaceholder[C Context](s *Spec[C], line string, caret int, cur word
 		out := Completion{From: from, To: to}
 		prefix := strings.ToLower(line[from:caret])
 		if a.Raw { // placeholders of its own
-			for _, c := range a.Placeholders {
-				if strings.HasPrefix(strings.ToLower(c.Text), prefix) {
-					out.Items = append(out.Items, c)
+			if a.Placeholders != nil {
+				for _, c := range a.Placeholders() {
+					if strings.HasPrefix(strings.ToLower(c.Text), prefix) {
+						out.Items = append(out.Items, c)
+					}
 				}
 			}
 			return out, true
 		}
 		alone := positional && open == 0 // where {sel} and {selpaths} may stand
 		for _, c := range placeholderCandidates {
+			it := Candidate{Text: c.Text, Label: i18n.T(c.Label)}
 			if listPlaceholders[strings.Trim(c.Text, "{}")] {
 				if !alone {
 					continue
 				}
-				c.Text += space
+				it.Text += space
 			}
-			if strings.HasPrefix(strings.ToLower(c.Text), prefix) {
-				out.Items = append(out.Items, c)
+			if strings.HasPrefix(strings.ToLower(it.Text), prefix) {
+				out.Items = append(out.Items, it)
 			}
 		}
 		return out, true
@@ -338,6 +343,8 @@ func openPlaceholder(v string) (int, bool) {
 func isLetter(c byte) bool { return c >= 'a' && c <= 'z' || c >= 'A' && c <= 'Z' }
 
 // argSyntax is how Syntax shows argument a, without brackets.
+//
+//i18n:skip the syntax of commands is the same in every language
 func argSyntax(a ArgSpec) string {
 	switch a.Kind {
 	case Flag:

@@ -1,0 +1,90 @@
+== a.png
+
+a.png  ·  64 × 32  ·  114 B | Hex | Text | Auto
+
+== bad.png
+
+The picture cannot be shown: no image that can be decoded: image: unknown format
+bad.png
+Hex | Text | Auto
+
+== c.txt
+
+c.txt  ·  UTF-8  ·  2 lines  ·  10 B | Hex | Text | Auto
+
+== bin.dat
+
+bin.dat  ·  Hex  ·  4 B | Hex | Text | Auto
+
+== one line
+
+c.txt  ·  UTF-8  ·  1 line  ·  9 B | Hex | Text | Auto
+
+== the start of a text
+
+long.txt  ·  UTF-8  ·  6 lines  ·  2.4 KB  ·  first 1 KB shown | Hex | Text | Auto
+
+== folder
+
+No preview of folders
+d.png
+
+== online
+
+The file is only online; it is not downloaded for a preview
+a.png
+
+== error image too large for a thumbnail
+
+Too large for a preview (more than 256 MB or 100 megapixels)
+e.png
+Hex | Text | Auto
+
+== error no image that can be decoded
+
+The picture cannot be shown: no image that can be decoded
+e.png
+Hex | Text | Auto
+
+== error why
+
+The file cannot be read: why
+e.png
+Hex | Text | Auto
+
+== hex cannot be read
+
+The file cannot be read: why
+bin.dat
+Hex | Text | Auto
+
+== loading
+
+The file cannot be read: why
+bin.dat
+Loading…
+Hex | Text | Auto
+
+== This PC
+
+No preview here
+
+== loading
+
+Loading…
+gone
+
+== missing folder
+
+open GONE: The system cannot find the file specified.
+gone
+..
+
+== tree: rename to  
+
+The name must not be empty
+
+== tree: rename to a:b
+
+invalid name: ':' is not allowed
+

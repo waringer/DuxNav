@@ -184,7 +184,7 @@ func TestNoticeReasonWraps(t *testing.T) {
 			t.Fatal(err)
 		}
 		d.settle()
-		if l.AdminError != reason || n.reasonH < c.min*int(row) || n.reasonH > c.max*int(row) || n.reasonH <= last {
+		if l.AdminError == nil || l.AdminError.Error() != reason || n.reasonH < c.min*int(row) || n.reasonH > c.max*int(row) || n.reasonH <= last {
 			t.Errorf("%d words: reason %d high, before %d, row %v", c.words, n.reasonH, last, row)
 		}
 		last = n.reasonH

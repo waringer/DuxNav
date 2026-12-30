@@ -1,11 +1,11 @@
 package ui
 
 import (
-	"errors"
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // ctxMenuDoc is contextmenu.json as the page "Context menu" shows it: its
@@ -14,8 +14,8 @@ type ctxMenuDoc struct{ u *Window }
 
 func (d ctxMenuDoc) st() *ctxMenuState { return &d.u.ctxMenuState }
 
-func (d ctxMenuDoc) title() string { return "Context menu" }
-func (d ctxMenuDoc) file() string  { return contextMenuFile }
+func (d ctxMenuDoc) title() i18n.Msg { return "Context menu" }
+func (d ctxMenuDoc) file() string    { return contextMenuFile }
 
 func (d ctxMenuDoc) locked() error {
 	if d.st().readErr != nil {
@@ -45,8 +45,9 @@ func (d ctxMenuDoc) rows() []toolRow {
 func ctxRows(st *ctxMenuState) []toolRow {
 	var rows []toolRow
 	for _, k := range slices.Sorted(maps.Keys(st.rawOther)) {
-		err := fmt.Errorf(`unknown field "%s"`, k)
-		rows = append(rows, toolRow{parent: -1, kind: toolKindError, name: err.Error(), raw: st.rawOther[k], err: err, bar: -1, button: -1})
+		err := i18n.Errorf(`unknown field "%s"`, k)
+		rows = append(rows, toolRow{parent: -1, kind: toolKindError, name: i18n.ErrText(err), raw: st.rawOther[k], err: err, bar: -1, button: -1,
+			key: err.Error()}) //i18n:skip the key is English in every language
 	}
 	for i, e := range st.entries {
 		r := toolRow{parent: -1, kind: itemKind(e.def.toolButton), def: e.def.toolButton, err: e.err, button: i}
@@ -78,7 +79,7 @@ func ctxForText(e ctxMenuEntry) string {
 	var parts []string
 	switch {
 	case e.Match == nil:
-		parts = append(parts, "Files")
+		parts = append(parts, i18n.T("Files"))
 	case len(*e.Match) > 0:
 		ps := make([]string, len(*e.Match))
 		for i, s := range *e.Match {
@@ -88,11 +89,11 @@ func ctxForText(e ctxMenuEntry) string {
 	}
 	switch {
 	case e.Folders && len(parts) == 0:
-		return "Folders"
+		return i18n.T("Folders")
 	case e.Folders:
-		parts = append(parts, "folders")
+		parts = append(parts, i18n.T("folders"))
 	case len(parts) == 0:
-		return "Nothing"
+		return i18n.T("Nothing")
 	}
 	return strings.Join(parts, ", ")
 }
@@ -112,9 +113,9 @@ func (d ctxMenuDoc) hint() string {
 	st := d.st()
 	if st.readErr != nil {
 		if len(st.entries) > 0 {
-			return fmt.Sprintf("%s cannot be read: %v. The own entries stay as they were.", contextMenuFile, st.readErr)
+			return i18n.Tf("%s cannot be read: %v. The own entries stay as they were.", contextMenuFile, st.readErr)
 		}
-		return fmt.Sprintf("%s cannot be read: %v. No own entries are shown.", contextMenuFile, st.readErr)
+		return i18n.Tf("%s cannot be read: %v. No own entries are shown.", contextMenuFile, st.readErr)
 	}
 	n := len(st.rawOther)
 	for _, e := range st.entries {
@@ -122,20 +123,14 @@ func (d ctxMenuDoc) hint() string {
 			n++
 		}
 	}
-	switch n {
-	case 0:
-		return ""
-	case 1:
-		return "1 entry is left out because of an error (Kind Error)."
-	}
-	return fmt.Sprintf("%d entries are left out because of errors (Kind Error).", n)
+	return leftOutHint(n)
 }
 
 // note returns the grey line above the table: that comments are lost by a
 // change; "" if there are none.
 func (d ctxMenuDoc) note() string {
 	if st := d.st(); st.exists && !st.plain && st.readErr == nil {
-		return contextMenuFile + " has comments or trailing commas; they are lost when something is changed here."
+		return commentsNote(contextMenuFile)
 	}
 	return ""
 }
@@ -147,7 +142,7 @@ func (d ctxMenuDoc) path() string {
 	case st.path == "":
 		return contextMenuFile
 	case !st.exists:
-		return st.path + " (not created yet)"
+		return i18n.Tf("%s (not created yet)", st.path)
 	}
 	return st.path
 }
@@ -289,7 +284,7 @@ func (d ctxMenuDoc) moveTo(from, to toolRow, apply bool) (toolRow, error) {
 		}
 	}
 	// Put it in.
-	notice := ""
+	var notice error
 	if len(to.item) == 0 {
 		if to.button > len(es) {
 			return from, errDocOutside(d)
@@ -323,7 +318,7 @@ func (d ctxMenuDoc) moveTo(from, to toolRow, apply bool) (toolRow, error) {
 		}
 		dst.def, dst.err = ne, ce
 		if len(from.item) == 0 && (moved.def.Match != nil || moved.def.Folders) {
-			notice = fmt.Sprintf(`The filter of "%s" was dropped.`, moved.def.Text)
+			notice = i18n.Errorf(`The filter of "%s" was dropped.`, moved.def.Text)
 		}
 	}
 	if apply {
@@ -352,16 +347,16 @@ func (d ctxMenuDoc) addAt(b toolButton, to toolRow, apply bool) (toolRow, error)
 	if err != nil || !apply {
 		st.entries = saved
 	}
-	st.notice = ""
+	st.notice = nil
 	return at, err
 }
 
 // takeNotice returns what the last change should tell beyond its effect,
-// once; "" if nothing.
-func (d ctxMenuDoc) takeNotice() string {
+// once; nil if nothing.
+func (d ctxMenuDoc) takeNotice() error {
 	st := d.st()
 	n := st.notice
-	st.notice = ""
+	st.notice = nil
 	return n
 }
 
@@ -547,7 +542,7 @@ func (d ctxMenuDoc) fieldValue(r toolRow, name string) string {
 }
 
 // errPatternsOff is why the patterns of an entry for no file cannot be set.
-const errPatternsOff = toolNote("Patterns apply while Files is on.")
+var errPatternsOff = toolNote{msg: "Patterns apply while Files is on."}
 
 // setFilterField applies field name of the filter of e, a copy; false if
 // it is no field of the filter.
@@ -606,7 +601,7 @@ func splitPatterns(s string) ([]string, error) {
 			}
 		}
 		if quoted {
-			return nil, errors.New("unclosed quote")
+			return nil, i18n.Errorf("unclosed quote")
 		}
 		ps = append(ps, b.String())
 	}

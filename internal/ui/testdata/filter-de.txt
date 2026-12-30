@@ -1,0 +1,467 @@
+== filter NAME
+
+Name
+Endungen
+Größe
+Attribute
+Geändert
+Erstellt
+Anzeigen | Alle | Dateien | Ordner | Name: report, *.txt, report*, re:^a.*z$
+Filter ▾ | Leeren
+
+== filter EXT
+
+Name
+Endungen
+Größe
+Attribute
+Geändert
+Erstellt
+Anzeigen | Alle | Dateien | Ordner | Endungen: jpg,png, jp*, *.htm?
+Filter ▾ | Leeren
+
+== filter SIZE
+
+Name
+Endungen
+Größe
+Attribute
+Geändert
+Erstellt
+Anzeigen | Alle | Dateien | Ordner | Größe: >1MB, <=500KB, 1MB..10MB
+Filter ▾ | Leeren
+
+== filter ATTR
+
+Name
+Endungen
+Größe
+Attribute
+Geändert
+Erstellt
+Anzeigen | Alle | Dateien | Ordner | Attribute: +r -h +s +a
+Filter ▾ | Leeren
+
+== filter MODIFIED
+
+Name
+Endungen
+Größe
+Attribute
+Geändert
+Erstellt
+Anzeigen | Alle | Dateien | Ordner | Geändert: <7d, >30d, >=2026-01-01, 30d..7d
+Filter ▾ | Leeren
+
+== filter CREATED
+
+Name
+Endungen
+Größe
+Attribute
+Geändert
+Erstellt
+Anzeigen | Alle | Dateien | Ordner | Erstellt: <7d, >30d, >=2026-01-01, 30d..7d
+Filter ▾ | Leeren
+
+== bad NAME re:(
+
+ungültiger regulärer Ausdruck: schließende ) fehlt: `(?i)(`
+
+== bad NAME re:[b-a]
+
+ungültiger regulärer Ausdruck: ungültiger Bereich in einer Zeichenklasse: `b-a`
+
+== bad NAME re:a**
+
+ungültiger regulärer Ausdruck: ungültige Wiederholung einer Wiederholung: `**`
+
+== bad EXT a:b
+
+ungültige Endung „a:b“
+
+== bad SIZE abc
+
+ungültige Größe „abc“
+
+== bad SIZE <0
+
+keine Größe ist kleiner als 0
+
+== bad SIZE ..
+
+Größe oder Bereich erwartet, z. B. 1MB..10MB
+
+== bad SIZE 2MB..1MB
+
+2MB ist mehr als 1MB
+
+== bad SIZE >
+
+ungültige Größe „“
+
+== bad SIZE -1
+
+ungültige Größe „-1“
+
+== bad ATTR r
+
+erwartet: +x oder -x, dabei ist x eines von r, h, s, a, nicht „r“
+
+== bad ATTR +x
+
+unbekanntes Attribut „x“ (r, h, s, a)
+
+== bad MODIFIED abc
+
+ungültiges Datum oder Alter „abc“ (JJJJ-MM-TT oder 12h, 7d, 2w, 3m, 1y)
+
+== bad MODIFIED ..
+
+Datum, Alter oder Bereich erwartet, z. B. 30d..7d
+
+== bad MODIFIED 7d
+
+ein Alter braucht einen Bereich oder Vergleich: <7d oder 7d.. (neuer), >7d oder ..7d (älter)
+
+== bad MODIFIED 7d..30d
+
+7d liegt nicht vor 30d (die ältere Grenze steht zuerst, z. B. 30d..7d)
+
+== bad MODIFIED >
+
+nach > wird ein Datum oder Alter erwartet
+
+== bad MODIFIED =7d
+
+ein Alter braucht einen Bereich oder Vergleich: <7d oder 7d.. (neuer), >7d oder ..7d (älter)
+
+== status bar
+
+Filter: SIZE=>1MB EXT=png SHOW=files ▾
+
+== menu of the status bar
+
+Filter bearbeiten… | Strg+Umschalt+F
+ | 
+Photos | 
+This week | 
+Filter speichern unter… | 
+ | 
+SIZE=>1MB entfernen | 
+EXT=png entfernen | 
+SHOW=files entfernen | 
+ | 
+Filter löschen | 
+
+== menu Filters
+
+Als benannten Filter speichern… | 
+ | 
+Photos | 
+This week | 
+ | 
+Umbenennen | 
+> Photos | 
+> This week | 
+Löschen | 
+> Photos | 
+> This week | 
+
+== status bar, named
+
+Filter: Photos ▾
+
+== save
+Als benannten Filter speichern
+Name für den Filter des Tabs:
+<*Speichern><Abbrechen>
+== save: hints
+
+Einen Namen eingeben.
+Einen benannten Filter „Photos“ gibt es schon. Noch einmal speichern ersetzt ihn.
+
+
+== rename
+Benannten Filter umbenennen
+Neuer Name des benannten Filters „Photos“:
+<*Umbenennen><Abbrechen>
+== rename: hints
+
+Einen Namen eingeben.
+Einen benannten Filter „This week“ gibt es schon.
+
+
+== delete
+Benannten Filter löschen
+Den benannten Filter „Photos“ löschen?
+Das lässt sich nicht rückgängig machen.
+<Löschen><*Abbrechen>
+== rename a missing one
+Benannter Filter
+Den benannten Filter „Nope“ gibt es nicht.
+<*OK>
+== missing
+Filter
+Den Filter „Nope“ gibt es nicht.
+<*OK>
+== save without a filter
+Als benannten Filter speichern
+Der Tab hat keinen Filter.
+<*OK>
+== menu Filters, none
+
+Als benannten Filter speichern… | 
+ | 
+Keine benannten Filter | 
+
+== menu Filters, broken
+
+Als benannten Filter speichern… | 
+ | 
+Filter nicht lesbar | 
+Photos | 
+This week | 
+
+== missing, broken
+Filter
+Den Filter „Nope“ gibt es nicht; filters.json kann nicht gelesen werden:
+why
+<*OK>
+== change, broken
+Benannter Filter
+Die benannten Filter können nicht gelesen werden:
+why
+<*OK>
+== search FROM
+
+Suchen in
+Enthält
+Name
+Endungen
+Größe
+Attribute
+Geändert
+Erstellt
+Groß/klein beachten
+Anzeigen | Alle | Dateien | Ordner | Suchen in: leer = dieser Ordner, unter\ordner, D:\x; ↓ ↑ Vorschläge
+Suchen | Leeren
+
+== search CONTAINS
+
+Suchen in
+Enthält
+Name
+Endungen
+Größe
+Attribute
+Geändert
+Erstellt
+Groß/klein beachten
+Anzeigen | Alle | Dateien | Ordner | Enthält: Text in den Dateien; „Groß/klein beachten“ unterscheidet Groß- und Kleinschreibung
+Suchen | Leeren
+
+== search NAME
+
+Suchen in
+Enthält
+Name
+Endungen
+Größe
+Attribute
+Geändert
+Erstellt
+Groß/klein beachten
+Anzeigen | Alle | Dateien | Ordner | Name: report, *.txt, report*, re:^a.*z$
+Suchen | Leeren
+
+== search EXT
+
+Suchen in
+Enthält
+Name
+Endungen
+Größe
+Attribute
+Geändert
+Erstellt
+Groß/klein beachten
+Anzeigen | Alle | Dateien | Ordner | Endungen: jpg,png, jp*, *.htm?
+Suchen | Leeren
+
+== search SIZE
+
+Suchen in
+Enthält
+Name
+Endungen
+Größe
+Attribute
+Geändert
+Erstellt
+Groß/klein beachten
+Anzeigen | Alle | Dateien | Ordner | Größe: >1MB, <=500KB, 1MB..10MB
+Suchen | Leeren
+
+== search ATTR
+
+Suchen in
+Enthält
+Name
+Endungen
+Größe
+Attribute
+Geändert
+Erstellt
+Groß/klein beachten
+Anzeigen | Alle | Dateien | Ordner | Attribute: +r -h +s +a
+Suchen | Leeren
+
+== search MODIFIED
+
+Suchen in
+Enthält
+Name
+Endungen
+Größe
+Attribute
+Geändert
+Erstellt
+Groß/klein beachten
+Anzeigen | Alle | Dateien | Ordner | Geändert: <7d, >30d, >=2026-01-01, 30d..7d
+Suchen | Leeren
+
+== search CREATED
+
+Suchen in
+Enthält
+Name
+Endungen
+Größe
+Attribute
+Geändert
+Erstellt
+Groß/klein beachten
+Anzeigen | Alle | Dateien | Ordner | Erstellt: <7d, >30d, >=2026-01-01, 30d..7d
+Suchen | Leeren
+
+== search CASE
+
+Suchen in
+Enthält
+Name
+Endungen
+Größe
+Attribute
+Geändert
+Erstellt
+Groß/klein beachten
+Anzeigen | Alle | Dateien | Ordner | Groß/klein beachten: Leertaste schaltet um, Eingabe sucht
+Suchen | Leeren
+
+== from not full
+
+Kein vollständiger Pfad
+
+== from not a folder
+
+Kein Ordner
+
+== from missing
+
+Nicht gefunden
+
+== from pseudo
+
+Kein vollständiger Pfad
+
+== name of Search *.txt
+
+Suche: *.txt
+Suche *.txt in DIR
+DuxNav – Suche *.txt in DIR
+
+== name of Search *.txt CONTAINS=foo
+
+Suche: *.txt mit „foo“
+Suche *.txt mit „foo“ in DIR
+DuxNav – Suche *.txt mit „foo“ in DIR
+
+== name of Search CONTAINS=foo
+
+Suche: mit „foo“
+Suche mit „foo“ in DIR
+DuxNav – Suche mit „foo“ in DIR
+
+== name of Search SIZE=>1MB EXT=png
+
+Suche: SIZE=>1MB EXT=png
+Suche SIZE=>1MB EXT=png in DIR
+DuxNav – Suche SIZE=>1MB EXT=png in DIR
+
+== name of Search
+
+Suche: *
+Suche * in DIR
+DuxNav – Suche * in DIR
+
+== name of a bad search
+
+Suche
+Suche
+
+== banner
+
+Filter aktiv: EXT=png | Filter löschen | Filter bearbeiten…
+Name | Größe | Typ | Geändert | Attr.
+sub | Dateiordner
+Filter aktiv: EXT=png
+
+== from none
+
+Hier gibt es keinen Ordner zum Durchsuchen; gib einen an
+
+== skipped
+
+1 Ordner übersprungen
+
+== skipped
+
+2 Ordner übersprungen
+
+== skipped
+
+1 übersprungen
+
+== skipped
+
+3 übersprungen
+
+== skipped
+
+3 übersprungen
+
+== skipped one
+1 Ordner übersprungen
+Diese Ordner konnten nicht gelesen werden, die Suche lief ohne sie weiter:
+
+Zugriff verweigert: DIR\one\denyD
+<*OK>
+== skipped files
+1 übersprungen
+Diese Dateien konnten nicht gelesen werden, die Suche lief ohne sie weiter:
+
+Zugriff verweigert: DIR\files\deny.txt
+<*OK>
+== skipped both
+2 übersprungen
+Diese Ordner und Dateien konnten nicht gelesen werden, die Suche lief ohne sie weiter:
+
+Zugriff verweigert: DIR\both\deny.txt
+Zugriff verweigert: DIR\both\denyD
+<*OK>
+== skipped many
+52 Ordner übersprungen
+Diese Ordner konnten nicht gelesen werden, die Suche lief ohne sie weiter:
+… und 2 weitere
+<*OK>

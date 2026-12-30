@@ -18,6 +18,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // version is the folder below the cache folder; a new layout gets a new
@@ -97,7 +99,7 @@ func Open(dir string, limit int64) *Cache {
 	}
 	v := filepath.Join(dir, version)
 	if err := usable(v); err != nil {
-		c.err = fmt.Errorf("thumbnail cache %s: %w", dir, err)
+		c.err = i18n.Errorf("thumbnail cache %s: %w", dir, err)
 		return c
 	}
 	c.dir = v

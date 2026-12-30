@@ -66,7 +66,7 @@ func ReadLinkData([]byte) (Link, error) { return Link{}, errors.ErrUnsupported }
 // Linux support.
 func KnownFolders() []KnownFolder {
 	if h, err := os.UserHomeDir(); err == nil {
-		return []KnownFolder{{ID: "home", Name: "Home", Path: h}}
+		return []KnownFolder{{ID: "home", Name: "place\x04Home", Path: h}}
 	}
 	return nil
 }

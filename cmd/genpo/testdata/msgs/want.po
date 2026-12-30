@@ -1,0 +1,126 @@
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+#: cmd/genpo/testdata/msgs/msgs.go
+msgid "First"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+msgid ""
+"Help of the first\n"
+"in two lines"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+#, go-format
+msgid "%d rows"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+msgid "Second"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+#, no-go-format
+msgid "100% of it"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+#, go-format
+msgid "%s rows"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+msgctxt "verb"
+msgid "Open"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+#: cmd/genpo/testdata/msgs/old.go
+#: cmd/genpo/testdata/msgs/zsub/z.go
+msgid "Direct"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+msgid "Named"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+#: cmd/genpo/testdata/msgs/wrong.go
+msgid "Typed constant"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+msgid "Converted"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+msgctxt "verb"
+msgid "Copy"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+msgctxt "noun"
+msgid "Copy"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+msgid "Copy"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+#: cmd/genpo/testdata/msgs/wrong.go
+#, go-format
+msgid "%d of %d"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+#, go-format
+msgid "%[2]s in %[1]q"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+#, go-format
+msgid "Formatted %d"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+#, go-format
+msgid "%s failed: %s after %s"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+#, go-format
+msgid "%d item"
+msgid_plural "%d items"
+msgstr[0] ""
+msgstr[1] ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+#, go-format
+msgctxt "noun"
+msgid "%d copy"
+msgid_plural "%d copies"
+msgstr[0] ""
+msgstr[1] ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+msgid "By value"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+msgid "Fixed error"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+#, go-format
+msgid "%s: wrapped %w"
+msgstr ""
+
+#: cmd/genpo/testdata/msgs/msgs.go
+#, go-format
+msgid "Shown: %s"
+msgstr ""

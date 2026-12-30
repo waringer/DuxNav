@@ -11,26 +11,31 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"encoding/pem"
-	"errors"
 	"fmt"
 	"io"
 	"slices"
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // ErrUnverified is returned when the origin of a download cannot be
 // verified: its release has no attestation, or the attestation does not
 // hold. Download with unverified loads it anyway.
-var ErrUnverified = errors.New("the origin of the download cannot be verified")
+var ErrUnverified = i18n.Errorf("the origin of the download cannot be verified")
 
-// unverified is an ErrUnverified with its reason.
-type unverified struct{ reason error }
+// UnverifiedError is an ErrUnverified with its reason.
+type UnverifiedError struct{ Reason error }
 
-func (e unverified) Error() string         { return ErrUnverified.Error() + ": " + e.reason.Error() }
-func (e unverified) Unwrap() []error       { return []error{ErrUnverified, e.reason} }
-func unverifiedf(f string, a ...any) error { return unverified{fmt.Errorf(f, a...)} }
+func (e UnverifiedError) Error() string   { return ErrUnverified.Error() + ": " + e.Reason.Error() }
+func (e UnverifiedError) Unwrap() []error { return []error{ErrUnverified, e.Reason} }
+
+// ErrText is the text in the language of the interface.
+func (e UnverifiedError) ErrText() string {
+	return i18n.ErrText(ErrUnverified) + ": " + i18n.ErrText(e.Reason)
+}
 
 // AttestationName is the asset of a release with the Sigstore bundle
 // (attestation) for all ZIPs; BundleName(zip) is the one for a single ZIP
@@ -72,19 +77,19 @@ func attest(ctx context.Context, r Release, name, digest, agent string) error {
 		u = r.Assets[AttestationName]
 	}
 	if u == "" {
-		return unverifiedf("the release has no attestation")
+		return UnverifiedError{i18n.Errorf("the release has no attestation")}
 	}
 	resp, err := open(ctx, u, agent)
 	if err != nil {
-		return unverifiedf("the attestation cannot be loaded: %w", err)
+		return UnverifiedError{i18n.Errorf("the attestation cannot be loaded: %w", err)}
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxBundle+1))
 	resp.Body.Close()
 	if err != nil {
-		return unverifiedf("the attestation cannot be loaded: %w", err)
+		return UnverifiedError{i18n.Errorf("the attestation cannot be loaded: %w", failed(u, err))}
 	}
 	if int64(len(data)) > maxBundle {
-		return unverifiedf("the attestation is too large")
+		return UnverifiedError{i18n.Errorf("the attestation is too large")}
 	}
 	return verifyBundle(data, "refs/tags/"+r.Tag, name, digest)
 }
@@ -185,14 +190,14 @@ const (
 func verifyBundle(data []byte, ref, name, digest string) error {
 	var b sigBundle
 	if err := json.Unmarshal(data, &b); err != nil {
-		return unverifiedf("the attestation cannot be read: %w", err)
+		return UnverifiedError{i18n.Errorf("the attestation cannot be read: %w", err)}
 	}
 	if !slices.Contains(bundleTypes, b.MediaType) {
-		return unverifiedf("unknown kind of attestation %q", b.MediaType)
+		return UnverifiedError{i18n.Errorf("unknown kind of attestation %q", b.MediaType)}
 	}
 	env := b.DsseEnvelope
 	if env == nil || len(env.Signatures) != 1 {
-		return unverifiedf("the attestation has no signed statement")
+		return UnverifiedError{i18n.Errorf("the attestation has no signed statement")}
 	}
 	leaf, err := leafOf(&b)
 	if err != nil {
@@ -206,28 +211,28 @@ func verifyBundle(data []byte, ref, name, digest string) error {
 		Roots: trust.Roots, Intermediates: trust.Intermediates, CurrentTime: at,
 		KeyUsages: []x509.ExtKeyUsage{x509.ExtKeyUsageCodeSigning},
 	}); err != nil {
-		return unverifiedf("the certificate does not come from Sigstore: %w", err)
+		return UnverifiedError{i18n.Errorf("the certificate does not come from Sigstore: %w", err)}
 	}
 	if err := identity(leaf, ref); err != nil {
 		return err
 	}
 	key, ok := leaf.PublicKey.(*ecdsa.PublicKey)
 	if !ok {
-		return unverifiedf("the certificate has no ECDSA key")
+		return UnverifiedError{i18n.Errorf("the certificate has no ECDSA key")}
 	}
 	h := sha256.Sum256(pae(env.PayloadType, env.Payload))
 	if !ecdsa.VerifyASN1(key, h[:], env.Signatures[0].Sig) {
-		return unverifiedf("the signature of the statement does not hold")
+		return UnverifiedError{i18n.Errorf("the signature of the statement does not hold")}
 	}
 	if env.PayloadType != inTotoType {
-		return unverifiedf("the statement has the type %q", env.PayloadType)
+		return UnverifiedError{i18n.Errorf("the statement has the type %q", env.PayloadType)}
 	}
 	var st statement
 	if err := json.Unmarshal(env.Payload, &st); err != nil {
-		return unverifiedf("the statement cannot be read: %w", err)
+		return UnverifiedError{i18n.Errorf("the statement cannot be read: %w", err)}
 	}
 	if st.Type != statementV1 || st.PredicateType != slsaProvV1 {
-		return unverifiedf("the statement is no build provenance (%s, %s)", st.Type, st.PredicateType)
+		return UnverifiedError{i18n.Errorf("the statement is no build provenance (%s, %s)", st.Type, st.PredicateType)}
 	}
 	other := ""
 	for _, s := range st.Subject {
@@ -240,9 +245,9 @@ func verifyBundle(data []byte, ref, name, digest string) error {
 		other = s.Name
 	}
 	if other != "" {
-		return unverifiedf("the attestation has this download under another name (%s)", other)
+		return UnverifiedError{i18n.Errorf("the attestation has this download under another name (%s)", other)}
 	}
-	return unverifiedf("the attestation is not about this download")
+	return UnverifiedError{i18n.Errorf("the attestation is not about this download")}
 }
 
 // leafOf returns the signing certificate of b.
@@ -255,11 +260,11 @@ func leafOf(b *sigBundle) (*x509.Certificate, error) {
 		raw = m.X509CertificateChain.Certificates[0].RawBytes
 	}
 	if raw == nil {
-		return nil, unverifiedf("the attestation has no certificate")
+		return nil, UnverifiedError{i18n.Errorf("the attestation has no certificate")}
 	}
 	c, err := x509.ParseCertificate(raw)
 	if err != nil {
-		return nil, unverifiedf("the certificate cannot be read: %w", err)
+		return nil, UnverifiedError{i18n.Errorf("the certificate cannot be read: %w", err)}
 	}
 	return c, nil
 }
@@ -271,44 +276,44 @@ func leafOf(b *sigBundle) (*x509.Certificate, error) {
 func logged(b *sigBundle, leaf *x509.Certificate) (time.Time, error) {
 	der, err := x509.MarshalPKIXPublicKey(trust.Rekor)
 	if err != nil {
-		return time.Time{}, unverifiedf("the key of the log: %w", err)
+		return time.Time{}, UnverifiedError{i18n.Errorf("the key of the log: %w", err)}
 	}
 	logID := sha256.Sum256(der)
 	env := b.DsseEnvelope
 	payload := sha256.Sum256(env.Payload)
-	var last error = unverified{errors.New("the attestation is not in the transparency log")}
+	var last error = UnverifiedError{i18n.Errorf("the attestation is not in the transparency log")}
 	for _, e := range b.VerificationMaterial.TlogEntries {
 		if !bytes.Equal(e.LogID.KeyID, logID[:]) {
 			continue
 		}
 		if e.KindVersion.Kind != "dsse" || e.KindVersion.Version != "0.0.1" {
-			last = unverifiedf("unknown kind of log entry %s %s", e.KindVersion.Kind, e.KindVersion.Version)
+			last = UnverifiedError{i18n.Errorf("unknown kind of log entry %s %s", e.KindVersion.Kind, e.KindVersion.Version)}
 			continue
 		}
 		at, err := strconv.ParseInt(e.IntegratedTime, 10, 64)
 		if err != nil {
-			last = unverifiedf("the time of the log entry: %w", err)
+			last = UnverifiedError{i18n.Errorf("the time of the log entry: %w", err)}
 			continue
 		}
 		index, err := strconv.ParseInt(e.LogIndex, 10, 64)
 		if err != nil {
-			last = unverifiedf("the index of the log entry: %w", err)
+			last = UnverifiedError{i18n.Errorf("the index of the log entry: %w", err)}
 			continue
 		}
 		if e.InclusionPromise == nil {
-			last = unverifiedf("the log entry has no signed entry timestamp")
+			last = UnverifiedError{i18n.Errorf("the log entry has no signed entry timestamp")}
 			continue
 		}
 		set := fmt.Sprintf(`{"body":%q,"integratedTime":%d,"logID":%q,"logIndex":%d}`,
 			base64.StdEncoding.EncodeToString(e.CanonicalizedBody), at, hex.EncodeToString(logID[:]), index)
 		h := sha256.Sum256([]byte(set))
 		if !ecdsa.VerifyASN1(trust.Rekor, h[:], e.InclusionPromise.SignedEntryTimestamp) {
-			last = unverifiedf("the signed entry timestamp of the log does not hold")
+			last = UnverifiedError{i18n.Errorf("the signed entry timestamp of the log does not hold")}
 			continue
 		}
 		var body dsseBody
 		if err := json.Unmarshal(e.CanonicalizedBody, &body); err != nil {
-			last = unverifiedf("the log entry cannot be read: %w", err)
+			last = UnverifiedError{i18n.Errorf("the log entry cannot be read: %w", err)}
 			continue
 		}
 		if body.Kind != "dsse" || body.APIVersion != "0.0.1" ||
@@ -316,12 +321,12 @@ func logged(b *sigBundle, leaf *x509.Certificate) (time.Time, error) {
 			body.Spec.PayloadHash.Value != hex.EncodeToString(payload[:]) ||
 			len(body.Spec.Signatures) != 1 ||
 			!bytes.Equal(body.Spec.Signatures[0].Signature, env.Signatures[0].Sig) {
-			last = unverifiedf("the log entry is not about this statement")
+			last = UnverifiedError{i18n.Errorf("the log entry is not about this statement")}
 			continue
 		}
 		p, _ := pem.Decode(body.Spec.Signatures[0].Verifier)
 		if p == nil || !bytes.Equal(p.Bytes, leaf.Raw) {
-			last = unverifiedf("the log entry has another certificate")
+			last = UnverifiedError{i18n.Errorf("the log entry has another certificate")}
 			continue
 		}
 		return time.Unix(at, 0), nil
@@ -333,10 +338,10 @@ func logged(b *sigBundle, leaf *x509.Certificate) (time.Time, error) {
 // trust's workflow in trust's repository, on the Git ref.
 func identity(leaf *x509.Certificate, ref string) error {
 	if v := extension(leaf, oidIssuer); v != githubIssuer {
-		return unverifiedf("the certificate was not issued for GitHub Actions (%q)", v)
+		return UnverifiedError{i18n.Errorf("the certificate was not issued for GitHub Actions (%q)", v)}
 	}
 	if v := extension(leaf, oidRepo); v != trust.Repo {
-		return unverifiedf("the release was built in another repository (%q)", v)
+		return UnverifiedError{i18n.Errorf("the release was built in another repository (%q)", v)}
 	}
 	prefix := trust.Repo + "/" + trust.Workflow + "@"
 	other := ""
@@ -351,9 +356,9 @@ func identity(leaf *x509.Certificate, ref string) error {
 		other = got
 	}
 	if other != "" {
-		return unverifiedf("the attestation is for %s, not for %s", other, ref)
+		return UnverifiedError{i18n.Errorf("the attestation is for %s, not for %s", other, ref)}
 	}
-	return unverifiedf("the release was built by another workflow (%v)", leaf.URIs)
+	return UnverifiedError{i18n.Errorf("the release was built by another workflow (%v)", leaf.URIs)}
 }
 
 // extension returns the string value of the extension id of c; "" if c

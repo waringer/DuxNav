@@ -186,7 +186,7 @@ func (u *Window) setPanelEvents(gtx layout.Context) {
 		u.showBackups(false)
 		return
 	}
-	off := u.settingsLocked != ""
+	off := u.settingsLocked != nil
 	// While a key is recorded, only × leaves the key page.
 	p.pages.Off = u.keyPanel.show && u.keyPanel.mode != keyView
 	p.search.Off = p.pages.Off
@@ -226,11 +226,11 @@ func (u *Window) setPanelEvents(gtx layout.Context) {
 			if a := setActions[k]; p.actions[k].Clicked(gtx) && !p.actionOff[k] {
 				if a.run != nil {
 					a.run(gtx, u)
-					continue
+				} else {
+					u.runButton(gtx, a.line)
 				}
-				u.runButton(gtx, a.line)
 				if !p.show {
-					return // Diagnostics FOLDER
+					return // it shows a folder
 				}
 			}
 			continue

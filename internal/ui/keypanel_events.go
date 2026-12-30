@@ -9,6 +9,7 @@ import (
 	"gioui.org/layout"
 	"gioui.org/op"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -136,7 +137,7 @@ func (u *Window) keyPanelEvents(gtx layout.Context) {
 	u.completeKeyCell(gtx)
 	if clicked != nil && !p.edit.on {
 		for i, k := range p.shown {
-			if r := p.rows[k]; r.area == clicked.area && r.key == clicked.key && r.source == clicked.source {
+			if r := p.rows[k]; r.sameKey(*clicked) && r.source == clicked.source {
 				p.setCursor(i)
 				break
 			}
@@ -278,9 +279,12 @@ func (p *keyPanel) keyFilters(tag event.Tag, keys []binding) []event.Filter {
 	}
 	if p.edit.on {
 		// The area cell: choose with the menu or a letter, move with the arrows.
-		fs = append(fs, k(key.NameLeftArrow), k(key.NameRightArrow), k(key.NameSpace), k("L"), k("T"), k("K"), k("M"),
+		fs = append(fs, k(key.NameLeftArrow), k(key.NameRightArrow), k(key.NameSpace),
 			key.Filter{Focus: tag, Name: key.NameDownArrow, Required: key.ModAlt},
 			key.Filter{Focus: tag, Name: key.NameTab, Optional: key.ModShift})
+		for _, sec := range pageSections[pageKeys] {
+			fs = append(fs, k(areaLetter(sec)))
+		}
 	}
 	if p.mode != keyView {
 		const all = key.ModCtrl | key.ModAlt | key.ModShift | key.ModCommand | key.ModSuper
@@ -293,7 +297,7 @@ func (p *keyPanel) keyFilters(tag event.Tag, keys []binding) []event.Filter {
 // keyEditable reports whether the keys can be changed now.
 func (u *Window) keyEditable() bool {
 	p := &u.keyPanel
-	return u.keymapState.locked == "" && p.mode == keyView && !p.edit.on
+	return u.keymapState.locked == nil && p.mode == keyView && !p.edit.on
 }
 
 // hasDefault reports whether a default key of the section is on c.
@@ -328,7 +332,7 @@ func (u *Window) keyContextMenu(pos image.Point) {
 		labels = mousePanelButtons
 	}
 	for act, label := range labels {
-		u.pageItem(&b, dwidget.MenuItem{Label: label}, u.keys.keys, "Keymap "+keyPanelArgs[act])
+		u.pageItem(&b, dwidget.MenuItem{Label: i18n.T(label)}, u.keys.keys, "Keymap "+keyPanelArgs[act])
 	}
 	u.openMenu(&b, pos)
 }
@@ -337,7 +341,7 @@ func (u *Window) keyContextMenu(pos image.Point) {
 // for no row in particular (keyAddFree).
 func (u *Window) keyFreeMenu(pos image.Point) {
 	var b menuBuilder
-	b.add(dwidget.MenuItem{Label: keyPanelButtons[keyActAdd], Shortcut: shortcutIn(u.keys.keys, "Keymap "+keyPanelArgs[keyActAdd]),
+	b.add(dwidget.MenuItem{Label: i18n.T(keyPanelButtons[keyActAdd]), Shortcut: shortcutIn(u.keys.keys, "Keymap "+keyPanelArgs[keyActAdd]),
 		Disabled: !u.keyActionEnabled(keyActAdd)}, func(layout.Context) { u.keyAddFree(pos) })
 	u.openMenu(&b, pos)
 }
@@ -352,12 +356,12 @@ func (u *Window) keyAddFree(pos image.Point) {
 	}
 	if p.page == pageMouse {
 		u.targetMenu(pos, "", false, func(t mouseTarget) {
-			p.target = keyRow{area: t.label, sec: "mouse", target: t.name}
+			p.target = keyRow{area: i18n.T(t.label), sec: "mouse", target: t.name}
 			u.startCapture(true)
 		})
 		return
 	}
-	p.target = keyRow{area: "List", sec: "list"}
+	p.target = keyRow{area: areaOf("list"), sec: "list"}
 	u.startCapture(true)
 	u.invalidate()
 }
@@ -395,12 +399,12 @@ func (u *Window) keyPanelAction(gtx layout.Context, act int) {
 	case keyActAdd:
 		if p.page == pageMouse { // the target first, then the click
 			u.targetMenu(p.cellPoint(gtx, u.th, p.cursor, keyColArea), r.target, false, func(t mouseTarget) {
-				p.target = keyRow{area: t.label, sec: "mouse", target: t.name}
+				p.target = keyRow{area: i18n.T(t.label), sec: "mouse", target: t.name}
 				u.startCapture(true)
 			})
 			break
 		}
-		p.target = keyRow{area: "List", sec: "list"}
+		p.target = keyRow{area: areaOf("list"), sec: "list"}
 		if ok {
 			p.target = keyRow{area: r.area, sec: r.sec}
 		}
@@ -413,7 +417,7 @@ func (u *Window) keyPanelAction(gtx layout.Context, act int) {
 	case keyActEdit:
 		u.startRowEdit(gtx, r, keyColCommand)
 	case keyActRemove:
-		u.editKeys(r.area, r.key, func() {
+		u.editKeys(r.sec, r.name(), func() {
 			e := u.entriesOf(r.sec)
 			if r.source == keySrcError {
 				delete(e, r.entry)
@@ -422,7 +426,7 @@ func (u *Window) keyPanelAction(gtx layout.Context, act int) {
 			freeKey(e, sectionDefaults(r.sec), r.combo)
 		})
 	case keyActReset:
-		u.editKeys(r.area, r.key, func() { resetKey(u.entriesOf(r.sec), r.combo) })
+		u.editKeys(r.sec, r.name(), func() { resetKey(u.entriesOf(r.sec), r.combo) })
 	}
 	u.invalidate()
 }

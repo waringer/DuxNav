@@ -16,6 +16,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 )
@@ -583,7 +584,7 @@ func (b *Toolbar) Layout(gtx layout.Context, th *theme.Theme, items []ToolButton
 	case clicked.Index != -1 || hovered == 0 || b.press.active:
 		hovered = 0
 	case i == len(items):
-		tip, r = "More buttons", b.moreR
+		tip, r = i18n.T("More buttons"), b.moreR
 	default:
 		tip, r = items[i].Tip, b.rects[i]
 	}

@@ -1,0 +1,473 @@
+== keyboard titles
+
+Area
+Key
+Command
+Source
+
+== keyboard rows
+
+Keys | Ctrl+, | Settings | default
+Keys | Ctrl+D | Go UP | error: only Keymap, Toolbars and Settings commands in the key panel
+Keys | Ctrl+R | Keymap RESET | default
+Keys | Ctrl+Shift+B | Toolbars | default
+Keys | Del | Keymap REMOVE | default
+Keys | Enter | Keymap CHANGE | default
+Keys | F2 | Keymap EDIT | default
+Keys | Ins | Keymap ADD | default
+Keys | Shift+F10 | Keymap MENU | default
+Keys | Up | Keymap EDIT | error: fixed in the key panel (cursor, filter)
+List |  | Go UP | error: no key
+List | ++Q | Go UP | error: empty modifier
+List | Alt+Left | Go BACK | default
+List | Alt+Right | Go FORWARD | default
+List | Alt+Shift+Left | Tab MOVE=left | default
+List | Alt+Shift+Right | Tab MOVE=right | default
+List | Alt+Up | Go UP | default
+List | Back | Go BACK | default
+List | Backspace | Go UP | default
+List | Ctrl+ | Go UP | error: no key after the modifiers
+List | Ctrl+, | Settings | default
+List | Ctrl+A | Select ALL | default
+List | Ctrl+Alt | Go UP | error: no key after Alt
+List | Ctrl+Alt+S | Sizes | default
+List | Ctrl+C | Clipboard COPY | default
+List | Ctrl+Ctrl+Q | Go UP | error: Ctrl given twice
+List | Ctrl+D | Favorite TOGGLE | default
+List | Ctrl+Down | Cursor DOWN KEEPSEL | default
+List | Ctrl+E | Set TREE=toggle | keymap.json
+List | Ctrl+End | Cursor END KEEPSEL | default
+List | Ctrl+F | Search PANEL | default
+List | Ctrl+F9 | Set HORIZONTAL=toggle | default
+List | Ctrl+Foo | Go UP | error: unknown key "Foo"
+List | Ctrl+H | Set HIDDEN=toggle | default
+List | Ctrl+Home | Cursor HOME KEEPSEL | default
+List | Ctrl+I | Select INVERT | default
+List | Ctrl+Ins | Clipboard COPY | default
+List | Ctrl+J | Go UP | error: the same key as "ctrl+j"
+List | ctrl+j | Go UP | error: the same key as "Ctrl+J"
+List | Ctrl+J | Jobs | default
+List | Ctrl+K | Keymap | default
+List | Ctrl+L | Focus PATH | default
+List | Ctrl+Left | Cursor LEFT KEEPSEL | default
+List | Ctrl+Minus | Select PROMPT DESELECT | default
+List | Ctrl+N | CreateFolder | default
+List | Ctrl+PgDn | Cursor PAGEDOWN KEEPSEL | default
+List | Ctrl+PgUp | Cursor PAGEUP KEEPSEL | default
+List | Ctrl+Plus | Select PROMPT | default
+List | Ctrl+Q | Foo | error: unknown command "Foo" at 1
+List | Ctrl+Right | Cursor RIGHT KEEPSEL | default
+List | Ctrl+Shift+1 | Set VIEW=xlarge | default
+List | Ctrl+Shift+2 | Set VIEW=large | default
+List | Ctrl+Shift+3 | Set VIEW=medium | default
+List | Ctrl+Shift+4 | Set VIEW=power | default
+List | Ctrl+Shift+5 | Set VIEW=list | default
+List | Ctrl+Shift+6 | Set VIEW=details | default
+List | Ctrl+Shift+B | Toolbars | default
+List | Ctrl+Shift+Down | Cursor DOWN EXTEND KEEPSEL | default
+List | Ctrl+Shift+E | Focus TREE | default
+List | Ctrl+Shift+End | Cursor END EXTEND KEEPSEL | default
+List | Ctrl+Shift+F | Filter PANEL | default
+List | Ctrl+Shift+H | Set SYSTEM=toggle | default
+List | Ctrl+Shift+Home | Cursor HOME EXTEND KEEPSEL | default
+List | Ctrl+Shift+Left | Cursor LEFT EXTEND KEEPSEL | default
+List | Ctrl+Shift+P | CommandLine | default
+List | Ctrl+Shift+PgDn | Cursor PAGEDOWN EXTEND KEEPSEL | default
+List | Ctrl+Shift+PgUp | Cursor PAGEUP EXTEND KEEPSEL | default
+List | Ctrl+Shift+Q | Tab QUESTION | default
+List | Ctrl+Shift+Right | Cursor RIGHT EXTEND KEEPSEL | default
+List | Ctrl+Shift+S | Select SAMEASOTHER | default
+List | Ctrl+Shift+Tab | Tab PREV | default
+List | Ctrl+Shift+Up | Cursor UP EXTEND KEEPSEL | default
+List | Ctrl+Shift+V | Clipboard PASTELINK | default
+List | Ctrl+Space | Select TOGGLE | default
+List | Ctrl+T | Tab DUPLICATE | default
+List | Ctrl+Tab | Tab NEXT | default
+List | Ctrl+Up | Cursor UP KEEPSEL | default
+List | Ctrl+V | Clipboard PASTE | default
+List | Ctrl+W | Tab CLOSE | default
+List | Ctrl+X | Clipboard CUT | default
+List | Ctrl+Z | Undo | default
+List | Del | Delete | default
+List | Down | Cursor DOWN | default
+List | End | Cursor END | default
+List | Enter | Open | default
+List | Esc | Go UP | error: fixed in the list (filter, sizes, panels, selection)
+List | F1 | About | default
+List | F12 |  | removed
+List | F2 | Rename | default
+List | F3 | Set VIEWER=toggle | default
+List | F4 | Focus PATH | default
+List | F5 | Go REFRESH | default
+List | F8 | Set TREE=toggle | removed
+List | F9 | Set DUAL=toggle | default
+List | Home | Cursor HOME | default
+List | Hyper+Q | Go UP | error: unknown modifier "Hyper"
+List | Left | Cursor LEFT | default
+List | Nowhere Click | Go UP | error: unknown click target "Nowhere" (ListEntry, ListBackground, TreeFolder, TreeBackground, Tab, TabBar, Back, Forward, Up, Refresh, Favorites, Lister)
+List | PgDn | Cursor PAGEDOWN | default
+List | PgUp | Cursor PAGEUP | default
+List | Q | Go UP | error: types text (filter, jump): needs Ctrl or Alt
+List | Right | Cursor RIGHT | default
+List | Shift+Del | Delete PERMANENT | default
+List | Shift+Down | Cursor DOWN EXTEND | default
+List | Shift+End | Cursor END EXTEND | default
+List | Shift+F10 | ContextMenu | default
+List | Shift+F2 | Rename PANEL | default
+List | Shift+F3 | Set VIEWERMODE=cycle | default
+List | Shift+Home | Cursor HOME EXTEND | default
+List | Shift+Ins | Clipboard PASTE | default
+List | Shift+Left | Cursor LEFT EXTEND | default
+List | Shift+PgDn | Cursor PAGEDOWN EXTEND | default
+List | Shift+PgUp | Cursor PAGEUP EXTEND | default
+List | Shift+Right | Cursor RIGHT EXTEND | default
+List | Shift+Up | Cursor UP EXTEND | default
+List | Tab | Focus OTHER | default
+List | Tab MiddleClick | Go UP | error: a mouse click: belongs to the section mouse
+List | Tab Triple Click | Go UP | error: unknown click "Triple Click" (Click, Double click, Middle click, Right click, Button 4, Button 5)
+List | Up | Cursor UP | default
+Menus | Alt+Down | Toolbars DOWN | default
+Menus | Alt+Up | Toolbars UP | default
+Menus | Ctrl+, | Settings | default
+Menus | Ctrl+D | Go UP | error: only Keymap, Toolbars and Settings commands in the pages Toolbars and Context menu
+Menus | Ctrl+K | Keymap | default
+Menus | Ctrl+L | Toolbars COMMANDS | default
+Menus | Ctrl+Shift+B | Toolbars | default
+Menus | Del | Toolbars REMOVE | default
+Menus | Enter | Toolbars EDIT | default
+Menus | F2 | Toolbars EDIT | default
+Menus | Ins | Toolbars ADD | default
+Menus | Left | Toolbars EDIT | error: fixed in the page (cursor, filter)
+Menus | Shift+F10 | Toolbars MENU | default
+Tree | Ctrl+, | Settings | default
+Tree | Ctrl+D | Favorite TOGGLE | default
+Tree | Ctrl+J | Jobs | default
+Tree | Ctrl+K | Keymap | default
+Tree | Ctrl+Shift+B | Toolbars | default
+Tree | Ctrl+Shift+E | Focus LIST | default
+Tree | Del | Tree DELETE | default
+Tree | Down | Cursor DOWN | default
+Tree | End | Cursor END | default
+Tree | Enter | Tree OPEN | default
+Tree | Esc | Focus LIST | default
+Tree | F1 | About | default
+Tree | F2 | Tree RENAME | default
+Tree | F3 | Set VIEWER=toggle | default
+Tree | F5 | Tree REFRESH | default
+Tree | F8 | Set TREE=toggle | default
+Tree | Home | Cursor HOME | default
+Tree | Left | Cursor LEFT | default
+Tree | PgDn | Cursor PAGEDOWN | default
+Tree | PgUp | Cursor PAGEUP | default
+Tree | Right | Cursor RIGHT | default
+Tree | Shift+Del | Tree DELETE PERMANENT | default
+Tree | Shift+F10 | ContextMenu | default
+Tree | Shift+F3 | Set VIEWERMODE=cycle | default
+Tree | Tab | Focus LIST | default
+Tree | Up | Cursor UP | default
+
+== keyboard drawn
+
+Up
+Cursor UP
+default
+Change key
+Edit
+Add
+Remove
+Reset
+
+== keyboard menu
+
+Change key | Enter
+Edit | F2
+Add | Ins
+Remove | Del
+Reset | Ctrl+R
+
+== keyboard free menu
+
+Add | Ins
+
+== keyboard areas
+
+List | 
+Tree | 
+Keys | 
+Menus | 
+
+== keyboard hint
+
+25 entries of keymap.json have errors (shown in red); they are skipped.
+
+== keyboard status
+
+158 of 158 keys
+
+== change key
+
+Press the new key for "Focus PATH" (List).
+Now: Ctrl+L
+Esc cancels.
+
+== change key J
+
+Press the new key for "Focus PATH" (List).
+Now: Ctrl+L
+J types text (filter, jump): needs Ctrl or Alt.
+Esc cancels.
+
+== change key Win+J
+
+Press the new key for "Focus PATH" (List).
+Now: Ctrl+L
+the Windows key cannot be bound.
+Esc cancels.
+
+== change key Ctrl+C
+
+Ctrl+C runs "Clipboard COPY".
+Enter replaces it; or press another key.
+Esc cancels.
+
+== add key
+
+Press the key to add (List).
+Esc cancels.
+
+== key "=" ""
+
+no key
+
+== key "Ctrl+Foo" ""
+
+unknown key "Foo"
+
+== key "Foo+J" ""
+
+unknown modifier "Foo"
+
+== key "Ctrl+Ctrl+J" ""
+
+Ctrl given twice
+
+== key "Ctrl+" ""
+
+no key after the modifiers
+
+== key "Ctrl+Alt" ""
+
+no key after Alt
+
+== key "J" ""
+
+types text (filter, jump): needs Ctrl or Alt
+
+== key "Esc" ""
+
+fixed in the list (filter, sizes, panels, selection)
+
+== key "Ctrl+C" ""
+
+Ctrl+C runs "Clipboard COPY". Enter again replaces it.
+
+== key "Tab MiddleClick" ""
+
+a mouse click: belongs to the section mouse
+
+== key "" "="
+
+no command
+
+== key "" "Foo"
+
+unknown command "Foo" at 1
+
+== key of the page "" "Go UP"
+
+only Keymap, Toolbars and Settings commands in the key panel
+
+== key of the page "Up" ""
+
+fixed in the key panel (cursor, filter)
+
+== key of the menus "" "Go UP"
+
+only Keymap, Toolbars and Settings commands in the pages Toolbars and Context menu
+
+== key of the menus "Left" ""
+
+fixed in the page (cursor, filter)
+
+== mouse titles
+
+Area
+Click
+Command
+Source
+
+== mouse rows
+
+Back ← | Click | Go BACK | default
+Back ← | Right click | Go BACK MENU | removed
+Favorites ★ | Click | Favorite MENU | default
+Favorites ★ | Right click | Favorite TOGGLE | default
+Forward → | Click | Go FORWARD | default
+Forward → | Right click | Go FORWARD MENU | default
+List background | Right click | ContextMenu | default
+List background | Shift+Right click | ContextMenu EXTENDED | default
+List entry | Click | Go UP | error: Click on List entry is fixed (selection)
+List entry | Double click | Open | default
+List entry | Middle click | Open NEWTAB BACKGROUND | default
+List entry | Right click | ContextMenu | default
+List entry | Shift+Right click | ContextMenu EXTENDED | default
+Lister | Button 4 | Go BACK | default
+Lister | Button 5 | Go FORWARD | default
+Nowhere | Click | Go UP | error: unknown click target "Nowhere" (ListEntry, ListBackground, TreeFolder, TreeBackground, Tab, TabBar, Back, Forward, Up, Refresh, Favorites, Lister)
+Refresh ⟳ | Click | Go REFRESH | default
+Tab | Click | Go UP | error: Click on Tab is fixed (select, drag)
+Tab | Ctrl+Middle click | Go UP | keymap.json
+Tab | Middle click | Tab CLOSE | default
+Tab | Right click | ContextMenu TAB | default
+Tab | Triple | Go UP | error: unknown click "Triple" (Click, Double click, Middle click, Right click, Button 4, Button 5)
+Tab bar | Double click | Tab NEW | default
+Tab bar | Right click | ContextMenu TAB | default
+Tree background | Click | Go UP | error: Click on Tree background cannot be bound (possible: Middle click, Right click, Button 4, Button 5)
+Tree background | Right click | ContextMenu | default
+Tree background | Shift+Right click | ContextMenu EXTENDED | default
+Tree folder | Click | Tree OPEN | default
+Tree folder | Double click | Tree TOGGLE | default
+Tree folder | Middle click | Tree OPEN NEWTAB BACKGROUND | default
+Tree folder | Right click | ContextMenu | default
+Tree folder | Shift+Right click | ContextMenu EXTENDED | default
+Up ↑ | Click | Go UP | default
+Up ↑ | Ctrl+Up | Go UP | error: unknown click "Up" (Click, Double click, Middle click, Right click, Button 4, Button 5)
+
+== mouse drawn
+
+Ctrl+Up
+Go UP
+error: unknown click "Up" (Click, Double click, Middle click, Right click, Button 4, Button 5)
+Change click
+Edit
+Add
+Remove
+Reset
+
+== mouse menu
+
+Change click | Enter
+Edit | F2
+Add | Ins
+Remove | Del
+Reset | Ctrl+R
+
+== mouse free menu
+
+Add | Ins
+
+== mouse areas
+
+List entry | 
+List background | 
+Tree folder | 
+Tree background | 
+Tab | 
+Tab bar | 
+Back ← | 
+Forward → | 
+Up ↑ | 
+Refresh ⟳ | 
+Favorites ★ | 
+Lister | 
+
+== mouse hint
+
+25 entries of keymap.json have errors (shown in red); they are skipped.
+
+== mouse status
+
+34 of 34 clicks
+
+== change click
+
+Click into the field for "Tab CLOSE" (Tab).
+Now: Middle click
+Possible: Double click, Middle click, Right click, Button 4, Button 5; with Ctrl, Alt, Shift.
+Esc cancels.
+
+== change click J
+
+Click into the field for "Tab CLOSE" (Tab).
+Now: Middle click
+Possible: Double click, Middle click, Right click, Button 4, Button 5; with Ctrl, Alt, Shift.
+Keys do not count here: click into the field.
+Esc cancels.
+
+== change click waits
+
+Click into the field for "Tab CLOSE" (Tab).
+Now: Middle click
+Possible: Double click, Middle click, Right click, Button 4, Button 5; with Ctrl, Alt, Shift.
+Click… click again for a double click.
+Esc cancels.
+
+== change click Ctrl+Click
+
+Click into the field for "Tab CLOSE" (Tab).
+Now: Middle click
+Possible: Double click, Middle click, Right click, Button 4, Button 5; with Ctrl, Alt, Shift.
+Ctrl+Click on Tab is fixed (select, drag).
+Esc cancels.
+
+== change click RightClick
+
+Right click on Tab runs "ContextMenu TAB".
+Enter replaces it; or click again.
+Esc cancels.
+
+== change click drawn
+
+Right click on Tab runs "ContextMenu TAB".
+Enter replaces it; or click again.
+Esc cancels.
+Click here
+
+== add click
+
+Click into the field to add a click on Tab.
+Possible: Double click, Middle click, Right click, Button 4, Button 5; with Ctrl, Alt, Shift.
+Esc cancels.
+
+== add click Click
+
+Click into the field to add a click on Tab.
+Possible: Middle click, Right click, Button 4, Button 5; with Ctrl, Alt, Shift.
+Click on Tree background cannot be bound (possible: Middle click, Right click, Button 4, Button 5).
+Esc cancels.
+
+== click "=" ""
+
+no click
+
+== click "Triple click" ""
+
+unknown click "Triple click" (Click, Double click, Middle click, Right click, Button 4, Button 5)
+
+== click "Foo+Right click" ""
+
+unknown modifier "Foo"
+
+== click "Click" ""
+
+Click on Tab is fixed (select, drag)
+
+== click "Right click" ""
+
+Right click on Tab runs "ContextMenu TAB". Enter again replaces it.
+
+== comments, one error
+
+keymap.json has comments or trailing commas; they are lost when a key is changed here.
+1 entry of keymap.json has an error (shown in red); it is skipped.
+

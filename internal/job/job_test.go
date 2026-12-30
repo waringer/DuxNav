@@ -902,10 +902,10 @@ func TestForget(t *testing.T) {
 
 func TestErrorMessage(t *testing.T) {
 	e := Error{Path: `C:\a\x.txt`, Err: &fs.PathError{Op: "open", Path: `C:\a\x.txt`, Err: errors.New("in use")}}
-	if m := e.Message(); m != "in use" {
+	if m := e.Reason().Error(); m != "in use" {
 		t.Errorf("message %q repeats the path", m)
 	}
-	if m := (Error{Path: "x", Err: fs.ErrPermission}).Message(); m != "Access denied" {
+	if m := (Error{Path: "x", Err: fs.ErrPermission}).Reason().Error(); m != "Access denied" {
 		t.Errorf("message %q", m)
 	}
 }

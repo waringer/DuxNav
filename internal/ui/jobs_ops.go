@@ -10,6 +10,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform/clip"
 	"github.com/waringer/DuxNav/internal/ui/widget"
@@ -54,7 +55,7 @@ func (u *Window) clipPaths(paths []string, cut bool, kinds clipKinds) {
 		return func(late bool) {
 			if err != nil {
 				if !late { // else reported
-					u.showError("Clipboard", err.Error())
+					u.showError(i18n.T("Clipboard"), i18n.ErrText(err))
 				}
 				return
 			}
@@ -106,7 +107,7 @@ func (u *Window) paste(l *app.Lister, dest string) {
 			switch {
 			case late: // reported; nobody waits for it any more
 			case err != nil:
-				u.showError("Clipboard", err.Error())
+				u.showError(i18n.T("Clipboard"), i18n.ErrText(err))
 			default:
 				u.addJob(spec, f)
 			}
@@ -132,7 +133,7 @@ func (u *Window) pasteLinks(l *app.Lister, dest string, typ job.LinkType, relati
 			switch {
 			case late: // reported
 			case err != nil:
-				u.showError("Clipboard", err.Error())
+				u.showError(i18n.T("Clipboard"), i18n.ErrText(err))
 			default:
 				u.addJob(job.Spec{Kind: job.Link, LinkType: typ, Relative: relative, Sources: paths, Dest: dest}, jobFollow{l: l, dir: dest})
 			}
@@ -146,20 +147,20 @@ func (u *Window) remove(l *app.Lister, paths []string, permanent bool) {
 	if len(paths) == 0 {
 		return
 	}
-	what := fmt.Sprintf("%d items", len(paths))
-	if len(paths) == 1 {
-		what = "\"" + filepath.Base(paths[0]) + "\""
-	}
 	if !permanent {
 		recycle := func() { u.addJob(job.Spec{Kind: job.Recycle, Sources: paths}, jobFollow{l: l}) }
 		if !u.settings.Lister.ConfirmRecycle {
 			recycle()
 			return
 		}
+		text := i18n.N(len(paths), "Move %d item to the recycle bin?", "Move %d items to the recycle bin?", len(paths))
+		if len(paths) == 1 {
+			text = i18n.Tf("Move \"%s\" to the recycle bin?", filepath.Base(paths[0]))
+		}
 		u.askTab(l, widget.Dialog{
-			Title:   "Move to recycle bin",
-			Text:    fmt.Sprintf("Move %s to the recycle bin?", what),
-			Buttons: []string{"Move", "Cancel"},
+			Title:   i18n.T("Move to recycle bin"),
+			Text:    text,
+			Buttons: []string{i18n.T("Move"), i18n.T("Cancel")},
 			Cancel:  1,
 		}, 1, func(r widget.DialogResult) {
 			if r.Button == 0 {
@@ -168,14 +169,26 @@ func (u *Window) remove(l *app.Lister, paths []string, permanent bool) {
 		})
 		return
 	}
+	u.askDelete(l, len(paths), filepath.Base(paths[0]), func() {
+		u.addJob(job.Spec{Kind: job.Delete, Sources: paths}, jobFollow{l: l})
+	})
+}
+
+// askDelete asks in l whether to delete n entries permanently, the only one
+// of them being name, and then calls yes.
+func (u *Window) askDelete(l *app.Lister, n int, name string, yes func()) {
+	text := i18n.N(n, "Permanently delete %d item?\nThis cannot be undone.", "Permanently delete %d items?\nThis cannot be undone.", n)
+	if n == 1 {
+		text = i18n.Tf("Permanently delete \"%s\"?\nThis cannot be undone.", name)
+	}
 	u.askTab(l, widget.Dialog{
-		Title:   "Delete permanently",
-		Text:    fmt.Sprintf("Permanently delete %s?\nThis cannot be undone.", what),
-		Buttons: []string{"Delete", "Cancel"},
+		Title:   i18n.T("Delete permanently"),
+		Text:    text,
+		Buttons: []string{i18n.T("Delete"), i18n.T("Cancel")},
 		Cancel:  1,
 	}, 0, func(r widget.DialogResult) {
 		if r.Button == 0 {
-			u.addJob(job.Spec{Kind: job.Delete, Sources: paths}, jobFollow{l: l})
+			yes()
 		}
 	})
 }
@@ -228,18 +241,18 @@ func (u *Window) newFoldersDialog(l *app.Lister) {
 	if app.IsPseudo(l.Path) {
 		return
 	}
-	u.newFoldersAsk(l, l.Path, u.newFoldersMulti, "New folder", "")
+	u.newFoldersAsk(l, l.Path, u.newFoldersMulti, i18n.T("New folder"), "")
 }
 
 // newFoldersAsk shows the new folders dialog for dest in mode multi, with
 // text (selected) in the field and errMsg (may be empty) below it.
 func (u *Window) newFoldersAsk(l *app.Lister, dest string, multi bool, text, errMsg string) {
 	u.askInit(widget.Dialog{
-		Title:     "New folders",
+		Title:     i18n.T("New folders"),
 		Text:      newFoldersText(multi),
-		Buttons:   []string{"Create", "Cancel"},
+		Buttons:   []string{i18n.T("Create"), i18n.T("Cancel")},
 		Cancel:    1,
-		Option:    "Multiple folders, one per line",
+		Option:    i18n.T("Multiple folders, one per line"),
 		OptionKey: "M",
 		Checked:   multi,
 		OnOption:  u.newFoldersMode,
@@ -278,7 +291,7 @@ func validateFolders(d *widget.Dialog, r widget.DialogResult) string {
 		if n := cutLineBreak(line); !job.BlankName(n) {
 			if err := folderNameError(n); err != nil {
 				if bad == 0 {
-					msg = quoteName(n) + ": " + strings.TrimPrefix(err.Error(), "invalid name: ")
+					msg = i18n.ErrText(badName(n, err))
 					end := start + utf8.RuneCountInString(line)
 					d.SetCaret(end, start) // the line selected
 				}
@@ -288,10 +301,14 @@ func validateFolders(d *widget.Dialog, r widget.DialogResult) string {
 		start += utf8.RuneCountInString(line) + 1
 	}
 	if bad > 1 {
-		msg += fmt.Sprintf(" (+%d more)", bad-1)
+		msg = andMore(msg, bad-1)
 	}
 	return msg
 }
+
+// andMore is the message msg about the first of several names; n are the
+// others.
+func andMore(msg string, n int) string { return i18n.Tf("%s (+%d more)", msg, n) }
 
 // folderNameError checks each part of a name like a\b as the job will.
 func folderNameError(name string) error {
@@ -305,6 +322,15 @@ func folderNameError(name string) error {
 		}
 	}
 	return nil
+}
+
+// badName is err of folderNameError or job.ValidName with name in front in
+// place of "invalid name".
+func badName(name string, err error) error {
+	if ne, ok := errors.AsType[job.NameError](err); ok && ne.Reason != nil {
+		err = ne.Reason
+	}
+	return fmt.Errorf("%s: %w", quoteName(name), err)
 }
 
 // quoteName puts name in quotes for a message (%q would double the
@@ -357,7 +383,7 @@ func failedFolders(dest string, names []string, errs []job.Error) (ff folderFail
 		}
 	}
 	if len(ff.names) > 1 {
-		ff.msg += fmt.Sprintf(" (+%d more)", len(ff.names)-1)
+		ff.msg = andMore(ff.msg, len(ff.names)-1)
 	}
 	return ff, true
 }
@@ -365,25 +391,24 @@ func failedFolders(dest string, names []string, errs []job.Error) (ff folderFail
 // folderErrorText says why name could not be made in dest.
 func folderErrorText(dest, name string, e job.Error) string {
 	if !errors.Is(e.Err, fs.ErrExist) {
-		return quoteName(name) + ": " + e.Message()
+		return quoteName(name) + ": " + i18n.ErrText(e.Reason())
 	}
 	if app.SamePath(e.Path, filepath.Join(dest, name)) {
-		return quoteName(name) + ": a file of this name exists"
+		return i18n.Tf("%s: a file of this name exists", quoteName(name))
 	}
 	in := e.Path
 	if rel, err := filepath.Rel(dest, e.Path); err == nil {
 		in = rel
 	}
-	return quoteName(name) + ": the file " + quoteName(in) + " is in the way"
+	return i18n.Tf("%s: the file %s is in the way", quoteName(name), quoteName(in))
 }
 
 // newFoldersText is the hint of the new folders dialog in one mode.
 func newFoldersText(multi bool) string {
 	if multi {
-		return "One name per line; a name like a\\b creates nested folders.\n" +
-			"Shift+Enter creates them, Ctrl+Enter also opens the first."
+		return i18n.T("One name per line; a name like a\\b creates nested folders.\nShift+Enter creates them, Ctrl+Enter also opens the first.")
 	}
-	return "A name like a\\b creates nested folders.\nCtrl+Enter creates it and opens it."
+	return i18n.T("A name like a\\b creates nested folders.\nCtrl+Enter creates it and opens it.")
 }
 
 // newFoldersMode follows the check box of the new folders dialog: the field

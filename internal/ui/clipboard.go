@@ -1,11 +1,11 @@
 package ui
 
 import (
-	"errors"
 	"runtime"
 	"sync"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/clip"
 )
 
@@ -13,7 +13,7 @@ import (
 // waits for the program that owns the data (a variable for tests).
 var clipPatience = 10 * time.Second
 
-var errClipStuck = errors.New("the clipboard is not responding")
+var errClipStuck = i18n.Errorf("the clipboard is not responding")
 
 // clipQueue runs the blocking clipboard calls (read, write, clear) one
 // after another off the UI thread: OpenClipboard waits up to 200 ms while
@@ -56,7 +56,7 @@ func (u *Window) onClip(run func() (apply func(late bool))) {
 			}
 			return func(late bool) { u.post(func() { apply(late) }) }
 		},
-		failed: func() { u.post(func() { u.showError("Clipboard", errClipStuck.Error()) }) },
+		failed: func() { u.post(func() { u.showError(i18n.T("Clipboard"), i18n.ErrText(errClipStuck)) }) },
 	})
 }
 

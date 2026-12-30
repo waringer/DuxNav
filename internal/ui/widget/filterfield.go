@@ -12,6 +12,7 @@ import (
 	"gioui.org/widget"
 	"gioui.org/widget/material"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 )
@@ -198,6 +199,14 @@ func (f *FilterField) Update(gtx layout.Context) []FilterEvent {
 	return evs
 }
 
+// label is the text at the left.
+func (f *FilterField) label() string {
+	if f.Label != "" {
+		return f.Label
+	}
+	return i18n.T("Filter:")
+}
+
 // Layout draws the field with the label "Filter:" and info at the right,
 // with Clear the button × after it; zero size if it is closed.
 func (f *FilterField) Layout(gtx layout.Context, th *theme.Theme, info string) layout.Dimensions {
@@ -228,10 +237,7 @@ func (f *FilterField) Layout(gtx layout.Context, th *theme.Theme, info string) l
 		size.X -= size.Y // the rest of the field is laid out left of it
 	}
 	pad := gtx.Dp(th.Pad)
-	label := f.Label
-	if label == "" {
-		label = "Filter:"
-	}
+	label := f.label()
 	labelFg, fg := th.Accent, th.Fg
 	if f.Off {
 		labelFg, fg = th.FgOff, th.FgOff

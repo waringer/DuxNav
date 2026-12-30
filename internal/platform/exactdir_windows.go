@@ -8,6 +8,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
@@ -29,7 +30,11 @@ var (
 // right counts: "not found" would make the entry look gone.
 type noPlaceError struct{ cause error }
 
-func (e *noPlaceError) Error() string { return ErrNoPlace.Error() + " (" + e.cause.Error() + ")" }
+func (e *noPlaceError) Error() string   { return e.Text().Error() }
+func (e *noPlaceError) ErrText() string { return i18n.ErrText(e.Text()) }
+
+// Text is what the error says, for i18n.Parts.
+func (e *noPlaceError) Text() error { return i18n.Errorf("%v (%v)", ErrNoPlace, e.cause) }
 
 func (e *noPlaceError) Is(target error) bool {
 	return target == ErrNoPlace || target == fs.ErrPermission && errors.Is(e.cause, fs.ErrPermission)

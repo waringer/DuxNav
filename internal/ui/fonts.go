@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"slices"
 
 	"github.com/go-text/typesetting/fontscan"
@@ -9,6 +8,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/fontlist"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 )
 
@@ -29,6 +29,8 @@ var (
 )
 
 // builtinFont is the bundled font, always there.
+//
+//i18n:skip the name of the font
 const builtinFont = "Go"
 
 // systemFont returns the font family of the system for the UI; the
@@ -59,13 +61,13 @@ func fontFace(s *app.Settings) string {
 // not installed (showConfigError).
 const fontIssue = app.SettingsFile + ": appearance.font"
 
-// fontProblem returns the text about the font of s, "" if it can be used.
-func fontProblem(s *app.Settings) string {
+// fontProblem returns why the font of s cannot be used, nil if it can.
+func fontProblem(s *app.Settings) error {
 	f := s.Appearance.Font
 	if f == "" || fontKnown(f) {
-		return ""
+		return nil
 	}
-	return fmt.Sprintf("%s: appearance.font: \"%s\" is not installed.\nThe text uses %s.", app.SettingsFile, f, systemFont())
+	return i18n.Errorf("%s: appearance.font: \"%s\" is not installed.\nThe text uses %s.", app.SettingsFile, f, systemFont())
 }
 
 // applyFont gives the windows the font of the settings: this one at once,
@@ -73,8 +75,8 @@ func fontProblem(s *app.Settings) string {
 // installed is the font of the system, with a dialog.
 func applyFont(u *Window) {
 	u.setFont()
-	if p := fontProblem(&u.settings); p != "" {
-		u.showConfigError(fontIssue, configErrEntries, "Settings", p)
+	if p := fontProblem(&u.settings); p != nil {
+		u.showConfigError(fontIssue, configErrEntries, i18n.T("Settings"), i18n.ErrText(p))
 	} else {
 		u.closeConfigError(fontIssue)
 	}
@@ -120,11 +122,11 @@ func (u *Window) readFonts() {
 // the file that is not among them.
 func fontOptions(s *app.Settings) (values, labels []string) {
 	values = append([]string{"", builtinFont}, installedFonts...)
-	labels = append([]string{"System default (" + systemFont() + ")", builtinFont + " (built-in)"}, installedFonts...)
+	labels = append([]string{i18n.Tf("System default (%s)", systemFont()), i18n.Tf("%s (built-in)", builtinFont)}, installedFonts...)
 	if v := fontValue(s); !slices.Contains(values, v) {
 		label := v
 		if !fontKnown(v) {
-			label += " (not installed)"
+			label = i18n.Tf("%s (not installed)", v)
 		}
 		values = append(values, v)
 		labels = append(labels, label)

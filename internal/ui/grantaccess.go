@@ -1,9 +1,8 @@
 package ui
 
 import (
-	"fmt"
-
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/ui/widget"
@@ -24,7 +23,7 @@ func (c *cmdCtx) grantAccess(l *app.Lister) error {
 	return c.later(func() (func() error, error) {
 		place, err := realFolder(dir)
 		if err != nil {
-			return nil, fmt.Errorf("cannot tell where the folder really lies: %w", err)
+			return nil, i18n.Errorf("cannot tell where the folder really lies: %w", err)
 		}
 		return func() error {
 			if l.Path == dir && l.CanGrantAccess() {
@@ -39,20 +38,19 @@ func (c *cmdCtx) grantAccess(l *app.Lister) error {
 func (u *Window) askGrant(l *app.Lister, dir string, place platform.Folder) {
 	name := showHidden(dir)
 	if !app.SamePath(dir, place.Path) {
-		name += "\n\nThe folder really lies here, and its access rights change there:\n" + showHidden(place.Path)
+		name += "\n\n" + i18n.Tf("The folder really lies here, and its access rights change there:\n%s", showHidden(place.Path))
 	}
-	what := "this folder"
+	what := i18n.T("Your account gets the permanent right to read this folder and everything that inherits its access rights, and to run programs there. All programs you run get it too.")
 	if isRoot(dir) || isRoot(place.Path) {
-		what = "this whole drive or share"
-		name += "\n\nThis is not a single folder: the right holds for the whole drive or share, wherever it is inherited."
+		name += "\n\n" + i18n.T("This is not a single folder: the right holds for the whole drive or share, wherever it is inherited.")
+		what = i18n.T("Your account gets the permanent right to read this whole drive or share and everything that inherits its access rights, and to run programs there. All programs you run get it too.")
 	}
 	u.askTab(l, widget.Dialog{
-		Title: "Grant permanent access?",
-		Text: name + "\n\nYour account gets the permanent right to read " + what + " and everything that inherits its access rights, and to run programs there. " +
-			"All programs you run get it too.\n\n" +
-			"For folders of the system, \"Open as admin\" is the better choice: it changes no rights. " +
-			fmt.Sprintf("Undo takes the right back while DuxNav runs and this is among its last %d jobs, later the Security page of the Windows properties does.", undoMax),
-		Buttons: []string{"Grant access", "Cancel"},
+		Title: i18n.T("Grant permanent access?"),
+		Text: name + "\n\n" + what + "\n\n" +
+			i18n.Tf("For folders of the system, \"%s\" is the better choice: it changes no rights. Undo takes the right back while DuxNav runs and this is among its last %d jobs, later the Security page of the Windows properties does.",
+				i18n.T("Open as admin"), undoMax),
+		Buttons: []string{i18n.T("Grant access"), i18n.T("Cancel")},
 		Cancel:  1,
 	}, 1, func(r widget.DialogResult) {
 		if r.Button == 0 {

@@ -7,6 +7,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
@@ -149,9 +150,9 @@ func runSearch(c *cmdCtx, a command.Args) error {
 	}
 	if from == "" {
 		if a.Has("FROM") {
-			return fmt.Errorf("%s: FROM must be a folder: %s", searchCmd, a.String("FROM"))
+			return fmt.Errorf("%s: %w", searchCmd, i18n.Errorf("FROM must be a folder: %s", a.String("FROM")))
 		}
-		return fmt.Errorf("%s: no folder to search in here; give FROM", searchCmd)
+		return fmt.Errorf("%s: %w", searchCmd, i18n.Errorf("no folder to search in here; give FROM"))
 	}
 	path, err := searchPath(l, app.SearchQuery{From: from, Filter: f, Contains: a.String("CONTAINS"), Case: a.Has("CASE")})
 	if err != nil {
@@ -204,13 +205,10 @@ func (u *Window) startSearch(i, t int, l *app.Lister, path string, newTab bool) 
 // skippedText is the status bar text of n folders and files a search
 // skipped, files of them files: "folders" while there are no files.
 func skippedText(n, files int) string {
-	switch {
-	case files > 0:
-		return fmt.Sprintf("%d skipped", n)
-	case n == 1:
-		return "1 folder skipped"
+	if files > 0 {
+		return i18n.Tf("%d skipped", n)
 	}
-	return fmt.Sprintf("%d folders skipped", n)
+	return i18n.N(n, "%d folder skipped", "%d folders skipped", n)
 }
 
 // showSkipped lists the folders and files the search of l could not read.
@@ -219,17 +217,21 @@ func (u *Window) showSkipped(l *app.Lister) {
 	if n == 0 {
 		return
 	}
-	text := strings.Join(list, "\n")
+	lines := make([]string, len(list))
+	for i, err := range list {
+		lines[i] = i18n.ErrText(err)
+	}
+	text := strings.Join(lines, "\n")
 	if n > len(list) {
-		text += fmt.Sprintf("\n… and %d more", n-len(list))
+		text += "\n" + i18n.Tf("… and %d more", n-len(list))
 	}
 	files := l.SearchSkippedFiles()
-	what := "These folders and files could not be read"
+	what := i18n.T("These folders and files could not be read, the search went on without them:")
 	switch files {
 	case 0:
-		what = "These folders could not be read"
+		what = i18n.T("These folders could not be read, the search went on without them:")
 	case n:
-		what = "These files could not be read"
+		what = i18n.T("These files could not be read, the search went on without them:")
 	}
-	u.tabError(l, skippedText(n, files), what+", the search went on without them:\n\n"+text)
+	u.tabError(l, skippedText(n, files), what+"\n\n"+text)
 }

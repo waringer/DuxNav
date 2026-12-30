@@ -1,8 +1,6 @@
 package platform
 
 import (
-	"errors"
-	"fmt"
 	"io/fs"
 	"path/filepath"
 	"strings"
@@ -10,6 +8,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
@@ -133,11 +132,11 @@ func startExact(file, params, dir string) error {
 }
 
 // noProgram is why a document of the type ext cannot be opened.
-func noProgram(ext string) string {
+func noProgram(ext string) error {
 	if ext == "" {
-		return "a file without an extension has no program to start directly"
+		return i18n.Errorf("a file without an extension has no program to start directly")
 	}
-	return fmt.Sprintf("no program is known that can be started directly for %s files", ext)
+	return i18n.Errorf("no program is known that can be started directly for %s files", ext)
 }
 
 // AdminOpener returns the program that opens the document file and its
@@ -153,7 +152,7 @@ func AdminOpener(file string) (exe, params string, err error) {
 	// A bare name would be searched for; "%1" is a program itself (.scr),
 	// a DLL is what rundll32 loads.
 	if !filepath.IsAbs(exe) || !strings.EqualFold(filepath.Ext(exe), ".exe") {
-		return "", "", errors.New(noProgram(ext))
+		return "", "", noProgram(ext)
 	}
 	tmpl, err := quoteFile(commandParams(command, exe), file)
 	if err != nil {

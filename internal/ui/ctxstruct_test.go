@@ -26,7 +26,7 @@ func (d *uiDriver) ctxNew(label string) {
 	d.key(key.NameInsert, 0)
 	d.frame()
 	if !d.menuHas("Item") {
-		d.t.Fatalf("Ins opened no menu New (note %q)", d.u.ctxPanel.note)
+		d.t.Fatalf("Ins opened no menu New (note %q)", errStr(d.u.ctxPanel.note))
 	}
 	d.menuPick(label)
 	d.settleFocus()
@@ -128,7 +128,7 @@ func TestCtxNewItem(t *testing.T) {
 	d.key(key.NameReturn, key.ModShortcut)
 	d.settleFocus()
 	if p.edit.on || p.doc.draft() != nil {
-		t.Fatalf("Ctrl+Enter: editing %v, error %q", p.edit.on, d.ctxField().err)
+		t.Fatalf("Ctrl+Enter: editing %v, error %q", p.edit.on, errStr(d.ctxField().err))
 	}
 	_, es := savedCtxEntries(t, u)
 	if ts := entryTexts(es); !slices.Equal(ts, []string{"Plain", "Conv", "New", "Git"}) {
@@ -178,7 +178,7 @@ func TestCtxNewFirst(t *testing.T) {
 	}
 	d.ctxNew("Item")
 	if !p.edit.on {
-		t.Fatalf("Item: not editing, note %q", p.note)
+		t.Fatalf("Item: not editing, note %q", errStr(p.note))
 	}
 	d.setText("First")
 	d.ctxTabTo(toolFieldCommand)
@@ -207,8 +207,8 @@ func TestCtxNewSubmenu(t *testing.T) {
 	d.setText("Tools")
 	d.key(key.NameReturn, 0)
 	d.settleFocus()
-	if f := d.ctxField(); !p.edit.on || f.name != toolFieldItemText || f.err == "" {
-		t.Fatalf("Enter without an item text: editing %v, field %s, error %q", p.edit.on, f.name, f.err)
+	if f := d.ctxField(); !p.edit.on || f.name != toolFieldItemText || errStr(f.err) == "" {
+		t.Fatalf("Enter without an item text: editing %v, field %s, error %q", p.edit.on, f.name, errStr(f.err))
 	}
 	d.setText("Run")
 	d.ctxTabTo(toolFieldItemCommand)
@@ -216,7 +216,7 @@ func TestCtxNewSubmenu(t *testing.T) {
 	d.key(key.NameReturn, key.ModShortcut)
 	d.settleFocus()
 	if p.edit.on {
-		t.Fatalf("Ctrl+Enter: still editing, error %q", d.ctxField().err)
+		t.Fatalf("Ctrl+Enter: still editing, error %q", errStr(d.ctxField().err))
 	}
 	_, es := savedCtxEntries(t, u)
 	if ts := entryTexts(es); !slices.Equal(ts, []string{"Plain", "Conv", "Tools", "Git"}) {
@@ -274,11 +274,11 @@ func TestCtxRemove(t *testing.T) {
 
 	before := ctxFileNow(t, u)
 	d.ctxToTable(`unknown field "future"`)
-	p.note = ""
+	p.note = nil
 	d.key(key.NameDeleteForward, 0)
 	d.frame()
-	if p.note != "Fix it in contextmenu.json." {
-		t.Errorf("unknown field: note %q", p.note)
+	if errStr(p.note) != "Fix it in contextmenu.json." {
+		t.Errorf("unknown field: note %q", errStr(p.note))
 	}
 	ctxFileUnchanged(t, u, before)
 
@@ -288,8 +288,8 @@ func TestCtxRemove(t *testing.T) {
 	before = ctxFileNow(t, d2.u)
 	d2.key(key.NameDeleteForward, 0)
 	d2.frame()
-	if p2.note != errToolLastItem.Error() {
-		t.Errorf("last item: note %q", p2.note)
+	if errStr(p2.note) != errToolLastItem.Error() {
+		t.Errorf("last item: note %q", errStr(p2.note))
 	}
 	ctxFileUnchanged(t, d2.u, before)
 }
@@ -304,8 +304,8 @@ func TestCtxMove(t *testing.T) {
 	before := ctxFileNow(t, u)
 	d.key(key.NameUpArrow, key.ModAlt)
 	d.frame()
-	if p.note != errToolTop.Error() {
-		t.Errorf("Plain up: note %q", p.note)
+	if errStr(p.note) != errToolTop.Error() {
+		t.Errorf("Plain up: note %q", errStr(p.note))
 	}
 	ctxFileUnchanged(t, u, before)
 	d.key(key.NameDownArrow, key.ModAlt)
@@ -323,8 +323,8 @@ func TestCtxMove(t *testing.T) {
 	d.ctxToTable("Git")
 	d.key(key.NameDownArrow, key.ModAlt)
 	d.frame()
-	if p.note != errToolBottom.Error() {
-		t.Errorf("Git down: note %q", p.note)
+	if errStr(p.note) != errToolBottom.Error() {
+		t.Errorf("Git down: note %q", errStr(p.note))
 	}
 
 	// Items stay in their menu.
@@ -340,8 +340,8 @@ func TestCtxMove(t *testing.T) {
 	d2.ctxToTable("Status")
 	d2.key(key.NameDownArrow, key.ModAlt)
 	d2.frame()
-	if p2.note != errToolBottom.Error() {
-		t.Errorf("Status down: note %q", p2.note)
+	if errStr(p2.note) != errToolBottom.Error() {
+		t.Errorf("Status down: note %q", errStr(p2.note))
 	}
 }
 

@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -20,6 +19,7 @@ import (
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/diag/dump"
 	"github.com/waringer/DuxNav/internal/diag/pprofsrv"
+	"github.com/waringer/DuxNav/internal/i18n"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/version"
 )
@@ -71,11 +71,16 @@ func applyPprof(u *Window) {
 			}
 			c.addr, c.err = addr, err
 			if err != nil {
-				u.showError("Profiling server", fmt.Sprintf("The profiling server cannot listen on %s:\n%v\n\nChoose another port on the page Diagnostics of the settings.", want, err))
+				u.pprofFailed(want, err)
 			}
 			u.invalidate()
 		})
 	}()
+}
+
+// pprofFailed shows the dialog about a server that cannot listen on addr.
+func (u *Window) pprofFailed(addr string, err error) {
+	u.showError(i18n.T("Profiling server"), i18n.Tf("The profiling server cannot listen on %s:\n%v\n\nChoose another port on the page %s of the settings.", addr, err, i18n.T(setPageNames[setPageDiagnostics])))
 }
 
 // pprofEnabled reports whether the settings of the server have an effect:
@@ -86,15 +91,16 @@ func pprofEnabled(*app.Settings) bool { return pprofEnvAddr() == "" }
 // why not, or that DUXNAV_PPROF takes precedence; bad says it is an error.
 func pprofNote(u *Window) (text string, bad bool) {
 	if a := pprofEnvAddr(); a != "" {
-		return pprofsrv.Env + "=" + a + " is set and takes precedence over these settings.", false
+		//i18n:skip the variable
+		return i18n.Tf("%s is set and takes precedence over these settings.", pprofsrv.Env+"="+a), false
 	}
 	switch c := &u.pprof; {
 	case c.addr != "":
-		return "Running at " + pprofsrv.URL(c.addr), false
+		return i18n.Tf("Running at %s", pprofsrv.URL(c.addr)), false
 	case c.err != nil:
-		return "Not running: " + c.err.Error(), true
+		return i18n.Tf("Not running: %v", c.err), true
 	}
-	return "Not running.", false
+	return i18n.T("Not running."), false
 }
 
 // pprofPortValue is diagnostics.pprofPort of s as a value of the panel.
@@ -110,7 +116,7 @@ type setField struct {
 	edit    dwidget.FilterField
 	focused bool   // the field had the focus in the last frame
 	off     bool   // grey: no stop of Tab
-	hint    string // why the text was not applied; "" if nothing is wrong
+	hint    error  // why the text was not applied; nil if nothing is wrong
 	shown   string // the value last put into the field
 }
 
@@ -120,12 +126,14 @@ func (f *setField) show(v string) {
 	f.shown = v
 }
 
-// init opens the field of d on first use, with the value of s.
+// init opens the field of d on first use, with the value of s. The label
+// is that of the language now.
 func (f *setField) init(d settingDef, s *app.Settings) {
+	f.edit.Label = i18n.T(d.column)
 	if f.edit.Open() {
 		return
 	}
-	f.edit.Label, f.edit.Framed = d.column, true
+	f.edit.Framed = true
 	f.show(d.get(s))
 }
 
@@ -139,7 +147,7 @@ func (f *setField) tags() []event.Tag {
 
 // reset shows the value of s again and drops the hint.
 func (f *setField) reset(d settingDef, s *app.Settings) {
-	f.hint = ""
+	f.hint = nil
 	if f.edit.Open() {
 		f.show(d.get(s))
 	}
@@ -151,7 +159,7 @@ func (u *Window) setFieldEvents(gtx layout.Context, i int) {
 	d := settingDefs[i]
 	f := &p.fields[i]
 	f.init(d, &u.settings)
-	f.off = d.isOff(&u.settings, u.settingsLocked != "")
+	f.off = d.isOff(&u.settings, u.settingsLocked != nil)
 	f.edit.Off = f.off
 	// A click on the folders takes one; the press may take the focus,
 	// which the field keeps (and applies nothing yet).
@@ -192,7 +200,7 @@ func (u *Window) setFieldEvents(gtx layout.Context, i int) {
 		case dwidget.FilterEscape:
 			// First the text typed, then the search, then the panel.
 			switch {
-			case f.edit.Text() != d.get(&u.settings) || f.hint != "":
+			case f.edit.Text() != d.get(&u.settings) || f.hint != nil:
 				f.reset(d, &u.settings)
 			case p.searching():
 				u.escapeSettingsSearch()
@@ -215,7 +223,7 @@ func (u *Window) setFieldEvents(gtx layout.Context, i int) {
 		u.completeSetDir(gtx, i)
 	}
 	// As it is now, also after Setting, unless something is typed there.
-	typed := f.hint != "" || f.focused && f.edit.Text() != f.shown
+	typed := f.hint != nil || f.focused && f.edit.Text() != f.shown
 	if cur := d.get(&u.settings); !typed && f.edit.Text() != cur {
 		f.show(cur)
 	}
@@ -241,7 +249,7 @@ func (u *Window) commitSetField(i int) bool {
 		u.invalidate()
 		return false
 	}
-	f.hint = ""
+	f.hint = nil
 	u.setSetting(d, v)
 	f.show(d.get(&u.settings))
 	return true
@@ -315,7 +323,7 @@ func registerDiagnosticsCommand(r *command.Registry[*cmdCtx]) {
 		},
 		Enabled: func(c *cmdCtx, a command.Args) error {
 			if a.Has("PPROF") && pprofURL(c.u) == "" {
-				return fmt.Errorf("%w: the profiling server is not running", command.ErrDisabled)
+				return i18n.Errorf("%w: the profiling server is not running", command.ErrDisabled)
 			}
 			return nil
 		},
@@ -329,7 +337,7 @@ func runDiagnostics(c *cmdCtx, a command.Args) error {
 	case a.Has("PPROF"):
 		url := pprofURL(u)
 		if url == "" {
-			return errors.New("the profiling server is not running")
+			return i18n.Errorf("the profiling server is not running")
 		}
 		return c.laterWait(func() (func() error, error) {
 			return func() error { return nil }, app.OpenURL(url)
@@ -350,7 +358,7 @@ func runDiagnostics(c *cmdCtx, a command.Args) error {
 				return nil, err
 			}
 			return func() error {
-				u.showConfigFile(c, path)
+				u.showConfigFile(c.p, path)
 				return nil
 			}, nil
 		})
@@ -361,11 +369,11 @@ func runDiagnostics(c *cmdCtx, a command.Args) error {
 			return nil, err
 		}
 		return func() error {
-			d := dwidget.Dialog{Title: "Goroutine dump", Text: "Written to:\n" + path,
-				Buttons: []string{"Show in folder", "OK"}, Cancel: dumpOK}
+			d := dwidget.Dialog{Title: i18n.T("Goroutine dump"), Text: i18n.Tf("Written to:\n%s", path),
+				Buttons: []string{i18n.T("Show in folder"), i18n.T("OK")}, Cancel: dumpOK}
 			u.ask(d, dumpOK, func(r dwidget.DialogResult) {
 				if r.Button == dumpShow {
-					u.showConfigFile(c, path)
+					u.showConfigFile(c.p, path)
 				}
 			})
 			return nil
@@ -408,13 +416,12 @@ func diagnosticsFile(dumps bool) (string, error) {
 }
 
 // showConfigFile closes the panel Settings and shows the folder of path
-// in a new tab of the lister of c, the cursor on path.
-func (u *Window) showConfigFile(c *cmdCtx, path string) {
+// in a new tab of the lister of p, the cursor on path.
+func (u *Window) showConfigFile(p paneParts, path string) {
 	if u.setPanel.show {
 		u.hideSettingsPanel()
 	}
-	pane := c.p.idx
-	u.addTab(pane, filepath.Dir(path), u.ws.Panes[pane].Current, true, c.p.l).Reveal(path)
+	u.addTab(p.idx, filepath.Dir(path), u.ws.Panes[p.idx].Current, true, p.l).Reveal(path)
 	u.focusList = true
 	u.invalidate()
 }

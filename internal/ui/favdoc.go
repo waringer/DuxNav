@@ -2,7 +2,6 @@ package ui
 
 import (
 	"errors"
-	"fmt"
 	"io/fs"
 	"path/filepath"
 	"slices"
@@ -12,6 +11,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
@@ -40,17 +40,17 @@ type favState struct {
 	draftPath bool
 }
 
-const (
-	errFavOnce toolNote = "A folder can be a favorite only once."
-	errFavFlat toolNote = "Favorites have no submenus."
+var (
+	errFavOnce = toolNote{msg: "A folder can be a favorite only once."}
+	errFavFlat = toolNote{msg: "Favorites have no submenus."}
 )
 
 // errFavMissing is why a favorite is shown red; a toolNote because the
 // text is shown as is (capitalized, like "Not found" in the folder tree).
-const errFavMissing toolNote = "Not found"
+var errFavMissing = toolNote{msg: "Not found"}
 
 // favMissingInfo is the remark below field Path for a folder not found.
-const favMissingInfo = "Folder not found; the favorite stays and shows red."
+const favMissingInfo i18n.Msg = "Folder not found; the favorite stays and shows red."
 
 // noCommands reports whether the command list is of no use on the page of
 // doc: its rows run no commands.
@@ -61,7 +61,7 @@ func noCommands(doc menuDoc) bool {
 
 func (d favDoc) st() *favState { return &d.u.favState }
 
-func (d favDoc) title() string         { return "Favorites" }
+func (d favDoc) title() i18n.Msg       { return "Favorites" }
 func (d favDoc) file() string          { return app.FavoritesFile }
 func (d favDoc) columns() []int        { return []int{toolColName, toolColPath} }
 func (d favDoc) note() string          { return "" }
@@ -84,9 +84,9 @@ func (d favDoc) hint() string {
 	case err == nil:
 		return ""
 	case len(d.items()) == 0:
-		return fmt.Sprintf("%s cannot be read: %v. No favorites are shown.", app.FavoritesFile, err)
+		return i18n.Tf("%s cannot be read: %v. No favorites are shown.", app.FavoritesFile, err)
 	}
-	return fmt.Sprintf("%s cannot be read: %v. The favorites stay as they were.", app.FavoritesFile, err)
+	return i18n.Tf("%s cannot be read: %v. The favorites stay as they were.", app.FavoritesFile, err)
 }
 
 func (d favDoc) path() string {
@@ -112,7 +112,7 @@ func (d favDoc) rows() []toolRow {
 	f := st.draftFav
 	r := toolRow{parent: -1, kind: toolKindItem, def: toolButton{Text: f.Name, Icon: f.Icon}, button: k, draft: true}
 	if st.draftPath {
-		r.path = tabLabelFull(f.Path)
+		r.path, r.pathEN = tabLabelFull(f.Path), englishPlace(f.Path)
 		if r.def.Text == "" {
 			r.def.Text = app.FavoriteName(f.Path)
 		}
@@ -137,12 +137,24 @@ func (d favDoc) rowIcon(f app.Favorite) func(int, bool) dwidget.Icon {
 func favRows(items []app.Favorite, missing map[string]bool) []toolRow {
 	rows := make([]toolRow, len(items))
 	for i, f := range items {
-		rows[i] = toolRow{parent: -1, kind: toolKindItem, def: toolButton{Text: f.Name, Icon: f.Icon}, path: tabLabelFull(f.Path), button: i}
+		rows[i] = toolRow{parent: -1, kind: toolKindItem, def: toolButton{Text: f.Name, Icon: f.Icon}, path: tabLabelFull(f.Path), pathEN: englishPlace(f.Path), button: i}
 		if missing[f.Path] {
 			rows[i].err = errFavMissing
 		}
 	}
 	return rows
+}
+
+// englishPlace is the English name of This PC and the Recycle Bin, for the
+// search; "" for a folder.
+func englishPlace(path string) string {
+	switch path {
+	case app.ThisPC:
+		return english(app.ThisPCLabel)
+	case app.RecycleBin:
+		return english(app.RecycleBinLabel)
+	}
+	return ""
 }
 
 // shown checks in the background which folders are missing; the page
@@ -316,14 +328,14 @@ func (d favDoc) addAt(_ toolButton, to toolRow, _ bool) (toolRow, error) {
 	return to, errFavOnce
 }
 
-func (d favDoc) takeNotice() string     { return "" }
+func (d favDoc) takeNotice() error      { return nil }
 func (d favDoc) children(r toolRow) int { return d.childCount(r) }
 func (d favDoc) tops() int              { return 1 }
 func (d favDoc) topOK(bar int) bool     { return bar == 0 }
 func (d favDoc) newKinds() []int        { return []int{toolNewItem} }
 
 // newLabel names the one kind of entry in the menu "New".
-func (d favDoc) newLabel(int) string { return "Favorite" }
+func (d favDoc) newLabel(int) i18n.Msg { return "Favorite" }
 
 // newPlace returns where a new favorite goes: after the cursor row, at the
 // start without one.
@@ -357,8 +369,17 @@ func (d favDoc) draftErr() ([]int, error) {
 	if !st.draftPath {
 		return nil, app.ErrFavoriteNoPath
 	}
-	_, err := d.u.favorites.CheckPath(st.draftFav.Path, -1)
+	_, err := d.u.favorites.CheckPath(typedPlace(st.draftFav.Path), -1)
 	return nil, err
+}
+
+// typedPlace is path, as a favorite stores it, for CheckPath and Insert,
+// which take it as typed: blank means nothing there, not This PC.
+func typedPlace(path string) string {
+	if path == app.ThisPC {
+		return english(app.ThisPCLabel)
+	}
+	return path
 }
 
 // acceptDraft adds the new favorite at its place; a blank name is the
@@ -368,6 +389,7 @@ func (d favDoc) acceptDraft() {
 	dr := st.draft
 	st.draft = nil
 	if dr != nil {
+		st.draftFav.Path = typedPlace(st.draftFav.Path)
 		_ = d.u.favorites.Insert(dr.button, st.draftFav) // checked by draftErr
 	}
 }
@@ -480,18 +502,18 @@ func checkFavIcon(icon string) error {
 	}
 	if name, ok := strings.CutPrefix(icon, app.IconTabler); ok {
 		if !uiicons.HasNamed(name) {
-			return toolNote("Unknown icon " + name + "; Ctrl+Space shows the icons.")
+			return i18n.Errorf("Unknown icon %s; Ctrl+Space shows the icons.", name)
 		}
 		return nil
 	}
 	if _, _, ok := app.ParseFileIcon(icon); !ok {
-		return toolNote("Use " + app.IconTabler + "<name> or <file>,<index>; Ctrl+Space shows the icons.")
+		return i18n.Errorf("Use %s<name> or <file>,<index>; Ctrl+Space shows the icons.", app.IconTabler)
 	}
 	return nil
 }
 
 // fieldInfo says below field Path that the folder was not found.
-func (d favDoc) fieldInfo(r toolRow, name string) string {
+func (d favDoc) fieldInfo(r toolRow, name string) i18n.Msg {
 	f, ok := d.fav(r)
 	if !ok || name != toolFieldDir || d.isDraft(r) && !d.st().draftPath {
 		return ""
@@ -513,7 +535,7 @@ func (d favDoc) changed() {
 func (d favDoc) rowMenu(b *menuBuilder) {
 	p := &d.u.favPanel
 	r, ok := p.cursorRow()
-	b.add(dwidget.MenuItem{Label: "Open", Disabled: !ok || d.index(r) < 0},
+	b.add(dwidget.MenuItem{Label: i18n.T("Open"), Disabled: !ok || d.index(r) < 0},
 		func(gtx layout.Context) { d.openRow(gtx, r) })
 }
 

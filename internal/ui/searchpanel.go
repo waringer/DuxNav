@@ -5,7 +5,6 @@ import (
 	"image"
 	"io/fs"
 	"slices"
-	"strings"
 
 	"gioui.org/io/event"
 	"gioui.org/io/key"
@@ -14,6 +13,7 @@ import (
 	"gioui.org/text"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
@@ -33,13 +33,19 @@ const searchFieldCount = len(advFields) + searchCrit0
 
 // searchFields are the text fields of the panel "Search": where to search,
 // the text in the files, then the criteria as in the panel "Filter".
-var searchFields = append([]struct{ key, label, help string }{
-	{"FROM", "From", `empty = this folder, sub\dir, D:\x; ↓ ↑ suggestions`},
-	{"CONTAINS", "Containing", "text in the files; Match case tells upper and lower case apart"},
+var searchFields = append([]panelField{
+	{key: "FROM", label: "search\x04From", help: `empty = this folder, sub\dir, D:\x; ↓ ↑ suggestions`},
+	{key: "CONTAINS", label: "search\x04Containing", help: "text in the files; Match case tells upper and lower case apart"},
 }, advFields[:]...)
 
 // matchCaseLabel is the label of the box CASE of the panel "Search".
-const matchCaseLabel = "Match case"
+const matchCaseLabel i18n.Msg = "Match case"
+
+// The labels of the button that starts and stops the search.
+const (
+	searchRun  i18n.Msg = "search\x04Search"
+	searchStop i18n.Msg = "search\x04Stop"
+)
 
 // searchPanel is the panel "Search" of a tab (Search PANEL): fields for
 // where and what to search, below the list. The fields are checked as they
@@ -60,7 +66,8 @@ type searchPanel struct {
 	// leaves the search empties From again if it is still that folder.
 	shown, from string
 	texts       [searchFieldCount]string // the texts of the fields last seen
-	bad         [searchFieldCount]string // why the text of a field is not valid
+	raw         [searchFieldCount]string // these as filters have them (panelField.typed)
+	bad         [searchFieldCount]error  // why the text of a field is not valid
 	focused     [searchFieldCount]bool   // the field had the focus in the last frame
 	// gen counts the searches started; a check of From that comes back
 	// for an older one is dropped.
@@ -165,38 +172,55 @@ func (s *searchPanel) sync(l *app.Lister) {
 	s.setField(searchContains0, q.Contains)
 	s.matchCase.Checked = q.Case
 	for j := searchCrit0; j < searchFieldCount; j++ {
-		if s.bad[j] != "" && s.focused[j] {
+		if s.bad[j] != nil && s.focused[j] {
 			continue
 		}
 		s.setField(j, q.Filter.Get(searchFields[j].key))
 	}
-	s.show.Value = 0
-	for i, v := range advShow {
-		if v.value == q.Filter.Get("SHOW") {
-			s.show.Value = i
+	s.show.Value = max(slices.Index(advShow, q.Filter.Get("SHOW")), 0)
+}
+
+// setField sets field j to raw, its text as filters have it, which is valid
+// then.
+func (s *searchPanel) setField(j int, raw string) {
+	t := searchFields[j].shown(raw)
+	s.fields[j].Set(t)
+	s.fields[j].Hint = ""
+	s.texts[j], s.raw[j], s.bad[j] = t, raw, nil
+}
+
+// languageChanged shows the sizes and the reasons in the fields in another
+// language.
+func (s *searchPanel) languageChanged() {
+	for j, fd := range searchFields {
+		f := &s.fields[j]
+		hint := f.Hint != ""
+		if t := fd.shown(s.raw[j]); f.Open && t != f.Text() {
+			f.Set(t)
+			s.texts[j] = t
+		}
+		if s.bad[j] != nil && j >= searchCrit0 { // a comma may be valid now
+			s.raw[j] = fd.typed(f.Text())
+			s.bad[j] = check(j, s.raw[j])
+		}
+		if hint {
+			f.Hint = i18n.ErrText(s.bad[j])
 		}
 	}
 }
 
-// setField sets the text of field j, which is valid then.
-func (s *searchPanel) setField(j int, t string) {
-	s.fields[j].Set(t)
-	s.fields[j].Hint = ""
-	s.texts[j], s.bad[j] = t, ""
-}
-
-// check returns why text is not valid for field j ("" if it is); only the
-// criteria are checked here.
-func check(j int, text string) string {
+// check returns why text, as filters have it, is not valid for field j (nil
+// if it is); only the criteria are checked here.
+func check(j int, text string) error {
 	if j < searchCrit0 {
-		return ""
+		return nil
 	}
 	var f app.AdvFilter
 	key := searchFields[j].key
 	if err := f.Set(key, text); err != nil {
-		return strings.TrimPrefix(err.Error(), key+": ")
+		return filterReason(err)
 	}
-	return ""
+	return nil
 }
 
 // filter returns the criteria of the fields and the first field whose text
@@ -205,12 +229,13 @@ func (s *searchPanel) filter() (app.AdvFilter, int) {
 	var f app.AdvFilter
 	first := -1
 	for j := searchCrit0; j < searchFieldCount; j++ {
-		if s.bad[j] = check(j, s.fields[j].Text()); s.bad[j] != "" && first < 0 {
+		t := searchFields[j].typed(s.fields[j].Text())
+		if s.bad[j] = check(j, t); s.bad[j] != nil && first < 0 {
 			first = j
 		}
-		f.Set(searchFields[j].key, s.fields[j].Text()) // a bad one leaves f unchanged
+		f.Set(searchFields[j].key, t) // a bad one leaves f unchanged
 	}
-	f.Set("SHOW", advShow[s.show.Value].value)
+	f.Set("SHOW", advShow[s.show.Value])
 	return f, first
 }
 
@@ -267,17 +292,17 @@ func (u *Window) submitSearch(gtx layout.Context, p paneParts, via string) {
 	switch {
 	case bad >= 0:
 	case ferr != nil:
-		s.bad[searchFrom0], bad = "Not a full path", searchFrom0
+		s.bad[searchFrom0], bad = i18n.Errorf("Not a full path"), searchFrom0
 	case from == "":
-		s.bad[searchFrom0], bad = "No folder to search in here; give one", searchFrom0
+		s.bad[searchFrom0], bad = i18n.Errorf("No folder to search in here; give one"), searchFrom0
 	default:
 		var err error
 		if path, err = searchPath(l, s.query(from, f)); err != nil {
-			s.bad[searchFrom0], bad = "Not a folder path", searchFrom0
+			s.bad[searchFrom0], bad = i18n.Errorf("Not a folder path"), searchFrom0
 		}
 	}
 	for j := range s.fields {
-		s.fields[j].Hint = s.bad[j]
+		s.fields[j].Hint = i18n.ErrText(s.bad[j])
 	}
 	if bad >= 0 {
 		gtx.Execute(key.FocusCmd{Tag: s.fields[bad].Tag()})
@@ -287,33 +312,33 @@ func (u *Window) submitSearch(gtx layout.Context, p paneParts, via string) {
 	s.gen++
 	gen := s.gen
 	go func() {
-		why := ""
+		var why error
 		switch fi, err := winpath.Stat(from); {
 		case errors.Is(err, fs.ErrNotExist):
-			why = "Not found"
+			why = i18n.Errorf("Not found")
 		case errors.Is(err, fs.ErrPermission):
-			why = "Access denied"
+			why = i18n.Errorf("Access denied")
 		case err != nil:
-			why = err.Error()
+			why = err
 		case !fi.IsDir():
-			why = "Not a folder"
+			why = i18n.Errorf("Not a folder")
 		}
 		u.post(func() { u.searchChecked(l, gen, path, why) })
 	}()
 }
 
 // searchChecked starts the search at path in l once From was checked (why
-// is the reason it is no folder, "" if it is one). The panel goes with the
+// is the reason it is no folder, nil if it is one). The panel goes with the
 // search into a new tab.
-func (u *Window) searchChecked(l *app.Lister, gen int, path, why string) {
+func (u *Window) searchChecked(l *app.Lister, gen int, path string, why error) {
 	p, ok := u.paneOf(l)
 	s := &u.view(l).search
 	if !ok || !s.open || s.gen != gen {
 		return // closed, another tab, or started again
 	}
-	if why != "" {
+	if why != nil {
 		s.bad[searchFrom0] = why
-		s.fields[searchFrom0].Hint = why
+		s.fields[searchFrom0].Hint = i18n.ErrText(why)
 		s.fields[searchFrom0].Focus()
 		u.invalidate()
 		return
@@ -330,7 +355,7 @@ func (u *Window) searchChecked(l *app.Lister, gen int, path, why string) {
 	ns.init()
 	ns.show.Value = s.show.Value
 	for j := range s.fields {
-		ns.setField(j, s.fields[j].Text())
+		ns.setField(j, searchFields[j].typed(s.fields[j].Text()))
 	}
 	u.focusList = true
 }
@@ -374,7 +399,7 @@ func (u *Window) layoutSearchPanel(gtx layout.Context, p paneParts) layout.Dimen
 	colW := (w - (cols-1)*pad) / cols
 	lw := 0
 	for _, f := range searchFields {
-		lw = max(lw, th.TextWidth(gtx, f.label)+pad)
+		lw = max(lw, th.TextWidth(gtx, i18n.T(f.label))+pad)
 	}
 	// From and Containing have a row of their own across the panel, Match
 	// case at the right of Containing (below it in one column); the
@@ -385,7 +410,8 @@ func (u *Window) layoutSearchPanel(gtx layout.Context, p paneParts) layout.Dimen
 	h := 1 // the line above
 	cells[searchFrom0] = cell{0, h, w}
 	h += s.fields[searchFrom0].Height(gtx, th)
-	caseW := rowH + th.TextWidth(gtx, matchCaseLabel) + 2*pad
+	caseLabel := i18n.T(matchCaseLabel)
+	caseW := rowH + th.TextWidth(gtx, caseLabel) + 2*pad
 	containsH := s.fields[searchContains0].Height(gtx, th)
 	if cols == 2 {
 		cells[searchContains0] = cell{0, h, w - caseW - 2*pad}
@@ -417,7 +443,7 @@ func (u *Window) layoutSearchPanel(gtx layout.Context, p paneParts) layout.Dimen
 		st := op.Offset(image.Pt(c.x, c.y)).Push(gtx.Ops)
 		fg := gtx
 		fg.Constraints = layout.Exact(image.Pt(c.w, f.Height(gtx, th)))
-		_, submitted := f.Layout(fg, th, searchFields[j].label)
+		_, submitted := f.Layout(fg, th, i18n.T(searchFields[j].label))
 		st.Pop()
 		if j == searchFrom0 {
 			u.suggestFrom(gtx, s, l)
@@ -427,17 +453,17 @@ func (u *Window) layoutSearchPanel(gtx layout.Context, p paneParts) layout.Dimen
 			return layout.Dimensions{} // closed
 		}
 		if s.focused[j] {
-			help = searchFields[j].label + ": " + searchFields[j].help
+			help = searchFields[j].helpLine()
 		}
 	}
 	{
 		st := op.Offset(s.caseRect.Min).Push(gtx.Ops)
 		g := gtx
 		g.Constraints = layout.Exact(s.caseRect.Size())
-		s.matchCase.Layout(g, th, matchCaseLabel, s.caseOff())
+		s.matchCase.Layout(g, th, caseLabel, s.caseOff())
 		st.Pop()
 		if s.matchCase.Focused() {
-			help = matchCaseLabel + ": Space switches it, Enter searches"
+			help = i18n.T("Match case: Space switches it, Enter searches")
 		}
 	}
 	if s.wantFocus > 0 {
@@ -455,23 +481,20 @@ func (u *Window) layoutSearchPanel(gtx layout.Context, p paneParts) layout.Dimen
 		f(g)
 		st.Pop()
 	}
-	at(pad, lw, func(gtx layout.Context) { th.Text(gtx, "Show", text.Start, th.FgDim) })
+	at(pad, lw, func(gtx layout.Context) { th.Text(gtx, i18n.T(panelShow), text.Start, th.FgDim) })
 	showW := 0
 	at(pad+lw, w-lw-pad, func(gtx layout.Context) {
 		defer op.Offset(image.Pt(0, (barH-rowH)/2)).Push(gtx.Ops).Pop()
-		labels := make([]string, len(advShow))
-		for i, v := range advShow {
-			labels[i] = v.label
-		}
-		showW = s.show.Layout(gtx, th, labels, false).Size.X
+		showW = s.show.Layout(gtx, th, texts(advShowLabels), false).Size.X
 	})
-	clearW := th.TextWidth(gtx, "Clear") + 4*pad
+	clearLabel := i18n.T(panelClear)
+	clearW := th.TextWidth(gtx, clearLabel) + 4*pad
 	right := w - barH - pad - clearW
-	runLabel := "Search"
+	runLabel := i18n.T(searchRun)
 	if searching(l) {
-		runLabel = "Stop"
+		runLabel = i18n.T(searchStop)
 	}
-	runW := max(th.TextWidth(gtx, "Search"), th.TextWidth(gtx, "Stop")) + 4*pad
+	runW := textsWidth(gtx, th, i18n.T(searchRun), i18n.T(searchStop)) + 4*pad
 	runX := right - pad - runW
 	at(pad+lw+showW+pad, runX-pad-(pad+lw+showW+pad), func(gtx layout.Context) {
 		th.Text(gtx, help, text.Start, th.FgDim)
@@ -484,7 +507,7 @@ func (u *Window) layoutSearchPanel(gtx layout.Context, p paneParts) layout.Dimen
 	at(right, clearW, func(gtx layout.Context) {
 		g := gtx
 		g.Constraints = layout.Exact(image.Pt(clearW, barH-2))
-		focusButton(g, th, &s.clear, "Clear", true)
+		focusButton(g, th, &s.clear, clearLabel, true)
 	})
 	at(w-barH, barH, func(gtx layout.Context) {
 		closeButton(gtx, th, &s.close, gtx.Focused(&s.close.Clickable))
@@ -499,11 +522,8 @@ func (u *Window) searchFieldEvents(gtx layout.Context, p paneParts, j int, submi
 	s := &p.tv.search
 	f := &s.fields[j]
 	if t := f.Text(); t != s.texts[j] {
-		s.texts[j] = t
-		s.bad[j] = ""
-		if j != searchFrom0 {
-			s.bad[j] = check(j, t)
-		}
+		s.texts[j], s.raw[j] = t, searchFields[j].typed(t)
+		s.bad[j] = check(j, s.raw[j])
 	}
 	focused := gtx.Focused(f.Tag())
 	left := f.Left()
@@ -511,8 +531,8 @@ func (u *Window) searchFieldEvents(gtx layout.Context, p paneParts, j int, submi
 		u.closeSearchPanel(p)
 		return true
 	}
-	if (left != dwidget.LeaveNone || (s.focused[j] && !focused)) && f.Hint != s.bad[j] {
-		f.Hint = s.bad[j]
+	if why := i18n.ErrText(s.bad[j]); (left != dwidget.LeaveNone || (s.focused[j] && !focused)) && f.Hint != why {
+		f.Hint = why
 		gtx.Execute(op.InvalidateCmd{})
 	}
 	s.focused[j] = focused

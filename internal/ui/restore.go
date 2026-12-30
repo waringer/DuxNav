@@ -2,12 +2,12 @@ package ui
 
 import (
 	"context"
-	"fmt"
 	"path/filepath"
 	"slices"
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -120,23 +120,12 @@ func binDeleteItems(c *cmdCtx, a command.Args) []string {
 // removeFromBin deletes the recycle bin items paths of l permanently,
 // with their records, after asking; the question names them as shown.
 func (u *Window) removeFromBin(l *app.Lister, paths []string) {
-	what := fmt.Sprintf("%d items", len(paths))
-	if len(paths) == 1 {
-		name := filepath.Base(paths[0])
-		if i := l.IndexOf(paths[0]); i >= 0 {
-			name = l.Entry(i).DisplayName()
-		}
-		what = "\"" + name + "\""
+	name := filepath.Base(paths[0])
+	if i := l.IndexOf(paths[0]); i >= 0 {
+		name = l.Entry(i).DisplayName()
 	}
-	u.askTab(l, widget.Dialog{
-		Title:   "Delete permanently",
-		Text:    fmt.Sprintf("Permanently delete %s?\nThis cannot be undone.", what),
-		Buttons: []string{"Delete", "Cancel"},
-		Cancel:  1,
-	}, 0, func(r widget.DialogResult) {
-		if r.Button == 0 {
-			u.addJob(job.Spec{Kind: job.Delete, Sources: paths, Bin: true}, jobFollow{l: l})
-		}
+	u.askDelete(l, len(paths), name, func() {
+		u.addJob(job.Spec{Kind: job.Delete, Sources: paths, Bin: true}, jobFollow{l: l})
 	})
 }
 
@@ -152,25 +141,32 @@ func (u *Window) emptyBin(c *cmdCtx) error {
 			return nil, err
 		}
 		return func() error {
-			if len(paths) == 0 {
-				u.showError("Empty recycle bin", "The recycle bin is already empty.")
-				return nil
-			}
-			what := "the item"
-			if len(paths) > 1 {
-				what = fmt.Sprintf("all %d items", len(paths))
-			}
-			u.askTab(l, widget.Dialog{
-				Title:   "Empty recycle bin",
-				Text:    fmt.Sprintf("Permanently delete %s in the recycle bin?\nThis cannot be undone.", what),
-				Buttons: []string{"Delete", "Cancel"},
-				Cancel:  1,
-			}, 1, func(r widget.DialogResult) {
-				if r.Button == 0 {
-					u.addJob(job.Spec{Kind: job.Delete, Sources: paths, Bin: true}, jobFollow{from: l})
-				}
-			})
+			u.askEmptyBin(l, paths)
 			return nil
 		}, nil
+	})
+}
+
+// askEmptyBin is the question of emptyBin about the items paths, all there
+// are.
+func (u *Window) askEmptyBin(l *app.Lister, paths []string) {
+	if len(paths) == 0 {
+		u.showError(i18n.T("Empty recycle bin"), i18n.T("The recycle bin is already empty."))
+		return
+	}
+	text := i18n.T("Permanently delete the item in the recycle bin?\nThis cannot be undone.")
+	if n := len(paths); n > 1 {
+		text = i18n.N(n, "Permanently delete %d item in the recycle bin?\nThis cannot be undone.",
+			"Permanently delete all %d items in the recycle bin?\nThis cannot be undone.", n)
+	}
+	u.askTab(l, widget.Dialog{
+		Title:   i18n.T("Empty recycle bin"),
+		Text:    text,
+		Buttons: []string{i18n.T("Delete"), i18n.T("Cancel")},
+		Cancel:  1,
+	}, 1, func(r widget.DialogResult) {
+		if r.Button == 0 {
+			u.addJob(job.Spec{Kind: job.Delete, Sources: paths, Bin: true}, jobFollow{from: l})
+		}
 	})
 }

@@ -2,12 +2,12 @@ package job
 
 import (
 	"errors"
-	"fmt"
 	"io/fs"
 	"path/filepath"
 	"sync"
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
@@ -39,7 +39,7 @@ func (j *job) transfer(move bool) {
 		if se.IsDir() {
 			in, err := j.into(target, src)
 			for err != nil {
-				err = fmt.Errorf("cannot check whether the target lies inside the folder: %w", err)
+				err = i18n.Errorf("cannot check whether the target lies inside the folder: %w", err)
 				if !errors.Is(err, fs.ErrPermission) {
 					j.fail(src, err, redo)
 					return

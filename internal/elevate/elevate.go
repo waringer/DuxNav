@@ -16,6 +16,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -125,7 +126,7 @@ type ReadFile = vfs.ReadFile
 const maxRead = 1 << 20
 
 // ErrGone is returned by calls after the connection to the helper ended.
-var ErrGone = errors.New("the elevated helper has ended")
+var ErrGone = i18n.Errorf("the elevated helper has ended")
 
 // ErrDevicePath, ErrOutsideJob, ErrNotLeased, ErrReadOnly and ErrForeignLink
 // are the refusals of the helper: a path of a form no job uses (device and
@@ -135,22 +136,22 @@ var ErrGone = errors.New("the elevated helper has ended")
 // path through a link that any program may have put there
 // (platform.BlockForeignJunctions).
 var (
-	ErrDevicePath  = errors.New("path form not allowed in the elevated helper")
-	ErrOutsideJob  = errors.New("path is not part of the job")
-	ErrNotLeased   = errors.New("no lease of the elevated helper")
-	ErrReadOnly    = errors.New("the lease of the elevated helper is for reading only")
-	ErrForeignLink = errors.New("the path leads through a link created without administrator rights")
+	ErrDevicePath  = i18n.Errorf("path form not allowed in the elevated helper")
+	ErrOutsideJob  = i18n.Errorf("path is not part of the job")
+	ErrNotLeased   = i18n.Errorf("no lease of the elevated helper")
+	ErrReadOnly    = i18n.Errorf("the lease of the elevated helper is for reading only")
+	ErrForeignLink = i18n.Errorf("the path leads through a link created without administrator rights")
 )
 
 // ErrDeclined is returned by Recycle when the user answered a question of
 // the shell with no (delete permanently?); a Recycler returns it, or an
 // error that matches it, for that.
-var ErrDeclined = errors.New("declined")
+var ErrDeclined = i18n.Errorf("declined")
 
 // ErrNoBin is returned by Recycle when a path cannot go to the recycle bin
 // and would be deleted permanently; a Recycler returns it, or an error that
 // matches it, for that.
-var ErrNoBin = errors.New("cannot go to the recycle bin")
+var ErrNoBin = i18n.Errorf("cannot go to the recycle bin")
 
 type opCode uint8
 
@@ -738,7 +739,7 @@ func serve(conn io.ReadWriteCloser, fsys FS, account string, final resolver, lin
 	}
 }
 
-var errAccount = errors.New("the elevated helper handles access rights only for the account DuxNav runs under")
+var errAccount = i18n.Errorf("the elevated helper handles access rights only for the account DuxNav runs under")
 
 // checkAccount returns an error if r is about the access rights of another
 // account than account.
@@ -752,10 +753,12 @@ func checkAccount(r request, account string) error {
 	return nil
 }
 
+var errInternal = i18n.Errorf("internal error in the elevated helper")
+
 // recovered makes a panic of a call its answer a.
 func recovered(a *response) {
 	if p := recover(); p != nil {
-		*a = response{Err: &wireError{Msg: "internal error in the elevated helper"}}
+		*a = response{Err: toWire(errInternal)}
 	}
 }
 

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
@@ -52,13 +53,18 @@ var userFolderIDs = []string{UserDesktop, UserDocuments, UserDownloads, UserPict
 // order; a platform may have only some of them.
 func UserFolderIDs() []string { return slices.Clone(userFolderIDs) }
 
-// UserFolderLabel is the name of the user folder with id.
-func UserFolderLabel(id string) string {
-	if id == "" {
-		return ""
-	}
-	return strings.ToUpper(id[:1]) + id[1:]
+// userFolderLabels are the names of the user folders by id, as
+// platform.KnownFolders has them.
+var userFolderLabels = map[string]i18n.Msg{
+	UserDesktop: "Desktop", UserDocuments: "Documents", UserDownloads: "Downloads", UserPictures: "Pictures",
+	UserMusic: "Music", UserVideos: "Videos", UserHome: "place\x04Home",
 }
+
+// UserFolderName is the name of the user folder with id, to be translated.
+func UserFolderName(id string) i18n.Msg { return userFolderLabels[id] }
+
+// UserFolderLabel is the name of the user folder with id.
+func UserFolderLabel(id string) string { return i18n.T(UserFolderName(id)) }
 
 // SetSchemaRef sets "$schema" of doc, a document of settings.json about
 // to be written, to the schema DuxNav writes (config.SchemaRef).
@@ -376,6 +382,9 @@ func (s DiagnosticsSettings) PprofPortOf() (port int, ok bool) {
 
 // AppearanceSettings configure the look of the windows.
 type AppearanceSettings struct {
+	// Language is the language of the interface, a BCP 47 tag such as "de";
+	// empty (null) is that of the system. One without translations is English.
+	Language string `json:"language,omitempty"`
 	// Theme is the name of the color theme: ThemeSystem (also when empty or
 	// unknown) follows the light or dark choice of the system, ThemeDark and
 	// ThemeLight are fixed.
@@ -414,6 +423,8 @@ func (s AppearanceSettings) FontSizeOf() (size int, ok bool) {
 }
 
 // Values of AppearanceSettings.Theme.
+//
+//i18n:skip values, not shown
 const (
 	ThemeDark   = "dark"
 	ThemeLight  = "light"

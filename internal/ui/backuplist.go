@@ -17,6 +17,7 @@ import (
 	"github.com/waringer/DuxNav/internal/backup"
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
@@ -28,9 +29,9 @@ import (
 
 // The texts of the list.
 const (
-	backupListLabel  = "Restore a backup"
-	backupListHelp   = "Puts back the settings of a backup in the folder above; DuxNav asks first and restarts."
-	backupListButton = "Restore…"
+	backupListLabel  i18n.Msg = "Restore a backup"
+	backupListHelp   i18n.Msg = "Puts back the settings of a backup in the folder above; DuxNav asks first and restarts."
+	backupListButton i18n.Msg = "Restore…"
 )
 
 // backupListItem stands for the list among the formItems, below the buttons
@@ -76,13 +77,24 @@ func (b *backupList) init() {
 		return
 	}
 	b.list = dwidget.NewColumnList([]dwidget.Column{
-		{Title: "Made", Width: 170, MinWidth: 80},
-		{Title: "Note", Width: 160, MinWidth: 60},
-		{Title: "Size", Width: 90, MinWidth: 50, Align: text.End},
+		{Width: 170, MinWidth: 80},
+		{Width: 180, MinWidth: 60},
+		{Width: 90, MinWidth: 50, Align: text.End},
 	})
+	b.setTitles()
 	b.list.FixedCols = 3
 	b.list.SlowWindow = -1 // no renaming
 	b.cursor = -1
+}
+
+// setTitles gives the columns their titles in the language of the interface.
+func (b *backupList) setTitles() {
+	if b.list == nil {
+		return // not made yet
+	}
+	for i, m := range [...]i18n.Msg{"backup\x04Made", "backup\x04Note", "Size"} {
+		b.list.Columns[i].Title = i18n.T(m)
+	}
 }
 
 // tags are the focus stops: the list and its button, none without backups.
@@ -128,20 +140,18 @@ func (b *backupList) set(items []backup.Entry, err error) {
 
 // status is the line above the list; bad shows it as an error.
 func (b *backupList) status() (s string, bad bool) {
-	const failed = "The folder cannot be read: "
+	const failed = i18n.Msg("The folder cannot be read: %s")
 	switch r := b.reads[b.setting]; {
 	case r != nil && r.slow:
-		return failed + errNoAnswer(laterLimit).Error(), true
+		return i18n.Tf(failed, errNoAnswer(laterLimit)), true
 	case !b.known:
-		return "Reading…", false
+		return i18n.T("Reading…"), false
 	case b.err != nil:
-		return failed + b.err.Error(), true
+		return i18n.Tf(failed, b.err), true
 	case len(b.items) == 0:
-		return "No backups in this folder.", false
-	case len(b.items) == 1:
-		return "1 backup", false
+		return i18n.T("No backups in this folder."), false
 	}
-	return fmt.Sprintf("%d backups, the newest first", len(b.items)), false
+	return i18n.N(len(b.items), "%d backup", "%d backups, the newest first", len(b.items)), false
 }
 
 // readBackups reads the folder for backups again, in the background, if the
@@ -303,11 +313,10 @@ func (u *Window) layoutBackupList(gtx layout.Context, y int) int {
 	fw := gtx.Constraints.Max.X - 2*pad
 	top := y
 	formAt(gtx, pad, y, fw, lineH, func(gtx layout.Context) {
-		th.TextWeight(gtx, backupListLabel, text.Start, th.Fg, font.Bold)
+		th.TextWeight(gtx, i18n.T(backupListLabel), text.Start, th.Fg, font.Bold)
 	})
 	y += lineH
-	formAt(gtx, pad, y, fw, lineH, func(gtx layout.Context) { th.Text(gtx, backupListHelp, text.Start, th.FgDim) })
-	y += lineH
+	y += layoutHelp(gtx, th, pad, y, fw, i18n.T(backupListHelp))
 	status, bad := b.status()
 	c := th.FgDim
 	if bad {
@@ -336,7 +345,7 @@ func (u *Window) layoutBackupList(gtx layout.Context, y int) int {
 					}
 				case 1:
 					if e.Mark == backup.BeforeRestore {
-						s = "Before a restore"
+						s = i18n.T("Before a restore")
 					}
 				case 2:
 					s = app.FormatSize(e.Size)
@@ -353,9 +362,10 @@ func (u *Window) layoutBackupList(gtx layout.Context, y int) int {
 	p.stopY[b.list.Tag()] = [2]int{top, y + listH}
 	y += listH + gap
 
-	w := min(3*pad+gtx.Dp(th.UIIcon)+th.TextWidth(gtx, backupListButton)+pad, max(fw-lineH, 0))
+	button := i18n.T(backupListButton)
+	w := min(3*pad+gtx.Dp(th.UIIcon)+th.TextWidth(gtx, button)+pad, max(fw-lineH, 0))
 	formAt(gtx, pad+lineH, y, w, btnH, func(gtx layout.Context) {
-		layoutFormButton(gtx, th, &b.restore, uiicons.MenuRestore, backupListButton, len(b.items) > 0, b.restoreFocused)
+		layoutFormButton(gtx, th, &b.restore, uiicons.MenuRestore, button, len(b.items) > 0, b.restoreFocused)
 	})
 	p.stopY[&b.restore.Clickable] = [2]int{y, y + btnH}
 	return y + btnH + 2*gap

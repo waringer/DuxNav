@@ -234,20 +234,20 @@ func TestViewerNotes(t *testing.T) {
 		"bad.png": "The picture cannot be shown",
 	} {
 		d.viewOn(name)
-		d.waitFor(name, func() bool { return strings.HasPrefix(v.note, want) && v.name == name })
+		d.waitFor(name, func() bool { return strings.HasPrefix(v.shownNote(), want) && v.name == name })
 	}
 	l := u.lister()
 	i := thumbRow(t, l, "a.png")
 	l.Entry(i).Attr |= vfs.AttrOffline
 	jobs := v.jobs
 	d.viewOn("a.png")
-	if !strings.HasPrefix(v.note, "The file is only online") || v.jobs != jobs {
-		t.Fatalf("online: %q, %d decodes", v.note, v.jobs-jobs)
+	if !strings.HasPrefix(v.shownNote(), "The file is only online") || v.jobs != jobs {
+		t.Fatalf("online: %q, %d decodes", v.shownNote(), v.jobs-jobs)
 	}
 	l.Navigate(app.ThisPC)
 	d.settle()
-	if v.note != "No preview here" || v.has {
-		t.Fatalf("This PC: %q", v.note)
+	if v.shownNote() != "No preview here" || v.has {
+		t.Fatalf("This PC: %q", v.shownNote())
 	}
 }
 
@@ -468,8 +468,8 @@ func TestViewerText(t *testing.T) {
 	d.runLine("Set VIEWER=on")
 	d.viewOn("c.txt")
 	d.waitFor("c.txt", func() bool { return v.text != nil && v.name == "c.txt" && len(v.busy) == 0 })
-	if !slices.Equal(v.text.Lines, []string{"eins", "zwei"}) || v.text.Encoding != app.TextUTF8 || v.note != "" {
-		t.Fatalf("lines %q, %v, note %q", v.text.Lines, v.text.Encoding, v.note)
+	if !slices.Equal(v.text.Lines, []string{"eins", "zwei"}) || v.text.Encoding != app.TextUTF8 || v.shownNote() != "" {
+		t.Fatalf("lines %q, %v, note %q", v.text.Lines, v.text.Encoding, v.shownNote())
 	}
 	if info := v.text.info(v.name, v.bytes, 1024); !strings.Contains(info, "UTF-8  ·  2 lines") || strings.Contains(info, "shown") {
 		t.Fatalf("info %q", info)

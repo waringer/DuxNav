@@ -233,7 +233,7 @@ func TestSettingsToolPageLeave(t *testing.T) {
 	d.toolNew("Button")
 	d.setText("X")
 	d.ctrlTab(false)
-	reason := slices.ContainsFunc(tp.edit.fields, func(f *toolField) bool { return f.err != "" })
+	reason := slices.ContainsFunc(tp.edit.fields, func(f *toolField) bool { return errStr(f.err) != "" })
 	if sp.pages.Value != setPageToolbars || !tp.show || !tp.edit.on || !reason {
 		t.Fatalf("Ctrl+Tab on a bad draft: page %d, editing %v, reason %v", sp.pages.Value, tp.edit.on, reason)
 	}

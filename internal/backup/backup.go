@@ -21,6 +21,7 @@ import (
 	"time"
 
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
@@ -34,7 +35,7 @@ const Format = 1
 // YYYYMMDD-hhmmss, a counter from -2 if the name is taken, and Ext.
 const (
 	Prefix = "duxnav-backup-"
-	Ext    = ".zip"
+	Ext    = ".zip" //i18n:skip a file name extension
 
 	nameTime = "20060102-150405"
 )
@@ -62,6 +63,7 @@ type Source struct {
 	Dir    string   // the configuration folder
 	Files  []string // names of files in Dir; those that are missing are left out
 	Themes string   // name of the folder of the own themes in Dir
+	Langs  string   // name of the folder of the own translations in Dir
 	// Extra are files by name that are not taken from the disk.
 	Extra map[string][]byte
 	// NoteAbsent lists the missing Files in the manifest.
@@ -99,7 +101,7 @@ func Build(src Source, m Manifest) ([]byte, error) {
 			continue
 		}
 		if err != nil {
-			return nil, fmt.Errorf("%s cannot be read: %w", name, err)
+			return nil, i18n.Errorf("%s cannot be read: %w", name, err)
 		}
 		if err := add(name, data); err != nil {
 			return nil, err
@@ -114,10 +116,14 @@ func Build(src Source, m Manifest) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	for _, name := range themes {
+	langs, err := langFiles(src.Dir, src.Langs)
+	if err != nil {
+		return nil, err
+	}
+	for _, name := range append(themes, langs...) {
 		data, err := readFile(filepath.Join(src.Dir, filepath.FromSlash(name)))
 		if err != nil {
-			return nil, fmt.Errorf("%s cannot be read: %w", name, err)
+			return nil, i18n.Errorf("%s cannot be read: %w", name, err)
 		}
 		if err := add(name, data); err != nil {
 			return nil, err
@@ -171,7 +177,33 @@ func themeFiles(dir, themes string) ([]string, error) {
 		return nil
 	}
 	if err := walk("", 0); err != nil {
-		return nil, fmt.Errorf("%s cannot be read: %w", themes, err)
+		return nil, i18n.Errorf("%s cannot be read: %w", themes, err)
+	}
+	return names, nil
+}
+
+// langExt is the extension of a file with translations.
+const langExt = ".po"
+
+// langFiles lists the own translations in the folder langs of dir, relative
+// to dir with /: <language>.po. Links are not followed.
+func langFiles(dir, langs string) ([]string, error) {
+	if langs == "" {
+		return nil, nil
+	}
+	root := filepath.Join(dir, langs)
+	if fi, err := winpath.Lstat(root); errors.Is(err, fs.ErrNotExist) || err == nil && !fi.IsDir() {
+		return nil, nil
+	}
+	es, err := winpath.ReadDir(root)
+	if err != nil {
+		return nil, i18n.Errorf("%s cannot be read: %w", langs, err)
+	}
+	var names []string
+	for _, e := range es {
+		if e.Type().IsRegular() && strings.EqualFold(path.Ext(e.Name()), langExt) {
+			names = append(names, langs+"/"+e.Name())
+		}
 	}
 	return names, nil
 }
@@ -199,7 +231,7 @@ func SaveIn(dir string, now time.Time, mark string, data []byte) (string, error)
 		}
 		return path, nil
 	}
-	return "", fmt.Errorf("%s: %d backups in the same second already", dir, maxTries)
+	return "", i18n.Errorf("%s: %d backups in the same second already", dir, maxTries)
 }
 
 // writeTo writes data to f; replaced in tests.

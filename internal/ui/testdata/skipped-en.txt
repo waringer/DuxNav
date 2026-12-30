@@ -1,0 +1,24 @@
+== skipped one
+1 folder skipped
+These folders could not be read, the search went on without them:
+
+Access denied: DIR\one\denyD
+<*OK>
+== skipped files
+1 skipped
+These files could not be read, the search went on without them:
+
+Access denied: DIR\files\deny.txt
+<*OK>
+== skipped both
+2 skipped
+These folders and files could not be read, the search went on without them:
+
+Access denied: DIR\both\deny.txt
+Access denied: DIR\both\denyD
+<*OK>
+== skipped many
+52 folders skipped
+These folders could not be read, the search went on without them:
+… and 2 more
+<*OK>

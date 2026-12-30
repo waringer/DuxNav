@@ -6,6 +6,7 @@ import (
 	"unicode/utf8"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 )
 
@@ -59,12 +60,12 @@ func (u *Window) finishRename(p paneParts, text string, move int) {
 	text = cutLineBreak(text)
 	if text != shownName(l, old) && job.BlankName(text) {
 		// Not a silent cancel (that is Esc): back to the old name with a hint.
-		u.renameEntry(p, l.IndexOf(old), "", "The name must not be empty")
+		u.renameEntry(p, l.IndexOf(old), "", i18n.T("The name must not be empty"))
 		return
 	}
 	if text != shownName(l, old) {
 		if err := job.ValidName(text); err != nil {
-			u.renameEntry(p, l.IndexOf(old), text, err.Error()) // stay on it
+			u.renameEntry(p, l.IndexOf(old), text, i18n.ErrText(err)) // stay on it
 			return
 		}
 		i := l.IndexOf(old)
@@ -144,7 +145,7 @@ func (u *Window) renameAgain(f jobFollow, e job.Error) bool {
 	if i < 0 {
 		return false
 	}
-	u.renameEntry(p, i, f.renameTo, e.Message())
+	u.renameEntry(p, i, f.renameTo, i18n.ErrText(e.Reason()))
 	return true
 }
 

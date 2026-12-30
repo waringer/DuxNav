@@ -32,7 +32,7 @@ func TestAdminCopiesOff(t *testing.T) {
 	ask := &d.tv().ask
 	d.activateAsk("a.txt")
 	if !slices.Equal(ask.dlg.Buttons, []string{"Open as administrator", "Cancel"}) || ask.dlg.Cancel != 1 ||
-		!strings.Contains(ask.dlg.Text, adminCopiesLabel) || strings.Contains(ask.dlg.Text, "read-only") {
+		!strings.Contains(ask.dlg.Text, english(adminCopiesLabel)) || strings.Contains(ask.dlg.Text, "read-only") {
 		t.Fatalf("%q %d %q", ask.dlg.Buttons, ask.dlg.Cancel, ask.dlg.Text)
 	}
 	d.settleFocus()
@@ -49,7 +49,7 @@ func TestAdminCopiesOff(t *testing.T) {
 
 	d.activateAsk("z.bin") // no program
 	if ask.dlg.Title != "Cannot open z.bin" || !slices.Equal(ask.dlg.Buttons, []string{"OK"}) ||
-		!strings.Contains(ask.dlg.Text, "no program for it") || !strings.Contains(ask.dlg.Text, adminCopiesLabel) {
+		!strings.Contains(ask.dlg.Text, "no program for it") || !strings.Contains(ask.dlg.Text, english(adminCopiesLabel)) {
 		t.Errorf("%q %q %q", ask.dlg.Title, ask.dlg.Buttons, ask.dlg.Text)
 	}
 	if n, o := c.counts(); n+o != 0 {

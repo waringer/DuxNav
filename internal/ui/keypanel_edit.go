@@ -1,8 +1,6 @@
 package ui
 
 import (
-	"errors"
-	"fmt"
 	"image"
 	"strings"
 	"unicode/utf8"
@@ -11,6 +9,7 @@ import (
 	"gioui.org/io/pointer"
 	"gioui.org/layout"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -46,7 +45,7 @@ func (u *Window) targetMenu(pos image.Point, sel string, check bool, chosen func
 		if t.name == sel {
 			b.pre = i + 1
 		}
-		b.add(dwidget.MenuItem{Label: t.label, Checked: check && t.name == sel}, func(layout.Context) { chosen(t) })
+		b.add(dwidget.MenuItem{Label: i18n.T(t.label), Checked: check && t.name == sel}, func(layout.Context) { chosen(t) })
 	}
 	u.openMenu(&b, pos)
 }
@@ -67,17 +66,17 @@ func (u *Window) keyRecorded(gtx layout.Context, e key.Event) {
 		return
 	}
 	if p.page == pageMouse {
-		p.capErr = "Keys do not count here: click into the field"
+		p.capErr = i18n.T("Keys do not count here: click into the field")
 		return
 	}
 	n := keyCombo{e.Name, e.Modifiers}
 	if e.Modifiers&key.ModSuper != 0 {
-		p.capErr = "the Windows key cannot be bound"
+		p.capErr = i18n.T("the Windows key cannot be bound")
 		p.mode = keyCapture
 		return
 	}
 	if err := keyAllowed(n, p.target.sec); err != nil {
-		p.capErr = fmt.Sprintf("%s %v", comboLabel(n), err)
+		p.capErr = comboShown(n) + " " + i18n.ErrText(err)
 		p.mode = keyCapture
 		return
 	}
@@ -153,10 +152,7 @@ func (u *Window) clickRecorded(gtx layout.Context, click string, mods key.Modifi
 	p := &u.keyPanel
 	n := keyCombo{gesture(p.target.target, click), mods}
 	if err := gestureAllowed(n.name); err != nil {
-		p.capErr = fmt.Sprint(err)
-		if mods != 0 {
-			p.capErr = binding{mods: mods}.label() + p.capErr
-		}
+		p.capErr = shownMods(mods) + i18n.ErrText(err) // "Ctrl+Click on Tab…"
 		p.mode = keyCapture
 		return
 	}
@@ -178,8 +174,8 @@ func (u *Window) keyChosen(gtx layout.Context, n keyCombo) {
 	p := &u.keyPanel
 	p.mode = keyView
 	r := p.target
-	area, label := rowLabels(r.sec, n)
 	if p.adding {
+		area, label := rowLabels(r.sec, n)
 		nr := keyRow{area: area, sec: r.sec, target: r.target, combo: n, key: label, source: keySrcNew}
 		p.rows = append(p.rows, nr)
 		p.shown = append([]int{len(p.rows) - 1}, p.shown...)
@@ -187,7 +183,7 @@ func (u *Window) keyChosen(gtx layout.Context, n keyCombo) {
 		u.startRowEdit(gtx, nr, keyColCommand)
 		return
 	}
-	u.editKeys(area, label, func() {
+	u.editKeys(r.sec, comboLabel(n), func() {
 		e := u.entriesOf(r.sec)
 		line := &r.line
 		switch r.source {
@@ -296,14 +292,13 @@ func (u *Window) areaCellKey(gtx layout.Context, e key.Event) {
 	case e.Name == key.NameDownArrow:
 		u.commitRow(gtx, 1)
 	case p.page == pageMouse: // the targets have no unique letters
-	case e.Name == "L":
-		p.edit.sec = "list"
-	case e.Name == "T":
-		p.edit.sec = "tree"
-	case e.Name == "K":
-		p.edit.sec = "keys"
-	case e.Name == "M":
-		p.edit.sec = "menus"
+	default:
+		for _, sec := range pageSections[pageKeys] {
+			if e.Name == areaLetter(sec) {
+				p.edit.sec = sec
+				break
+			}
+		}
 	}
 }
 
@@ -353,10 +348,15 @@ func (u *Window) commitRow(gtx layout.Context, move int) {
 		u.openCell(gtx, cell, caretEnd)
 		p.list.SetRenameError(msg)
 	}
-	// The key: an entry with an error keeps its spelling unless it changes.
+	// The key is read only if it changed: an entry with an error keeps its
+	// spelling, and two keys may have the same name in an own translation.
 	var n keyCombo
 	moved := ed.sec != r.sec || ed.target != r.target
-	if !(r.source == keySrcError && keyText == r.key) || moved {
+	same := keyText == strings.TrimSpace(r.key) && r.combo.name != ""
+	if r.source == keySrcError {
+		same = keyText == r.key
+	}
+	if !same || moved {
 		var cs []keyCombo
 		var err error
 		if ed.sec == "mouse" { // a click on the target of the area cell
@@ -364,24 +364,24 @@ func (u *Window) commitRow(gtx layout.Context, move int) {
 			c, err = parseClick(ed.target, keyText)
 			cs = []keyCombo{c}
 		} else {
-			cs, err = parseKey(keyText)
+			cs, err = parseShownKey(keyText)
 		}
 		for i := 0; err == nil && i < len(cs); i++ {
 			err = keyAllowed(cs[i], ed.sec)
 		}
 		if err != nil {
-			fail(keyColKey, err.Error())
+			fail(keyColKey, i18n.ErrText(err))
 			return
 		}
 		n = cs[0]
 		moved = moved || comboLabel(n) != comboLabel(r.combo) || r.source == keySrcError
 	}
-	err := errors.New("no command")
+	err := i18n.Errorf("no command")
 	if line != "" {
 		err = lineValidator(ed.sec)(line)
 	}
 	if err != nil {
-		fail(keyColCommand, err.Error())
+		fail(keyColCommand, i18n.ErrText(err))
 		return
 	}
 	if moved {
@@ -392,26 +392,26 @@ func (u *Window) commitRow(gtx layout.Context, move int) {
 		bound, ok := boundElsewhere(*u.keys.section(ed.sec), n, own)
 		if ok && ed.confirm != ed.sec+" "+comboLabel(n) {
 			ed.confirm = ed.sec + " " + comboLabel(n)
-			fail(keyColKey, fmt.Sprintf(`%s runs "%s". Enter again replaces it.`, comboText(ed.sec, n), bound))
+			fail(keyColKey, i18n.Tf(`%s runs "%s". Enter again replaces it.`, comboText(ed.sec, n), bound))
 			return
 		}
 	}
 	cell, sec := ed.cell, ed.sec
 	p.edit = rowEdit{}
 	p.list.StopRename()
-	area, cursorKey := r.area, r.key
+	name := r.name() // of the row the cursor goes to
 	switch {
 	case !moved && line == r.line && (r.source == keySrcDefault || r.source == keySrcFile):
 		// unchanged
 	case !moved && r.source == keySrcError:
-		u.editKeys(area, cursorKey, func() { u.entriesOf(r.sec)[r.entry] = &line })
+		u.editKeys(r.sec, name, func() { u.entriesOf(r.sec)[r.entry] = &line })
 	default:
 		if moved {
-			area, cursorKey = rowLabels(sec, n)
+			name = comboLabel(n)
 		} else {
 			n = r.combo
 		}
-		u.editKeys(area, cursorKey, func() {
+		u.editKeys(sec, name, func() {
 			old := u.entriesOf(r.sec)
 			switch {
 			case r.source == keySrcError:
@@ -488,12 +488,12 @@ func (u *Window) entriesOf(sec string) map[string]*string {
 
 // editKeys changes the entries with f (entriesOf): the keys apply at once,
 // keymap.json is saved in the background and the cursor goes to the key
-// cursorKey in area.
-func (u *Window) editKeys(area, cursorKey string, f func()) {
+// name (keyRow.name) of section sec.
+func (u *Window) editKeys(sec, name string, f func()) {
 	u.applyPendingKeymap(true) // the change goes on top of the file as it is
 	st := &u.keymapState
-	if st.locked != "" { // it cannot be read now: not overwritten
-		u.refreshKeyRows(area, cursorKey)
+	if st.locked != nil { // it cannot be read now: not overwritten
+		u.refreshKeyRows(sec, name)
 		return
 	}
 	f()
@@ -506,20 +506,26 @@ func (u *Window) editKeys(area, cursorKey string, f func()) {
 	doc := st.doc()
 	u.keymapOwn.Note(canonKey(doc))
 	u.keymapSaver.save(doc)
-	u.refreshKeyRows(area, cursorKey)
+	u.refreshKeyRows(sec, name)
 }
 
 // refreshKeyRows builds the rows again, sorted and filtered as before; the
-// cursor goes to the key in area, or stays where it was.
-func (u *Window) refreshKeyRows(area, key string) {
+// cursor goes to the key name (keyRow.name) of section sec, or stays where
+// it was.
+func (u *Window) refreshKeyRows(sec, name string) {
 	p := &u.keyPanel
 	cur := p.cursor
+	was, ok := p.cursorRow()
 	p.rows = keymapRows(u.keys, &u.keymapState, p.page)
 	p.sortRows()
 	p.refilter()
 	p.setCursor(cur)
+	if name == "" && ok {
+		p.cursorToRow(was)
+		return
+	}
 	for i, k := range p.shown {
-		if r := p.rows[k]; r.area == area && r.key == key {
+		if r := p.rows[k]; r.sec == sec && r.name() == name {
 			p.setCursor(i)
 			break
 		}

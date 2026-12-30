@@ -4,11 +4,11 @@ import (
 	"errors"
 	"image"
 	"slices"
-	"strings"
 
 	"gioui.org/layout"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -24,25 +24,26 @@ const (
 
 var toolNewArgs = [...]string{"toolbar", "button", "menu", "separator", "item", "submenu"}
 
-var toolNewLabels = [...]string{"Toolbar", "Button", "Menu button", "Separator", "Item", "Submenu"}
+var toolNewLabels = [...]i18n.Msg{"Toolbar", "Button", "Menu button", "Separator", "Item", "Submenu"}
 
 // newLabeler is a menuDoc that names its kinds in the menu "New" itself.
-type newLabeler interface{ newLabel(kind int) string }
+type newLabeler interface{ newLabel(kind int) i18n.Msg }
 
 // toolNewLabel returns the label of kind in the menu "New" of doc.
 func toolNewLabel(doc menuDoc, kind int) string {
 	if l, ok := doc.(newLabeler); ok {
-		return l.newLabel(kind)
+		return i18n.T(l.newLabel(kind))
 	}
-	return toolNewLabels[kind]
+	return i18n.T(toolNewLabels[kind])
 }
 
-const (
-	errToolNeedBar    toolNote = "Buttons go into a toolbar."
-	errToolNeedButton toolNote = "Items go into the menu of a button."
+var (
+	errToolNeedBar    = toolNote{msg: "Buttons go into a toolbar."}
+	errToolNeedButton = toolNote{msg: "Items go into the menu of a button."}
 )
 
 // The fields of the first item of a new menu.
+// toolFieldLabels has the texts.
 const (
 	toolFieldItemText    = "Item text"
 	toolFieldItemCommand = "Item command"
@@ -234,20 +235,16 @@ func innerErr(err error) error {
 }
 
 // draftField returns the field that err of the draft (about item rel) is
-// about, by its text; -1 for none.
+// about; -1 for none.
 func draftField(fields []*toolField, err error, rel []int) int {
-	msg := innerErr(err).Error()
 	want := ""
-	var fe app.FavoriteError
+	var fe *fieldError
+	var fav app.FavoriteError
 	switch {
-	case errors.As(err, &fe): // all about the folder
+	case errors.As(err, &fe):
+		want = fe.field
+	case errors.As(err, &fav): // all about the folder
 		want = toolFieldDir
-	case strings.Contains(msg, "text"):
-		want = toolFieldText
-	case strings.Contains(msg, "icon"):
-		want = toolFieldIcon
-	case strings.Contains(msg, "command"), strings.Contains(msg, "menu"):
-		want = toolFieldCommand
 	}
 	for k, f := range fields {
 		if name, item := toolFieldPath(f.name); name == want && slices.Equal(item, rel) {
@@ -269,7 +266,7 @@ func (u *Window) toolNewEnabled(p *toolPanel, kind int) error {
 // why it cannot if so.
 func (u *Window) toolNewPlace(p *toolPanel, kind int, end bool) (toolRow, error) {
 	if !p.show || p.edit.on {
-		return toolRow{}, notHere(p.doc.title() + " NEW")
+		return toolRow{}, notHere(english(p.doc.title()) + " NEW")
 	}
 	if err := p.doc.locked(); err != nil {
 		return toolRow{}, err
@@ -292,7 +289,7 @@ func (u *Window) toolNewAction(gtx layout.Context, p *toolPanel, kind int) {
 func (u *Window) toolNewActionAt(gtx layout.Context, p *toolPanel, kind int, end bool) {
 	at, err := u.toolNewPlace(p, kind, end)
 	if err != nil {
-		p.note = err.Error()
+		p.note = err
 		return
 	}
 	doc := p.doc
@@ -366,13 +363,13 @@ func (u *Window) toolFreeMenu(p *toolPanel, pos image.Point) {
 	var b menuBuilder
 	first := p.doc.newKinds()[0] // goes wherever any can
 	_, err := u.toolNewPlace(p, first, true)
-	b.subItem(dwidget.MenuItem{Label: "New", Disabled: err != nil},
+	b.subItem(dwidget.MenuItem{Label: i18n.T("New"), Disabled: err != nil},
 		func(b *menuBuilder) { u.toolNewMenuEnd(p, b, true) })
 	p.doc.freeMenu(&b)
 	u.foldMenu(p, &b, false)
 	if !noCommands(p.doc) {
 		b.sep()
-		u.pageItem(&b, dwidget.MenuItem{Label: "Commands", Checked: u.toolCmds.show}, u.keys.menus, "Toolbars COMMANDS")
+		u.pageItem(&b, dwidget.MenuItem{Label: i18n.T("Commands"), Checked: u.toolCmds.show}, u.keys.menus, "Toolbars COMMANDS")
 	}
 	u.openMenu(&b, pos)
 }
@@ -383,7 +380,7 @@ func (u *Window) toolFreeMenu(p *toolPanel, pos image.Point) {
 func (u *Window) toolNewMenuAt(gtx layout.Context, p *toolPanel) {
 	kinds := p.doc.newKinds()
 	if err := u.toolNewEnabled(p, kinds[0]); err != nil {
-		p.note = err.Error()
+		p.note = err
 		return
 	}
 	if len(kinds) == 1 {

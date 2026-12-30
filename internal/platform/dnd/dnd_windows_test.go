@@ -13,6 +13,7 @@ import (
 	"testing"
 	"unsafe"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/com"
 )
 
@@ -397,5 +398,32 @@ func TestGiveFeedbackHiddenImage(t *testing.T) {
 	sourceIO.setDWORD(data, "IsShowingLayered", 1)
 	if hr := com.Call(src, 4, uintptr(Copy)); hr != 0 {
 		t.Errorf("image shown: %#x, want S_OK", hr)
+	}
+}
+
+// TestDescribeTranslated: the texts at the pointer have the language of the
+// interface, and each has the one %1 that Windows fills in, which genpo does
+// not check.
+func TestDescribeTranslated(t *testing.T) {
+	t.Cleanup(func() { i18n.Use(nil) })
+	want := map[string][]string{"de": {"Nach %1 kopieren", "Nach %1 verschieben", "Verknüpfung in %1 erstellen"}}
+	for _, tag := range append(i18n.Languages(), i18n.PseudoTag) {
+		c, _, err := i18n.Load(tag, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		i18n.Use(c)
+		var got []string
+		for _, e := range []Effect{Copy, Move, Link} {
+			got = append(got, describe(e, Label{Name: "Docs"}).msg)
+		}
+		for _, s := range got {
+			if strings.Count(s, "%") != 1 || strings.Count(s, "%1") != 1 {
+				t.Errorf("%s: %q", tag, s)
+			}
+		}
+		if w := want[tag]; w != nil && !slices.Equal(got, w) {
+			t.Errorf("%s: %q, want %q", tag, got, w)
+		}
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -24,15 +25,15 @@ const (
 var foldArgs = []string{foldCollapse, foldExpand, foldToggle, foldAll, foldNone}
 
 // foldKey is the key of row k in toolPanel.collapsed: the kinds and labels
-// of the row and its parents. Unlike its place it stays when the row
-// moves.
+// of the row and its parents, in English in every language. Unlike its
+// place it stays when the row moves.
 func (p *toolPanel) foldKey(k int) string {
 	var b strings.Builder
 	for ; k >= 0; k = p.rows[k].parent {
 		r := p.rows[k]
 		b.WriteString(strconv.Itoa(int(r.kind)))
 		b.WriteByte(':')
-		b.WriteString(r.label())
+		b.WriteString(r.englishLabel())
 		b.WriteByte(0)
 	}
 	return b.String()
@@ -230,12 +231,12 @@ func (p *toolPanel) foldKeyPress(right bool) {
 // foldMenu adds the entries for folding to a menu of panel p: Collapse or
 // Expand for the cursor row (row), Collapse all and Expand all.
 func (u *Window) foldMenu(p *toolPanel, b *menuBuilder, row bool) {
-	add := func(label, v string) {
-		u.pageItem(b, dwidget.MenuItem{Label: label}, u.keys.menus, "Toolbars FOLD="+v)
+	add := func(label i18n.Msg, v string) {
+		u.pageItem(b, dwidget.MenuItem{Label: i18n.T(label)}, u.keys.menus, "Toolbars FOLD="+v)
 	}
 	b.sep()
 	if row {
-		label, v := "Collapse", foldCollapse
+		label, v := i18n.Msg("Collapse"), foldCollapse
 		if k, ok := p.cursorIndex(); ok && p.isCollapsed(k) {
 			label, v = "Expand", foldExpand
 		}

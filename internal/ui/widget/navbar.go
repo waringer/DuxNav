@@ -12,6 +12,7 @@ import (
 	"gioui.org/op/clip"
 	"gioui.org/widget"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 )
@@ -35,7 +36,7 @@ var (
 	navSymbols = [navCount]string{"←", "→", "↑", "⟳", "☆"}
 	// navTips are the tooltips (Tip adds the clicks that open the history
 	// and toggle the favorite).
-	navTips = [navCount]string{"Back", "Forward", "Up to the parent folder", "Refresh", "Favorites"}
+	navTips = [navCount]i18n.Msg{"Back", "Forward", "Up to the parent folder", "Refresh", "Favorites"}
 )
 
 // NavBar holds the navigation buttons.
@@ -174,20 +175,17 @@ func (n *NavBar) Layout(gtx layout.Context, th *theme.Theme, enabled func(NavAct
 func (n *NavBar) Tip(a NavAction) string {
 	switch {
 	case a == NavBack && n.BackMenu != "":
-		return navTips[a] + " (" + n.BackMenu + ": history)"
+		return i18n.Tf("%s (%s: history)", i18n.T(navTips[a]), n.BackMenu)
 	case a == NavForward && n.ForwardMenu != "":
-		return navTips[a] + " (" + n.ForwardMenu + ": history)"
+		return i18n.Tf("%s (%s: history)", i18n.T(navTips[a]), n.ForwardMenu)
 	}
-	if a == NavFavorite {
-		switch {
-		case n.FavoriteToggle == "":
-			return "Favorites"
-		case n.Favorite:
-			return "Favorites (" + n.FavoriteToggle + ": remove this folder)"
+	if a == NavFavorite && n.FavoriteToggle != "" {
+		if n.Favorite {
+			return i18n.Tf("Favorites (%s: remove this folder)", n.FavoriteToggle)
 		}
-		return "Favorites (" + n.FavoriteToggle + ": add this folder)"
+		return i18n.Tf("Favorites (%s: add this folder)", n.FavoriteToggle)
 	}
-	return navTips[a]
+	return i18n.T(navTips[a])
 }
 
 // TipShown returns the tooltip drawn by the last Layout, "" if none.

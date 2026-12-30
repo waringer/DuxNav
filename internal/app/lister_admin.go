@@ -5,29 +5,30 @@ import (
 	"errors"
 	"io/fs"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
 // Errors of Lister.OpenAdmin and of the file system it returns.
 var (
 	// ErrAdminDeclined: the user declined the prompt.
-	ErrAdminDeclined = errors.New("administrator rights declined")
+	ErrAdminDeclined = i18n.Errorf("administrator rights declined")
 	// ErrAdminBlocked: a policy forbids administrator rights; trying again
 	// will hardly help.
-	ErrAdminBlocked = errors.New("blocked by a policy of your organization")
+	ErrAdminBlocked = i18n.Errorf("blocked by a policy of your organization")
 	// ErrAdminEnded: the file system works no longer (the helper ended).
 	// Like ErrAdminOutside it counts as missing rights.
-	ErrAdminEnded error = adminError("the administrator rights have ended")
+	ErrAdminEnded error = adminError{i18n.Errorf("the administrator rights have ended")}
 	// ErrAdminOutside: the path leads out of the folder it was opened for (a
 	// link).
-	ErrAdminOutside error = adminError("outside the folder opened as admin")
+	ErrAdminOutside error = adminError{i18n.Errorf("outside the folder opened as admin")}
 )
 
 // adminError is an error that matches fs.ErrPermission.
-type adminError string
+type adminError struct{ error }
 
-func (e adminError) Error() string { return string(e) }
-func (e adminError) Unwrap() error { return fs.ErrPermission }
+func (e adminError) ErrText() string { return i18n.ErrText(e.error) }
+func (e adminError) Unwrap() error   { return fs.ErrPermission }
 
 // adminGrant is what "Open as admin" gave a tab: a file system that may
 // list root and the folders below it. The tab keeps it while it shows one
@@ -78,7 +79,7 @@ func (l *Lister) CanRetryAsAdmin() bool {
 
 // AdminBlocked reports whether the last RetryAsAdmin failed with
 // ErrAdminBlocked.
-func (l *Lister) AdminBlocked() bool { return l.AdminError == ErrAdminBlocked.Error() }
+func (l *Lister) AdminBlocked() bool { return errors.Is(l.AdminError, ErrAdminBlocked) }
 
 // RetryAsAdmin lists the denied location with administrator rights
 // (OpenAdmin). They hold for the folders below too, until the tab leaves it

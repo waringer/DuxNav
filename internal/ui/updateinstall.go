@@ -3,14 +3,14 @@ package ui
 import (
 	"context"
 	"errors"
-	"fmt"
+
 	"os"
-	"strings"
 	"sync/atomic"
 	"time"
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/update"
@@ -27,15 +27,26 @@ var (
 )
 
 // adminUpdateText is why nothing is installed then.
-const adminUpdateText = "DuxNav runs as administrator and does not install updates then. " +
-	"Start it normally to update, or unpack the new version by hand if only administrators can change its folder."
+const adminUpdateText = i18n.Msg("DuxNav runs as administrator and does not install updates then. " +
+	"Start it normally to update, or unpack the new version by hand if only administrators can change its folder.")
 
-// stagedText says when the release ready is installed.
+// updateTitle is the title of the dialogs about an update and the button.
+const updateTitle = i18n.Msg("Update")
+
+// stagedText says in the status when the release ready is installed.
 func (u *Window) stagedText() string {
 	if updateAsAdmin() {
-		return u.upd.inst.staged + " is ready. Start DuxNav normally to install it"
+		return i18n.Tf("%s is ready. Start DuxNav normally to install it", u.upd.inst.staged)
 	}
-	return u.upd.inst.staged + " is ready and will be installed at the next start"
+	return i18n.Tf("%s is ready and will be installed at the next start", u.upd.inst.staged)
+}
+
+// stagedLine is stagedText for the line below the toolbars.
+func (u *Window) stagedLine() string {
+	if updateAsAdmin() {
+		return i18n.Tf("DuxNav %s is ready. Start DuxNav normally to install it.", u.upd.inst.staged)
+	}
+	return i18n.Tf("DuxNav %s is ready and will be installed at the next start.", u.upd.inst.staged)
 }
 
 // updateInstall is the download of a release and the restart that
@@ -96,7 +107,8 @@ func (u *Window) loadUpdateStage() {
 		if st.Failed != "" {
 			update.Discard(dir)
 			u.post(func() {
-				u.showError("Update", fmt.Sprintf("DuxNav %s could not be installed: %s", st.Tag, st.Failed))
+				// The reason is English in the file; ErrText knows some.
+				u.showError(i18n.T(updateTitle), i18n.Tf("DuxNav %s could not be installed: %s", st.Tag, errors.New(st.Failed)))
 			})
 			return
 		}
@@ -202,7 +214,7 @@ func (u *Window) downloaded(d *updateDownload, st update.Stage, err error) {
 		if d.manual && errors.Is(err, update.ErrUnverified) {
 			u.askUnverified(d.tag, err)
 		} else if d.manual {
-			u.showError("Update", fmt.Sprintf("DuxNav %s cannot be downloaded: %v", d.tag, err))
+			u.showError(i18n.T(updateTitle), i18n.Tf("DuxNav %s cannot be downloaded: %v", d.tag, err))
 		} else {
 			c.inst.err, c.inst.errAt = err, time.Now()
 		}
@@ -252,13 +264,13 @@ func (u *Window) updateAction() (string, bool) {
 	c := &u.upd
 	switch {
 	case !update.IsRelease(appVersion()):
-		return "Update", false
+		return i18n.T(updateTitle), false
 	case c.inst.staged != "":
-		return "Restart now", true
+		return i18n.T("Restart now"), true
 	case c.inst.dl != nil:
-		return "Update", !c.inst.dl.manual
+		return i18n.T(updateTitle), !c.inst.dl.manual
 	}
-	return "Update", c.found.Tag != ""
+	return i18n.T(updateTitle), c.found.Tag != ""
 }
 
 // runUpdateAction is the button Update or Restart now. As administrator it
@@ -266,7 +278,7 @@ func (u *Window) updateAction() (string, bool) {
 func (u *Window) runUpdateAction() {
 	if updateAsAdmin() {
 		u.closeAbout() // the dialog would wait behind it
-		u.showError("Update", adminUpdateText)
+		u.showError(i18n.T(updateTitle), i18n.T(adminUpdateText))
 		return
 	}
 	if u.upd.inst.staged != "" {
@@ -282,11 +294,14 @@ func (u *Window) runUpdateAction() {
 // that ran unasked never gets here: it is only reported in the status, and
 // Update asks.
 func (u *Window) askUnverified(tag string, err error) {
+	if ue, ok := errors.AsType[update.UnverifiedError](err); ok {
+		err = ue.Reason // the text says the rest
+	}
 	u.ask(widget.Dialog{
-		Title: "Update",
-		Text: fmt.Sprintf("DuxNav %s could not be verified:\n%v\n\n"+
-			"It may not have been built by the release workflow of DuxNav. Install anyway?", tag, strings.TrimPrefix(err.Error(), update.ErrUnverified.Error()+": ")),
-		Buttons: []string{"Install anyway", "Cancel"},
+		Title: i18n.T(updateTitle),
+		Text: i18n.Tf("DuxNav %s could not be verified:\n%v\n\n"+
+			"It may not have been built by the release workflow of DuxNav. Install anyway?", tag, err),
+		Buttons: []string{i18n.T("Install anyway"), i18n.T("Cancel")},
 		Cancel:  1,
 	}, 1, func(r widget.DialogResult) {
 		if r.Button == 0 && u.upd.found.Tag == tag {
@@ -309,11 +324,10 @@ func releasePage(tag string) string { return version.Repo + "/releases/tag/" + t
 
 // downloadText is the state of download d.
 func downloadText(d *updateDownload) string {
-	s := "Downloading DuxNav " + d.tag + "…"
 	if p := d.percent(); p >= 0 {
-		s += fmt.Sprintf(" %d%%", p)
+		return i18n.Tf("Downloading DuxNav %s… %d%%", d.tag, p)
 	}
-	return s
+	return i18n.Tf("Downloading DuxNav %s…", d.tag)
 }
 
 // restartUpdate is restartForUpdate, set in init: the settings lead to it

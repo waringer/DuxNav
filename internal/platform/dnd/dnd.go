@@ -3,14 +3,13 @@
 package dnd
 
 import (
-	"errors"
 	"image"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // ErrNotResponding: the system did not prepare a drag in time.
-//
-//lint:ignore ST1005 Windows is a name
-var ErrNotResponding = errors.New("Windows is not responding")
+var ErrNotResponding = i18n.Errorf("Windows is not responding")
 
 // Effect is what a drop does (the DROPEFFECT values).
 type Effect uint32
@@ -63,4 +62,4 @@ type Label struct {
 }
 
 // ErrUnsupported is returned by Register on systems without drag & drop.
-var ErrUnsupported = errors.New("drag and drop not supported")
+var ErrUnsupported = i18n.Errorf("drag and drop not supported")

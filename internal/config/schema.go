@@ -86,15 +86,20 @@ func WriteSchema(name string, schema any) error {
 		return err
 	}
 	data = append(data, '\n')
-	dir = filepath.Join(dir, SchemaDir)
-	path := filepath.Join(dir, SchemaFile(name))
+	return WriteIfChanged(filepath.Join(dir, SchemaDir, SchemaFile(name)), data)
+}
+
+// WriteIfChanged writes the file path, atomically and with its folder; one
+// with the same content is left as it is.
+func WriteIfChanged(path string, data []byte) error {
 	if old, err := os.ReadFile(path); err == nil && bytes.Equal(old, data) {
 		return nil
 	}
+	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	f, err := os.CreateTemp(dir, SchemaFile(name)+".*.tmp")
+	f, err := os.CreateTemp(dir, filepath.Base(path)+".*.tmp")
 	if err != nil {
 		return err
 	}

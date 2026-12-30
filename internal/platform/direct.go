@@ -1,12 +1,12 @@
 package platform
 
 import (
-	"errors"
 	"io/fs"
 	"path/filepath"
 	"strings"
 	"sync/atomic"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
@@ -27,21 +27,26 @@ func SetStartDirect(on bool) { startDirect.Store(on) }
 
 // startError says why something with an inexact path was not started. It is
 // winpath.ErrInexact for errors.Is.
-type startError struct{ why string }
+type startError struct{ why error }
 
-func (e *startError) Error() string { return winpath.ErrInexact.Error() + "; " + e.why }
+func (e *startError) Error() string { return winpath.ErrInexact.Error() + "; " + e.why.Error() }
 func (e *startError) Unwrap() error { return winpath.ErrInexact }
 
+// ErrText is the text in the language of the interface.
+func (e *startError) ErrText() string {
+	return i18n.ErrText(winpath.ErrInexact) + "; " + i18n.ErrText(e.why)
+}
+
 // The reasons of a startError.
-const (
-	whyOff    = `rename it, or allow "Start directly" for such names in the settings`
-	whyAdmin  = "only the shell starts programs as administrator"
-	whyFolder = "no program can use it as its working folder"
-	whyBatch  = "a batch file cannot be started without the shell"
-	whyDir    = "only the shell opens folders"
+var (
+	whyOff    = i18n.Errorf(`rename it, or allow "Start directly" for such names in the settings`)
+	whyAdmin  = i18n.Errorf("only the shell starts programs as administrator")
+	whyFolder = i18n.Errorf("no program can use it as its working folder")
+	whyBatch  = i18n.Errorf("a batch file cannot be started without the shell")
+	whyDir    = i18n.Errorf("only the shell opens folders")
 )
 
-func refused(op, path, why string) error {
+func refused(op, path string, why error) error {
 	return &fs.PathError{Op: op, Path: path, Err: &startError{why}}
 }
 
@@ -144,7 +149,7 @@ func typeExt(file string) string {
 }
 
 // errLoosePath: a command that would split the path of the file.
-var errLoosePath = errors.New("its file type passes the path in a way that breaks at the spaces")
+var errLoosePath = i18n.Errorf("its file type passes the path in a way that breaks at the spaces")
 
 // quoteFile returns tmpl, the parameters of a file type for expandCommand,
 // so that the path of file and its folder stay within one parameter each. A

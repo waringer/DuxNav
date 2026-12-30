@@ -11,6 +11,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -39,7 +40,7 @@ func (u *Window) layoutCommandBar(gtx layout.Context, p paneParts) layout.Dimens
 	if tv.cmdRun.active() { // before the layout: no other frame may follow
 		tv.cmdBar.Info = u.runInfo(tv.cmdRun, gtx.Now, tv.cmdBar.Info)
 	}
-	if s, ok := tv.cmdBar.Layout(gtx, u.th, "Command:"); ok {
+	if s, ok := tv.cmdBar.Layout(gtx, u.th, i18n.T("Command:")); ok {
 		tv.cmdLine, tv.cmdPending = s, true
 		gtx.Execute(op.InvalidateCmd{})
 	}
@@ -245,9 +246,9 @@ func (u *Window) commandBarDone(tv *tabView, l *app.Lister, run *cmdRun, line st
 	open := tv.cmdBar.Open && tv.cmdRun == run
 	if err != nil {
 		if open {
-			tv.cmdBar.Hint = err.Error()
+			tv.cmdBar.Hint = i18n.ErrText(err)
 		} else if !isDisabled(err) { // closed while the check ran
-			u.tabError(l, "Command failed", line+"\n"+err.Error())
+			u.tabError(l, i18n.T("Command failed"), line+"\n"+i18n.ErrText(err))
 		}
 		return
 	}

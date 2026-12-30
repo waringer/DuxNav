@@ -90,8 +90,8 @@ func TestToolCmdsList(t *testing.T) {
 	before := barLabels(u, 0)
 	c.setCursor(slices.Index(c.shown, heading))
 	d.key(key.NameReturn, 0)
-	if c.note != string(errCmdHeading) || !slices.Equal(barLabels(u, 0), before) {
-		t.Fatalf("heading %q added: note %q, bar %q", c.all[heading].line, c.note, barLabels(u, 0))
+	if errStr(c.note) != errCmdHeading.Error() || !slices.Equal(barLabels(u, 0), before) {
+		t.Fatalf("heading %q added: note %q, bar %q", c.all[heading].line, errStr(c.note), barLabels(u, 0))
 	}
 
 	d.typeText("view")
@@ -196,8 +196,8 @@ func TestToolCmdsDragTable(t *testing.T) {
 	d.toolEdit()
 	d.toolDragTo(d.cmdRowAt("Go BACK"), to, false)
 	d.frame()
-	if c.drag.on || u.fileDrop.on || c.note != string(errToolEditing) {
-		t.Fatalf("while editing: drag %v, marked %v, note %q", c.drag.on, u.fileDrop.on, c.note)
+	if c.drag.on || u.fileDrop.on || errStr(c.note) != errToolEditing.Error() {
+		t.Fatalf("while editing: drag %v, marked %v, note %q", c.drag.on, u.fileDrop.on, errStr(c.note))
 	}
 	d.toolRelease(to)
 	if len(barLabels(u, 0)) != n {
@@ -239,7 +239,7 @@ func TestToolCmdsEnter(t *testing.T) {
 	c.setCursor(slices.Index(cmdShown(u), "Clipboard COPY"))
 	d.key(key.NameReturn, 0)
 	if got := barLabels(u, 0); !slices.Equal(got, []string{"Copy", "Clipboard COPY", "Tip", "Go", "Split", "Plain"}) {
-		t.Fatalf("after Copy: %q (note %q)", got, c.note)
+		t.Fatalf("after Copy: %q (note %q)", got, errStr(c.note))
 	}
 	if r, _ := u.toolPanel.cursorRow(); r.label() != "Clipboard COPY" || !c.focused {
 		t.Errorf("cursor on %q, list focused %v", r.label(), c.focused)
@@ -248,15 +248,15 @@ func TestToolCmdsEnter(t *testing.T) {
 	d.toolCursorTo("Here")
 	d.doubleClick(d.cmdRowAt("Go BACK"), 0)
 	if got := buttonMenu(u, "Go"); !slices.Equal(got, []string{"Here", "Go BACK", "More"}) {
-		t.Fatalf("after Here: %q (note %q)", got, c.note)
+		t.Fatalf("after Here: %q (note %q)", got, errStr(c.note))
 	}
 
 	d.click(d.toolRowAt("Plain", 0.5)) // the table gets the focus for F2
 	d.toolEdit()
 	n := len(barLabels(u, 0))
 	u.addToolCmd()
-	if c.note != string(errToolEditing) || len(barLabels(u, 0)) != n {
-		t.Fatalf("while editing: note %q, bar %q", c.note, barLabels(u, 0))
+	if errStr(c.note) != errToolEditing.Error() || len(barLabels(u, 0)) != n {
+		t.Fatalf("while editing: note %q, bar %q", errStr(c.note), barLabels(u, 0))
 	}
 }
 

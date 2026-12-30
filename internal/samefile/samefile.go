@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
@@ -17,7 +18,7 @@ import (
 // maxLinks bounds the links followed from one entry.
 const maxLinks = 64
 
-var errTooManyLinks = errors.New("too many links")
+var errTooManyLinks = i18n.Errorf("too many links")
 
 // Checker compares entries. Its answers have three values: true, false and,
 // with an error, unknown; the error is the reason, without a path.

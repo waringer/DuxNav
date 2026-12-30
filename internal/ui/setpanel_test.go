@@ -14,6 +14,7 @@ import (
 	"gioui.org/f32"
 	"gioui.org/io/key"
 	"gioui.org/io/pointer"
+	"gioui.org/layout"
 	"gioui.org/unit"
 	"golang.org/x/text/language"
 
@@ -134,27 +135,28 @@ func (d *uiDriver) toTreePage() {
 }
 
 // optionPoint returns the window position of option opt of setting def on
-// its page: title row and gap, the hint and its gap if the file is locked,
-// the form's padding, then per setting a label, a help line, its options
-// and a gap of 12.
+// its page, which is shown: the options are at the end of its stop, a row
+// each. It scrolls the form if the option is not in view.
 func (d *uiDriver) optionPoint(def, opt int) f32.Point {
 	th := d.u.th
 	pad, line := float32(th.Pad), float32(th.RowHeight)
-	y := pad + float32(th.BarHeight) + 6 + pad
-	if d.u.settingsLocked != "" {
-		y += float32(th.BarHeight) + 6
+	p := &d.u.setPanel
+	d.frame() // the page as it is now
+	r, ok := p.stopY[p.groups[def].Tag()]
+	if !ok {
+		d.t.Fatalf("%s is not in the form", settingDefs[def].path)
 	}
-	for i, s := range settingDefs {
-		if s.page != settingDefs[def].page {
-			continue
-		}
-		if i == def {
-			y += 2*line + float32(opt)*line + line/2
-			break
-		}
-		values, _ := s.choices(&d.u.settings)
-		y += 2*line + float32(len(values))*line + 12
+	values, _ := settingDefs[def].choices(&d.u.settings)
+	in := float32(r[1]) - float32(len(values)-opt)*line + line/2 // in the form
+	top := pad + float32(th.BarHeight) + 6 + 1
+	if d.u.settingsLocked != nil {
+		top += float32(th.BarHeight) + 6
 	}
+	if view := float32(600+d.taller) - top - 3*line; in-float32(p.form.Position.Offset) > view || in < float32(p.form.Position.Offset) {
+		p.form.Position = layout.Position{Offset: max(int(in-view/2), 0)}
+		d.frame()
+	}
+	y := top + in - float32(p.form.Position.Offset)
 	formX := pad + float32(d.u.setPanel.split.BarPos()) + float32(d.u.setPanel.split.Bar)
 	return f32.Pt(formX+pad+float32(th.RowHeight)+20, y)
 }
@@ -371,7 +373,7 @@ func TestSettingsLocked(t *testing.T) {
 	d.settleFocus()
 	d.openSettings()
 	u := d.u
-	if u.settingsLocked == "" {
+	if u.settingsLocked == nil {
 		t.Fatal("not locked")
 	}
 	d.key(key.NameTab, 0)
@@ -429,7 +431,7 @@ func (d *uiDriver) groupPoint(row int, x float32) f32.Point {
 // listPoint returns the window position of row row of the list k on page
 // Tree (treeList), at x within the list (the boxes are the first row
 // height), or of the move buttons for row -1 (up) and -2 (down): from the
-// top of its stop, as scrolled, a label, a help line and a gap of 6, then
+// end of its stop, as scrolled, up to
 // the list, indented by RowHeight, 260 wide with its frame of 1 and rows
 // of RowHeight+6; the buttons 12 right of it, BarHeight high, 6 apart.
 func (d *uiDriver) listPoint(k, row int, x float32) f32.Point {
@@ -437,8 +439,10 @@ func (d *uiDriver) listPoint(k, row int, x float32) f32.Point {
 	list, _, _ := p.treeList(k)
 	th := d.u.th
 	pad, line := float32(th.Pad), float32(th.RowHeight)
-	y := pad + float32(th.BarHeight) + 6 + float32(p.stopY[list.Tag()][0]-p.form.Position.Offset) + 2*line + 6
-	if d.u.settingsLocked != "" {
+	rows := float32(len(*d.u.treeListSettings(k)))
+	height := max(rows*(line+6)+2, 2*float32(th.BarHeight)+6)
+	y := pad + float32(th.BarHeight) + 6 + float32(p.stopY[list.Tag()][1]-p.form.Position.Offset) - height
+	if d.u.settingsLocked != nil {
 		y += float32(th.BarHeight) + 6 // the hint
 	}
 	x0 := pad + 160 + 6 + pad + line // indented by a row height
@@ -741,13 +745,13 @@ func (d *uiDriver) listedNames(i int) []string {
 
 // langRowPoint returns the window position of the k-th visible row of the
 // list of setting def, from where the form put it (stopY) and how far the
-// form is scrolled: the title row and gap, the form's frame, the label and
-// help, the filter field and a gap, the list's header (RowHeight+4).
+// form is scrolled: the title row and gap, the form's frame, the end of the
+// stop up to the filter field and a gap, the list's header (RowHeight+4).
 func (d *uiDriver) langRowPoint(def, k int) f32.Point {
 	th, p := d.u.th, &d.u.setPanel
 	pad, line := float32(th.Pad), float32(th.RowHeight)
-	top := float32(p.stopY[p.lists[def].list.Tag()][0] - p.form.Position.Offset)
-	y := pad + float32(th.BarHeight) + 6 + 1 + top + 2*line + float32(th.BarHeight) + 6 + line + 4 + float32(k)*line + line/2
+	top := float32(p.stopY[p.lists[def].list.Tag()][1] - setListHeight(d.gtx(), th) - p.form.Position.Offset)
+	y := pad + float32(th.BarHeight) + 6 + 1 + top + float32(th.BarHeight) + 6 + line + 4 + float32(k)*line + line/2
 	return f32.Pt(pad+160+6+1+pad+line+40, y)
 }
 

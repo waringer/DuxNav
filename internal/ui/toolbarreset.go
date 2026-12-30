@@ -2,23 +2,22 @@ package ui
 
 import (
 	"encoding/json"
-	"errors"
-	"fmt"
 	"slices"
 	"strings"
 
 	"gioui.org/layout"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
 
 // errToolNotDefault is the note for resetting a toolbar that is none of
 // the default toolbars.
-const errToolNotDefault toolNote = "Only the default toolbars (Files, View, Tools) can be reset."
+var errToolNotDefault = toolNote{msg: "Only the default toolbars (Files, View, Tools) can be reset."}
 
 // errToolHasDefault is the note for restoring a default toolbar that is
 // there already.
-const errToolHasDefault toolNote = "There is a toolbar of this name already; reset it instead."
+var errToolHasDefault = toolNote{msg: "There is a toolbar of this name already; reset it instead."}
 
 // restoreArgs are the values of Toolbars RESTORE: the default toolbars by
 // name, in lower case.
@@ -46,10 +45,10 @@ func defaultToolbarNamed(name string) (toolbarDef, bool) {
 func defaultReferred(name string, buttons bool) (toolbarDef, error) {
 	def, ok := defaultToolbarNamed(name)
 	if !ok {
-		return def, fmt.Errorf(`unknown default toolbar "%s" (%s)`, name, strings.Join(restoreArgs, ", "))
+		return def, i18n.Errorf(`unknown default toolbar "%s" (%s)`, name, strings.Join(restoreArgs, ", "))
 	}
 	if buttons {
-		return def, errors.New("default or buttons, not both")
+		return def, i18n.Errorf("default or buttons, not both")
 	}
 	return def, nil
 }
@@ -159,7 +158,7 @@ func (u *Window) resetToolbarEnabled() error {
 func (u *Window) resetToolbar() {
 	p := &u.toolPanel
 	if err := u.resetToolbarEnabled(); err != nil {
-		p.note = err.Error()
+		p.note = err
 		return
 	}
 	bar, _ := u.toolCursorBar("RESET")
@@ -177,17 +176,17 @@ func (u *Window) resetAllToolbarsEnabled() error { return u.onToolPage("RESETALL
 func (u *Window) resetAllToolbarsAsk() {
 	p := &u.toolPanel
 	if err := u.resetAllToolbarsEnabled(); err != nil {
-		p.note = err.Error()
+		p.note = err
 		return
 	}
-	text := "Replace all toolbars with the default toolbars (Files, View, Tools)?\nYour own toolbars and changes are lost. This cannot be undone."
+	text := i18n.T("Replace all toolbars with the default toolbars (Files, View, Tools)?\nYour own toolbars and changes are lost. This cannot be undone.")
 	if u.toolbarsState.readErr != nil {
-		text += "\n\n" + toolbarsFile + " cannot be read; it is overwritten."
+		text += "\n\n" + i18n.Tf("%s cannot be read; it is overwritten.", toolbarsFile)
 	}
 	u.ask(dwidget.Dialog{
-		Title:   "Reset toolbars",
+		Title:   i18n.T("Reset toolbars"),
 		Text:    text,
-		Buttons: []string{"Reset", "Cancel"},
+		Buttons: []string{i18n.T("Reset"), i18n.T("Cancel")},
 		Cancel:  1,
 	}, 1, func(r dwidget.DialogResult) {
 		if r.Button != 0 || u.resetAllToolbarsEnabled() != nil {
@@ -222,7 +221,7 @@ func (u *Window) restoreToolbar(name string, end bool) {
 	p := &u.toolPanel
 	at, def, err := u.restoreToolbarPlace(name, end)
 	if err != nil {
-		p.note = err.Error()
+		p.note = err
 		return
 	}
 	u.toolbarsState.restoreBar(at, def)
@@ -235,15 +234,15 @@ func (u *Window) restoreToolbar(name string, end bool) {
 func (u *Window) toolResetMenu(b *menuBuilder, row bool) {
 	b.sep()
 	if row {
-		u.pageItem(b, dwidget.MenuItem{Label: "Reset to default"}, u.keys.menus, "Toolbars RESET")
+		u.pageItem(b, dwidget.MenuItem{Label: i18n.T("Reset to default")}, u.keys.menus, "Toolbars RESET")
 	}
-	u.pageItem(b, dwidget.MenuItem{Label: "Reset all toolbars…"}, u.keys.menus, "Toolbars RESETALL")
+	u.pageItem(b, dwidget.MenuItem{Label: i18n.T("Reset all toolbars…")}, u.keys.menus, "Toolbars RESETALL")
 }
 
 // toolRestoreMenu adds the submenu "Default toolbar" to b, the menu New
 // of the page "Toolbars" (with end at the end of the toolbars).
 func (u *Window) toolRestoreMenu(b *menuBuilder, end bool) {
-	b.subItem(dwidget.MenuItem{Label: "Default toolbar"}, func(sb *menuBuilder) {
+	b.subItem(dwidget.MenuItem{Label: i18n.T("Default toolbar")}, func(sb *menuBuilder) {
 		for _, tb := range defaultToolbars() {
 			if !end {
 				u.pageItem(sb, dwidget.MenuItem{Label: tb.Name}, u.keys.menus, "Toolbars RESTORE="+strings.ToLower(tb.Name))

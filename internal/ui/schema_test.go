@@ -101,7 +101,7 @@ func TestSettingsSchemaValid(t *testing.T) {
 		"lister": {"typeAhead": "jump", "rowRightClick": "name", "slowClick": 1234,
 			"sortLanguage": "de-u-co-phonebk", "fullRowSelect": false, "runEachAsk": 7, "inexactNames": "direct", "confirmRecycle": true, "confirmNoBin": false, "markBlanks": false, "markExtBlanks": false},
 		"tabs": {"wheelDown": "right", "showDrive": false, "filterBanner": false},
-		"appearance": {"toolbarIcons": "large"},
+		"appearance": {"toolbarIcons": "large", "language": "pt-BR"},
 		"thumbnails": {"show": false, "cacheDir": "D:\\thumbs", "cacheSize": 2048},
 		"backup": {"dir": "D:\\backups"}}`
 	if err := validate(t, sch, all); err != nil {
@@ -112,7 +112,7 @@ func TestSettingsSchemaValid(t *testing.T) {
 // TestSettingsSchemaNull: null is valid where docs/settings.md names it.
 func TestSettingsSchemaNull(t *testing.T) {
 	sch := compileSchema(t, settingsSchema())
-	for _, p := range []string{"lister.slowClick", "lister.runEachAsk", "lister.confirmNoBin", "lister.markBlanks", "lister.markExtBlanks", "lister.sortLanguage", "appearance.fontSize", "appearance.font", "diagnostics.pprofPort"} {
+	for _, p := range []string{"lister.slowClick", "lister.runEachAsk", "lister.confirmNoBin", "lister.markBlanks", "lister.markExtBlanks", "lister.sortLanguage", "appearance.fontSize", "appearance.font", "appearance.language", "diagnostics.pprofPort"} {
 		if err := validate(t, sch, settingsWith(t, p, nil)); err != nil {
 			t.Errorf("%s = null: %v", p, err)
 		}
@@ -141,6 +141,7 @@ func TestSettingsSchemaRejects(t *testing.T) {
 		{"tabs.showDrive", "no"},
 		{"tabs.filterBanner", "no"},
 		{"appearance.toolbarIcons", "huge"},
+		{"appearance.language", 7},
 		{"thumbnails.show", "yes"},
 		{"thumbnails.cacheDir", 7},
 		{"thumbnails.cacheSize", 0},
@@ -178,14 +179,14 @@ func TestSettingsSchemaCoversDefs(t *testing.T) {
 		}
 		sec, key, _ := strings.Cut(d.path, ".")
 		p := root.Properties[sec].Properties[key]
-		if p == nil || !strings.Contains(p.Description, d.label) || !strings.Contains(p.Description, d.help) {
+		if p == nil || !strings.Contains(p.Description, english(d.label)) || !strings.Contains(p.Description, english(d.help)) {
 			t.Errorf("%s: %+v", d.path, p)
 		}
 	}
 	if root.Properties["tree"].Properties["groups"] == nil {
 		t.Error("no tree.groups")
 	}
-	if p := root.Properties["tree"].Properties["userFolders"]; p == nil || !strings.Contains(p.Description, userFoldersHelp) {
+	if p := root.Properties["tree"].Properties["userFolders"]; p == nil || !strings.Contains(p.Description, english(userFoldersHelp)) {
 		t.Error("no tree.userFolders")
 	}
 }

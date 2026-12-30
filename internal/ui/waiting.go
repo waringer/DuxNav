@@ -8,6 +8,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // Commands that check something in the background (cmdCtx.later) show that
@@ -23,7 +24,7 @@ type cmdRun struct {
 }
 
 // runningInfo is the info line of a bar whose line runs.
-const runningInfo = "Running… Esc cancels"
+const runningInfo i18n.Msg = "Running… Esc cancels"
 
 // active reports whether r (nil: none) waits for its outcome.
 func (r *cmdRun) active() bool { return r != nil && r.waiting }
@@ -41,7 +42,7 @@ func (u *Window) runInfo(r *cmdRun, now time.Time, info string) string {
 		}
 		return info
 	}
-	return runningInfo
+	return i18n.T(runningInfo)
 }
 
 // cancelRun drops the outcome of r, whose bar in tv was closed by Esc. What
@@ -90,6 +91,7 @@ func (w *waitingCmd) same(o *waitingCmd) bool {
 type errStillRunning string
 
 func (e errStillRunning) Error() string        { return string(e) + " is still running" }
+func (e errStillRunning) ErrText() string      { return i18n.Tf("%s is still running", string(e)) }
 func (e errStillRunning) Is(target error) bool { return target == command.ErrDisabled }
 
 // beginWaiting notes at the tab of c that its command waits; end takes it

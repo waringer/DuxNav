@@ -172,7 +172,7 @@ func TestSearchFS(t *testing.T) {
 		if err != nil || !slices.Equal(got, want) {
 			t.Errorf("%s: %v %v, want %v", tc.name, got, err, want)
 		}
-		if n, list := r.Skipped(); n != 1 || len(list) != 1 || !strings.Contains(list[0], winPath(`X:\r\deny`)) {
+		if n, list := r.Skipped(); n != 1 || len(list) != 1 || !strings.Contains(list[0].Error(), winPath(`X:\r\deny`)) {
 			t.Errorf("%s: skipped %d %v", tc.name, n, list)
 		}
 	}
@@ -518,7 +518,7 @@ func TestSearchFSContains(t *testing.T) {
 	if want := []string{`needle|c.go`, `needle|d.txt`, "|a.txt"}; !slices.Equal(got, want) {
 		t.Errorf("hits %v, want %v", got, want)
 	}
-	if n, list := r.Skipped(); n != 1 || r.SkippedFiles() != 1 || len(list) != 1 || !strings.Contains(list[0], winPath(`X:\r\locked.txt`)) {
+	if n, list := r.Skipped(); n != 1 || r.SkippedFiles() != 1 || len(list) != 1 || !strings.Contains(list[0].Error(), winPath(`X:\r\locked.txt`)) {
 		t.Errorf("skipped %d %v files %d", n, list, r.SkippedFiles())
 	}
 	if got, _ := run(nil, "Needle", true); !slices.Equal(got, []string{"|a.txt"}) {
@@ -555,7 +555,7 @@ func TestContentSearchGrown(t *testing.T) {
 	if !slices.Equal(got, []string{"|ok.txt"}) {
 		t.Errorf("hits %v", got)
 	}
-	if n, list := r.Skipped(); n != 1 || len(list) != 1 || !strings.Contains(list[0], "grew.txt") || !strings.Contains(list[0], "grew beyond") {
+	if n, list := r.Skipped(); n != 1 || len(list) != 1 || !strings.Contains(list[0].Error(), "grew.txt") || !strings.Contains(list[0].Error(), "grew beyond") {
 		t.Errorf("skipped %d %v", n, list)
 	}
 }

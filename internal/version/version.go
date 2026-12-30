@@ -45,7 +45,10 @@ func Version() string {
 }
 
 // format returns the version for the build info bi (ok false: none) with
-// the commit time in loc.
+// the commit time in loc. It is the same in every language: it goes into
+// reports.
+//
+//i18n:skip a version
 func format(bi *debug.BuildInfo, ok bool, loc *time.Location) string {
 	if !ok || bi == nil {
 		return "dev"
@@ -95,7 +98,7 @@ func Platform() string { return GoVersion() + ", " + Target() }
 func GoVersion() string { return runtime.Version() }
 
 // Target returns the platform of the binary, as "windows/amd64".
-func Target() string { return runtime.GOOS + "/" + runtime.GOARCH }
+func Target() string { return runtime.GOOS + "/" + runtime.GOARCH } //i18n:skip a name
 
 // Summary returns the name, the version and the platform, one per line,
 // as copied from the About dialog.

@@ -1,6 +1,7 @@
 package ui
 
 import (
+	"errors"
 	"image"
 	"os"
 	"path/filepath"
@@ -216,7 +217,7 @@ func TestUnreachableNotice(t *testing.T) {
 	// folder not found stands in for it (no network in tests).
 	l.Restore(filepath.Join(root, "gone", "deeper"))
 	d.settle()
-	l.Unreachable = "The network path was not found."
+	l.Unreachable = errors.New("network")
 	waitIcons(t, d)
 	if !slices.Contains(rec.asked(), icons.DisconnectedDrive) || d.u.dlg.IsOpen() {
 		t.Fatalf("asked %v, dialog %v", rec.asked(), d.u.dlg.IsOpen())
@@ -226,7 +227,7 @@ func TestUnreachableNotice(t *testing.T) {
 	}
 	d.click(d.missingButton(0, 1))
 	d.settle()
-	if l.Missing || l.Unreachable != "" || l.Path != app.ThisPC || d.u.dlg.IsOpen() {
-		t.Fatalf("go up: missing %v, unreachable %q, path %q, dialog %v", l.Missing, l.Unreachable, l.Path, d.u.dlg.IsOpen())
+	if l.Missing || l.Unreachable != nil || l.Path != app.ThisPC || d.u.dlg.IsOpen() {
+		t.Fatalf("go up: missing %v, unreachable %v, path %q, dialog %v", l.Missing, l.Unreachable, l.Path, d.u.dlg.IsOpen())
 	}
 }

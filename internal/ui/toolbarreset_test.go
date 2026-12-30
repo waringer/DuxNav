@@ -97,8 +97,8 @@ func TestToolbarReset(t *testing.T) {
 	d.key(key.NameEscape, 0)
 	d.settleFocus()
 	u.resetToolbar()
-	if p.note != string(errToolNotDefault) {
-		t.Errorf("note %q", p.note)
+	if errStr(p.note) != errToolNotDefault.Error() {
+		t.Errorf("note %q", errStr(p.note))
 	}
 }
 

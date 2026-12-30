@@ -15,6 +15,7 @@ import (
 	"gioui.org/text"
 	"gioui.org/unit"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 )
@@ -86,9 +87,9 @@ func (m *Menu) message() string {
 	case m.Loading && m.Wait != "":
 		return m.Wait
 	case m.Loading:
-		return "Loading…"
+		return i18n.T("Loading…")
 	case len(m.Items) == 0:
-		return "(empty)"
+		return i18n.T("(empty)")
 	}
 	return ""
 }

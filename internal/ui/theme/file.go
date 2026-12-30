@@ -46,10 +46,12 @@ const IconTabler = "tabler:"
 // it can.
 func iconProblem(id, v string) string {
 	if !slices.Contains(uiicons.All, id) {
+		//i18n:skip the reason, in English as in the log
 		return fmt.Sprintf("icons.%s: there is no such icon", id)
 	}
 	if n, ok := strings.CutPrefix(v, IconTabler); ok {
 		if !uiicons.HasNamed(n) {
+			//i18n:skip the reason, in English as in the log
 			return fmt.Sprintf(`icons.%s: "%s" is not a built-in icon`, id, v)
 		}
 		return ""
@@ -57,8 +59,10 @@ func iconProblem(id, v string) string {
 	clean := path.Clean(v)
 	switch {
 	case !strings.EqualFold(path.Ext(v), ".svg"):
+		//i18n:skip the reason, in English as in the log
 		return fmt.Sprintf(`icons.%s: "%s" is not an SVG file (.svg) or tabler:<name>`, id, v)
 	case strings.Contains(v, `\`), path.IsAbs(v), strings.Contains(v, ":"), clean == ".." || strings.HasPrefix(clean, "../"):
+		//i18n:skip the reason, in English as in the log
 		return fmt.Sprintf(`icons.%s: "%s" is not a file in the theme's folder (a relative path with /)`, id, v)
 	}
 	return ""
@@ -175,10 +179,12 @@ func Parse(data []byte) (f File, problems []string, err error) {
 	}
 	f.Colors = Named(f.Base)
 	if raw, ok := doc["name"]; ok && json.Unmarshal(raw, &f.Name) != nil {
+		//i18n:skip the reason, in English as in the log
 		problems = append(problems, fmt.Sprintf("name: %s is not a text", raw))
 	}
 	var colors map[string]json.RawMessage
 	if raw, ok := doc["colors"]; ok && json.Unmarshal(raw, &colors) != nil {
+		//i18n:skip the reason, in English as in the log
 		problems = append(problems, fmt.Sprintf("colors: %s is not an object", raw))
 	}
 	keys := make([]string, 0, len(colors))
@@ -189,20 +195,24 @@ func Parse(data []byte) (f File, problems []string, err error) {
 	for _, k := range keys {
 		var s string
 		if json.Unmarshal(colors[k], &s) != nil {
+			//i18n:skip the reason, in English as in the log
 			problems = append(problems, fmt.Sprintf("colors.%s: %s is not a color such as \"#1e1e1e\"", k, colors[k]))
 			continue
 		}
 		c, ok := ParseColor(s)
 		if !ok {
+			//i18n:skip the reason, in English as in the log
 			problems = append(problems, fmt.Sprintf(`colors.%s: "%s" is not a color such as "#1e1e1e" or "#00000080"`, k, s))
 			continue
 		}
 		if !setToken(&f.Colors, k, c) {
+			//i18n:skip the reason, in English as in the log
 			problems = append(problems, fmt.Sprintf("colors.%s: there is no such color", k))
 		}
 	}
 	var icons map[string]json.RawMessage
 	if raw, ok := doc["icons"]; ok && json.Unmarshal(raw, &icons) != nil {
+		//i18n:skip the reason, in English as in the log
 		problems = append(problems, fmt.Sprintf("icons: %s is not an object", raw))
 	}
 	ids := make([]string, 0, len(icons))
@@ -213,6 +223,7 @@ func Parse(data []byte) (f File, problems []string, err error) {
 	for _, id := range ids {
 		var v string
 		if json.Unmarshal(icons[id], &v) != nil {
+			//i18n:skip the reason, in English as in the log
 			problems = append(problems, fmt.Sprintf("icons.%s: %s is not a file name or tabler:<name>", id, icons[id]))
 			continue
 		}
@@ -230,6 +241,7 @@ func Parse(data []byte) (f File, problems []string, err error) {
 		switch k {
 		case "$schema", "version", "name", "base", "colors", "icons":
 		default:
+			//i18n:skip the reason, in English as in the log
 			unknown = append(unknown, fmt.Sprintf("%s: unknown field", k))
 		}
 	}

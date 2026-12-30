@@ -8,6 +8,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/dnd"
 	"github.com/waringer/DuxNav/internal/stage"
@@ -76,7 +77,7 @@ var fromArchiver = stage.Volatile
 
 // errVolatileOpen is the dialog text for files from an archiver dropped on
 // a program: they vanish right after the drop.
-const errVolatileOpen = "Files from an archive cannot be passed to a program; extract them first."
+const errVolatileOpen i18n.Msg = "Files from an archive cannot be passed to a program; extract them first."
 
 // programEffect is what dropping paths on the program of z does: a link
 // (nothing is copied or moved) that starts it, none on itself or with files
@@ -86,9 +87,9 @@ func (z dropZone) programEffect(paths []string) (dnd.Effect, dnd.Label) {
 	case len(paths) == 0 || z.onProgram(paths) || z.onItself(paths):
 		return dnd.None, dnd.Label{}
 	case fromArchiver(paths):
-		return dnd.None, dnd.Label{Text: "Extract first"}
+		return dnd.None, dnd.Label{Text: i18n.T("Extract first")}
 	}
-	return dnd.Link, dnd.Label{Text: "Open with " + z.program.name}
+	return dnd.Link, dnd.Label{Text: i18n.Tf("Open with %s", z.program.name)}
 }
 
 // startProgram starts a program with a finished parameter text (a variable
@@ -102,7 +103,7 @@ var startProgram = platform.RunParams
 func (u *Window) dropOnProgram(z dropZone, paths []string) {
 	p := *z.program
 	if fromArchiver(paths) {
-		u.tabError(z.l, "Cannot open with "+p.name, errVolatileOpen)
+		u.tabError(z.l, i18n.Tf("Cannot open with %s", p.name), i18n.T(errVolatileOpen))
 		return
 	}
 
@@ -127,7 +128,7 @@ func (u *Window) dropOnProgram(z dropZone, paths []string) {
 			return
 		}
 		dlog.Errorf("drop: open with %s: %v", p.path, err)
-		u.post(func() { u.tabError(l, "Cannot open with "+p.name, err.Error()) })
+		u.post(func() { u.tabError(l, i18n.Tf("Cannot open with %s", p.name), i18n.ErrText(err)) })
 	}()
 }
 

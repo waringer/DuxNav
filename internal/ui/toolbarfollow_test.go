@@ -149,7 +149,7 @@ func TestToolbarFollowRead(t *testing.T) {
 		t.Fatalf("%d errors, %q", st.errCount(), ps)
 	}
 	for _, s := range []string{"toolbar 2: default or buttons, not both", `toolbar 3: unknown default toolbar "nope" (files, view, tools)`, `toolbar 4: unknown default toolbar ""`} {
-		if !strings.Contains(ps[0], s) {
+		if !strings.Contains(errText(ps[0]), s) {
 			t.Errorf("%q lacks %q", ps[0], s)
 		}
 	}

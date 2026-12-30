@@ -1,0 +1,907 @@
+== kind 0.0
+(40%) Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== kind 0.0 queued
+(40%) Copying – DuxNav
+Progress
+Queue (1)
+Copy:
+1 item (x.txt)
+From:
+C:\a\x.txt
+To:
+D:\b
+
+== kind 1.0
+(40%) Moving – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== kind 1.0 queued
+(40%) Moving – DuxNav
+Progress
+Queue (1)
+Move:
+1 item (x.txt)
+From:
+C:\a\x.txt
+To:
+D:\b
+
+== kind 2.0
+(40%) Deleting – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== kind 2.0 queued
+(40%) Deleting – DuxNav
+Progress
+Queue (1)
+Delete:
+1 item (x.txt)
+From:
+C:\a\x.txt
+To:
+D:\b
+
+== kind 3.0
+(40%) Recycling – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== kind 3.0 queued
+(40%) Recycling – DuxNav
+Progress
+Queue (1)
+Recycle:
+1 item (x.txt)
+From:
+C:\a\x.txt
+To:
+D:\b
+
+== kind 4.0
+(40%) New folder – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== kind 4.0 queued
+(40%) New folder – DuxNav
+Progress
+Queue (1)
+New folder:
+1 item (x.txt)
+From:
+C:\a\x.txt
+To:
+D:\b
+
+== kind 5.0
+(40%) Rename – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== kind 5.0 queued
+(40%) Rename – DuxNav
+Progress
+Queue (1)
+Rename:
+1 item (x.txt)
+From:
+C:\a\x.txt
+To:
+D:\b
+
+== kind 6.0
+(40%) New file – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== kind 6.0 queued
+(40%) New file – DuxNav
+Progress
+Queue (1)
+New file:
+1 item (x.txt)
+From:
+C:\a\x.txt
+To:
+D:\b
+
+== kind 8.0
+(40%) Undoing – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== kind 8.0 queued
+(40%) Undoing – DuxNav
+Progress
+Queue (1)
+Undo:
+1 item (x.txt)
+From:
+C:\a\x.txt
+To:
+D:\b
+
+== kind 9.0
+(40%) Renaming – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== kind 9.0 queued
+(40%) Renaming – DuxNav
+Progress
+Queue (1)
+Rename:
+1 item (x.txt)
+From:
+C:\a\x.txt
+To:
+D:\b
+
+== kind 10.0
+(40%) Restoring – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== kind 10.0 queued
+(40%) Restoring – DuxNav
+Progress
+Queue (1)
+Restore:
+1 item (x.txt)
+From:
+C:\a\x.txt
+To:
+D:\b
+
+== kind 11.0
+(40%) Granting access – DuxNav
+From:
+C:\a\x.txt
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== kind 11.0 queued
+(40%) Granting access – DuxNav
+Progress
+Queue (1)
+Grant access:
+1 item (x.txt)
+From:
+C:\a\x.txt
+
+== kind 7.0
+(40%) Shortcut – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== kind 7.0 queued
+(40%) Shortcut – DuxNav
+Progress
+Queue (1)
+Shortcut:
+1 item (x.txt)
+From:
+C:\a\x.txt
+To:
+D:\b
+
+== kind 7.1
+(40%) Hard link – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== kind 7.1 queued
+(40%) Hard link – DuxNav
+Progress
+Queue (1)
+Hard link:
+1 item (x.txt)
+From:
+C:\a\x.txt
+To:
+D:\b
+
+== kind 7.2
+(40%) Symbolic link – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== kind 7.2 queued
+(40%) Symbolic link – DuxNav
+Progress
+Queue (1)
+Symbolic link:
+1 item (x.txt)
+From:
+C:\a\x.txt
+To:
+D:\b
+
+== kind 7.3
+(40%) Junction – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== kind 7.3 queued
+(40%) Junction – DuxNav
+Progress
+Queue (1)
+Junction:
+1 item (x.txt)
+From:
+C:\a\x.txt
+To:
+D:\b
+
+== elevated
+(40%) Copying (admin) – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== one file
+(40%) Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+0 / 1 item
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== counting
+(40%) Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items…
+00:31 elapsed
+Counting files…
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== counting, one file
+(40%) Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+0 / 1 item…
+00:31 elapsed
+Counting files…
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== paused
+PAUSED: (40%) Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed
+Paused
+12 B/s average
+Progress
+Queue (0)
+Skip
+Resume
+Abort
+
+== cancelling
+CANCELLING: (40%) Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed
+Cancelling…
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== queued
+QUEUED: (40%) Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+Queued
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== queued on a lane
+QUEUED: (40%) Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+Queued behind another job on the target drive
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== drive busy
+(40%) Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed
+Waiting for a drive another job is using
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== system busy
+(40%) Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+Waiting for Windows…
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== question
+QUESTION: (40%) Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+Waiting for your answer
+12 B/s average
+10 B/s
+Cannot copy
+Access denied: C:\a
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+Retry
+Skip
+Skip all
+Cancel job
+
+== done
+(100%) Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:10 elapsed
+Done
+40 B/s average
+Progress
+Queue (0)
+Close
+
+== cancelled
+(40%) Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:10 elapsed
+Cancelled
+40 B/s average
+Progress
+Queue (0)
+Close
+
+== done, 1 error
+ERRORS: Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:10 elapsed
+Finished with 1 error
+40 B/s average
+Progress
+Errors (1)
+Queue (0)
+Close
+
+== done, 2 errors
+ERRORS: Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:10 elapsed
+Finished with 2 errors
+40 B/s average
+Progress
+Errors (2)
+Queue (0)
+Close
+
+== cancelled, 1 error
+ERRORS: Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:10 elapsed
+Cancelled · 1 error
+40 B/s average
+Progress
+Errors (1)
+Queue (0)
+Close
+
+== cancelled, 2 errors
+ERRORS: Copying – DuxNav
+From:
+C:\a\x.txt
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:10 elapsed
+Cancelled · 2 errors
+40 B/s average
+Progress
+Errors (2)
+Queue (0)
+Close
+
+== errors
+ERRORS: Copying – DuxNav
+Progress
+Errors (4)
+Queue (0)
+Access denied
+C:\1
+Access denied (skipped)
+C:\2
+Access denied (cannot retry)
+C:\3
+Access denied (skipped, cannot retry)
+C:\4
+Retry failed
+Close
+
+== 2 sources, bin false
+(40%) Copying – DuxNav
+Progress
+Queue (2)
+Copy:
+2 items
+From:
+2 items in C:\a
+To:
+D:\b
+Copy:
+2 items · Paused
+From:
+2 items in C:\a
+To:
+D:\b
+
+== 2 sources, bin false, progress
+(40%) Copying – DuxNav
+From:
+2 items in C:\a
+To:
+D:\b
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== 1 sources, bin true
+(40%) Deleting – DuxNav
+Progress
+Queue (2)
+Delete:
+1 item
+From:
+1 item in Recycle Bin
+Delete:
+1 item · Paused
+From:
+1 item in Recycle Bin
+
+== 1 sources, bin true, progress
+(40%) Deleting – DuxNav
+From:
+1 item in Recycle Bin
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== 2 sources, bin true
+(40%) Deleting – DuxNav
+Progress
+Queue (2)
+Delete:
+2 items
+From:
+2 items in Recycle Bin
+Delete:
+2 items · Paused
+From:
+2 items in Recycle Bin
+
+== 2 sources, bin true, progress
+(40%) Deleting – DuxNav
+From:
+2 items in Recycle Bin
+Current item:
+cur.bin
+50 B / 100 B
+3 / 40 items
+00:31 elapsed     01:00 remaining
+12 B/s average
+10 B/s
+Progress
+Queue (0)
+Skip
+Pause
+Abort
+
+== no queue
+(40%) Copying – DuxNav
+No queued jobs
+Progress
+Queue (0)
+
+== status bar
+1 job · 33 % · 1.5 MB/s
+
+
+== status bar
+2 jobs · 33 % · 3.0 MB/s
+
+
+== status bar
+1 failed
+
+
+== status bar
+2 jobs · 33 % · 3.0 MB/s · 2 failed
+
+
+== abort
+Abort 2 jobs?
+What they have done so far stays.
+<Abort jobs><*Keep running>

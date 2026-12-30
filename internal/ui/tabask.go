@@ -12,6 +12,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -120,19 +121,19 @@ func (u *Window) nextTabQuestion(l *app.Lister, q *tabQuestion) {
 // tabError shows a message with an OK button in tab l (U3c), after the
 // questions of the tab; without the tab it is a window dialog (showError).
 func (u *Window) tabError(l *app.Lister, title, text string) {
-	u.askTab(l, widget.Dialog{Title: title, Text: text, Buttons: []string{"OK"}}, 0, nil)
+	u.askTab(l, widget.Dialog{Title: title, Text: text, Buttons: []string{i18n.T("OK")}}, 0, nil)
 }
 
 // cmdError shows "Command failed" for line on target x: in its tab, from
 // the folder tree in the window, as from a button of a panel, which hides
 // the tabs.
 func (u *Window) cmdError(x cmdTarget, line string, err error) {
-	text := line + "\n" + err.Error()
+	text := line + "\n" + i18n.ErrText(err)
 	if x.tree || x.via == viaButton && u.panelShown() {
-		u.showError("Command failed", text)
+		u.showError(i18n.T("Command failed"), text)
 		return
 	}
-	u.tabError(x.p.l, "Command failed", text)
+	u.tabError(x.p.l, i18n.T("Command failed"), text)
 }
 
 // showTabQuestion opens n in tab l.

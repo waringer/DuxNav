@@ -134,7 +134,7 @@ func TestOriginNoPlace(t *testing.T) {
 	failure(t, q, id)
 	q.Answer(id, RetryElevated)
 	i := wait(t, q, id)
-	if len(i.Errors) != 1 || i.Errors[0].Path != s.Origins[0] || i.Errors[0].Message() != platform.ErrNoPlace.Error() {
+	if len(i.Errors) != 1 || i.Errors[0].Path != s.Origins[0] || i.Errors[0].Reason().Error() != platform.ErrNoPlace.Error() {
 		t.Errorf("errors %v, want ErrNoPlace for %s", i.Errors, s.Origins[0])
 	}
 	if !exists(s.Origins[0]) || !exists(filepath.Join(dst, "f.txt")) {

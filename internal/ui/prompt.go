@@ -11,6 +11,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -136,7 +137,7 @@ func (u *Window) promptDone(tv *tabView, st *promptState, err error) {
 	open := tv.promptBar.Open && u.prompt == st
 	if err != nil {
 		if open {
-			tv.promptBar.Hint = err.Error()
+			tv.promptBar.Hint = i18n.ErrText(err)
 			return
 		}
 		if !isDisabled(err) { // closed while the check ran

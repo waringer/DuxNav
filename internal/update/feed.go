@@ -3,13 +3,13 @@ package update
 import (
 	"context"
 	"encoding/xml"
-	"errors"
-	"fmt"
 	"io"
 	"net/http"
 	"net/url"
 	"path"
 	"strings"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // Feed is the Atom feed of the releases on github.com; a variable for
@@ -20,7 +20,7 @@ var Feed = "https://github.com/waringer/DuxNav/releases.atom"
 // errLimit is the answer of API when its limit for requests without
 // login is used up: 60 an hour per IP address, shared by all computers
 // behind it.
-var errLimit = errors.New("GitHub's API limit is reached (shared by all computers behind this IP address)")
+var errLimit = i18n.Errorf("GitHub's API limit is reached (shared by all computers behind this IP address)")
 
 // getAnswer GETs u with the headers of a check and returns at most maxAnswer
 // bytes; a rate limit answer is errLimit. It may take up to Timeout.
@@ -35,18 +35,18 @@ func getAnswer(ctx context.Context, u, accept, current string) ([]byte, error) {
 	req.Header.Set("User-Agent", "DuxNav/"+current)
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, failed(u, err)
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		if limited(resp) {
-			return nil, fmt.Errorf("%w: %s", errLimit, resp.Status)
+			return nil, i18n.Errorf("%w: %s", errLimit, resp.Status)
 		}
-		return nil, fmt.Errorf("GitHub answered %s", resp.Status)
+		return nil, i18n.Errorf("GitHub answered %s", resp.Status)
 	}
 	data, err := io.ReadAll(io.LimitReader(resp.Body, maxAnswer+1))
 	if err != nil {
-		return nil, err
+		return nil, failed(u, err)
 	}
 	if len(data) > maxAnswer {
 		return nil, ErrTooLarge
@@ -93,7 +93,7 @@ func checkFeed(ctx context.Context, current string, preReleases bool) (Release, 
 	}
 	var f atom
 	if err := xml.Unmarshal(data, &f); err != nil {
-		return Release{}, false, fmt.Errorf("the release feed cannot be read: %w", err)
+		return Release{}, false, i18n.Errorf("the release feed cannot be read: %w", err)
 	}
 	latest, lerr := latestTag(ctx, current)
 	if lerr != nil && !preReleases {
@@ -163,18 +163,18 @@ func latestTag(ctx context.Context, current string) (string, error) {
 	req.Header.Set("User-Agent", "DuxNav/"+current)
 	resp, err := noRedirect.Do(req)
 	if err != nil {
-		return "", err
+		return "", failed(Feed, err)
 	}
 	defer resp.Body.Close()
 	switch {
 	case resp.StatusCode == http.StatusNotFound:
 		return "", nil
 	case resp.StatusCode < 300 || resp.StatusCode > 399:
-		return "", fmt.Errorf("the latest release cannot be found: GitHub answered %s", resp.Status)
+		return "", i18n.Errorf("the latest release cannot be found: GitHub answered %s", resp.Status)
 	}
 	loc, err := resp.Location()
 	if err != nil {
-		return "", fmt.Errorf("the latest release cannot be found: %w", err)
+		return "", i18n.Errorf("the latest release cannot be found: %w", err)
 	}
 	dir, name := path.Split(loc.Path)
 	if !strings.HasSuffix(dir, "/releases/tag/") {

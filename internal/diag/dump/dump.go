@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // Prefix and Ext make up the name of a dump: Prefix, the time as
@@ -57,7 +59,7 @@ func WriteGoroutines(dir string, now time.Time, header string) (string, error) {
 		}
 		return path, nil
 	}
-	return "", fmt.Errorf("%s: %d dumps in the same second already", dir, maxTries)
+	return "", i18n.Errorf("%s: %d dumps in the same second already", dir, maxTries)
 }
 
 func write(f *os.File, header string) error {

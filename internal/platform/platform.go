@@ -3,9 +3,10 @@
 package platform
 
 import (
-	"errors"
 	"fmt"
 	"os/exec"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // Start starts the program file with args in folder dir ("": the current
@@ -35,7 +36,7 @@ func Start(file string, args []string, dir string) error {
 }
 
 // ErrDeclined is returned by Run when the user declines the UAC prompt.
-var ErrDeclined = errors.New("the elevation was declined")
+var ErrDeclined = i18n.Errorf("the elevation was declined")
 
 // Folder is a folder as RealFolder found it: where it really lies, and what
 // tells it from any other that takes its name later.
@@ -47,15 +48,15 @@ type Folder struct {
 // ErrNotThere is returned by GrantRead, UserRights, SetUserRights and
 // RemoveExact if the path is not where the entry really lies (any more), by
 // the first three also if another folder lies there now.
-var ErrNotThere = errors.New("it is behind a link or no longer where it was; nothing was changed")
+var ErrNotThere = i18n.Errorf("it is behind a link or no longer where it was; nothing was changed")
 
 // ErrNoPlace says that the system cannot tell where an open entry really lies,
 // as on some RAM disks. It is never fs.ErrNotExist: the entry is there.
-var ErrNoPlace = errors.New("the system cannot tell where it really lies; nothing was changed")
+var ErrNoPlace = i18n.Errorf("the system cannot tell where it really lies; nothing was changed")
 
 // ErrOtherEntry says that another entry than the one meant went to the recycle
 // bin, because it took its place at the last moment.
-var ErrOtherEntry = errors.New("another entry took its place and is in the recycle bin now")
+var ErrOtherEntry = i18n.Errorf("another entry took its place and is in the recycle bin now")
 
 // DriveType classifies a drive or mount point.
 type DriveType uint8
@@ -69,7 +70,9 @@ const (
 	DriveRAM
 )
 
-func (t DriveType) String() string {
+func (t DriveType) String() string { return string(t.name()) }
+
+func (t DriveType) name() i18n.Msg {
 	switch t {
 	case DriveFixed:
 		return "Local Disk"
@@ -104,7 +107,7 @@ type Drive struct {
 func (d Drive) DisplayName() string {
 	name := d.Label
 	if name == "" {
-		name = d.Type.String()
+		name = i18n.T(d.Type.name())
 	}
 	if letter := driveLetter(d.Root); letter != "" {
 		return fmt.Sprintf("%s (%s)", name, letter)
@@ -122,7 +125,7 @@ func driveLetter(root string) string {
 // KnownFolder is a standard user folder such as Desktop or Documents.
 type KnownFolder struct {
 	ID   string // stable id for settings.json, such as "desktop"; "" for none
-	Name string
+	Name i18n.Msg
 	Path string
 }
 

@@ -124,12 +124,15 @@ func TestDialogButtonsWrap(t *testing.T) {
 	}
 	th := theme.New("")
 	labels := []string{"Overwrite", "If newer", "If larger", "Skip", "Keep both", "Cancel job"}
+	german := []string{"Überschreiben", "Wenn neuer", "Wenn größer", "Überspringen", "Beide behalten", "Job abbrechen"}
 	btns := make([]Button, len(labels))
 	gtx := layout.Context{Ops: new(op.Ops), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1},
 		Constraints: layout.Constraints{Max: image.Pt(200, 1000)}, Now: time.Now()}
 	h := gtx.Dp(th.BarHeight)
-	if dims := layoutButtonRows(gtx, th, labels, btns, 0, nil, true); dims.Size.Y < 3*h || dims.Size.X > 200 {
-		t.Fatalf("wrapped: %v, row height %d", dims.Size, h)
+	for _, labels := range [][]string{labels, german} {
+		if dims := layoutButtonRows(gtx, th, labels, btns, 0, nil, true); dims.Size.Y < 3*h || dims.Size.X > 200 {
+			t.Fatalf("wrapped: %v, row height %d", dims.Size, h)
+		}
 	}
 	if dims := layoutButtons(gtx, th, labels, btns, 0, nil); dims.Size.Y != h {
 		t.Fatalf("bars keep one row: %v", dims.Size)

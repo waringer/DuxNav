@@ -223,7 +223,7 @@ func TestToolbarButtonEdit(t *testing.T) {
 	d.choose(0, "Edit...")
 	d.settleFocus()
 	if r, _ := p.cursorRow(); !p.show || r.label() != "Three" || !p.edit.on || !p.edit.active {
-		t.Fatalf("shown %v, cursor %q, editing %v, focused %v (note %q)", p.show, r.label(), p.edit.on, p.edit.active, p.note)
+		t.Fatalf("shown %v, cursor %q, editing %v, focused %v (note %q)", p.show, r.label(), p.edit.on, p.edit.active, errStr(p.note))
 	}
 	d.setText("Three3")
 	d.key(key.NameReturn, 0)

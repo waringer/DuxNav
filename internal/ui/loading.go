@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"image"
 	"path/filepath"
 	"time"
@@ -14,6 +13,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -47,7 +47,8 @@ type loadingState struct {
 	unopened  string          // the text about opening a file
 	copying   string          // the text about copying it first (OpenCopy)
 	waiting   string          // the text about a command
-	box       image.Rectangle // behind the text, in the list area
+	text      string          // the text in the box
+	box       image.Rectangle // behind it, in the list area
 }
 
 // loadShown reports whether l has been loading for busyCursorDelay at now;
@@ -97,7 +98,8 @@ func (u *Window) tabItem(gtx layout.Context, l *app.Lister) widget.TabItem {
 // open command or prompt bar shows there.
 func (u *Window) layoutLoading(gtx layout.Context, p paneParts) {
 	s := &p.tv.loading
-	s.bar, s.opening, s.unopened, s.copying, s.waiting, s.box = false, "", "", "", "", image.Rectangle{}
+	s.bar, s.opening, s.unopened, s.copying, s.waiting = false, "", "", "", ""
+	s.text, s.box = "", image.Rectangle{}
 	th := u.th
 	size := gtx.Constraints.Max
 	header := p.tv.list.HeaderHeight()
@@ -113,22 +115,22 @@ func (u *Window) layoutLoading(gtx layout.Context, p paneParts) {
 			paint.ColorOp{Color: th.Overlay}.Add(gtx.Ops)
 			paint.PaintOp{}.Add(gtx.Ops)
 			r.Pop()
-			s.box = u.loadingBox(gtx, header, "Opening "+target+"…")
+			u.loadingBox(gtx, s, header, i18n.Tf("Opening %s…", target))
 		}
 	case opening:
 		start = since
 		if done, total, ok := p.l.Copying(); ok {
-			s.copying = fmt.Sprintf("Copying %s: %s of %s…", filepath.Base(path), app.FormatSize(done), app.FormatSize(total))
-			s.box = u.loadingBox(gtx, header, s.copying)
+			s.copying = i18n.Tf("Copying %s: %s of %s…", filepath.Base(path), app.FormatSize(done), app.FormatSize(total))
+			u.loadingBox(gtx, s, header, s.copying)
 		} else if gtx.Now.Sub(since) >= openTextAfter {
-			s.unopened = "Windows has not opened " + filepath.Base(path) + " yet…"
-			s.box = u.loadingBox(gtx, header, s.unopened)
+			s.unopened = i18n.Tf("Windows has not opened %s yet…", filepath.Base(path))
+			u.loadingBox(gtx, s, header, s.unopened)
 		}
 	case waiting:
 		start = cmd.start
 		if gtx.Now.Sub(start) >= waitTextAfter {
-			s.waiting = "Running " + cmd.line + "…"
-			s.box = u.loadingBox(gtx, header, s.waiting)
+			s.waiting = i18n.Tf("Running %s…", cmd.line)
+			u.loadingBox(gtx, s, header, s.waiting)
 		}
 	default:
 		return
@@ -148,9 +150,9 @@ func (u *Window) layoutLoading(gtx layout.Context, p paneParts) {
 }
 
 // loadingBox draws msg in the middle of the list below header, on a solid
-// box with a frame: over the rows it would be hard to read. It returns the
-// place of the box.
-func (u *Window) loadingBox(gtx layout.Context, header int, msg string) image.Rectangle {
+// box with a frame: over the rows it would be hard to read. s keeps the text
+// and the place of the box.
+func (u *Window) loadingBox(gtx layout.Context, s *loadingState, header int, msg string) {
 	th, size := u.th, gtx.Constraints.Max
 	pad, row := gtx.Dp(th.Pad), gtx.Dp(th.RowHeight)
 	bw := min(th.TextWidth(gtx, msg)+4*pad, max(size.X-2*pad, 0))
@@ -166,5 +168,5 @@ func (u *Window) loadingBox(gtx layout.Context, header int, msg string) image.Re
 	th.Text(g, msg, text.Middle, th.Fg)
 	ts.Pop()
 	st.Pop()
-	return box
+	s.text, s.box = msg, box
 }

@@ -38,7 +38,7 @@ func TestMergeRemembered(t *testing.T) {
 	}
 	for i, w := range want {
 		d := got[i]
-		if d.Root != w.root || d.DisplayName() != w.name || d.TypeName() != w.typ || d.Remote != w.remote || d.Disconnected != w.disconnected {
+		if d.Root != w.root || d.DisplayName() != w.name || string(d.TypeName()) != w.typ || d.Remote != w.remote || d.Disconnected != w.disconnected {
 			t.Errorf("drive %d = %q %q %q %q %v, want %+v", i, d.Root, d.DisplayName(), d.TypeName(), d.Remote, d.Disconnected, w)
 		}
 	}

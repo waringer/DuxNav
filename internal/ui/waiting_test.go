@@ -259,7 +259,7 @@ func TestCommandBarInfo(t *testing.T) {
 		t.Fatal("no redraw asked for")
 	}
 	d.frameAt(waitTextAfter + time.Second)
-	if s := tv.loading; tv.cmdBar.Info != runningInfo || s.bar || s.waiting != "" || !tabs.BusyShown(0) {
+	if s := tv.loading; tv.cmdBar.Info != string(runningInfo) || s.bar || s.waiting != "" || !tabs.BusyShown(0) {
 		t.Fatalf("info %q, %+v, tab %v", tv.cmdBar.Info, s, tabs.BusyShown(0))
 	}
 	d.loseFocus() // now the list shows it
@@ -281,7 +281,7 @@ func TestPromptInfoEsc(t *testing.T) {
 		t.Fatalf("early: %q", tv.promptBar.Info)
 	}
 	d.frameAt(waitTextAfter + time.Second)
-	if s := tv.loading; tv.promptBar.Info != runningInfo || s.bar {
+	if s := tv.loading; tv.promptBar.Info != string(runningInfo) || s.bar {
 		t.Fatalf("info %q, %+v", tv.promptBar.Info, s)
 	}
 	d.key(key.NameEscape, 0)

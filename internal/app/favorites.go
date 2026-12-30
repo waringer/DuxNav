@@ -15,6 +15,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -36,11 +37,11 @@ type Favorite struct {
 }
 
 // IconTabler prefixes a built-in (Tabler) icon in Favorite.Icon.
-const IconTabler = "tabler:"
+const IconTabler = "tabler:" //i18n:skip a prefix in the file
 
 // systemRootVar stands for the Windows folder in stored icon paths, so
 // favorites.json fits other machines.
-const systemRootVar = "%SystemRoot%"
+const systemRootVar = "%SystemRoot%" //i18n:skip the variable
 
 // FileIcon formats icon index (counted from 0) of file for Favorite.Icon:
 // "<file>,<index>", with a file in the Windows folder relative to
@@ -242,7 +243,7 @@ func (f *Favorites) Apply(r FavoritesRead) {
 // drive (`C:`) or the share or server name.
 func FavoriteName(path string) string {
 	if path == ThisPC {
-		return "This PC"
+		return i18n.T(ThisPCLabel)
 	}
 	if n := VirtualName(path); n != "" {
 		return n
@@ -258,6 +259,12 @@ func FavoriteName(path string) string {
 		return vol
 	}
 	return filepath.Base(path)
+}
+
+// isFavoriteName reports whether name is the default name of path, in
+// English or the language of the interface.
+func isFavoriteName(name, path string) bool {
+	return name == FavoriteName(path) || path == ThisPC && name == ThisPCLabel || path == RecycleBin && name == RecycleBinLabel
 }
 
 // Index returns the position of path in the list, or -1.
@@ -301,16 +308,38 @@ func (f *Favorites) Rename(i int, name string) {
 	f.changed()
 }
 
-// FavoriteError is why a favorite cannot be changed, said as is to the
-// user.
-type FavoriteError string
+// FavoriteError is why a favorite cannot be changed. Errors can be
+// compared.
+type FavoriteError struct {
+	msg  i18n.Msg
+	name string // the favorite msg has a placeholder for; "" if it has none
+}
 
-func (e FavoriteError) Error() string { return string(e) }
+func (e FavoriteError) in(text string) string {
+	if e.name == "" {
+		return text
+	}
+	return fmt.Sprintf(text, e.name)
+}
 
-const (
-	ErrFavoriteNoPath   FavoriteError = "Enter a folder."
-	ErrFavoriteRelative FavoriteError = "Enter a full path."
+func (e FavoriteError) Error() string {
+	_, text := i18n.Split(e.msg)
+	return e.in(text)
+}
+
+// ErrText is the reason in the language of the interface (i18n.ErrText).
+func (e FavoriteError) ErrText() string { return e.in(i18n.T(e.msg)) }
+
+var (
+	ErrFavoriteNoPath   = FavoriteError{msg: "Enter a folder."}
+	ErrFavoriteRelative = FavoriteError{msg: "Enter a full path."}
 )
+
+// errFavoriteTwice is why a folder cannot be the favorite called name (never
+// "", ReadFavorites) once more.
+func errFavoriteTwice(name string) FavoriteError {
+	return FavoriteError{"%s is already a favorite.", name}
+}
 
 // CheckPath returns path as typed in the form it is stored: it is
 // normalized and must be a full path (drive, UNC, "This PC" or a virtual
@@ -325,7 +354,7 @@ func (f *Favorites) CheckPath(path string, except int) (string, error) {
 		return "", ErrFavoriteRelative
 	}
 	if j := f.Index(path); j >= 0 && j != except {
-		return "", FavoriteError(f.Items[j].Name + " is already a favorite.")
+		return "", errFavoriteTwice(f.Items[j].Name)
 	}
 	return path, nil
 }
@@ -347,7 +376,7 @@ func (f *Favorites) SetPath(i int, path string) error {
 	if it.Path == path {
 		return nil
 	}
-	if it.Name == FavoriteName(it.Path) {
+	if isFavoriteName(it.Name, it.Path) {
 		it.Name = FavoriteName(path)
 	}
 	it.Path = path
@@ -442,7 +471,7 @@ func (f *Favorites) follow(moved func(string) (string, bool)) {
 		if to[i] == from {
 			continue
 		}
-		if it.Name == FavoriteName(from) {
+		if isFavoriteName(it.Name, from) {
 			it.Name = FavoriteName(to[i])
 		}
 		it.Path, changed = to[i], true

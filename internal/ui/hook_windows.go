@@ -8,6 +8,7 @@ import (
 	gioapp "gioui.org/app"
 	"gioui.org/io/event"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/dnd"
 	"github.com/waringer/DuxNav/internal/platform/win"
@@ -69,13 +70,13 @@ func (u *Window) viewEvent(e event.Event, invalidate func()) {
 	hwnd := ve.HWND
 	go func() { // the target gets a thread of its own
 		if err := dnd.Register(hwnd, newDropTarget(u)); err != nil {
-			u.post(func() { u.showError("Drag and drop", err.Error()) })
+			u.post(func() { u.showError(i18n.T("Drag and drop"), i18n.ErrText(err)) })
 		}
 	}()
 	u.drop.drag = func(paths []string, allowed dnd.Effect, right bool) {
 		go func() { // blocks until the drag ends, on a thread of its own
 			if _, err := dnd.DragFiles(hwnd, paths, allowed, right); err != nil {
-				u.post(func() { u.showError("Drag and drop", err.Error()) })
+				u.post(func() { u.showError(i18n.T("Drag and drop"), i18n.ErrText(err)) })
 			}
 		}()
 	}
@@ -84,7 +85,7 @@ func (u *Window) viewEvent(e event.Event, invalidate func()) {
 			_, err := dnd.DragFilesOwn(hwnd, paths, allowed)
 			u.drop.bin.Store(nil) // the drop, if any, has taken its items
 			if err != nil {
-				u.post(func() { u.showError("Drag and drop", err.Error()) })
+				u.post(func() { u.showError(i18n.T("Drag and drop"), i18n.ErrText(err)) })
 			}
 		}()
 	}

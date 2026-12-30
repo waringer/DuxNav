@@ -8,6 +8,8 @@ import (
 
 	"gioui.org/layout"
 	"gioui.org/op"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // fakeDoc is a menuDoc of a flat list of entries, all in top entry 0, for
@@ -22,9 +24,9 @@ type fakeDoc struct {
 	accepted int // calls of acceptDraft
 }
 
-const (
-	errFakeText toolNote = "An entry needs a text."
-	errFakeIcon toolNote = "Not a built-in icon."
+var (
+	errFakeText = toolNote{msg: "An entry needs a text."}
+	errFakeIcon = toolNote{msg: "Not a built-in icon."}
 )
 
 // texts returns the texts of the entries.
@@ -92,10 +94,10 @@ func (d *fakeDoc) addAt(b toolButton, to toolRow, apply bool) (toolRow, error) {
 	return toolRow{bar: 0, button: to.button}, nil
 }
 
-func (d *fakeDoc) takeNotice() string { return "" }
+func (d *fakeDoc) takeNotice() error { return nil }
 
-func (d *fakeDoc) title() string { return "Fake" }
-func (d *fakeDoc) file() string  { return "fake.json" }
+func (d *fakeDoc) title() i18n.Msg { return "Fake" }
+func (d *fakeDoc) file() string    { return "fake.json" }
 func (d *fakeDoc) locked() error {
 	if d.ro {
 		return errDocReadOnly(d)
@@ -248,8 +250,8 @@ func TestMenuPanelFakeDocReadOnly(t *testing.T) {
 	doc.ro = true
 	u.toolStructAction(gtx, p, toolActRemove)
 	const want = "fake.json cannot be read; editing is off."
-	if p.note != want || len(doc.entries) != 2 || doc.saved != 0 {
-		t.Fatalf("note %q, entries %q, saved %d", p.note, doc.texts(), doc.saved)
+	if errStr(p.note) != want || len(doc.entries) != 2 || doc.saved != 0 {
+		t.Fatalf("note %q, entries %q, saved %d", errStr(p.note), doc.texts(), doc.saved)
 	}
 	if err := u.toolNewEnabled(p, toolNewItem); err == nil || err.Error() != want {
 		t.Fatalf("NEW: %v", err)
@@ -280,8 +282,8 @@ func TestMenuPanelFakeFields(t *testing.T) {
 	}
 	f := ed.fields[0]
 	f.editor.SetText("")
-	if u.leaveToolEdit(p) || f.err != errFakeText.Error() || doc.entries[1].Text != "Beta" || doc.saved != 0 {
-		t.Fatalf("empty text: err %q, entry %q, saved %d", f.err, doc.entries[1].Text, doc.saved)
+	if u.leaveToolEdit(p) || errStr(f.err) != errFakeText.Error() || doc.entries[1].Text != "Beta" || doc.saved != 0 {
+		t.Fatalf("empty text: err %q, entry %q, saved %d", errStr(f.err), doc.entries[1].Text, doc.saved)
 	}
 	f.editor.SetText("Bravo")
 	if !u.leaveToolEdit(p) || p.edit.on || doc.entries[1].Text != "Bravo" || doc.saved != 1 {
@@ -329,8 +331,8 @@ func TestMenuPanelFakeCmdAdd(t *testing.T) {
 	c := &u.toolCmds
 	c.setCursor(slices.Index(cmdShown(u), "Clipboard COPY"))
 	u.addToolCmd()
-	if got := doc.texts(); !slices.Equal(got, []string{"Alpha", "Clipboard COPY", "Beta"}) || doc.saved != 1 || c.note != "" {
-		t.Fatalf("entries %q, saved %d, note %q", got, doc.saved, c.note)
+	if got := doc.texts(); !slices.Equal(got, []string{"Alpha", "Clipboard COPY", "Beta"}) || doc.saved != 1 || errStr(c.note) != "" {
+		t.Fatalf("entries %q, saved %d, note %q", got, doc.saved, errStr(c.note))
 	}
 	if r, _ := p.cursorRow(); r.label() != "Clipboard COPY" {
 		t.Fatalf("cursor on %q", r.label())
@@ -351,8 +353,8 @@ func TestMenuPanelFakeDraft(t *testing.T) {
 		t.Fatalf("NEW: draft %v, editing %v, entries %q", doc.drafted, p.edit.on, doc.texts())
 	}
 	f := p.edit.fields[0]
-	if u.leaveToolEdit(p) || f.err != errFakeText.Error() || doc.accepted != 0 {
-		t.Fatalf("empty: err %q, accepted %d", f.err, doc.accepted)
+	if u.leaveToolEdit(p) || errStr(f.err) != errFakeText.Error() || doc.accepted != 0 {
+		t.Fatalf("empty: err %q, accepted %d", errStr(f.err), doc.accepted)
 	}
 	f.editor.SetText("New")
 	if !u.leaveToolEdit(p) || doc.accepted != 1 || doc.drafted != nil || p.edit.on {

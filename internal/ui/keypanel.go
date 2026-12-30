@@ -1,11 +1,11 @@
 package ui
 
 import (
-	"fmt"
 	"image"
 	"slices"
 	"strings"
 	"time"
+	"unicode/utf8"
 
 	"gioui.org/io/key"
 	"gioui.org/layout"
@@ -13,6 +13,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -107,8 +108,8 @@ const (
 // The buttons of the key panel, in the order of keyPanelAction, and the
 // arguments of Keymap that run them (keys of section "keys").
 var (
-	keyPanelButtons   = [...]string{"Change key", "Edit", "Add", "Remove", "Reset"}
-	mousePanelButtons = [...]string{"Change click", "Edit", "Add", "Remove", "Reset"}
+	keyPanelButtons   = [...]i18n.Msg{"Change key", "Edit", "Add", "Remove", "Reset"}
+	mousePanelButtons = [...]i18n.Msg{"Change click", "Edit", "Add", "Remove", "Reset"}
 	keyPanelArgs      = [...]string{"CHANGE", "EDIT", "ADD", "REMOVE", "RESET"}
 )
 
@@ -142,12 +143,12 @@ const (
 )
 
 func (p *keyPanel) init() {
-	table := func(areaW unit.Dp, keyTitle string) *dwidget.ColumnList {
+	table := func(areaW unit.Dp) *dwidget.ColumnList {
 		l := dwidget.NewColumnList([]dwidget.Column{
-			{Title: "Area", Width: areaW, MinWidth: 40},
-			{Title: keyTitle, Width: 150, MinWidth: 60},
-			{Title: "Command", Width: 360, MinWidth: 80},
-			{Title: "Source", Width: 260, MinWidth: 60},
+			{Width: areaW, MinWidth: 40},
+			{Width: 150, MinWidth: 60},
+			{Width: 360, MinWidth: 80},
+			{Width: 260, MinWidth: 60},
 		})
 		l.FixedCols = 4 // the cells go by position
 		l.CellNav = true
@@ -155,7 +156,80 @@ func (p *keyPanel) init() {
 		l.CompleteCol = keyColCommand
 		return l
 	}
-	p.list, p.other.list = table(70, "Key"), table(110, "Click")
+	p.list, p.other.list = table(70), table(120)
+	p.setTitles()
+}
+
+// setTitles names the columns of both tables in the language of the
+// interface.
+func (p *keyPanel) setTitles() {
+	for i, l := range p.lists() {
+		title := i18n.T("Key")
+		if (i == 0) == (p.page == pageMouse) {
+			title = i18n.T("Click")
+		}
+		for j, s := range []string{i18n.T("Area"), title, i18n.T("Command"), i18n.T("Source")} {
+			l.Columns[j].Title = s
+		}
+	}
+}
+
+// keyPageLanguage gives the key pages their texts anew; the cursor stays on
+// its key, and a row being edited stays open with what was typed.
+func (u *Window) keyPageLanguage() {
+	p := &u.keyPanel
+	p.setTitles()
+	p.capErr = "" // in the language before
+	if t := &p.target; p.mode != keyView && t.sec != "" {
+		if t.sec == "mouse" {
+			t.area = targetLabel(t.target, i18n.T)
+		} else {
+			t.area = areaOf(t.sec)
+		}
+		if t.key != "" && t.source != keySrcError {
+			t.area, t.key = rowLabels(t.sec, t.combo)
+		}
+	}
+	if p.edit.on && p.list.Renaming() { // no event may have stored it yet
+		text, _ := p.list.RenameText()
+		u.storeCell(text)
+	}
+	cur, ok := p.cursorRow()
+	for i := range p.rows {
+		r := &p.rows[i]
+		if was := r.key; r.source != keySrcError {
+			r.area, r.key = rowLabels(r.sec, r.combo)
+			if p.edit.on && p.edit.row.source == r.source && p.edit.row.sameKey(*r) && p.edit.key == was {
+				p.edit.key = r.key
+				if p.edit.cell == keyColKey && p.list.Renaming() {
+					p.list.StartRename(p.edit.idx, r.key, utf8.RuneCountInString(r.key))
+				}
+			}
+		} else if r.sec == "mouse" {
+			r.area = targetLabel(r.target, i18n.T)
+		} else {
+			r.area = areaOf(r.sec)
+		}
+	}
+	if p.edit.on { // the rows keep their order: the editor stands at its row
+		return
+	}
+	p.sortRows()
+	p.refilter()
+	if ok {
+		p.cursorToRow(cur)
+	}
+}
+
+// cursorToRow puts the cursor on the row that was r before the rows were
+// built or sorted anew.
+func (p *keyPanel) cursorToRow(r keyRow) {
+	for i, k := range p.shown {
+		if o := p.rows[k]; o.sameKey(r) && o.source == r.source && o.line == r.line {
+			p.setCursor(i)
+			return
+		}
+	}
 }
 
 // initKeyCompletion lets the command cell of the key panel show the
@@ -179,8 +253,8 @@ func (u *Window) initKeyCompletion() {
 
 // keyPanelStatus is the text left of the buttons: the syntax of the
 // command typed in the command cell being edited, else how many of the
-// rows (what: "keys", "clicks") are shown.
-func (u *Window) keyPanelStatus(what string) string {
+// rows are shown.
+func (u *Window) keyPanelStatus() string {
 	p := &u.keyPanel
 	if p.edit.on && p.edit.cell == keyColCommand && p.list.Renaming() {
 		line, _ := p.list.RenameLine()
@@ -188,7 +262,10 @@ func (u *Window) keyPanelStatus(what string) string {
 			return s
 		}
 	}
-	return fmt.Sprintf("%d of %d %s", len(p.shown), len(p.rows), what)
+	if p.page == pageMouse {
+		return i18n.Tf("%d of %d clicks", len(p.shown), len(p.rows))
+	}
+	return i18n.Tf("%d of %d keys", len(p.shown), len(p.rows))
 }
 
 // completeKeyCell answers a query of the command cell: names, arguments

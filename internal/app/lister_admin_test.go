@@ -3,6 +3,7 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"path/filepath"
 	"sync"
 	"testing"
@@ -134,7 +135,8 @@ func TestAdminNeverUnasked(t *testing.T) {
 // Declined, the notice stays as it was; another failure says why. Both can
 // be tried again.
 func TestAdminNotGiven(t *testing.T) {
-	for err, want := range map[error]string{ErrAdminDeclined: "", errors.New("no pipe"): "no pipe"} {
+	noPipe := errors.New("no pipe")
+	for err, want := range map[error]error{ErrAdminDeclined: nil, noPipe: noPipe} {
 		h, a, _, sub, _ := adminTree(t)
 		h.l.DeniedLink = "link"
 		a.err = err
@@ -142,12 +144,12 @@ func TestAdminNotGiven(t *testing.T) {
 		h.settle(t)
 		wantMissing(t, h.l, sub)
 		if !h.l.Denied || h.l.AdminError != want || h.l.DeniedAdmin || h.l.DeniedLink != "link" || !h.l.CanRetryAsAdmin() {
-			t.Fatalf("%v: denied %v, error %q, admin %v, link %q", err, h.l.Denied, h.l.AdminError, h.l.DeniedAdmin, h.l.DeniedLink)
+			t.Fatalf("%v: denied %v, error %v, admin %v, link %q", err, h.l.Denied, h.l.AdminError, h.l.DeniedAdmin, h.l.DeniedLink)
 		}
 		h.l.Refresh()
 		h.settle(t)
-		if h.l.AdminError != "" {
-			t.Errorf("after Retry: error %q", h.l.AdminError)
+		if h.l.AdminError != nil {
+			t.Errorf("after Retry: error %v", h.l.AdminError)
 		}
 	}
 }
@@ -274,4 +276,22 @@ func TestRightsChangedTabs(t *testing.T) {
 		t.Fatalf("missing %v, as admin %v, rows %d", l.Missing, l.AsAdmin(), l.Len())
 	}
 	a.want(t, "granted", 1, 1)
+}
+
+// Only the error itself counts as blocked, also inside another one, not one
+// that reads the same.
+func TestAdminBlocked(t *testing.T) {
+	for _, c := range []struct {
+		err  error
+		want bool
+	}{
+		{nil, false},
+		{ErrAdminBlocked, true},
+		{fmt.Errorf("x: %w", ErrAdminBlocked), true},
+		{errors.New(ErrAdminBlocked.Error()), false},
+	} {
+		if l := (&Lister{AdminError: c.err}); l.AdminBlocked() != c.want {
+			t.Errorf("%v: blocked %v", c.err, !c.want)
+		}
+	}
 }

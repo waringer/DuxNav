@@ -1,0 +1,907 @@
+== kind 0.0
+(40 %) Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== kind 0.0 queued
+(40 %) Kopieren – DuxNav
+Fortschritt
+Warteschlange (1)
+Kopieren:
+1 Eintrag (x.txt)
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+
+== kind 1.0
+(40 %) Verschieben – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== kind 1.0 queued
+(40 %) Verschieben – DuxNav
+Fortschritt
+Warteschlange (1)
+Verschieben:
+1 Eintrag (x.txt)
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+
+== kind 2.0
+(40 %) Löschen – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== kind 2.0 queued
+(40 %) Löschen – DuxNav
+Fortschritt
+Warteschlange (1)
+Löschen:
+1 Eintrag (x.txt)
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+
+== kind 3.0
+(40 %) In den Papierkorb – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== kind 3.0 queued
+(40 %) In den Papierkorb – DuxNav
+Fortschritt
+Warteschlange (1)
+In den Papierkorb:
+1 Eintrag (x.txt)
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+
+== kind 4.0
+(40 %) Neuer Ordner – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== kind 4.0 queued
+(40 %) Neuer Ordner – DuxNav
+Fortschritt
+Warteschlange (1)
+Neuer Ordner:
+1 Eintrag (x.txt)
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+
+== kind 5.0
+(40 %) Umbenennen – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== kind 5.0 queued
+(40 %) Umbenennen – DuxNav
+Fortschritt
+Warteschlange (1)
+Umbenennen:
+1 Eintrag (x.txt)
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+
+== kind 6.0
+(40 %) Neue Datei – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== kind 6.0 queued
+(40 %) Neue Datei – DuxNav
+Fortschritt
+Warteschlange (1)
+Neue Datei:
+1 Eintrag (x.txt)
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+
+== kind 8.0
+(40 %) Rückgängig machen – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== kind 8.0 queued
+(40 %) Rückgängig machen – DuxNav
+Fortschritt
+Warteschlange (1)
+Rückgängig:
+1 Eintrag (x.txt)
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+
+== kind 9.0
+(40 %) Umbenennen – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== kind 9.0 queued
+(40 %) Umbenennen – DuxNav
+Fortschritt
+Warteschlange (1)
+Umbenennen:
+1 Eintrag (x.txt)
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+
+== kind 10.0
+(40 %) Wiederherstellen – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== kind 10.0 queued
+(40 %) Wiederherstellen – DuxNav
+Fortschritt
+Warteschlange (1)
+Wiederherstellen:
+1 Eintrag (x.txt)
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+
+== kind 11.0
+(40 %) Zugriff gewähren – DuxNav
+Von:
+C:\a\x.txt
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== kind 11.0 queued
+(40 %) Zugriff gewähren – DuxNav
+Fortschritt
+Warteschlange (1)
+Zugriff gewähren:
+1 Eintrag (x.txt)
+Von:
+C:\a\x.txt
+
+== kind 7.0
+(40 %) Verknüpfung – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== kind 7.0 queued
+(40 %) Verknüpfung – DuxNav
+Fortschritt
+Warteschlange (1)
+Verknüpfung:
+1 Eintrag (x.txt)
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+
+== kind 7.1
+(40 %) Hardlink – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== kind 7.1 queued
+(40 %) Hardlink – DuxNav
+Fortschritt
+Warteschlange (1)
+Hardlink:
+1 Eintrag (x.txt)
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+
+== kind 7.2
+(40 %) Symbolischer Link – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== kind 7.2 queued
+(40 %) Symbolischer Link – DuxNav
+Fortschritt
+Warteschlange (1)
+Symbolischer Link:
+1 Eintrag (x.txt)
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+
+== kind 7.3
+(40 %) Junction – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== kind 7.3 queued
+(40 %) Junction – DuxNav
+Fortschritt
+Warteschlange (1)
+Junction:
+1 Eintrag (x.txt)
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+
+== elevated
+(40 %) Kopieren (Admin) – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== one file
+(40 %) Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+0 / 1 Eintrag
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== counting
+(40 %) Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge…
+00:31 vergangen
+Dateien werden gezählt…
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== counting, one file
+(40 %) Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+0 / 1 Eintrag…
+00:31 vergangen
+Dateien werden gezählt…
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== paused
+PAUSIERT: (40 %) Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen
+Pausiert
+12 B/s im Schnitt
+Fortschritt
+Warteschlange (0)
+Überspringen
+Fortsetzen
+Abbrechen
+
+== cancelling
+WIRD ABGEBROCHEN: (40 %) Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen
+Wird abgebrochen…
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== queued
+WARTET: (40 %) Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+In der Warteschlange
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== queued on a lane
+WARTET: (40 %) Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+Wartet auf einen anderen Job auf dem Ziellaufwerk
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== drive busy
+(40 %) Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen
+Wartet auf ein Laufwerk, das ein anderer Job benutzt
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== system busy
+(40 %) Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+Wartet auf Windows…
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== question
+FRAGE: (40 %) Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+Wartet auf deine Antwort
+12 B/s im Schnitt
+10 B/s
+Kopieren nicht möglich
+Zugriff verweigert: C:\a
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+Wiederholen
+Überspringen
+Alle überspringen
+Job abbrechen
+
+== done
+(100 %) Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:10 vergangen
+Fertig
+40 B/s im Schnitt
+Fortschritt
+Warteschlange (0)
+Schließen
+
+== cancelled
+(40 %) Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:10 vergangen
+Abgebrochen
+40 B/s im Schnitt
+Fortschritt
+Warteschlange (0)
+Schließen
+
+== done, 1 error
+FEHLER: Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:10 vergangen
+Mit 1 Fehler beendet
+40 B/s im Schnitt
+Fortschritt
+Fehler (1)
+Warteschlange (0)
+Schließen
+
+== done, 2 errors
+FEHLER: Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:10 vergangen
+Mit 2 Fehlern beendet
+40 B/s im Schnitt
+Fortschritt
+Fehler (2)
+Warteschlange (0)
+Schließen
+
+== cancelled, 1 error
+FEHLER: Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:10 vergangen
+Abgebrochen · 1 Fehler
+40 B/s im Schnitt
+Fortschritt
+Fehler (1)
+Warteschlange (0)
+Schließen
+
+== cancelled, 2 errors
+FEHLER: Kopieren – DuxNav
+Von:
+C:\a\x.txt
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:10 vergangen
+Abgebrochen · 2 Fehler
+40 B/s im Schnitt
+Fortschritt
+Fehler (2)
+Warteschlange (0)
+Schließen
+
+== errors
+FEHLER: Kopieren – DuxNav
+Fortschritt
+Fehler (4)
+Warteschlange (0)
+Zugriff verweigert
+C:\1
+Zugriff verweigert (übersprungen)
+C:\2
+Zugriff verweigert (nicht wiederholbar)
+C:\3
+Zugriff verweigert (übersprungen, nicht wiederholbar)
+C:\4
+Fehlgeschlagene wiederholen
+Schließen
+
+== 2 sources, bin false
+(40 %) Kopieren – DuxNav
+Fortschritt
+Warteschlange (2)
+Kopieren:
+2 Einträge
+Von:
+2 Einträge in C:\a
+Nach:
+D:\b
+Kopieren:
+2 Einträge · Pausiert
+Von:
+2 Einträge in C:\a
+Nach:
+D:\b
+
+== 2 sources, bin false, progress
+(40 %) Kopieren – DuxNav
+Von:
+2 Einträge in C:\a
+Nach:
+D:\b
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== 1 sources, bin true
+(40 %) Löschen – DuxNav
+Fortschritt
+Warteschlange (2)
+Löschen:
+1 Eintrag
+Von:
+1 Eintrag im Papierkorb
+Löschen:
+1 Eintrag · Pausiert
+Von:
+1 Eintrag im Papierkorb
+
+== 1 sources, bin true, progress
+(40 %) Löschen – DuxNav
+Von:
+1 Eintrag im Papierkorb
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== 2 sources, bin true
+(40 %) Löschen – DuxNav
+Fortschritt
+Warteschlange (2)
+Löschen:
+2 Einträge
+Von:
+2 Einträge im Papierkorb
+Löschen:
+2 Einträge · Pausiert
+Von:
+2 Einträge im Papierkorb
+
+== 2 sources, bin true, progress
+(40 %) Löschen – DuxNav
+Von:
+2 Einträge im Papierkorb
+Aktueller Eintrag:
+cur.bin
+50 B / 100 B
+3 / 40 Einträge
+00:31 vergangen     01:00 verbleibend
+12 B/s im Schnitt
+10 B/s
+Fortschritt
+Warteschlange (0)
+Überspringen
+Pause
+Abbrechen
+
+== no queue
+(40 %) Kopieren – DuxNav
+Keine wartenden Jobs
+Fortschritt
+Warteschlange (0)
+
+== status bar
+1 Job · 33 % · 1,5 MB/s
+
+
+== status bar
+2 Jobs · 33 % · 3,0 MB/s
+
+
+== status bar
+1 fehlgeschlagen
+
+
+== status bar
+2 Jobs · 33 % · 3,0 MB/s · 2 fehlgeschlagen
+
+
+== abort
+2 Jobs abbrechen?
+Was sie bisher erledigt haben, bleibt.
+<Jobs abbrechen><*Weiterlaufen lassen>

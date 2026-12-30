@@ -1,0 +1,339 @@
+== off
+
+Die Prüfung auf Updates ist aus
+Update
+
+== not checked
+
+Noch nicht geprüft
+Update
+
+== question
+
+Die Prüfung auf Updates ist aus
+Update
+
+== question: line
+
+Soll DuxNav einmal am Tag auf GitHub nach neuen Versionen suchen? Ändern lässt sich das in den Einstellungen auf der Seite „Updates“. | Ja | Nein
+
+== up to date
+
+Aktuell (geprüft: 30.12., 14:03)
+Update
+
+== available
+
+Alpha-2026-12-20.01 ist verfügbar (geprüft: 30.12., 14:03)
+Update
+
+== available: line
+
+DuxNav Alpha-2026-12-20.01 ist verfügbar (installiert ist Alpha-2026-12-09.01). | Update | Neuerungen
+
+== checking
+
+Suche nach Updates…
+Update
+
+== check failed
+
+Prüfung fehlgeschlagen (30.12., 14:03): why
+Update
+
+== download failed
+
+Download fehlgeschlagen (30.12., 14:03): why
+Update
+
+== download failed: line
+
+DuxNav Alpha-2026-12-20.01 ist verfügbar (installiert ist Alpha-2026-12-09.01). | Update | Neuerungen
+
+== download starts
+
+DuxNav Alpha-2026-12-20.01 wird heruntergeladen…
+Update
+
+== download starts: line
+
+DuxNav Alpha-2026-12-20.01 wird heruntergeladen… | Abbrechen
+
+== download
+
+DuxNav Alpha-2026-12-20.01 wird heruntergeladen… 42 %
+Update
+
+== download: line
+
+DuxNav Alpha-2026-12-20.01 wird heruntergeladen… 42 % | Abbrechen
+
+== ready
+
+Alpha-2026-12-20.01 ist bereit und wird beim nächsten Start installiert
+Jetzt neu starten
+
+== ready: line
+
+DuxNav Alpha-2026-12-20.01 ist bereit und wird beim nächsten Start installiert. | Jetzt neu starten | Neuerungen
+
+== ready, as administrator
+
+Alpha-2026-12-20.01 ist bereit. Zum Installieren DuxNav normal starten
+Jetzt neu starten
+
+== ready, as administrator: line
+
+DuxNav Alpha-2026-12-20.01 ist bereit. Zum Installieren DuxNav normal starten. | Jetzt neu starten | Neuerungen
+
+== installed
+
+Die Prüfung auf Updates ist aus
+Update
+
+== installed: line
+
+DuxNav Alpha-2026-12-09.01 wurde installiert (vorher Alpha-2026-12-01.01). | Neuerungen
+
+== about: body
+
+DuxNav
+Quelloffener Dateimanager
+Version VERSION
+Alpha-2026-12-20.01 ist verfügbar (geprüft: 30.12., 14:03)
+© 2026 Holger Wolff · BSD 3-Clause License
+Update | Neuerungen | Jetzt prüfen
+github.com/waringer/DuxNav
+
+== about
+Über DuxNav
+
+<Kopieren><GitHub><*OK>
+== cannot be downloaded
+Update
+DuxNav Alpha-2026-12-20.01 kann nicht heruntergeladen werden: why
+<*OK>
+== cannot be downloaded, damaged
+Update
+DuxNav Alpha-2026-12-20.01 kann nicht heruntergeladen werden: der Download ist beschädigt (SHA256 stimmt nicht überein)
+<*OK>
+== not verified
+Update
+Die Herkunft von DuxNav Alpha-2026-12-20.01 konnte nicht geprüft werden:
+why
+
+Möglicherweise stammt diese Version nicht aus dem Release-Workflow von DuxNav. Trotzdem installieren?
+<Trotzdem installieren><*Abbrechen>
+== as administrator
+Update
+DuxNav läuft als Administrator und installiert dann keine Updates. Starte es zum Aktualisieren normal, oder entpacke die neue Version von Hand, wenn nur Administratoren den Ordner ändern dürfen.
+<*OK>
+== not installed
+Update
+DuxNav Alpha-2026-12-20.01 konnte nicht installiert werden: why
+<*OK>
+== not installed
+Update
+DuxNav Alpha-2026-12-20.01 konnte nicht installiert werden: der Download ist beschädigt (SHA256 stimmt nicht überein)
+<*OK>
+== Update INSTALL
+
+INSTALL: Noch keine neuere Version gefunden; Update CHECK sucht danach
+
+== no release
+
+Dieser Build prüft nie auf Updates.
+Dieser Build (VERSION) ist kein Release und prüft nie.
+
+== saved
+Backup
+Geschrieben nach:
+CONFIG\backups\duxnav-backup-20261228-140307.zip
+<Im Ordner anzeigen><*OK>
+== question
+Einstellungen wiederherstellen
+DIR\x.zip
+Erstellt am 2026-12-28 13:00:00 von DuxNav v1.
+
+Was angehakt ist, wird ersetzt, und DuxNav startet neu. Vorher werden alle jetzigen Einstellungen gesichert.
+<Wiederherstellen und neu starten><*Abbrechen>
+== question, no time
+
+x.zip
+Erstellt von DuxNav v1.
+
+Was angehakt ist, wird ersetzt, und DuxNav startet neu. Vorher werden alle jetzigen Einstellungen gesichert.
+
+== question, time
+
+x.zip
+Erstellt am 2026-12-28 14:03:07 von DuxNav v1.
+
+Was angehakt ist, wird ersetzt, und DuxNav startet neu. Vorher werden alle jetzigen Einstellungen gesichert.
+
+== notes
+
+Von ONLY genannt, aber nicht im Backup: Presets, Umbenennen-Presets
+Nicht im Backup, bleibt unverändert: Favoriten, own.json
+Gab es damals nicht, wird entfernt: Toolbars
+Für diese Version von DuxNav nicht lesbar: Tasten und Maus, Tabs und Fensteraufteilung (wird ausgelassen)
+Dieser Version unbekannt, wird ausgelassen: later.json
+Ordner aus den Einstellungen des Backups, den es hier nicht gibt: C:\gone
+
+== notes, many
+
+Von ONLY genannt, aber nicht im Backup: Presets, Umbenennen-Presets
+Nicht im Backup, bleibt unverändert: Favoriten, own.json
+Für diese Version von DuxNav nicht lesbar: Tabs und Fensteraufteilung (wird ausgelassen)
+Dieser Version unbekannt, wird ausgelassen: a, b, c, d, e, f, g, h, i, j und 2 weitere
+
+== all parts
+Einstellungen wiederherstellen
+x.zip
+Erstellt am 2026-12-28 14:03:07 von DuxNav v1.
+
+Was angehakt ist, wird ersetzt, und DuxNav startet neu. Vorher werden alle jetzigen Einstellungen gesichert.
+[ ] Alles im Backup
+<Wiederherstellen und neu starten><*Abbrechen>
+== check boxes
+
+Alles im Backup
+Mindestens einen Teil auswählen.
+Einstellungen
+Tasten und Maus
+Toolbars
+Kontextmenü
+Presets
+Umbenennen-Presets
+Filter
+Favoriten
+Tab-Gruppen
+Eigene Themes
+Sprachdateien
+Tabs und Fensteraufteilung
+
+== restored
+Einstellungen wiederherstellen
+Wiederhergestellt aus:
+x.zip
+
+Die Einstellungen von vorher liegen in:
+s.zip
+<*OK>
+== restored, parts
+Einstellungen wiederherstellen
+Wiederhergestellt aus:
+x.zip
+
+Nur diese Teile: Einstellungen, Tasten und Maus
+
+Die Einstellungen von vorher liegen in:
+s.zip
+<*OK>
+== not restored
+Einstellungen wiederherstellen
+Das Backup wurde nicht wiederhergestellt:
+x.zip
+
+why
+
+Die Einstellungen von vorher liegen in:
+s.zip
+<*OK>
+== bad: no format
+
+"DIR\bad.zip" kann nicht wiederhergestellt werden: das ist kein Backup von DuxNav: backup.json nennt kein Format
+
+== bad: newer
+
+"DIR\bad.zip" kann nicht wiederhergestellt werden: es stammt von einer neueren Version von DuxNav (Format 99, diese Version kennt 1)
+
+== bad: not JSON
+
+"DIR\bad.zip" kann nicht wiederhergestellt werden: backup.json darin kann nicht gelesen werden: invalid character 'x' looking for beginning of value
+
+== bad: nothing in it
+
+"DIR\bad.zip" kann nicht wiederhergestellt werden: es enthält nichts, was sich wiederherstellen lässt
+
+== bad: a name
+
+"DIR\bad.zip" kann nicht wiederhergestellt werden: es enthält einen unzulässigen Namen: "../x"
+
+== bad: lacks
+
+"DIR\bad.zip" kann nicht wiederhergestellt werden: es enthält nicht, was ONLY nennt: Presets
+
+== bad: no.zip
+
+"DIR\no.zip" kann nicht wiederhergestellt werden: das ist keine vollständige ZIP-Datei: zip: not a valid zip file
+
+== bad: .
+
+"DIR" kann nicht wiederhergestellt werden: das ist keine Datei
+
+== TO=x.zip
+
+TO: "DIR\x.zip" gibt es schon; ein Backup ersetzt nie eine Datei
+
+== TO=x.txt
+
+TO: "DIR\x.txt" ist weder ein Ordner noch ein Name mit der Endung .zip
+
+== Backup SAVE FROM=x
+
+Backup: FROM needs RESTORE
+
+== Backup RESTORE TO=x
+
+Backup: TO needs SAVE
+
+== Backup SAVE ONLY=x
+
+Backup: ONLY needs RESTORE
+
+== Backup RESTORE FROM=x.zip ONLY=x
+
+ONLY: there is no part "x"; the parts are settings, keymap, toolbars, contextmenu, presets, rename-presets, filters, favorites, tabgroups, themes, languages, session
+
+== Backup RESTORE FROM=x.zip ONLY=,
+
+ONLY: name at least one of settings, keymap, toolbars, contextmenu, presets, rename-presets, filters, favorites, tabgroups, themes, languages, session
+
+== page
+
+2 Backups, das neueste zuerst
+Backup wiederherstellen
+Stellt die Einstellungen aus einem Backup im Ordner oben wieder her; DuxNav fragt vorher und startet neu.
+2 Backups, das neueste zuerst
+Erstellt | Hinweis | Größe
+2025-12-30 14:03:05 (2) | 1,0 MB
+2025-12-30 14:03:05 | Vor dem Wiederherstellen | 10 B
+Wiederherstellen…
+
+== page, one
+
+1 Backup
+Backup wiederherstellen
+Stellt die Einstellungen aus einem Backup im Ordner oben wieder her; DuxNav fragt vorher und startet neu.
+1 Backup
+Erstellt | Hinweis | Größe
+2025-12-30 14:03:05 (2) | 1,0 MB
+Wiederherstellen…
+
+== status: none
+
+Keine Backups in diesem Ordner.
+
+== status: error
+
+Der Ordner kann nicht gelesen werden: why
+
+== status: reading
+
+Wird gelesen…
+
+== status: slow
+
+Der Ordner kann nicht gelesen werden: keine Antwort nach 30s
+

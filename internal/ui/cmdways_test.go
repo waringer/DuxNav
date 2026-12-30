@@ -12,6 +12,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -172,7 +173,7 @@ func TestUpdateButtonsRunCommands(t *testing.T) {
 	refused()
 	logged("Update INSTALL (button)")
 	d.clickAbout()
-	d.dialogIs(aboutTip)
+	d.dialogIs(i18n.T(aboutTip))
 	logged("About (button)")
 
 	d.frame()

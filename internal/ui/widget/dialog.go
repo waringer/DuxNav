@@ -506,6 +506,7 @@ func (d *Dialog) Layout(gtx layout.Context, th *theme.Theme) {
 		}))
 	}
 	layoutMessage := func(gtx layout.Context) layout.Dimensions {
+		//i18n:skip Error is the message of the caller, no error
 		l := material.Label(th.Theme, th.TextSize, d.Error())
 		l.Color = th.Error
 		return l.Layout(gtx)

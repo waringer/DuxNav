@@ -97,6 +97,7 @@ func TestResolveToPathInMessage(t *testing.T) {
 		{`\neu/`, true, `TO: folder "C:\neu" not found`},
 		{file[2:] + `\`, true, `TO: "` + file + `" is not a folder`},
 		{`C:a`, true, `TO: "C:a" is not a full path`},
+		{`C:\a?b`, true, `TO: "a?b": '?' is not allowed`},
 	} {
 		if _, _, err := resolveTo(`C:\base`, c.to, c.one); err == nil || err.Error() != c.want {
 			t.Errorf("%s, one %v: %v, want %s", c.to, c.one, err, c.want)

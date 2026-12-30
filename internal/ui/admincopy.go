@@ -13,6 +13,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/elevation"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
@@ -101,7 +102,7 @@ type opener struct {
 const maxExtraParams = 500
 
 // errLongParams: showing only a part could hide what matters.
-var errLongParams = errors.New("its file type passes more parameters than this question can show")
+var errLongParams = i18n.Errorf("its file type passes more parameters than this question can show")
 
 // extraParams returns params, which a file type passes to its program, as the
 // question about file shows them: "" if they are only the file. The account
@@ -149,7 +150,7 @@ type program struct {
 }
 
 // errNoID: the starter could not tell whether it finds the same file.
-var errNoID = errors.New("the file system cannot tell this program from another one that takes its place")
+var errNoID = i18n.Errorf("the file system cannot tell this program from another one that takes its place")
 
 // programOf reads what is to be known of f. It may block.
 func programOf(f app.AdminFile) program {
@@ -182,44 +183,59 @@ func programOf(f app.AdminFile) program {
 func (o origin) fileWarning() string {
 	switch o {
 	case originInternet:
-		return "This file was downloaded from the internet. It may run without another warning, so open it only if you trust where it came from."
+		return i18n.T("This file was downloaded from the internet. It may run without another warning, so open it only if you trust where it came from.")
 	case originUnknown:
-		return "DuxNav could not find out whether this file was downloaded from the internet. It may run without another warning."
+		return i18n.T("DuxNav could not find out whether this file was downloaded from the internet. It may run without another warning.")
 	}
 	return ""
 }
 
-// warning is what the question about a program of that origin adds. The
-// shell would warn of a downloaded one, but does not start it here
+// warning is what the question about a program of that origin adds, "" for
+// nothing. The shell would warn of a downloaded one, but does not start it here
 // (platform.StartProgram).
 func (o origin) warning() string {
 	switch o {
 	case originInternet:
-		return "This program was downloaded from the internet. Windows does not check it before it starts here, so open it only if you trust where it came from.\n\n"
+		return i18n.T("This program was downloaded from the internet. Windows does not check it before it starts here, so open it only if you trust where it came from.")
 	case originUnknown:
-		return "DuxNav could not find out whether this program was downloaded from the internet. Windows does not check that before it starts here.\n\n"
+		return i18n.T("DuxNav could not find out whether this program was downloaded from the internet. Windows does not check that before it starts here.")
 	}
 	return ""
 }
+
+// cannotOpenTitle is the title of the message that f was not opened.
+func cannotOpenTitle(f app.AdminFile) string {
+	return i18n.Tf("Cannot open %s", showHidden(f.Entry.Name))
+}
+
+// openTitle is the title of the question whether to open f.
+func openTitle(f app.AdminFile) string { return i18n.Tf("Open %s?", showHidden(f.Entry.Name)) }
+
+// hiddenErr is the text of err for a question, see showHidden.
+func hiddenErr(err error) string { return showHidden(i18n.ErrText(err)) }
 
 // askAdminProgram asks whether to start the program f, which is p, as
 // administrator. Enter alone never does that: Cancel is selected. What starts
 // is p, whatever lies at the path of f by then.
 func (u *Window) askAdminProgram(l *app.Lister, f app.AdminFile, p program) {
 	if p.err != nil {
-		u.tabError(l, "Cannot open "+showHidden(f.Entry.Name), "This program cannot be started with your rights, and DuxNav cannot start it as administrator: "+showHidden(p.err.Error())+".")
+		u.tabError(l, cannotOpenTitle(f), i18n.Tf("This program cannot be started with your rights, and DuxNav cannot start it as administrator: %s.", hiddenErr(p.err)))
 		return
 	}
-	path := showHidden(f.Path)
+	text := []string{showHidden(f.Path)}
 	if p.place != f.Path {
-		path += "\n\nIt really lies here:\n" + showHidden(p.place)
+		text = append(text, i18n.Tf("It really lies here:\n%s", showHidden(p.place)))
 	}
+	if w := p.from.warning(); w != "" {
+		text = append(text, w)
+	}
+	text = append(text,
+		i18n.T("This program cannot be started with your rights. As administrator it can change everything on this computer."),
+		i18n.T("Windows will ask for DuxNav, which then starts the program."))
 	u.askTab(l, widget.Dialog{
-		Title: "Open " + showHidden(f.Entry.Name) + "?",
-		Text: path + "\n\n" + p.from.warning() +
-			"This program cannot be started with your rights. As administrator it can change everything on this computer.\n\n" +
-			"Windows will ask for DuxNav, which then starts the program.",
-		Buttons: []string{"Open as administrator", "Cancel"},
+		Title:   openTitle(f),
+		Text:    strings.Join(text, "\n\n"),
+		Buttons: []string{i18n.T("Open as administrator"), i18n.T("Cancel")},
 		Cancel:  1,
 	}, 1, func(r widget.DialogResult) {
 		if r.Button == 0 {
@@ -233,20 +249,21 @@ func (u *Window) askAdminProgram(l *app.Lister, f app.AdminFile, p program) {
 func (u *Window) askAdminShortcut(l *app.Lister, f app.AdminFile, link platform.Link, start func()) {
 	args := showHidden(strings.TrimSpace(link.Args))
 	if utf8.RuneCountInString(args) > maxExtraParams {
-		u.tabError(l, "Cannot open "+showHidden(f.Entry.Name), "This shortcut starts a program as administrator, but it passes more parameters than this question can show.")
+		u.tabError(l, cannotOpenTitle(f), i18n.T("This shortcut starts a program as administrator, but it passes more parameters than this question can show."))
 		return
 	}
-	s := "This shortcut starts as administrator:\n" + showHidden(link.Target)
+	text := []string{i18n.Tf("This shortcut starts as administrator:\n%s", showHidden(link.Target))}
 	if args != "" {
-		s += "\n\nWith these parameters:\n" + args
+		text = append(text, i18n.Tf("With these parameters:\n%s", args))
 	}
 	if !app.SamePath(link.Dir, platform.StartDir(link.Target)) {
-		s += "\n\nIn this working folder:\n" + showHidden(link.Dir)
+		text = append(text, i18n.Tf("In this working folder:\n%s", showHidden(link.Dir)))
 	}
+	text = append(text, i18n.T("As administrator it can change everything on this computer. Windows will ask too, but does not show all of this."))
 	u.askTab(l, widget.Dialog{
-		Title:   "Open " + showHidden(f.Entry.Name) + "?",
-		Text:    s + "\n\nAs administrator it can change everything on this computer. Windows will ask too, but does not show all of this.",
-		Buttons: []string{"Open as administrator", "Cancel"},
+		Title:   openTitle(f),
+		Text:    strings.Join(text, "\n\n"),
+		Buttons: []string{i18n.T("Open as administrator"), i18n.T("Cancel")},
 		Cancel:  1,
 	}, 1, func(r widget.DialogResult) {
 		if r.Button == 0 {
@@ -255,61 +272,59 @@ func (u *Window) askAdminShortcut(l *app.Lister, f app.AdminFile, link platform.
 	})
 }
 
-// adminCopiesLabel is the name of the setting lister.adminCopies.
-const adminCopiesLabel = "Offer copies of files opened as admin"
-
 // askAdminFile asks how to open the document f: as a copy if the settings
 // allow it, or with its program as administrator unless o.err says why that
 // is impossible. Enter alone never does the latter.
 func (u *Window) askAdminFile(l *app.Lister, f app.AdminFile, o opener) {
 	copies := u.settings.Lister.AdminCopies
 	if !copies && o.err != nil {
-		u.tabError(l, "Cannot open "+showHidden(f.Entry.Name), "Programs cannot read this file with your rights, and it cannot be opened as administrator: "+
-			showHidden(o.err.Error())+".\n\n"+copiesOffHint)
+		u.tabError(l, cannotOpenTitle(f), i18n.Tf("Programs cannot read this file with your rights, and it cannot be opened as administrator: %s.", hiddenErr(o.err))+
+			"\n\n"+copiesOffHint())
 		return
 	}
 	// One paragraph for each button, which starts with its label.
-	text := []string{"Your rights are not enough to open this file."}
-	d := widget.Dialog{Title: "Open " + showHidden(f.Entry.Name) + "?"}
+	text := []string{i18n.T("Your rights are not enough to open this file.")}
+	d := widget.Dialog{Title: openTitle(f)}
 	var actions []func() // of the buttons before Cancel
 	if copies {
-		s := "Open a copy (" + app.FormatSize(f.Entry.Size) + "):\nThe copy is read-only, the original stays as it is. All your programs can read the copy until DuxNav exits."
+		size := app.FormatSize(f.Entry.Size)
 		if o.runs {
-			s += " Opening the copy runs it with your rights."
+			text = append(text, i18n.Tf("Open a copy (%s):\nThe copy is read-only, the original stays as it is. All your programs can read the copy until DuxNav exits. Opening the copy runs it with your rights.", size))
+		} else {
+			text = append(text, i18n.Tf("Open a copy (%s):\nThe copy is read-only, the original stays as it is. All your programs can read the copy until DuxNav exits.", size))
 		}
-		text = append(text, s)
-		d.Buttons = append(d.Buttons, "Open a copy")
+		d.Buttons = append(d.Buttons, i18n.T("Open a copy"))
 		actions = append(actions, func() { l.OpenCopy(f, u.copies.maker(f)) })
 	}
 	if o.err == nil {
-		s := "Open as administrator, with this program:\n" + showHidden(o.exe) + "\n"
+		s := []string{i18n.Tf("Open as administrator, with this program:\n%s", showHidden(o.exe))}
 		if o.extra != "" {
-			s += "Its file type passes these parameters:\n" + o.extra + "\n"
+			s = append(s, i18n.Tf("Its file type passes these parameters:\n%s", o.extra))
 		}
 		if o.runs {
-			s += "It runs the file, which can then change everything on this computer."
+			s = append(s, i18n.T("It runs the file, which can then change everything on this computer."))
 		} else {
-			s += "It can then change the file and everything else on this computer."
+			s = append(s, i18n.T("It can then change the file and everything else on this computer."))
 		}
-		text = append(text, s)
+		text = append(text, strings.Join(s, "\n"))
 		if w := o.from.fileWarning(); w != "" {
 			text = append(text, w)
 		}
-		d.Buttons = append(d.Buttons, "Open as administrator")
+		d.Buttons = append(d.Buttons, i18n.T("Open as administrator"))
 		actions = append(actions, func() {
 			u.openAsAdmin(l, f, func(owner uintptr) error {
 				return runAdmin(o.exe, o.params, platform.StartDir(o.exe), true, owner)
 			})
 		})
 	} else {
-		text = append(text, "It cannot be opened as administrator: "+showHidden(o.err.Error())+".")
+		text = append(text, i18n.Tf("It cannot be opened as administrator: %s.", hiddenErr(o.err)))
 	}
 	if !copies {
-		text = append(text, copiesOffHint)
+		text = append(text, copiesOffHint())
 	}
 	d.Text = strings.Join(text, "\n\n")
 	d.Cancel = len(d.Buttons)
-	d.Buttons = append(d.Buttons, "Cancel")
+	d.Buttons = append(d.Buttons, i18n.T("Cancel"))
 	def := 0
 	if !copies {
 		def = d.Cancel
@@ -321,11 +336,14 @@ func (u *Window) askAdminFile(l *app.Lister, f app.AdminFile, o opener) {
 	})
 }
 
-// copiesOffHint tells where copies are turned on.
-const copiesOffHint = "To open a copy instead, turn on \"" + adminCopiesLabel + "\" in the settings, page Lister."
+// copiesOffHint tells where copies are turned on. It names the setting as the
+// panel shows it: in English until I1i1.
+func copiesOffHint() string {
+	return i18n.Tf("To open a copy instead, turn on \"%s\" in the settings, page Lister.", i18n.T(adminCopiesLabel))
+}
 
 // errCopiesOff: the setting was turned off after the question.
-var errCopiesOff = errors.New("copies of files opened as admin are off in the settings")
+var errCopiesOff = i18n.Errorf("copies of files opened as admin are off in the settings")
 
 // applyAdminCopies makes copies possible or not (lister.adminCopies);
 // turning them off removes those there are, in the background.
@@ -341,7 +359,7 @@ func (u *Window) openAsAdmin(l *app.Lister, f app.AdminFile, start func(owner ui
 			return
 		}
 		dlog.Errorf("open %s as administrator: %v", f.Path, err)
-		u.post(func() { u.tabError(l, "Cannot open "+showHidden(f.Entry.Name), showHidden(err.Error())) })
+		u.post(func() { u.tabError(l, cannotOpenTitle(f), hiddenErr(err)) })
 	}()
 }
 

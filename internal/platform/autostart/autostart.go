@@ -2,7 +2,9 @@
 // Windows: a value in HKCU\…\CurrentVersion\Run, without admin rights.
 package autostart
 
-import "errors"
+import (
+	"github.com/waringer/DuxNav/internal/i18n"
+)
 
 // State is whether DuxNav starts with Windows.
 type State int
@@ -14,7 +16,7 @@ const (
 )
 
 // ErrUnsupported is returned outside Windows.
-var ErrUnsupported = errors.New("starting with the system is only available on Windows")
+var ErrUnsupported = i18n.Errorf("starting with the system is only available on Windows")
 
 // Flag is the command line switch the entry passes to DuxNav.
 const Flag = "--autostart"

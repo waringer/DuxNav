@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"image"
 	"math"
 	"slices"
@@ -14,6 +13,7 @@ import (
 	"gioui.org/op"
 	"gioui.org/text"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/rename"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
@@ -46,16 +46,16 @@ const (
 // formGroup is a choice of a form: a label above it (may be empty) and the
 // options.
 type formGroup struct {
-	label   string
-	options []string
+	label   i18n.Msg
+	options []i18n.Msg
 }
 
 // stepForm describes the form of a kind of step: the labels of its text
 // fields, check boxes and choices, each shown in this order.
 type stepForm struct {
-	label  string // the name of the kind
-	texts  []string
-	boxes  []string
+	label  i18n.Msg // the name of the kind
+	texts  []i18n.Msg
+	boxes  []i18n.Msg
 	groups []formGroup
 	// boxAt names for each check box the text field it belongs to: it is
 	// drawn on the row of that field and follows it with Tab. Without an
@@ -73,16 +73,16 @@ func (f stepForm) besideText(j int) int {
 
 // replaceScopes label the scopes of a replace step, in the order of
 // rename.Scope.
-var replaceScopes = []string{"Whole name", "Name only", "Extension only"}
+var replaceScopes = []i18n.Msg{"Whole name", "Name only", "Extension only"}
 
 // numberPositions label the positions of a number step, in the order of
 // rename.NumberPos.
-var numberPositions = []string{"Before name", "After name", "At position", "Replace name"}
+var numberPositions = []i18n.Msg{"Before name", "After name", "At position", "Replace name"}
 
 // caseNames and caseExts label the modes of a case step for the name and
 // the extension, in the order of rename.CaseMode.
 var (
-	caseNames = []string{"Keep", "lower", "UPPER", "Words", "Sentence"}
+	caseNames = []i18n.Msg{"case\x04Keep", "case\x04lower", "case\x04UPPER", "case\x04Words", "case\x04Sentence"}
 	caseExts  = caseNames[:3]
 )
 
@@ -90,18 +90,18 @@ var (
 // separator, position; box from end; group position. Case: groups of the
 // name and of the extension.
 var stepForms = [...]stepForm{
-	stepPattern: {label: "Pattern", texts: []string{"Pattern:"}},
-	stepReplace: {label: "Find/Replace", texts: []string{"Find:", "Replace:"},
-		boxes: []string{"Regex", "Match case", "First only"}, groups: []formGroup{{options: replaceScopes}}},
-	stepNumber: {label: "Number", texts: []string{"Start:", "Step:", "Digits:", "Separator:", "Position:"},
-		boxes: []string{"From end"}, groups: []formGroup{{options: numberPositions}}, boxAt: []int{numAt}},
-	stepCase: {label: "Case", groups: []formGroup{{"Name:", caseNames}, {"Extension:", caseExts}}},
-	stepRemove: {label: "Remove", texts: []string{"Count:", "Position:"},
-		boxes: []string{"From end"}, groups: []formGroup{{options: replaceScopes}}, boxAt: []int{charAt}},
-	stepInsert: {label: "Insert", texts: []string{"Text:", "Position:"},
-		boxes: []string{"From end"}, groups: []formGroup{{options: replaceScopes}}, boxAt: []int{charAt}},
-	stepTrim: {label: "Trim", texts: []string{"Also:"},
-		boxes: []string{"Start", "End"}, groups: []formGroup{{options: replaceScopes}}},
+	stepPattern: {label: "step\x04Pattern", texts: []i18n.Msg{"Pattern:"}},
+	stepReplace: {label: "step\x04Find/Replace", texts: []i18n.Msg{"Find:", "Replace:"},
+		boxes: []i18n.Msg{"Regex", "Match case", "First only"}, groups: []formGroup{{options: replaceScopes}}},
+	stepNumber: {label: "step\x04Number", texts: []i18n.Msg{"Start:", "Step:", "Digits:", "Separator:", "Position:"},
+		boxes: []i18n.Msg{"From end"}, groups: []formGroup{{options: numberPositions}}, boxAt: []int{numAt}},
+	stepCase: {label: "step\x04Case", groups: []formGroup{{"Name:", caseNames}, {"Extension:", caseExts}}},
+	stepRemove: {label: "step\x04Remove", texts: []i18n.Msg{"Count:", "Position:"},
+		boxes: []i18n.Msg{"From end"}, groups: []formGroup{{options: replaceScopes}}, boxAt: []int{charAt}},
+	stepInsert: {label: "step\x04Insert", texts: []i18n.Msg{"Text:", "Position:"},
+		boxes: []i18n.Msg{"From end"}, groups: []formGroup{{options: replaceScopes}}, boxAt: []int{charAt}},
+	stepTrim: {label: "step\x04Trim", texts: []i18n.Msg{"Also:"},
+		boxes: []i18n.Msg{"trim\x04Start", "trim\x04End"}, groups: []formGroup{{options: replaceScopes}}},
 }
 
 // The text fields of a remove step (count, position), an insert step
@@ -166,11 +166,20 @@ func patternStep(p string) renameStep {
 	return s
 }
 
+// texts are ms in the language of the interface.
+func texts(ms []i18n.Msg) []string {
+	out := make([]string, len(ms))
+	for i, m := range ms {
+		out[i] = i18n.T(m)
+	}
+	return out
+}
+
 // form is the form of the kind of the step.
 func (s renameStep) form() stepForm { return stepForms[s.kind] }
 
 // label is the name of the kind of the step.
-func (s renameStep) label() string { return s.form().label }
+func (s renameStep) label() string { return i18n.T(s.form().label) }
 
 // pattern is the pattern of a pattern step.
 func (s renameStep) pattern() string { return s.texts[0] }
@@ -268,21 +277,22 @@ func (s renameStep) summary() (text string, empty bool) {
 	case stepNumber:
 		n, err := rename.NewNumber(s.numberOpts())
 		if err != nil {
-			return err.Error(), false
+			return i18n.ErrText(err), false
 		}
-		c := rename.Ctx{Item: rename.Item{Name: "name"}}
+		name := i18n.C("sample", "name")
+		c := rename.Ctx{Item: rename.Item{Name: name}}
 		o := s.numberOpts()
-		return fmt.Sprintf("%s  (start %d, step %d)", n.Apply(&c, "name"), o.Start, o.Step), false
+		return i18n.Tf("%s  (start %d, step %d)", n.Apply(&c, name), o.Start, o.Step), false
 	case stepCase:
 		var parts []string
 		if s.choices[0] != int(rename.CaseKeep) {
-			parts = append(parts, "name: "+caseNames[s.choices[0]])
+			parts = append(parts, i18n.Tf("name: %s", i18n.T(caseNames[s.choices[0]])))
 		}
 		if s.choices[1] != int(rename.CaseKeep) {
-			parts = append(parts, "ext: "+caseExts[s.choices[1]])
+			parts = append(parts, i18n.Tf("ext: %s", i18n.T(caseExts[s.choices[1]])))
 		}
 		if len(parts) == 0 {
-			return "no change", true
+			return i18n.T("no change"), true
 		}
 		return strings.Join(parts, ", "), false
 	case stepRemove, stepInsert, stepTrim:
@@ -295,46 +305,46 @@ func (s renameStep) summary() (text string, empty bool) {
 // "from end" and the scope unless it is the name.
 func (s renameStep) charsSummary() (text string, empty bool) {
 	if _, err := s.build(); err != nil {
-		return err.Error(), false
+		return i18n.ErrText(err), false
 	}
 	var opts []string
 	switch s.kind {
 	case stepRemove:
 		o := s.removeOpts()
 		if o.Count == 0 {
-			return "nothing", true
+			return i18n.T("nothing"), true
 		}
-		text = fmt.Sprintf("%d at %d", o.Count, o.At)
+		text = i18n.Tf("%d at %d", o.Count, o.At)
 	case stepInsert:
 		o := s.insertOpts()
 		if o.Text == "" {
-			return "empty", true
+			return i18n.C("step", "empty"), true
 		}
-		text = fmt.Sprintf("%s at %d", quoteName(o.Text), o.At)
+		text = i18n.Tf("%s at %d", quoteName(o.Text), o.At)
 	case stepTrim:
 		o := s.trimOpts()
 		switch {
 		case o.Start && o.End:
-			text = "start and end"
+			text = i18n.T("start and end")
 		case o.Start:
-			text = "start"
+			text = i18n.C("trim", "start")
 		case o.End:
-			text = "end"
+			text = i18n.C("trim", "end")
 		default:
-			return "no change", true
+			return i18n.T("no change"), true
 		}
 		if o.Chars != "" {
-			text += ", also " + quoteName(o.Chars)
+			text = i18n.Tf("%s, also %s", text, quoteName(o.Chars))
 		}
 	}
 	if s.kind != stepTrim && s.flags[0] {
-		opts = append(opts, "from end")
+		opts = append(opts, i18n.T("from end"))
 	}
 	switch rename.Scope(s.choices[0]) {
 	case rename.ScopeWhole:
-		opts = append(opts, "whole name")
+		opts = append(opts, i18n.T("whole name"))
 	case rename.ScopeExt:
-		opts = append(opts, "extension only")
+		opts = append(opts, i18n.T("extension only"))
 	}
 	if len(opts) > 0 {
 		text += "  (" + strings.Join(opts, ", ") + ")"
@@ -345,24 +355,24 @@ func (s renameStep) charsSummary() (text string, empty bool) {
 func (s renameStep) replaceSummary() (text string, empty bool) {
 	find, repl, o := s.texts[0], s.texts[1], s.replaceOpts()
 	if find == "" {
-		return "empty", true
+		return i18n.C("step", "empty"), true
 	}
 	text = quoteName(find) + " → " + quoteName(repl)
 	var opts []string
 	if o.Regex {
-		opts = append(opts, "regex")
+		opts = append(opts, i18n.T("regex"))
 	}
 	if o.MatchCase {
-		opts = append(opts, "case")
+		opts = append(opts, i18n.C("option", "case"))
 	}
 	if o.First {
-		opts = append(opts, "first")
+		opts = append(opts, i18n.C("option", "first"))
 	}
 	switch o.Scope {
 	case rename.ScopeName:
-		opts = append(opts, "name only")
+		opts = append(opts, i18n.T("name only"))
 	case rename.ScopeExt:
-		opts = append(opts, "extension only")
+		opts = append(opts, i18n.T("extension only"))
 	}
 	if len(opts) > 0 {
 		text += "  (" + strings.Join(opts, ", ") + ")"
@@ -438,7 +448,7 @@ func (r *renamePanel) stepCell(th *theme.Theme, i, j int) dwidget.Cell {
 		c = th.FgDim
 	}
 	if i == r.badStep {
-		c, settings = th.Error, r.syntax
+		c, settings = th.Error, i18n.ErrText(r.syntax)
 	}
 	switch j {
 	case stepColNo:
@@ -453,7 +463,7 @@ func (r *renamePanel) stepCell(th *theme.Theme, i, j int) dwidget.Cell {
 // reason of a failed rename goes.
 func (r *renamePanel) edit() {
 	r.rev++
-	r.reason = ""
+	r.reason = nil
 }
 
 // selectStep makes step i the one in the form: its texts in the fields,
@@ -582,7 +592,7 @@ func (u *Window) layoutFormBox(gtx layout.Context, j int) {
 	r := &u.renamePanel
 	s := r.steps[r.sel]
 	gtx.Constraints.Min = image.Point{}
-	r.boxes[j].Layout(gtx, u.th, s.form().boxes[j], s.boxOff(j))
+	r.boxes[j].Layout(gtx, u.th, i18n.T(s.form().boxes[j]), s.boxOff(j))
 }
 
 // controlCols is the number of columns right of the text fields: one for
@@ -628,11 +638,11 @@ func (u *Window) layoutFormControls(gtx layout.Context) {
 	for j, grp := range f.groups {
 		y := 0
 		if grp.label != "" {
-			at(x, 0, colW, rowH, func(g layout.Context) { th.Text(g, grp.label, text.Start, th.FgDim) })
+			at(x, 0, colW, rowH, func(g layout.Context) { th.Text(g, i18n.T(grp.label), text.Start, th.FgDim) })
 			y = rowH
 		}
 		at(x, y, colW, len(grp.options)*rowH, func(g layout.Context) {
-			r.groups[j].Layout(g, th, grp.options, false)
+			r.groups[j].Layout(g, th, texts(grp.options), false)
 		})
 		x += colW
 	}
@@ -815,7 +825,8 @@ func (u *Window) layoutStepButtons(gtx layout.Context, panelAt image.Point) {
 		c     *dwidget.Button
 		label string
 		on    bool
-	}{{&b.add, "Add ▾", true}, {&b.remove, "Remove", remove}, {&b.up, "Up", up}, {&b.down, "Down", down}, {&b.reset, "Reset", true}, {&b.presets, "Presets ▾", true}} {
+	}{{&b.add, i18n.T("Add ▾"), true}, {&b.remove, i18n.T("Remove"), remove}, {&b.up, i18n.C("order", "Up"), up},
+		{&b.down, i18n.C("order", "Down"), down}, {&b.reset, i18n.T("Reset"), true}, {&b.presets, i18n.T("Presets ▾"), true}} {
 		w := max(th.TextWidth(gtx, it.label)+2*pad, gtx.Dp(64))
 		switch it.c {
 		case &b.add:

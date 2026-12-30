@@ -19,6 +19,7 @@ import (
 	"gioui.org/io/key"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/update"
 )
 
@@ -463,7 +464,7 @@ func TestUpdateInstallFromAbout(t *testing.T) {
 			d.u.upd.inst.staged = testNewer
 		}
 		d.runBar("About")
-		d.dialogIs(aboutTip)
+		d.dialogIs(i18n.T(aboutTip))
 		d.clickRect("the link", d.u.about.installAt.Add(d.u.dlg.BodyOrigin()))
 	}
 	const ask = `{"version": 1, "update": {"check": true}}`

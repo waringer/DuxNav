@@ -69,7 +69,7 @@ func TestKeymapMouseSection(t *testing.T) {
 		`mouse "ListEntry" "Click": Click on List entry is fixed (selection)`,
 		`mouse "Foo" "Click": unknown click target "Foo"`,
 	} {
-		if len(msgs) != 1 || !strings.Contains(msgs[0], want) {
+		if len(msgs) != 1 || !strings.Contains(errText(msgs[0]), want) {
 			t.Errorf("messages lack %q: %q", want, msgs)
 		}
 	}
@@ -106,7 +106,7 @@ func TestKeymapMouseSection(t *testing.T) {
 	}
 
 	writeKeymap(t, `{"version": 1, "mouse": {"Tab": 5}}`)
-	if _, st, _ := loadKeymap(); !strings.Contains(st.locked, `"mouse"`) {
+	if _, st, _ := loadKeymap(); !strings.Contains(errText(st.locked), `"mouse"`) {
 		t.Errorf("target not an object: locked %q", st.locked)
 	}
 }

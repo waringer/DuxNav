@@ -32,6 +32,8 @@ type Colors struct {
 }
 
 // Names of the built-in themes.
+//
+//i18n:skip values, not shown
 const (
 	Dark  = "dark"
 	Light = "light"

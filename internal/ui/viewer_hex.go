@@ -7,6 +7,7 @@ import (
 	"gioui.org/layout"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
@@ -120,11 +121,16 @@ func (u *Window) layoutViewerHex(gtx layout.Context) {
 	}()
 }
 
-// shownNote is the note of the viewer: a read error of the hex view, or
-// note.
+// shownNote is the note of the viewer in the language used now: an error, of
+// a read of the hex view too, or note.
 func (v *viewerView) shownNote() string {
-	if v.hex != nil && v.hex.err != nil {
+	switch {
+	case v.hex != nil && v.hex.err != nil:
 		return viewerErrNote(v.hex.err)
+	case v.err != nil:
+		return viewerErrNote(v.err)
+	case v.note != "":
+		return i18n.T(v.note)
 	}
-	return v.note
+	return ""
 }

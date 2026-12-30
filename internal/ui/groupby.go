@@ -8,6 +8,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -82,11 +83,11 @@ func (u *Window) groupMenu(b *menuBuilder, x cmdTarget) {
 	kind := colKind(l.Path)
 	for _, d := range columnDefs {
 		if d.in(kind) && !d.NoSort && groupIn(d.Sort, kind) {
-			u.cmdItem(b, widget.MenuItem{Label: d.Label, Checked: l.Sort.Group == app.GroupBy(d.Sort)}, x, "Set GROUP="+sortNames[d.Sort])
+			u.cmdItem(b, widget.MenuItem{Label: i18n.T(d.Label), Checked: l.Sort.Group == app.GroupBy(d.Sort)}, x, "Set GROUP="+sortNames[d.Sort])
 		}
 	}
 	b.sep()
-	u.cmdItem(b, widget.MenuItem{Label: "None", Checked: l.Sort.Group == app.GroupNone}, x, "Set GROUP="+groupNone)
+	u.cmdItem(b, widget.MenuItem{Label: i18n.C("group", "None"), Checked: l.Sort.Group == app.GroupNone}, x, "Set GROUP="+groupNone)
 }
 
 // groupColumnItem adds "Group by this column" for column id to the menu of
@@ -100,7 +101,7 @@ func (u *Window) groupColumnItem(b *menuBuilder, x cmdTarget, id string) {
 	if on {
 		arg = groupNone
 	}
-	u.cmdItem(b, widget.MenuItem{Label: "Group by this column", Icon: uiicons.MenuGroupBy, Checked: on}, x, "Set GROUP="+arg)
+	u.cmdItem(b, widget.MenuItem{Label: i18n.T("Group by this column"), Icon: uiicons.MenuGroupBy, Checked: on}, x, "Set GROUP="+arg)
 }
 
 // shownGroups are the groups of a lister as the list widget takes them.
@@ -116,7 +117,7 @@ func (tv *tabView) syncGroups(l *app.Lister) {
 	if len(gs) != len(c.of) || len(gs) > 0 && &gs[0] != &c.of[0] {
 		c.of, c.rows = gs, make([]widget.RowGroup, len(gs))
 		for i, g := range gs {
-			c.rows[i] = widget.RowGroup(g)
+			c.rows[i] = widget.RowGroup{Label: g.Label, First: g.First, N: g.N, Collapsed: g.Collapsed}
 		}
 	}
 	tv.list.Groups = c.rows
@@ -190,22 +191,22 @@ func (u *Window) groupClicked(p paneParts, label string, secondary bool) {
 	if i < 0 {
 		return // gone since the press
 	}
-	shut := p.l.Groups()[i].Collapsed
+	key, shut := p.l.Groups()[i].Key, p.l.Groups()[i].Collapsed
 	if !secondary {
-		p.l.Collapse(label, !shut)
+		p.l.Collapse(key, !shut)
 		return
 	}
 	var b menuBuilder
 	x := cmdTarget{p: p, free: true}
-	it := widget.MenuItem{Label: "Collapse group", Icon: uiicons.MenuCollapse}
+	it := widget.MenuItem{Label: i18n.T("Collapse group"), Icon: uiicons.MenuCollapse}
 	if shut {
-		it = widget.MenuItem{Label: "Expand group", Icon: uiicons.MenuExpand}
+		it = widget.MenuItem{Label: i18n.T("Expand group"), Icon: uiicons.MenuExpand}
 	}
-	b.add(it, func(layout.Context) { p.l.Collapse(label, !shut) })
+	b.add(it, func(layout.Context) { p.l.Collapse(key, !shut) })
 	b.sep()
-	u.cmdItem(&b, widget.MenuItem{Label: "Collapse all"}, x, "Group COLLAPSE ALL")
-	u.cmdItem(&b, widget.MenuItem{Label: "Expand all"}, x, "Group EXPAND ALL")
+	u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Collapse all")}, x, "Group COLLAPSE ALL")
+	u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Expand all")}, x, "Group EXPAND ALL")
 	b.sep()
-	b.sub("Group by", uiicons.MenuGroupBy, func(sb *menuBuilder) { u.groupMenu(sb, x) })
+	b.sub(i18n.T("Group by"), uiicons.MenuGroupBy, func(sb *menuBuilder) { u.groupMenu(sb, x) })
 	u.openMenu(&b, u.pointer)
 }

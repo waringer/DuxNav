@@ -1,8 +1,12 @@
 package command
 
 import (
+	"errors"
+	"fmt"
 	"path/filepath"
 	"strings"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // Context is what placeholders are replaced from.
@@ -63,7 +67,10 @@ var Placeholders = []string{"source", "dest", "sel", "selpaths", "file", "name",
 // placeholderCandidates are the completions of the placeholders, in the
 // order of Placeholders: Text is what is inserted, Label adds what it
 // stands for.
-var placeholderCandidates = []Candidate{
+var placeholderCandidates = []struct {
+	Text  string
+	Label i18n.Msg
+}{
 	{Text: "{source}", Label: "{source} – folder of the active lister"},
 	{Text: "{dest}", Label: "{dest} – folder of the other lister"},
 	{Text: "{sel}", Label: "{sel} – names of the selected items"},
@@ -102,7 +109,7 @@ func expandMarked(ctx Context, line string, a Arg) ([]string, error) {
 			}
 			items := fileItems(ctx)
 			if len(items) == 0 {
-				return nil, errAt(line, a.Pos, "no files for {%s}", name)
+				return nil, atPos(line, a.Pos, i18n.Errorf("no files for {%s}", name))
 			}
 			out := make([]string, len(items))
 			for i, p := range items {
@@ -119,7 +126,7 @@ func expandMarked(ctx Context, line string, a Arg) ([]string, error) {
 		if pe, ok := err.(*PromptError); ok {
 			return nil, pe
 		}
-		return nil, errAt(line, a.Pos, "%s", err.(*Error).Msg)
+		return nil, atPos(line, a.Pos, err.(*Error).Err)
 	}
 	return []string{s}, nil
 }
@@ -142,10 +149,10 @@ func expandText(ctx Context, v string, prompts bool) (string, error) {
 		}
 		if body, end, ok := promptAt(v, i); ok {
 			if end < 0 {
-				return "", &Error{Msg: "unterminated placeholder"}
+				return "", &Error{Err: errors.New("unterminated placeholder")}
 			}
 			if !prompts {
-				return "", &Error{Msg: "{prompt} cannot be nested"}
+				return "", &Error{Err: errors.New("{prompt} cannot be nested")}
 			}
 			s, err := prompt(ctx, body)
 			if err != nil {
@@ -157,7 +164,7 @@ func expandText(ctx Context, v string, prompts bool) (string, error) {
 		}
 		end := strings.IndexByte(v[i:], '}')
 		if end < 0 {
-			return "", &Error{Msg: "unterminated placeholder"}
+			return "", &Error{Err: errors.New("unterminated placeholder")}
 		}
 		name := strings.ToLower(v[i+1 : i+end])
 		s, err := placeholder(ctx, name)
@@ -208,10 +215,10 @@ func promptAt(v string, i int) (body string, end int, ok bool) {
 func prompt(ctx Context, body string) (string, error) {
 	label, def, _ := strings.Cut(strings.TrimPrefix(body, ":"), "|")
 	if !strings.HasPrefix(body, ":") || strings.TrimSpace(label) == "" {
-		return "", &Error{Msg: "prompt needs a label"}
+		return "", &Error{Err: errors.New("prompt needs a label")}
 	}
 	if strings.ContainsAny(label, "{}") {
-		return "", &Error{Msg: "prompt label cannot contain { or }"}
+		return "", &Error{Err: errors.New("prompt label cannot contain { or }")}
 	}
 	def, err := expandText(ctx, def, false)
 	if err != nil {
@@ -235,18 +242,18 @@ func placeholder(ctx Context, name string) (string, *Error) {
 		return "%", nil
 	case "source":
 		if virtual(ctx) || ctx.Source() == "" {
-			return "", &Error{Msg: "no folder for {source}"}
+			return "", &Error{Err: i18n.Errorf("no folder for {source}")}
 		}
 		return ctx.Source(), nil
 	case "dest":
 		if d, ok := ctx.Dest(); ok {
 			return d, nil
 		}
-		return "", &Error{Msg: "no destination lister for {dest}"}
+		return "", &Error{Err: i18n.Errorf("no destination lister for {dest}")}
 	case "file", "name", "ext", "dir":
 		items := fileItems(ctx)
 		if len(items) == 0 {
-			return "", &Error{Msg: "no file for {" + name + "}"}
+			return "", &Error{Err: i18n.Errorf("no file for {%s}", name)}
 		}
 		p := items[0]
 		base := filepath.Base(p)
@@ -262,7 +269,7 @@ func placeholder(ctx Context, name string) (string, *Error) {
 		return filepath.Dir(p), nil
 	}
 	if listPlaceholders[name] {
-		return "", &Error{Msg: "{" + name + "} must stand alone as an argument"}
+		return "", &Error{Err: fmt.Errorf("{%s} must stand alone as an argument", name)}
 	}
-	return "", &Error{Msg: "unknown placeholder {" + name + "}"}
+	return "", &Error{Err: fmt.Errorf("unknown placeholder {%s}", name)}
 }

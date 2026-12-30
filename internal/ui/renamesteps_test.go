@@ -217,7 +217,7 @@ func TestRenameStepsReturns(t *testing.T) {
 	if want := []string{"{name}_1{ext}", "x_{name}{ext}"}; !slices.Equal(stepPatterns(r), want) {
 		t.Fatalf("steps %v, want %v", stepPatterns(r), want)
 	}
-	if !strings.Contains(r.reason, "nothing was renamed") {
+	if !strings.Contains(errStr(r.reason), "nothing was renamed") {
 		t.Fatalf("reason %q", r.reason)
 	}
 }

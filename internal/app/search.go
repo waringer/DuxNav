@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -17,7 +18,7 @@ import (
 
 // SearchRoot is the route of search results: a search is the virtual
 // location SearchRoot + `\` + its parts (FormatSearchPath).
-const SearchRoot = "::search"
+const SearchRoot = "::search" //i18n:skip a location
 
 // SearchQuery is a recursive search: the folder it starts in, the criteria
 // of the hits (as for the command Filter), a text the files must contain
@@ -43,6 +44,8 @@ func IsSearch(p string) bool {
 // order of FilterKeys, CONTAINS, CASE, HIDDEN, SYSTEM). CASE is there only
 // when it is yes. HIDDEN and SYSTEM are always there and come last, so the
 // location never ends with a quote (normalize trims quotes).
+//
+//i18n:skip a location, read by ParseSearchPath
 func FormatSearchPath(q SearchQuery) string {
 	var b strings.Builder
 	b.WriteString(SearchRoot)
@@ -66,6 +69,7 @@ func FormatSearchPath(q SearchQuery) string {
 	return b.String()
 }
 
+//i18n:skip values in a location
 func yesNo(b bool) string {
 	if b {
 		return "yes"
@@ -86,10 +90,20 @@ func quoteSearchValue(v string) string {
 // FormatSearchPath; keys are matched ignoring case). FROM is required and
 // must be an absolute path.
 func ParseSearchPath(p string) (SearchQuery, error) {
-	var q SearchQuery
 	if !IsSearch(p) {
-		return q, fmt.Errorf(`not a search: "%s"`, p)
+		return SearchQuery{}, fmt.Errorf(`not a search: "%s"`, p)
 	}
+	q, err := parseSearch(p)
+	if err != nil {
+		return SearchQuery{}, fmt.Errorf("search: %w", err)
+	}
+	return q, nil
+}
+
+// parseSearch is ParseSearchPath for a p that is a search (IsSearch); its
+// errors do not say that they are about one.
+func parseSearch(p string) (SearchQuery, error) {
+	var q SearchQuery
 	rest := p[len(SearchRoot)+1:]
 	terms := map[string]string{}
 	seen := map[string]bool{}
@@ -100,7 +114,7 @@ func ParseSearchPath(p string) (SearchQuery, error) {
 		}
 		eq := strings.IndexByte(rest, '=')
 		if eq <= 0 || strings.ContainsAny(rest[:eq], " \t\"") {
-			return SearchQuery{}, fmt.Errorf(`search: expected KEY=value at "%s"`, rest)
+			return SearchQuery{}, fmt.Errorf(`expected KEY=value at "%s"`, rest)
 		}
 		key := strings.ToUpper(rest[:eq])
 		rest = rest[eq+1:]
@@ -123,10 +137,10 @@ func ParseSearchPath(p string) (SearchQuery, error) {
 				i++
 			}
 			if !closed {
-				return SearchQuery{}, fmt.Errorf("search: %s: missing closing quote", key)
+				return SearchQuery{}, fmt.Errorf("%s: missing closing quote", key)
 			}
 			if i < len(rest) && rest[i] != ' ' && rest[i] != '\t' {
-				return SearchQuery{}, fmt.Errorf("search: %s: blank expected after the quote", key)
+				return SearchQuery{}, fmt.Errorf("%s: blank expected after the quote", key)
 			}
 			val, rest = b.String(), rest[i:]
 		} else {
@@ -136,11 +150,11 @@ func ParseSearchPath(p string) (SearchQuery, error) {
 			}
 			val, rest = rest[:end], rest[end:]
 			if strings.Contains(val, `"`) {
-				return SearchQuery{}, fmt.Errorf("search: %s: stray quote", key)
+				return SearchQuery{}, fmt.Errorf("%s: stray quote", key)
 			}
 		}
 		if seen[key] {
-			return SearchQuery{}, fmt.Errorf("search: %s given twice", key)
+			return SearchQuery{}, fmt.Errorf("%s given twice", key)
 		}
 		seen[key] = true
 		switch key {
@@ -148,7 +162,7 @@ func ParseSearchPath(p string) (SearchQuery, error) {
 			q.From = val
 		case "CONTAINS":
 			if val == "" {
-				return SearchQuery{}, errors.New("search: CONTAINS needs a text")
+				return SearchQuery{}, errors.New("CONTAINS needs a text")
 			}
 			q.Contains = val
 		case "HIDDEN", "SYSTEM", "CASE":
@@ -158,7 +172,7 @@ func ParseSearchPath(p string) (SearchQuery, error) {
 				on = true
 			case "no":
 			default:
-				return SearchQuery{}, fmt.Errorf(`search: %s: expected yes or no, not "%s"`, key, val)
+				return SearchQuery{}, fmt.Errorf(`%s: expected yes or no, not "%s"`, key, val)
 			}
 			switch key {
 			case "HIDDEN":
@@ -170,24 +184,24 @@ func ParseSearchPath(p string) (SearchQuery, error) {
 			}
 		default:
 			if filterIndex(key) < 0 {
-				return SearchQuery{}, fmt.Errorf(`search: unknown part "%s"`, key)
+				return SearchQuery{}, fmt.Errorf(`unknown part "%s"`, key)
 			}
 			terms[key] = val
 		}
 	}
 	if q.From == "" {
-		return SearchQuery{}, errors.New("search: FROM is missing")
+		return SearchQuery{}, errors.New("FROM is missing")
 	}
 	if seen["CASE"] && q.Contains == "" {
-		return SearchQuery{}, errors.New("search: CASE needs CONTAINS")
+		return SearchQuery{}, errors.New("CASE needs CONTAINS")
 	}
 	if IsPseudo(q.From) || !filepath.IsAbs(q.From) && !isUNC(q.From) {
-		return SearchQuery{}, fmt.Errorf(`search: FROM must be a folder, not "%s"`, q.From)
+		return SearchQuery{}, fmt.Errorf(`FROM must be a folder, not "%s"`, q.From)
 	}
 	q.From = normalize(q.From)
 	f, err := ParseAdvFilter(terms)
 	if err != nil {
-		return SearchQuery{}, fmt.Errorf("search: %w", err)
+		return SearchQuery{}, err
 	}
 	q.Filter = f
 	return q, nil
@@ -198,41 +212,49 @@ func isUNC(p string) bool {
 	return ok
 }
 
-// SearchLabel names the search p in tabs and the path bar: its name
-// pattern and the text it looks for, else its criteria.
-func SearchLabel(p string) string {
-	q, err := ParseSearchPath(p)
-	if err != nil {
-		return "Search"
-	}
+// badSearch names a location that is no valid search.
+const badSearch i18n.Msg = "location\x04Search"
+
+// what names what q looks for: its name pattern and the text, else its
+// criteria.
+func (q SearchQuery) what() string {
 	n := q.Filter.Get("NAME")
-	if q.Contains != "" {
-		if n != "" {
-			n += " "
-		}
-		return fmt.Sprintf(`Search: %scontaining "%s"`, n, q.Contains)
-	}
-	if n != "" {
-		return "Search: " + n
+	switch {
+	case q.Contains != "" && n != "":
+		return i18n.Tf(`%s containing "%s"`, n, q.Contains)
+	case q.Contains != "":
+		return i18n.Tf(`containing "%s"`, q.Contains)
+	case n != "":
+		return n
 	}
 	var parts []string
 	for _, kv := range q.Filter.Terms() {
 		parts = append(parts, kv[0]+"="+kv[1])
 	}
 	if len(parts) == 0 {
-		return "Search: *"
+		return "*"
 	}
-	return "Search: " + strings.Join(parts, " ")
+	return strings.Join(parts, " ")
 }
 
-// SearchTitle is the window title of the search p: its label and where it
-// searches.
+// SearchLabel names the search p in tabs and the path bar: what it looks
+// for.
+func SearchLabel(p string) string {
+	q, err := ParseSearchPath(p)
+	if err != nil {
+		return i18n.T(badSearch)
+	}
+	return i18n.Tf("Search: %s", q.what())
+}
+
+// SearchTitle is the window title of the search p: what it looks for and
+// where.
 func SearchTitle(p string) string {
 	q, err := ParseSearchPath(p)
 	if err != nil {
-		return "Search"
+		return i18n.T(badSearch)
 	}
-	return strings.Replace(SearchLabel(p), "Search: ", "Search ", 1) + " in " + q.From
+	return i18n.Tf("Search %s in %s", q.what(), q.From)
 }
 
 // hit reports whether e is a hit of a search with the criteria of f at
@@ -263,8 +285,8 @@ func (f *AdvFilter) hit(e *vfs.Entry, now int64) bool {
 type SearchReport struct {
 	mu      sync.Mutex
 	skipped int
-	files   int      // of skipped
-	list    []string // the first maxSkippedListed, as "path: reason"
+	files   int     // of skipped
+	list    []error // the first maxSkippedListed (describeLinkError)
 }
 
 // maxSkippedListed limits the folders and files a SearchReport names.
@@ -287,13 +309,13 @@ func (r *SearchReport) skip(path string, file bool, err error) {
 
 // Skipped returns how many folders and files were skipped and the first
 // of them with the reason (at most 50).
-func (r *SearchReport) Skipped() (int, []string) {
+func (r *SearchReport) Skipped() (int, []error) {
 	if r == nil {
 		return 0, nil
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	return r.skipped, append([]string(nil), r.list...)
+	return r.skipped, append([]error(nil), r.list...)
 }
 
 // SkippedFiles returns how many of the skipped were files.
@@ -576,7 +598,7 @@ func (c *contentScan) holds(ctx context.Context, path string) bool {
 }
 
 // errGrown: a file was larger than the limit when its content was read.
-var errGrown = errors.New("file grew beyond the size limit while searching")
+var errGrown = i18n.Errorf("file grew beyond the size limit while searching")
 
 // countReader counts the bytes read through it.
 type countReader struct {
@@ -615,15 +637,19 @@ func (s SearchFS) Stat(dir, name string) (vfs.Entry, error) {
 	return e, nil
 }
 
-// searchError describes the failure of the search p (FROM cannot be read).
+// searchError describes the failure of the search p (IsSearch; FROM cannot
+// be read).
 // It reads the disk: not on the UI goroutine.
-func searchError(p string, err error) string {
-	q, perr := ParseSearchPath(p)
+func searchError(p string, err error) error {
+	q, perr := parseSearch(p)
 	if perr != nil {
-		return "Invalid search: " + strings.TrimPrefix(perr.Error(), "search: ")
+		return i18n.Errorf("Invalid search: %v", perr)
 	}
 	if platform.IsNetworkError(err) {
-		return fmt.Sprintf("Cannot search in %s: %s (%s)", q.From, UnreachableTitle(q.From), netReason(err))
+		if onServer(q.From) {
+			return i18n.Errorf("Cannot search in %s: Server not reachable (%v)", q.From, netReason(err))
+		}
+		return i18n.Errorf("Cannot search in %s: Drive not connected (%v)", q.From, netReason(err))
 	}
-	return "Cannot search: " + describeError(q.From, err)
+	return i18n.Errorf("Cannot search: %v", describeError(q.From, err))
 }

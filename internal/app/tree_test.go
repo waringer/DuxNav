@@ -383,7 +383,7 @@ func TestFavoriteSetPath(t *testing.T) {
 	}{
 		{"  ", ErrFavoriteNoPath},
 		{`sub\dir`, ErrFavoriteRelative},
-		{b + string(filepath.Separator), FavoriteError("Mine is already a favorite.")},
+		{b + string(filepath.Separator), errFavoriteTwice("Mine")},
 	} {
 		if err := f.SetPath(0, bad.path); err != bad.want {
 			t.Errorf("SetPath(%q) = %v, want %v", bad.path, err, bad.want)
@@ -431,7 +431,7 @@ func TestFavoriteInsert(t *testing.T) {
 	}{
 		{"", ErrFavoriteNoPath},
 		{`sub\dir`, ErrFavoriteRelative},
-		{a + string(filepath.Separator), FavoriteError("Alpha is already a favorite.")},
+		{a + string(filepath.Separator), errFavoriteTwice("Alpha")},
 	} {
 		if err := f.Insert(1, Favorite{Path: bad.path}); err != bad.want {
 			t.Errorf("Insert(%q) = %v, want %v", bad.path, err, bad.want)
@@ -686,4 +686,40 @@ func TestTreeRefreshFailedReveals(t *testing.T) {
 	delete(f.fail, server)
 	tr.RefreshFailed()
 	wait("share revealed", func() bool { c := tr.CursorNode(); return c != nil && c.Path == share })
+}
+
+// TestTreePseudoFavorites: This PC and the recycle bin as favorites are no
+// folders on disk: they are never looked for there, so never missing, and have
+// nothing to expand. A favorite whose folder is gone still says so.
+func TestTreePseudoFavorites(t *testing.T) {
+	gone := filepath.Join(t.TempDir(), "gone")
+	tr, wait := newTestTree(t, []string{GroupFavorites}, nil)
+	tr.SetFavorites([]Favorite{{Name: "PC", Path: ThisPC}, {Name: "Bin", Path: RecycleBin}, {Name: "Gone", Path: gone}})
+	fav := tr.Group(GroupFavorites).Children
+	check := func(when string) {
+		t.Helper()
+		// All that was asked for in the background has answered.
+		wait("the answers "+when, func() bool {
+			return !slices.ContainsFunc(fav, func(n *Node) bool { return n.Loading || n.probing != nil })
+		})
+		for _, n := range fav[:2] {
+			if n.Err != "" || n.Expandable() || !n.Navigable() {
+				t.Errorf("%s, %s: error %q, expandable %v, navigable %v", when, n.Label, n.Err, n.Expandable(), n.Navigable())
+			}
+		}
+	}
+	check("at first")
+	if fav[2].Err == "" {
+		t.Error("the missing folder has no error")
+	}
+	for _, n := range fav[:2] {
+		tr.Reload(n)
+	}
+	check("after Reload")
+	tr.SetVisibility(true, true)
+	check("after SetVisibility")
+	tr.RefreshFailed()
+	check("after RefreshFailed")
+	tr.Touched([]string{ThisPC})
+	check("after Touched")
 }

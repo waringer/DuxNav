@@ -6,7 +6,10 @@ package shellreg
 func (c Classes) Status() (State, string, error) { return Off, "", ErrUnsupported }
 
 // Enable is not available outside Windows.
-func (c Classes) Enable(exe string) error { return ErrUnsupported }
+func (c Classes) Enable(exe, label string) error { return ErrUnsupported }
+
+// SetLabel is not available outside Windows.
+func (c Classes) SetLabel(exe, label string) error { return ErrUnsupported }
 
 // Disable is not available outside Windows.
 func (c Classes) Disable() error { return ErrUnsupported }

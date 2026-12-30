@@ -11,6 +11,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -75,6 +76,12 @@ type InsideError struct{ Name string }
 func (e *InsideError) Error() string {
 	return fmt.Sprintf("it contains \"%s\": %v", e.Name, winpath.ErrInexact)
 }
+
+// ErrText is the error in the language of the interface (i18n.ErrText).
+func (e *InsideError) ErrText() string {
+	return i18n.Tf("it contains \"%s\": %v", e.Name, winpath.ErrInexact)
+}
+
 func (e *InsideError) Unwrap() error { return winpath.ErrInexact }
 
 // inexactIn returns the path, relative to the folder src, of an entry in it
@@ -172,11 +179,11 @@ func (j *job) deleteInstead(left []Error) {
 // recycled (shell). unread counts: it says why, and whether rights would
 // help. What the shell said is noted unless it is the same.
 func unreadError(src string, unread, shell error) error {
-	why := Error{Path: src, Err: shell}.Message()
-	if why == (Error{Path: src, Err: unread}).Message() {
+	why := Error{Path: src, Err: shell}.Reason()
+	if why.Error() == (Error{Path: src, Err: unread}).Reason().Error() {
 		return unread
 	}
-	return &notedError{unread, "recycle bin: " + why}
+	return &notedError{unread, i18n.Errorf("recycle bin: %v", why)}
 }
 
 // recycleExact moves srcs, which the shell can address, into the recycle

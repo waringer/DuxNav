@@ -1,0 +1,120 @@
+canceled, alone: context canceled | canceled
+canceled, path: context canceled | canceled
+canceled, link: context canceled | canceled
+canceled, wrap: context canceled | canceled
+canceled, path wrap: context canceled | canceled
+canceled, wrap path: context canceled | canceled
+declined, alone: declined | declined
+declined, path: declined | declined
+declined, link: declined | declined
+declined, wrap: declined | declined
+declined, path wrap: declined | declined
+declined, wrap path: declined | declined
+nobin, alone: cannot go to the recycle bin | nobin
+nobin, path: cannot go to the recycle bin | nobin
+nobin, link: cannot go to the recycle bin | nobin
+nobin, wrap: cannot go to the recycle bin | nobin
+nobin, path wrap: cannot go to the recycle bin | nobin
+nobin, wrap path: cannot go to the recycle bin | nobin
+device, alone: path form not allowed in the elevated helper | device
+device, path: open C:\a: path form not allowed in the elevated helper | device +path C:\a
+device, link: copy C:\a C:\b: path form not allowed in the elevated helper | device +link C:\a C:\b
+device, wrap: why: path form not allowed in the elevated helper | device
+device, path wrap: open C:\a: why: path form not allowed in the elevated helper | device +path C:\a
+device, wrap path: open C:\a: path form not allowed in the elevated helper | device +path C:\a
+outside, alone: path is not part of the job | outside
+outside, path: open C:\a: path is not part of the job | outside +path C:\a
+outside, link: copy C:\a C:\b: path is not part of the job | outside +link C:\a C:\b
+outside, wrap: why: path is not part of the job | outside
+outside, path wrap: open C:\a: why: path is not part of the job | outside +path C:\a
+outside, wrap path: open C:\a: path is not part of the job | outside +path C:\a
+notleased, alone: no lease of the elevated helper | notleased
+notleased, path: open C:\a: no lease of the elevated helper | notleased +path C:\a
+notleased, link: copy C:\a C:\b: no lease of the elevated helper | notleased +link C:\a C:\b
+notleased, wrap: why: no lease of the elevated helper | notleased
+notleased, path wrap: open C:\a: why: no lease of the elevated helper | notleased +path C:\a
+notleased, wrap path: open C:\a: no lease of the elevated helper | notleased +path C:\a
+readonly, alone: the lease of the elevated helper is for reading only | readonly
+readonly, path: open C:\a: the lease of the elevated helper is for reading only | readonly +path C:\a
+readonly, link: copy C:\a C:\b: the lease of the elevated helper is for reading only | readonly +link C:\a C:\b
+readonly, wrap: why: the lease of the elevated helper is for reading only | readonly
+readonly, path wrap: open C:\a: why: the lease of the elevated helper is for reading only | readonly +path C:\a
+readonly, wrap path: open C:\a: the lease of the elevated helper is for reading only | readonly +path C:\a
+foreign, alone: the path leads through a link created without administrator rights | foreign
+foreign, path: open C:\a: the path leads through a link created without administrator rights | foreign +path C:\a
+foreign, link: copy C:\a C:\b: the path leads through a link created without administrator rights | foreign +link C:\a C:\b
+foreign, wrap: why: the path leads through a link created without administrator rights | foreign
+foreign, path wrap: open C:\a: why: the path leads through a link created without administrator rights | foreign +path C:\a
+foreign, wrap path: open C:\a: the path leads through a link created without administrator rights | foreign +path C:\a
+notthere, alone: it is behind a link or no longer where it was; nothing was changed | notthere
+notthere, path: open C:\a: it is behind a link or no longer where it was; nothing was changed | notthere +path C:\a
+notthere, link: copy C:\a C:\b: it is behind a link or no longer where it was; nothing was changed | notthere +link C:\a C:\b
+notthere, wrap: why: it is behind a link or no longer where it was; nothing was changed | notthere
+notthere, path wrap: open C:\a: why: it is behind a link or no longer where it was; nothing was changed | notthere +path C:\a
+notthere, wrap path: open C:\a: it is behind a link or no longer where it was; nothing was changed | notthere +path C:\a
+otherentry, alone: another entry took its place and is in the recycle bin now | otherentry
+otherentry, path: open C:\a: another entry took its place and is in the recycle bin now | otherentry +path C:\a
+otherentry, link: copy C:\a C:\b: another entry took its place and is in the recycle bin now | otherentry +link C:\a C:\b
+otherentry, wrap: why: another entry took its place and is in the recycle bin now | otherentry
+otherentry, path wrap: open C:\a: why: another entry took its place and is in the recycle bin now | otherentry +path C:\a
+otherentry, wrap path: open C:\a: another entry took its place and is in the recycle bin now | otherentry +path C:\a
+noplace, alone: the system cannot tell where it really lies; nothing was changed | noplace
+noplace, path: open C:\a: the system cannot tell where it really lies; nothing was changed | noplace +path C:\a
+noplace, link: copy C:\a C:\b: the system cannot tell where it really lies; nothing was changed | noplace +link C:\a C:\b
+noplace, wrap: why: the system cannot tell where it really lies; nothing was changed | noplace
+noplace, path wrap: open C:\a: why: the system cannot tell where it really lies; nothing was changed | noplace +path C:\a
+noplace, wrap path: open C:\a: the system cannot tell where it really lies; nothing was changed | noplace +path C:\a
+volume, alone: not on the same volume | volume
+volume, path: open C:\a: not on the same volume | volume +path C:\a
+volume, link: copy C:\a C:\b: not on the same volume | volume +link C:\a C:\b
+volume, wrap: why: not on the same volume | volume
+volume, path wrap: open C:\a: why: not on the same volume | volume +path C:\a
+volume, wrap path: open C:\a: not on the same volume | volume +path C:\a
+permission, alone: permission denied | permission
+permission, path: open C:\a: permission denied | permission +path C:\a
+permission, link: copy C:\a C:\b: permission denied | permission +link C:\a C:\b
+permission, wrap: why: permission denied | permission
+permission, path wrap: open C:\a: why: permission denied | permission +path C:\a
+permission, wrap path: open C:\a: permission denied | permission +path C:\a
+notexist, alone: file does not exist | notexist
+notexist, path: open C:\a: file does not exist | notexist +path C:\a
+notexist, link: copy C:\a C:\b: file does not exist | notexist +link C:\a C:\b
+notexist, wrap: why: file does not exist | notexist
+notexist, path wrap: open C:\a: why: file does not exist | notexist +path C:\a
+notexist, wrap path: open C:\a: file does not exist | notexist +path C:\a
+exist, alone: file already exists | exist
+exist, path: open C:\a: file already exists | exist +path C:\a
+exist, link: copy C:\a C:\b: file already exists | exist +link C:\a C:\b
+exist, wrap: why: file already exists | exist
+exist, path wrap: open C:\a: why: file already exists | exist +path C:\a
+exist, wrap path: open C:\a: file already exists | exist +path C:\a
+unsupported, alone: unsupported operation | unsupported
+unsupported, path: open C:\a: unsupported operation | unsupported +path C:\a
+unsupported, link: copy C:\a C:\b: unsupported operation | unsupported +link C:\a C:\b
+unsupported, wrap: why: unsupported operation | unsupported
+unsupported, path wrap: open C:\a: why: unsupported operation | unsupported +path C:\a
+unsupported, wrap path: open C:\a: unsupported operation | unsupported +path C:\a
+errno 5, alone: Access is denied. | permission +errno 5
+errno 5, path: open C:\a: Access is denied. | permission +path C:\a +errno 5
+errno 5, link: copy C:\a C:\b: Access is denied. | permission +link C:\a C:\b +errno 5
+errno 5, wrap: Access is denied. | permission +errno 5
+errno 5, path wrap: open C:\a: Access is denied. | permission +path C:\a +errno 5
+errno 5, wrap path: open C:\a: Access is denied. | permission +path C:\a +errno 5
+errno 32, alone: The process cannot access the file because it is being used by another process. | +errno 32
+errno 32, path: open C:\a: The process cannot access the file because it is being used by another process. | +path C:\a +errno 32
+errno 32, link: copy C:\a C:\b: The process cannot access the file because it is being used by another process. | +link C:\a C:\b +errno 32
+errno 32, wrap: The process cannot access the file because it is being used by another process. | +errno 32
+errno 32, path wrap: open C:\a: The process cannot access the file because it is being used by another process. | +path C:\a +errno 32
+errno 32, wrap path: open C:\a: The process cannot access the file because it is being used by another process. | +path C:\a +errno 32
+errno 448, alone: The path cannot be traversed because it contains an untrusted mount point. | foreign +errno 448
+errno 448, path: open C:\a: The path cannot be traversed because it contains an untrusted mount point. | foreign +path C:\a +errno 448
+errno 448, link: copy C:\a C:\b: The path cannot be traversed because it contains an untrusted mount point. | foreign +link C:\a C:\b +errno 448
+errno 448, wrap: The path cannot be traversed because it contains an untrusted mount point. | foreign +errno 448
+errno 448, path wrap: open C:\a: The path cannot be traversed because it contains an untrusted mount point. | foreign +path C:\a +errno 448
+errno 448, wrap path: open C:\a: The path cannot be traversed because it contains an untrusted mount point. | foreign +path C:\a +errno 448
+odd, alone: odd |
+odd, path: open C:\a: odd | +path C:\a
+odd, link: copy C:\a C:\b: odd | +link C:\a C:\b
+odd, wrap: why: odd |
+odd, path wrap: open C:\a: why: odd | +path C:\a
+odd, wrap path: why: open C:\a: odd |

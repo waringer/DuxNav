@@ -12,10 +12,10 @@ import (
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
 
-const (
-	errToolIntoItself toolNote = "An entry cannot go into itself."
-	errToolLastMove   toolNote = "The last item of a menu cannot be moved out of it."
-	errToolBarsOnly   toolNote = "Toolbars go between toolbars."
+var (
+	errToolIntoItself = toolNote{msg: "An entry cannot go into itself."}
+	errToolLastMove   = toolNote{msg: "The last item of a menu cannot be moved out of it."}
+	errToolBarsOnly   = toolNote{msg: "Toolbars go between toolbars."}
 )
 
 // toolDrag is a row of the panel "Toolbars" being dragged to another
@@ -292,30 +292,27 @@ func (u *Window) toolDragEvent(p *toolPanel, ev dwidget.ListEvent) {
 			return
 		}
 		if err := p.doc.locked(); err != nil {
-			p.note = err.Error()
+			p.note = err
 			return
 		}
 		*d = toolDrag{on: true, from: p.rows[p.shown[ev.Index]]}
 		if d.from.bar < 0 {
 			*d = toolDrag{}
-			p.note = string(errDocOutside(p.doc))
+			p.note = errDocOutside(p.doc)
 		}
 	case dwidget.RowDragMoved:
 		if !d.on {
 			return
 		}
 		d.slot, d.err = u.toolDragSlot(p, d.from, ev.Pos)
-		p.note = ""
-		if d.err != nil {
-			p.note = d.err.Error()
-		}
+		p.note = d.err
 	case dwidget.RowDragEnded:
 		if !d.on {
 			return
 		}
 		from := d.from
 		*d = toolDrag{}
-		p.note = ""
+		p.note = nil
 		if ev.Cancel {
 			return
 		}
@@ -325,7 +322,7 @@ func (u *Window) toolDragEvent(p *toolPanel, ev dwidget.ListEvent) {
 			to, err = p.doc.moveTo(from, sl.to, true)
 		}
 		if err != nil {
-			p.note = err.Error()
+			p.note = err
 			return
 		}
 		u.menuChanged(p)
@@ -341,7 +338,7 @@ func (u *Window) cancelToolDrag(p *toolPanel) bool {
 		return false
 	}
 	p.drag = toolDrag{}
-	p.note = ""
+	p.note = nil
 	return true
 }
 

@@ -298,7 +298,7 @@ func TestSearchSkipped(t *testing.T) {
 		t.Fatalf("hits %v", got)
 	}
 	n, list := l.SearchSkipped()
-	if n != 1 || len(list) != 1 || !strings.Contains(list[0], sub) {
+	if n != 1 || len(list) != 1 || !strings.Contains(list[0].Error(), sub) {
 		t.Fatalf("skipped %d %v", n, list)
 	}
 	u.showSkipped(l)

@@ -16,6 +16,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
@@ -369,9 +370,11 @@ var errSymlinkPrivilege = privilegeError{}
 
 type privilegeError struct{}
 
-func (privilegeError) Error() string {
-	return "symbolic links need developer mode or administrator rights"
-}
+// symlinkPrivilege is what a privilegeError says.
+var symlinkPrivilege = i18n.Errorf("symbolic links need developer mode or administrator rights")
+
+func (privilegeError) Error() string        { return symlinkPrivilege.Error() }
+func (privilegeError) ErrText() string      { return i18n.ErrText(symlinkPrivilege) }
 func (privilegeError) Is(target error) bool { return target == fs.ErrPermission }
 func (privilegeError) Unwrap() error        { return windows.ERROR_PRIVILEGE_NOT_HELD }
 
@@ -413,7 +416,7 @@ func (FS) Symlink(target, dst string, dir bool) error {
 // target.
 func (FS) Junction(target, dst string) error {
 	if !filepath.IsAbs(target) {
-		return &os.LinkError{Op: "junction", Old: target, New: dst, Err: errors.New("the target is not an absolute path")}
+		return &os.LinkError{Op: "junction", Old: target, New: dst, Err: errTargetNotAbs}
 	}
 	d, err := winpath.UTF16(dst)
 	if err != nil {

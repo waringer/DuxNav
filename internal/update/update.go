@@ -8,13 +8,13 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"regexp"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // API lists the latest releases of DuxNav, newest first; a variable for
@@ -120,7 +120,7 @@ type release struct {
 }
 
 // ErrTooLarge is returned for an answer over maxAnswer bytes.
-var ErrTooLarge = errors.New("the answer of GitHub is too large")
+var ErrTooLarge = i18n.Errorf("the answer of GitHub is too large")
 
 // Check asks GitHub for the releases and returns the newest one if it is
 // newer than current, the version of the running build (ok false: none
@@ -137,7 +137,7 @@ func Check(ctx context.Context, current string, preReleases bool) (r Release, ok
 		// it up. The release feed of github.com does not count towards it.
 		r, ok, ferr := checkFeed(ctx, current, preReleases)
 		if ferr != nil {
-			return Release{}, false, fmt.Errorf("%w; the release feed failed too: %w", err, ferr)
+			return Release{}, false, i18n.Errorf("%w; the release feed failed too: %w", err, ferr)
 		}
 		dlog.Printf("update check: API limit reached, used the release feed")
 		return r, ok, nil
@@ -147,7 +147,7 @@ func Check(ctx context.Context, current string, preReleases bool) (r Release, ok
 	}
 	var list []release
 	if err := json.Unmarshal(data, &list); err != nil {
-		return Release{}, false, fmt.Errorf("the answer of GitHub cannot be read: %w", err)
+		return Release{}, false, i18n.Errorf("the answer of GitHub cannot be read: %w", err)
 	}
 	return newest(list, current, preReleases)
 }

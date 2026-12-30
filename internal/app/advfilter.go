@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -25,6 +26,8 @@ const (
 
 // FilterKeys are the argument names of the criteria, indexed by the
 // constants above.
+//
+//i18n:skip arguments of commands
 var FilterKeys = [numFilterTerms]string{"NAME", "SIZE", "MODIFIED", "CREATED", "ATTR", "EXT", "SHOW"}
 
 // What a filter shows besides the criteria (SHOW).
@@ -67,6 +70,15 @@ func (b timeBound) at(now int64) int64 {
 	}
 	return b.unix
 }
+
+// FilterError is why the text of criterion Key is not valid.
+type FilterError struct {
+	Key    string
+	Reason error
+}
+
+func (e FilterError) Error() string { return e.Key + ": " + e.Reason.Error() }
+func (e FilterError) Unwrap() error { return e.Reason }
 
 // ParseAdvFilter returns the filter with the criteria of terms (key →
 // text, see Set).
@@ -132,6 +144,7 @@ func filterIndex(key string) int {
 func (f *AdvFilter) Set(key, text string) error {
 	i := filterIndex(key)
 	if i < 0 {
+
 		return fmt.Errorf(`unknown filter "%s"`, key)
 	}
 	text = strings.TrimSpace(text)
@@ -163,7 +176,7 @@ func (f *AdvFilter) Set(key, text string) error {
 				continue
 			}
 			if strings.ContainsAny(e, `.\/:"<>|`) {
-				return fmt.Errorf(`EXT: invalid extension "%s"`, e)
+				return FilterError{FilterKeys[i], i18n.Errorf(`invalid extension "%s"`, e)}
 			}
 			exts = append(exts, e)
 			g.ext = append(g.ext, newMatcher(e, true))
@@ -174,15 +187,15 @@ func (f *AdvFilter) Set(key, text string) error {
 		case "", "all":
 			g.show, g.terms[i] = ShowAllKinds, ""
 		case "files":
-			g.show, g.terms[i] = ShowFiles, "files"
+			g.show, g.terms[i] = ShowFiles, "files" //i18n:skip as typed
 		case "folders":
-			g.show, g.terms[i] = ShowFolders, "folders"
+			g.show, g.terms[i] = ShowFolders, "folders" //i18n:skip as typed
 		default:
-			err = fmt.Errorf(`expected all, files or folders, not "%s"`, text)
+			err = i18n.Errorf(`expected all, files or folders, not "%s"`, text)
 		}
 	}
 	if err != nil {
-		return fmt.Errorf("%s: %w", FilterKeys[i], err)
+		return FilterError{FilterKeys[i], err}
 	}
 	*f = g
 	return nil
@@ -279,7 +292,7 @@ func parseSizeRange(s string) ([2]int64, error) {
 			r[0] = n
 		case "<":
 			if n == 0 {
-				return r, fmt.Errorf("no size is less than 0")
+				return r, i18n.Errorf("no size is less than 0")
 			}
 			r[1] = n - 1
 		case "<=":
@@ -291,7 +304,7 @@ func parseSizeRange(s string) ([2]int64, error) {
 	}
 	from, to, _ := splitRange(s)
 	if from == "" && to == "" {
-		return r, fmt.Errorf("expected a size or a range such as 1MB..10MB")
+		return r, i18n.Errorf("expected a size or a range such as 1MB..10MB")
 	}
 	for i, v := range [2]string{from, to} {
 		if v == "" {
@@ -304,7 +317,7 @@ func parseSizeRange(s string) ([2]int64, error) {
 		r[i] = n
 	}
 	if r[0] >= 0 && r[1] >= 0 && r[0] > r[1] {
-		return r, fmt.Errorf("%s is more than %s", from, to)
+		return r, i18n.Errorf("%s is more than %s", from, to)
 	}
 	return r, nil
 }
@@ -319,7 +332,7 @@ func parseSize(s string) (int64, error) {
 	}
 	v, err := strconv.ParseFloat(num, 64)
 	if err != nil || v < 0 || math.IsInf(v, 0) || math.IsNaN(v) || v*mul > math.MaxInt64/2 {
-		return 0, fmt.Errorf(`invalid size "%s"`, s)
+		return 0, i18n.Errorf(`invalid size "%s"`, s)
 	}
 	return int64(math.Round(v * mul)), nil
 }
@@ -336,7 +349,7 @@ func parseTimeRange(s string) (timeRange, error) {
 	}
 	from, to, one := splitRange(s)
 	if from == "" && to == "" {
-		return r, fmt.Errorf("expected a date, an age or a range such as 30d..7d")
+		return r, i18n.Errorf("expected a date, an age or a range such as 30d..7d")
 	}
 	for i, v := range [2]string{from, to} {
 		if v == "" {
@@ -347,12 +360,12 @@ func parseTimeRange(s string) (timeRange, error) {
 			return r, err
 		}
 		if one && b.rel {
-			return r, fmt.Errorf("an age needs a range or a comparison: <%s or %s.. (newer), >%s or ..%s (older)", v, v, v, v)
+			return r, i18n.Errorf("an age needs a range or a comparison: <%s or %s.. (newer), >%s or ..%s (older)", v, v, v, v)
 		}
 		r[i] = b
 	}
 	if now := filterNow(); r[0].set && r[1].set && r[0].at(now) >= r[1].at(now) {
-		return r, fmt.Errorf("%s is not before %s (the older bound comes first, e.g. 30d..7d)", from, to)
+		return r, i18n.Errorf("%s is not before %s (the older bound comes first, e.g. 30d..7d)", from, to)
 	}
 	return r, nil
 }
@@ -364,7 +377,7 @@ func parseTimeRange(s string) (timeRange, error) {
 func parseTimeOp(op, v string) (timeRange, error) {
 	var r timeRange
 	if v == "" {
-		return r, fmt.Errorf("expected a date or an age after %s", op)
+		return r, i18n.Errorf("expected a date or an age after %s", op)
 	}
 	if op == "=" {
 		return parseTimeRange(v) // one date; an age is an error there
@@ -417,7 +430,7 @@ func parseTimeBound(s string, upper bool) (timeBound, error) {
 	}
 	d, err := time.ParseInLocation("2006-01-02", s, time.Local)
 	if err != nil {
-		return timeBound{}, fmt.Errorf(`invalid date or age "%s" (YYYY-MM-DD or 12h, 7d, 2w, 3m, 1y)`, s)
+		return timeBound{}, i18n.Errorf(`invalid date or age "%s" (YYYY-MM-DD or 12h, 7d, 2w, 3m, 1y)`, s)
 	}
 	if upper {
 		d = d.AddDate(0, 0, 1)
@@ -434,11 +447,11 @@ func parseAttrs(s string) (on, off vfs.Attr, err error) {
 			continue
 		}
 		if (c != '+' && c != '-') || i+1 >= len(s) {
-			return 0, 0, fmt.Errorf(`expected +x or -x with x one of r, h, s, a, not "%s"`, s)
+			return 0, 0, i18n.Errorf(`expected +x or -x with x one of r, h, s, a, not "%s"`, s)
 		}
 		a, ok := attrLetters[s[i+1]|0x20]
 		if !ok {
-			return 0, 0, fmt.Errorf(`unknown attribute "%c" (r, h, s, a)`, []rune(s[i+1:])[0])
+			return 0, 0, i18n.Errorf(`unknown attribute "%s" (r, h, s, a)`, string([]rune(s[i+1:])[0]))
 		}
 		if c == '+' {
 			on, off = on|a, off&^a

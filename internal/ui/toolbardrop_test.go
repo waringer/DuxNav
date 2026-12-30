@@ -14,6 +14,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/dnd"
 )
 
@@ -147,6 +148,11 @@ func TestToolPanelDropFile(t *testing.T) {
 	if fd := u.fileDrop; !fd.on || fd.err != errToolOutside {
 		t.Fatalf("toolbar 2: %+v", fd)
 	}
+	d.speak("de")
+	if !slices.ContainsFunc(d.drawn(), func(x drawnText) bool { return x.text == "Bitte in toolbars.json korrigieren." }) {
+		t.Error("the status row does not tell in German why")
+	}
+	d.speak(i18n.English)
 	tg.Drop([]string{file}, 0, pt, dnd.Link, dnd.Copy|dnd.Move|dnd.Link)
 	d.settle()
 	if n := len(u.toolbarsState.bars[1].buttons); n != 0 {

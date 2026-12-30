@@ -3,6 +3,7 @@ package app
 import (
 	"testing"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
@@ -26,10 +27,10 @@ func TestThisPCEntries(t *testing.T) {
 		t.Fatalf("%d drives", h.l.Len())
 	}
 	c, e := h.l.Entry(h.l.IndexOf(`C:\`)), h.l.Entry(h.l.IndexOf(`E:\`))
-	if c.Size != 1000 || DriveFree(c) != 250 || DriveFS(c) != "NTFS" || DriveKind(c) != platform.DriveFixed.String() {
+	if c.Size != 1000 || DriveFree(c) != 250 || DriveFS(c) != "NTFS" || string(DriveKind(c)) != platform.DriveFixed.String() {
 		t.Errorf("C: %+v %+v", *c, *c.Ext)
 	}
-	if e.Size != 0 || DriveFree(e) != 0 || DriveFS(e) != "" || DriveKind(e) != platform.DriveRemovable.String() {
+	if e.Size != 0 || DriveFree(e) != 0 || DriveFS(e) != "" || string(DriveKind(e)) != platform.DriveRemovable.String() {
 		t.Errorf("E: %+v %+v", *e, *e.Ext)
 	}
 }
@@ -37,7 +38,7 @@ func TestThisPCEntries(t *testing.T) {
 // The columns of the drives sort by their values, not by the fields of
 // folders.
 func TestSortDrives(t *testing.T) {
-	drive := func(name string, total, free int64, fs, kind string) vfs.Entry {
+	drive := func(name string, total, free int64, fs string, kind i18n.Msg) vfs.Entry {
 		return vfs.Entry{Name: name, Size: total, Attr: vfs.AttrDir, Ext: &vfs.EntryExt{Free: free, FS: fs, Kind: kind}}
 	}
 	es := []vfs.Entry{

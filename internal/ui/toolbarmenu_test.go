@@ -284,7 +284,7 @@ func TestLoadToolbarsMenu(t *testing.T) {
 		`button 9 (None): item 1 (A): no command or menu`,
 		`button 10 (Icon): item 1 (A): unknown icon "tabler:no-such"`,
 	} {
-		if len(ps) != 1 || !strings.Contains(ps[0], want) {
+		if len(ps) != 1 || !strings.Contains(errText(ps[0]), want) {
 			t.Errorf("message lacks %q:\n%s", want, ps)
 		}
 	}

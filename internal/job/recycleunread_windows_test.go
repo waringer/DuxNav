@@ -23,7 +23,7 @@ func TestRecycleUnreachable(t *testing.T) {
 func TestUnreachableText(t *testing.T) {
 	e := Error{Path: `\\srv\share\x`, Err: &fs.PathError{Op: "lstat", Path: `\\srv\share\x`, Err: windows.ERROR_BAD_NETPATH}}
 	why := windows.ERROR_BAD_NETPATH.Error()
-	if got := e.Message(); got != why {
+	if got := e.Reason().Error(); got != why {
 		t.Errorf("message %q", got)
 	}
 	if got := e.Error(); got != e.Path+": "+why {

@@ -11,7 +11,6 @@
 package winpath
 
 import (
-	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -19,10 +18,12 @@ import (
 	"strings"
 	"syscall"
 	"time"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // ErrInexact is the refusal of a call that knows no exact form of a path.
-var ErrInexact = errors.New("the Windows shell cannot address a name that ends with a dot or a space")
+var ErrInexact = i18n.Errorf("the Windows shell cannot address a name that ends with a dot or a space")
 
 // prefix starts the paths Win32 takes as they are.
 const prefix = `\\?\`

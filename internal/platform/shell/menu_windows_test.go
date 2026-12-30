@@ -38,6 +38,23 @@ func query(t *testing.T, w *Worker, r Request) (*Menu, []Item) {
 	return nil, nil
 }
 
+// refuseOn leaves exts out of the menus of w.
+func refuseOn(t *testing.T, w *Worker, exts []Extension) {
+	t.Helper()
+	done := make(chan error, 1)
+	w.do(func() {
+		var r refusal
+		var errs []error
+		for _, e := range exts {
+			errs = append(errs, r.refuse(e.ID))
+		}
+		done <- errors.Join(errs...)
+	})
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+}
+
 func verbs(items []Item) []string {
 	var out []string
 	for _, it := range items {
@@ -59,12 +76,15 @@ func dump(t *testing.T, items []Item) {
 	}
 }
 
+// The menus of Windows, without the extensions of other programs: one that
+// hangs would hold up the test.
 func TestShellMenu(t *testing.T) {
 	w, err := NewWorker()
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer w.Close()
+	refuseOn(t, w, Extensions())
 
 	dir := t.TempDir()
 	file := filepath.Join(dir, "a.txt")

@@ -2,8 +2,6 @@ package ui
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"image"
 	"os"
 	"path/filepath"
@@ -13,6 +11,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/icons"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
@@ -53,7 +52,7 @@ func (u *Window) crumbDropdowns(gtx layout.Context) {
 func (u *Window) crumbMenu(p paneParts, d widget.Dropdown, pos image.Point) {
 	l := p.l
 	var b menuBuilder
-	b.items = append(b.items, widget.MenuItem{Label: "Loading…", Disabled: true, ID: -1})
+	b.items = append(b.items, widget.MenuItem{Label: i18n.T("Loading…"), Disabled: true, ID: -1})
 	m := u.openMenu(&b, pos)
 	m.Below = true // stays below the bar and scrolls
 	gen := u.menuGen
@@ -89,7 +88,7 @@ func (u *Window) fillCrumbMenu(m *widget.Menu, p paneParts, d widget.Dropdown, f
 	}
 	for i, f := range fs {
 		if i == maxCrumbItems {
-			b.add(widget.MenuItem{Label: fmt.Sprintf("… %d more", len(fs)-i)}, open(d.Path))
+			b.add(widget.MenuItem{Label: i18n.Tf("… %d more", len(fs)-i)}, open(d.Path))
 			break
 		}
 		key := icons.FolderKey(f.Path, f.Attr, f.Mod)
@@ -110,9 +109,9 @@ func (u *Window) fillCrumbMenu(m *widget.Menu, p paneParts, d widget.Dropdown, f
 	}
 	switch {
 	case err != nil:
-		b.items = append(b.items, widget.MenuItem{Label: err.Error(), Disabled: true, ID: -1})
+		b.items = append(b.items, widget.MenuItem{Label: i18n.ErrText(err), Disabled: true, ID: -1})
 	case len(b.items) == 0:
-		b.items = append(b.items, widget.MenuItem{Label: "(no subfolders)", Disabled: true, ID: -1})
+		b.items = append(b.items, widget.MenuItem{Label: i18n.T("(no subfolders)"), Disabled: true, ID: -1})
 	}
 	m.Items = b.items
 	u.menuActs = b.acts
@@ -171,7 +170,7 @@ func folderOf(p string) string {
 // notFull is the error for a typed path that winpath.Resolve cannot tell.
 // p may have marks (command.Args.Marked).
 func notFull(p string) error {
-	return errors.New(quoteName(command.Unmark(p)) + " is not a full path")
+	return i18n.Errorf("%s is not a full path", quoteName(command.Unmark(p)))
 }
 
 // goPath returns the location that p, typed by the user or a value with
@@ -317,7 +316,7 @@ func (u *Window) rootSuggestions(prefix string) []widget.Suggestion {
 		}
 	}
 	for _, k := range u.tree.known {
-		if strings.HasPrefix(strings.ToLower(k.Name), lp) {
+		if strings.HasPrefix(strings.ToLower(i18n.T(k.Name)), lp) {
 			out = append(out, widget.Suggestion{Path: k.Path})
 		}
 	}
@@ -333,27 +332,27 @@ func (u *Window) crumbContextMenu(p paneParts, path string, pos image.Point) {
 	x := cmdTarget{p: p}
 	open, q := goLine(path), command.Quote(path)
 	var b menuBuilder
-	u.cmdItem(&b, widget.MenuItem{Label: "Open", Icon: uiicons.MenuOpen, Default: true}, x, open)
-	u.cmdItem(&b, widget.MenuItem{Label: "Open in new tab", Icon: uiicons.MenuOpenTab}, x, open+" NEWTAB BACKGROUND")
+	u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Open"), Icon: uiicons.MenuOpen, Default: true}, x, open)
+	u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Open in new tab"), Icon: uiicons.MenuOpenTab}, x, open+" NEWTAB BACKGROUND")
 	if u.ws.Both() {
-		u.cmdItem(&b, widget.MenuItem{Label: "Open in other lister", Icon: uiicons.MenuOpenOther}, x, open+" OTHER")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Open in other lister"), Icon: uiicons.MenuOpenOther}, x, open+" OTHER")
 	}
 	_, share, isUNC := vfs.SplitUNC(path)
 	folder := !app.IsPseudo(path) && (!isUNC || share != "")
 	if folder {
 		b.sep()
 		if canPaste() {
-			u.cmdItem(&b, widget.MenuItem{Label: "Paste into folder", Icon: uiicons.MenuPaste}, x, "Clipboard PASTE TO="+q)
+			u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Paste into folder"), Icon: uiicons.MenuPaste}, x, "Clipboard PASTE TO="+q)
 			if canPasteLinks() {
-				u.cmdItem(&b, widget.MenuItem{Label: "Paste as shortcut into folder", Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK TO="+q)
+				u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Paste as shortcut into folder"), Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK TO="+q)
 			}
 		}
-		u.cmdItem(&b, widget.MenuItem{Label: "Copy path", Icon: uiicons.MenuCopyPath}, x, "Clipboard COPYPATHS "+q)
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Copy path"), Icon: uiicons.MenuCopyPath}, x, "Clipboard COPYPATHS "+q)
 		b.sep()
 		if u.favorites.Index(path) >= 0 {
-			u.cmdItem(&b, widget.MenuItem{Label: "Remove from favorites", Icon: uiicons.MenuFavoriteRemove}, x, "Favorite REMOVE PATH="+q)
+			u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Remove from favorites"), Icon: uiicons.MenuFavoriteRemove}, x, "Favorite REMOVE PATH="+q)
 		} else {
-			u.cmdItem(&b, widget.MenuItem{Label: "Add to favorites", Icon: uiicons.MenuFavoriteAdd}, x, "Favorite ADD PATH="+q)
+			u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Add to favorites"), Icon: uiicons.MenuFavoriteAdd}, x, "Favorite ADD PATH="+q)
 		}
 		// The own entries: the segment counts as a folder of the list and
 		// is what they work on.

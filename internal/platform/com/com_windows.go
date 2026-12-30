@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"syscall"
 	"unsafe"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 var (
@@ -39,6 +41,14 @@ type Error struct {
 }
 
 func (e *Error) Error() string { return fmt.Sprintf("%s: HRESULT 0x%08x", e.Op, uint32(e.HR)) }
+
+// ErrText puts what the system says about the code before it, if anything.
+func (e *Error) ErrText() string {
+	if s := i18n.SystemText(uint32(e.HR)); s != "" {
+		return s + " (" + e.Error() + ")"
+	}
+	return e.Error()
+}
 
 // Unwrap returns the system error of an HRESULT from FACILITY_WIN32
 // (0x8007xxxx), so that errors.Is(err, fs.ErrPermission) matches

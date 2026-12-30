@@ -1,0 +1,775 @@
+== kind 0
+Cannot copy
+: why
+<*Skip><Skip all><Cancel job>
+== kind 1
+Cannot move
+: why
+<*Skip><Skip all><Cancel job>
+== kind 2
+Cannot delete
+: why
+<*Skip><Skip all><Cancel job>
+== kind 3
+Cannot move to the recycle bin
+: why
+<*Skip><Skip all><Cancel job>
+== kind 4
+Cannot create the folder
+: why
+<*Skip><Skip all><Cancel job>
+== kind 5
+Cannot rename
+: why
+<*Skip><Skip all><Cancel job>
+== kind 6
+Cannot create the file
+: why
+<*Skip><Skip all><Cancel job>
+== kind 7
+Cannot create the shortcut
+: why
+<*Skip><Skip all><Cancel job>
+== kind 8
+Cannot undo
+: why
+<*Skip><Skip all><Cancel job>
+== kind 9
+Cannot rename
+: why
+<*Skip><Skip all><Cancel job>
+== kind 10
+Cannot restore
+: why
+<*Skip><Skip all><Cancel job>
+== kind 11
+Cannot grant access
+: why
+<*Skip><Skip all><Cancel job>
+== link 0
+Cannot create the shortcut
+: why
+<*Skip><Skip all><Cancel job>
+== link 1
+Cannot create the hard link
+: why
+<*Skip><Skip all><Cancel job>
+== link 2
+Cannot create the symbolic link
+: why
+<*Skip><Skip all><Cancel job>
+== link 3
+Cannot create the junction
+: why
+<*Skip><Skip all><Cancel job>
+== failure
+Cannot delete
+C:\a: why
+<*Skip><Skip all><Cancel job>
+== failure noskip
+Cannot delete
+C:\a: why
+<*Roll back>
+== failure elevate
+Cannot delete
+C:\a: why
+<*Retry as admin><Skip><Skip all><Cancel job>
+== failure noskip elevate
+Cannot delete
+C:\a: why
+<*Retry as admin><Roll back>
+== failure retry
+Cannot delete
+C:\a: why
+<*Retry><Skip><Skip all><Cancel job>
+== failure noskip retry
+Cannot delete
+C:\a: why
+<*Retry><Roll back>
+== failure elevate retry
+Cannot delete
+C:\a: why
+<Retry><*Retry as admin><Skip><Skip all><Cancel job>
+== failure noskip elevate retry
+Cannot delete
+C:\a: why
+<Retry><*Retry as admin><Roll back>
+== failure force
+Cannot delete
+C:\a: why
+<Undo anyway><*Skip><Skip all><Cancel job>
+== failure noskip force
+Cannot delete
+C:\a: why
+<Undo anyway><*Roll back>
+== failure elevate force
+Cannot delete
+C:\a: why
+<Undo anyway><Retry as admin><*Skip><Skip all><Cancel job>
+== failure noskip elevate force
+Cannot delete
+C:\a: why
+<Undo anyway><Retry as admin><*Roll back>
+== failure retry force
+Cannot delete
+C:\a: why
+<Undo anyway><Retry><*Skip><Skip all><Cancel job>
+== failure noskip retry force
+Cannot delete
+C:\a: why
+<Undo anyway><Retry><*Roll back>
+== failure elevate retry force
+Cannot delete
+C:\a: why
+<Undo anyway><Retry><Retry as admin><*Skip><Skip all><Cancel job>
+== failure noskip elevate retry force
+Cannot delete
+C:\a: why
+<Undo anyway><Retry><Retry as admin><*Roll back>
+== failure delete
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><*Skip><Skip all><Cancel job>
+== failure noskip delete
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><*Roll back>
+== failure elevate delete
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><*Retry as admin><Skip><Skip all><Cancel job>
+== failure noskip elevate delete
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><*Retry as admin><Roll back>
+== failure retry delete
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><*Retry><Skip><Skip all><Cancel job>
+== failure noskip retry delete
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><*Retry><Roll back>
+== failure elevate retry delete
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Retry><*Retry as admin><Skip><Skip all><Cancel job>
+== failure noskip elevate retry delete
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Retry><*Retry as admin><Roll back>
+== failure force delete
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Undo anyway><*Skip><Skip all><Cancel job>
+== failure noskip force delete
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Undo anyway><*Roll back>
+== failure elevate force delete
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Undo anyway><Retry as admin><*Skip><Skip all><Cancel job>
+== failure noskip elevate force delete
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Undo anyway><Retry as admin><*Roll back>
+== failure retry force delete
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Undo anyway><Retry><*Skip><Skip all><Cancel job>
+== failure noskip retry force delete
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Undo anyway><Retry><*Roll back>
+== failure elevate retry force delete
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Undo anyway><Retry><Retry as admin><*Skip><Skip all><Cancel job>
+== failure noskip elevate retry force delete
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Undo anyway><Retry><Retry as admin><*Roll back>
+== failure all
+Cannot delete
+C:\a: why
+<*Skip><Skip all><Cancel job>
+== failure noskip all
+Cannot delete
+C:\a: why
+<*Roll back>
+== failure elevate all
+Cannot delete
+C:\a: why
+<*Retry as admin><Skip><Skip all><Cancel job>
+== failure noskip elevate all
+Cannot delete
+C:\a: why
+<*Retry as admin><Roll back>
+== failure retry all
+Cannot delete
+C:\a: why
+<*Retry><Skip><Skip all><Cancel job>
+== failure noskip retry all
+Cannot delete
+C:\a: why
+<*Retry><Roll back>
+== failure elevate retry all
+Cannot delete
+C:\a: why
+<Retry><*Retry as admin><Skip><Skip all><Cancel job>
+== failure noskip elevate retry all
+Cannot delete
+C:\a: why
+<Retry><*Retry as admin><Roll back>
+== failure force all
+Cannot delete
+C:\a: why
+<Undo anyway><*Skip><Skip all><Cancel job>
+== failure noskip force all
+Cannot delete
+C:\a: why
+<Undo anyway><*Roll back>
+== failure elevate force all
+Cannot delete
+C:\a: why
+<Undo anyway><Retry as admin><*Skip><Skip all><Cancel job>
+== failure noskip elevate force all
+Cannot delete
+C:\a: why
+<Undo anyway><Retry as admin><*Roll back>
+== failure retry force all
+Cannot delete
+C:\a: why
+<Undo anyway><Retry><*Skip><Skip all><Cancel job>
+== failure noskip retry force all
+Cannot delete
+C:\a: why
+<Undo anyway><Retry><*Roll back>
+== failure elevate retry force all
+Cannot delete
+C:\a: why
+<Undo anyway><Retry><Retry as admin><*Skip><Skip all><Cancel job>
+== failure noskip elevate retry force all
+Cannot delete
+C:\a: why
+<Undo anyway><Retry><Retry as admin><*Roll back>
+== failure delete all
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Delete all permanently><*Skip><Skip all><Cancel job>
+== failure noskip delete all
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Delete all permanently><*Roll back>
+== failure elevate delete all
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Delete all permanently><*Retry as admin><Skip><Skip all><Cancel job>
+== failure noskip elevate delete all
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Delete all permanently><*Retry as admin><Roll back>
+== failure retry delete all
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Delete all permanently><*Retry><Skip><Skip all><Cancel job>
+== failure noskip retry delete all
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Delete all permanently><*Retry><Roll back>
+== failure elevate retry delete all
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Delete all permanently><Retry><*Retry as admin><Skip><Skip all><Cancel job>
+== failure noskip elevate retry delete all
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Delete all permanently><Retry><*Retry as admin><Roll back>
+== failure force delete all
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Delete all permanently><Undo anyway><*Skip><Skip all><Cancel job>
+== failure noskip force delete all
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Delete all permanently><Undo anyway><*Roll back>
+== failure elevate force delete all
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Delete all permanently><Undo anyway><Retry as admin><*Skip><Skip all><Cancel job>
+== failure noskip elevate force delete all
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Delete all permanently><Undo anyway><Retry as admin><*Roll back>
+== failure retry force delete all
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Delete all permanently><Undo anyway><Retry><*Skip><Skip all><Cancel job>
+== failure noskip retry force delete all
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Delete all permanently><Undo anyway><Retry><*Roll back>
+== failure elevate retry force delete all
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Delete all permanently><Undo anyway><Retry><Retry as admin><*Skip><Skip all><Cancel job>
+== failure noskip elevate retry force delete all
+Cannot delete
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><Delete all permanently><Undo anyway><Retry><Retry as admin><*Roll back>
+== maybe same
+Cannot move to the recycle bin
+C:\a: cannot tell whether source and target are the same file
+
+If they are the same file, replacing it loses the file.
+<Replace anyway><*Skip><Skip all><Cancel job>
+== no bin
+Cannot move to the recycle bin
+C:\a
+
+Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><*Skip><Skip all><Cancel job>
+== inexact
+Cannot move to the recycle bin
+C:\a.
+
+The name ends with a dot or a space. Windows cannot move such entries to the recycle bin. It can only be deleted permanently. This cannot be undone.
+<Delete permanently><*Skip><Skip all><Cancel job>
+== inside
+Cannot move to the recycle bin
+C:\a
+
+The folder contains "x\b ". Windows cannot move entries whose name ends with a dot or a space to the recycle bin. The folder can only be deleted permanently. This cannot be undone.
+<Delete permanently><*Skip><Skip all><Cancel job>
+== not elevated
+Cannot move to the recycle bin
+Access denied: C:\a
+
+Running as administrator failed: reason.
+<*Skip><Skip all><Cancel job>
+== conflict same
+File already exists
+a.txt already exists in dir.
+
+Existing: 1.5 KB, 02.01.2026 03:04
+New: 1.5 KB, 02.01.2026 03:04
+[ ] Do this for all further conflicts of this job (Shift+click or Ctrl+Enter)
+<Overwrite><If newer><If larger><*Skip><Keep both><Cancel job>
+== conflict newer
+File already exists
+a.txt already exists in dir.
+
+Existing: 1.5 KB, 02.01.2026 03:04
+New: 1.5 KB, 03.01.2026 03:04 (newer)
+[ ] Do this for all further conflicts of this job (Shift+click or Ctrl+Enter)
+<Overwrite><If newer><If larger><*Skip><Keep both><Cancel job>
+== conflict larger
+File already exists
+a.txt already exists in dir.
+
+Existing: 1.5 KB, 02.01.2026 03:04
+New: 2.4 KB, 02.01.2026 03:04 (larger)
+[ ] Do this for all further conflicts of this job (Shift+click or Ctrl+Enter)
+<Overwrite><If newer><If larger><*Skip><Keep both><Cancel job>
+== conflict both
+File already exists
+a.txt already exists in dir.
+
+Existing: 1.5 KB, 02.01.2026 03:04
+New: 2.4 KB, 03.01.2026 03:04 (newer, larger)
+[ ] Do this for all further conflicts of this job (Shift+click or Ctrl+Enter)
+<Overwrite><If newer><If larger><*Skip><Keep both><Cancel job>
+== conflict mixed
+File already exists
+a.txt already exists in dir.
+
+Existing: 1.5 KB, 03.01.2026 03:04 (newer)
+New: 2.4 KB, 02.01.2026 03:04 (larger)
+[ ] Do this for all further conflicts of this job (Shift+click or Ctrl+Enter)
+<Overwrite><If newer><If larger><*Skip><Keep both><Cancel job>
+== recycle one
+Move to recycle bin
+Move "a.txt" to the recycle bin?
+<Move><*Cancel>
+== delete one
+Delete permanently
+Permanently delete "a.txt"?
+This cannot be undone.
+<*Delete><Cancel>
+== bin one
+Delete permanently
+Permanently delete "a.txt"?
+This cannot be undone.
+<*Delete><Cancel>
+== recycle two
+Move to recycle bin
+Move 2 items to the recycle bin?
+<Move><*Cancel>
+== delete two
+Delete permanently
+Permanently delete 2 items?
+This cannot be undone.
+<*Delete><Cancel>
+== bin two
+Delete permanently
+Permanently delete 2 items?
+This cannot be undone.
+<*Delete><Cancel>
+== empty bin of 0
+Empty recycle bin
+The recycle bin is already empty.
+<*OK>
+== empty bin of 1
+Empty recycle bin
+Permanently delete the item in the recycle bin?
+This cannot be undone.
+<Delete><*Cancel>
+== empty bin of 2
+Empty recycle bin
+Permanently delete all 2 items in the recycle bin?
+This cannot be undone.
+<Delete><*Cancel>
+== new folder
+New folders
+A name like a\b creates nested folders.
+Ctrl+Enter creates it and opens it.
+[ ] Multiple folders, one per line
+<*Create><Cancel>
+== new folders
+New folders
+One name per line; a name like a\b creates nested folders.
+Shift+Enter creates them, Ctrl+Enter also opens the first.
+[ ] Multiple folders, one per line
+<*Create><Cancel>
+== new folder again
+New folders
+A name like a\b creates nested folders.
+Ctrl+Enter creates it and opens it.
+[ ] Multiple folders, one per line
+! reason
+<*Create><Cancel>
+== quit 1
+Jobs are running
+A job is still running. Cancel and quit?
+<Cancel jobs and quit><*Keep running>
+== quit 2
+Jobs are running
+2 jobs are still running. Cancel and quit?
+<Cancel jobs and quit><*Keep running>
+== quit 5
+Jobs are running
+5 jobs are still running. Cancel and quit?
+<Cancel jobs and quit><*Keep running>
+== program
+Open a.exe?
+C:\in\a.exe
+
+This program cannot be started with your rights. As administrator it can change everything on this computer.
+
+Windows will ask for DuxNav, which then starts the program.
+<Open as administrator><*Cancel>
+== program elsewhere
+Open a.exe?
+C:\in\a.exe
+
+It really lies here:
+D:\b.exe
+
+This program cannot be started with your rights. As administrator it can change everything on this computer.
+
+Windows will ask for DuxNav, which then starts the program.
+<Open as administrator><*Cancel>
+== program internet
+Open a.exe?
+C:\in\a.exe
+
+This program was downloaded from the internet. Windows does not check it before it starts here, so open it only if you trust where it came from.
+
+This program cannot be started with your rights. As administrator it can change everything on this computer.
+
+Windows will ask for DuxNav, which then starts the program.
+<Open as administrator><*Cancel>
+== program unknown
+Open a.exe?
+C:\in\a.exe
+
+DuxNav could not find out whether this program was downloaded from the internet. Windows does not check that before it starts here.
+
+This program cannot be started with your rights. As administrator it can change everything on this computer.
+
+Windows will ask for DuxNav, which then starts the program.
+<Open as administrator><*Cancel>
+== program no id
+Cannot open a.exe
+This program cannot be started with your rights, and DuxNav cannot start it as administrator: the file system cannot tell this program from another one that takes its place.
+<*OK>
+== shortcut
+Open a.exe?
+This shortcut starts as administrator:
+C:\in\t.exe
+
+As administrator it can change everything on this computer. Windows will ask too, but does not show all of this.
+<Open as administrator><*Cancel>
+== shortcut args
+Open a.exe?
+This shortcut starts as administrator:
+C:\in\t.exe
+
+With these parameters:
+-x
+
+As administrator it can change everything on this computer. Windows will ask too, but does not show all of this.
+<Open as administrator><*Cancel>
+== shortcut folder
+Open a.exe?
+This shortcut starts as administrator:
+C:\in\t.exe
+
+In this working folder:
+D:\work
+
+As administrator it can change everything on this computer. Windows will ask too, but does not show all of this.
+<Open as administrator><*Cancel>
+== shortcut long
+Cannot open a.exe
+This shortcut starts a program as administrator, but it passes more parameters than this question can show.
+<*OK>
+== file, copies false
+Open a.exe?
+Your rights are not enough to open this file.
+
+Open as administrator, with this program:
+C:\e.exe
+It can then change the file and everything else on this computer.
+
+To open a copy instead, turn on "Offer copies of files opened as admin" in the settings, page Lister.
+<Open as administrator><*Cancel>
+== file params, copies false
+Open a.exe?
+Your rights are not enough to open this file.
+
+Open as administrator, with this program:
+C:\e.exe
+Its file type passes these parameters:
+-p a.exe
+It can then change the file and everything else on this computer.
+
+To open a copy instead, turn on "Offer copies of files opened as admin" in the settings, page Lister.
+<Open as administrator><*Cancel>
+== file runs, copies false
+Open a.exe?
+Your rights are not enough to open this file.
+
+Open as administrator, with this program:
+C:\e.exe
+It runs the file, which can then change everything on this computer.
+
+To open a copy instead, turn on "Offer copies of files opened as admin" in the settings, page Lister.
+<Open as administrator><*Cancel>
+== file runs internet, copies false
+Open a.exe?
+Your rights are not enough to open this file.
+
+Open as administrator, with this program:
+C:\e.exe
+It runs the file, which can then change everything on this computer.
+
+This file was downloaded from the internet. It may run without another warning, so open it only if you trust where it came from.
+
+To open a copy instead, turn on "Offer copies of files opened as admin" in the settings, page Lister.
+<Open as administrator><*Cancel>
+== file runs unknown, copies false
+Open a.exe?
+Your rights are not enough to open this file.
+
+Open as administrator, with this program:
+C:\e.exe
+It runs the file, which can then change everything on this computer.
+
+DuxNav could not find out whether this file was downloaded from the internet. It may run without another warning.
+
+To open a copy instead, turn on "Offer copies of files opened as admin" in the settings, page Lister.
+<Open as administrator><*Cancel>
+== file none, copies false
+Cannot open a.exe
+Programs cannot read this file with your rights, and it cannot be opened as administrator: its file type passes more parameters than this question can show.
+
+To open a copy instead, turn on "Offer copies of files opened as admin" in the settings, page Lister.
+<*OK>
+== file, copies true
+Open a.exe?
+Your rights are not enough to open this file.
+
+Open a copy (1.5 KB):
+The copy is read-only, the original stays as it is. All your programs can read the copy until DuxNav exits.
+
+Open as administrator, with this program:
+C:\e.exe
+It can then change the file and everything else on this computer.
+<*Open a copy><Open as administrator><Cancel>
+== file params, copies true
+Open a.exe?
+Your rights are not enough to open this file.
+
+Open a copy (1.5 KB):
+The copy is read-only, the original stays as it is. All your programs can read the copy until DuxNav exits.
+
+Open as administrator, with this program:
+C:\e.exe
+Its file type passes these parameters:
+-p a.exe
+It can then change the file and everything else on this computer.
+<*Open a copy><Open as administrator><Cancel>
+== file runs, copies true
+Open a.exe?
+Your rights are not enough to open this file.
+
+Open a copy (1.5 KB):
+The copy is read-only, the original stays as it is. All your programs can read the copy until DuxNav exits. Opening the copy runs it with your rights.
+
+Open as administrator, with this program:
+C:\e.exe
+It runs the file, which can then change everything on this computer.
+<*Open a copy><Open as administrator><Cancel>
+== file runs internet, copies true
+Open a.exe?
+Your rights are not enough to open this file.
+
+Open a copy (1.5 KB):
+The copy is read-only, the original stays as it is. All your programs can read the copy until DuxNav exits. Opening the copy runs it with your rights.
+
+Open as administrator, with this program:
+C:\e.exe
+It runs the file, which can then change everything on this computer.
+
+This file was downloaded from the internet. It may run without another warning, so open it only if you trust where it came from.
+<*Open a copy><Open as administrator><Cancel>
+== file runs unknown, copies true
+Open a.exe?
+Your rights are not enough to open this file.
+
+Open a copy (1.5 KB):
+The copy is read-only, the original stays as it is. All your programs can read the copy until DuxNav exits. Opening the copy runs it with your rights.
+
+Open as administrator, with this program:
+C:\e.exe
+It runs the file, which can then change everything on this computer.
+
+DuxNav could not find out whether this file was downloaded from the internet. It may run without another warning.
+<*Open a copy><Open as administrator><Cancel>
+== file none, copies true
+Open a.exe?
+Your rights are not enough to open this file.
+
+Open a copy (1.5 KB):
+The copy is read-only, the original stays as it is. All your programs can read the copy until DuxNav exits.
+
+It cannot be opened as administrator: its file type passes more parameters than this question can show.
+<*Open a copy><Cancel>
+== grant folder
+Grant permanent access?
+C:\in
+
+Your account gets the permanent right to read this folder and everything that inherits its access rights, and to run programs there. All programs you run get it too.
+
+For folders of the system, "Open as admin" is the better choice: it changes no rights. Undo takes the right back while DuxNav runs and this is among its last 20 jobs, later the Security page of the Windows properties does.
+<Grant access><*Cancel>
+== grant folder elsewhere
+Grant permanent access?
+C:\in
+
+The folder really lies here, and its access rights change there:
+D:\in
+
+Your account gets the permanent right to read this folder and everything that inherits its access rights, and to run programs there. All programs you run get it too.
+
+For folders of the system, "Open as admin" is the better choice: it changes no rights. Undo takes the right back while DuxNav runs and this is among its last 20 jobs, later the Security page of the Windows properties does.
+<Grant access><*Cancel>
+== grant drive
+Grant permanent access?
+C:\
+
+This is not a single folder: the right holds for the whole drive or share, wherever it is inherited.
+
+Your account gets the permanent right to read this whole drive or share and everything that inherits its access rights, and to run programs there. All programs you run get it too.
+
+For folders of the system, "Open as admin" is the better choice: it changes no rights. Undo takes the right back while DuxNav runs and this is among its last 20 jobs, later the Security page of the Windows properties does.
+<Grant access><*Cancel>
+== grant drive elsewhere
+Grant permanent access?
+C:\in
+
+The folder really lies here, and its access rights change there:
+D:\
+
+This is not a single folder: the right holds for the whole drive or share, wherever it is inherited.
+
+Your account gets the permanent right to read this whole drive or share and everything that inherits its access rights, and to run programs there. All programs you run get it too.
+
+For folders of the system, "Open as admin" is the better choice: it changes no rights. Undo takes the right back while DuxNav runs and this is among its last 20 jobs, later the Security page of the Windows properties does.
+<Grant access><*Cancel>

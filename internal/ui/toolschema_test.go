@@ -34,7 +34,7 @@ func toolbarsOf(t *testing.T, tbs ...any) string {
 
 // toolbarsProblems returns what DuxNav reports when it reads data as
 // toolbars.json.
-func toolbarsProblems(t *testing.T, data string) []string {
+func toolbarsProblems(t *testing.T, data string) []error {
 	t.Helper()
 	useToolbarsFile(t, data)
 	_, _, ps := loadToolbars()

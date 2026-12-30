@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"path/filepath"
@@ -20,6 +19,7 @@ import (
 	"gioui.org/widget/material"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/widget"
@@ -86,6 +86,7 @@ type jobView struct {
 type jobRowBtn struct {
 	c     *widget.Button
 	label string
+	alt   string // another label it may have: the button is wide enough for both
 	on    bool
 	press func()
 }
@@ -96,18 +97,18 @@ func (v *jobView) rowButtons(q *job.Queue, i job.Info) []jobRowBtn {
 	if i.State.Finished() {
 		var b []jobRowBtn
 		if canRetry(i) {
-			b = append(b, jobRowBtn{&v.retryBtn, "Retry failed", true, func() { v.retry = true; logJobButton("RETRY", i.ID) }})
+			b = append(b, jobRowBtn{c: &v.retryBtn, label: i18n.T("Retry failed"), on: true, press: func() { v.retry = true; logJobButton("RETRY", i.ID) }})
 		}
-		return append(b, jobRowBtn{&v.close, "Close", true, func() { v.closed = true }})
+		return append(b, jobRowBtn{c: &v.close, label: i18n.T("Close"), on: true, press: func() { v.closed = true }})
 	}
-	pause, press := "Pause", func() { q.Pause(i.ID); logJobButton("PAUSE", i.ID) }
+	pause, other, press := i18n.T("Pause"), i18n.T("Resume"), func() { q.Pause(i.ID); logJobButton("PAUSE", i.ID) }
 	if i.Paused {
-		pause, press = "Resume", func() { q.Resume(i.ID); logJobButton("RESUME", i.ID) }
+		pause, other, press = other, pause, func() { q.Resume(i.ID); logJobButton("RESUME", i.ID) }
 	}
 	return []jobRowBtn{
-		{&v.skip, "Skip", canSkip(i), func() { q.Skip(i.ID); logJobButton("SKIP", i.ID) }},
-		{&v.pause, pause, jobActive(i), press},
-		{&v.abort, "Abort", jobActive(i), func() { q.Cancel(i.ID); logJobButton("ABORT", i.ID) }},
+		{c: &v.skip, label: i18n.T("Skip"), on: canSkip(i), press: func() { q.Skip(i.ID); logJobButton("SKIP", i.ID) }},
+		{c: &v.pause, label: pause, alt: other, on: jobActive(i), press: press},
+		{c: &v.abort, label: i18n.T("Abort"), on: jobActive(i), press: func() { q.Cancel(i.ID); logJobButton("ABORT", i.ID) }},
 	}
 }
 
@@ -336,7 +337,7 @@ func (v *jobView) Layout(gtx layout.Context, th *theme.Theme, q *job.Queue, i jo
 func (v *jobView) layoutTabs(gtx layout.Context, th *theme.Theme, errs, queued, h int) {
 	w := gtx.Constraints.Max.X
 	theme.Fill(gtx, th.Bar, image.Pt(w, h))
-	labels := [tabCount]string{"Progress", fmt.Sprintf("Errors (%d)", errs), fmt.Sprintf("Queue (%d)", queued)}
+	labels := [tabCount]string{i18n.T("Progress"), i18n.Tf("Errors (%d)", errs), i18n.Tf("Queue (%d)", queued)}
 	x := 0
 	for k, l := range labels {
 		if k == tabErrors && errs == 0 {
@@ -383,7 +384,8 @@ func (v *jobView) layoutProgress(gtx layout.Context, th *theme.Theme, i job.Info
 	m := gtx.Dp(8) // outer margin
 	barH := gtx.Dp(14)
 	w := max(size.X-2*m, 0)
-	labelW := jobLabelWidth(gtx, th)
+	fromLabel, toLabel := i18n.T("From:"), i18n.T("To:")
+	labelW := textsWidth(gtx, th, fromLabel, toLabel)
 
 	at := func(x, y int, sz image.Point, f func(gtx layout.Context)) {
 		st := op.Offset(image.Pt(x, y)).Push(gtx.Ops)
@@ -406,18 +408,19 @@ func (v *jobView) layoutProgress(gtx layout.Context, th *theme.Theme, i job.Info
 
 	y := m
 	from, to := jobFromTo(i.Spec)
-	textAt(m, y, labelW, "From:", text.Start, th.FgDim)
+	textAt(m, y, labelW, fromLabel, text.Start, th.FgDim)
 	textAt(m+labelW, y, w-labelW, from, text.Start, th.Fg)
 	y += rh
 	if to != "" {
-		textAt(m, y, labelW, "To:", text.Start, th.FgDim)
+		textAt(m, y, labelW, toLabel, text.Start, th.FgDim)
 		textAt(m+labelW, y, w-labelW, to, text.Start, th.Fg)
 	}
 	y += rh + gtx.Dp(10)
 
 	// Current item.
-	itemW := th.TextWidth(gtx, "Current item:")
-	textAt(m, y, itemW, "Current item:", text.Start, th.FgDim)
+	itemLabel := i18n.T("Current item:")
+	itemW := th.TextWidth(gtx, itemLabel)
+	textAt(m, y, itemW, itemLabel, text.Start, th.FgDim)
 	textAt(m+itemW, y, w-itemW, filepath.Base(i.Current), text.Start, th.Fg)
 	y += rh
 	// The bar stays between two files and for folders and other items
@@ -464,7 +467,6 @@ func (v *jobView) layoutButtons(gtx layout.Context, th *theme.Theme, i job.Info)
 	size := gtx.Constraints.Max
 	m := gtx.Dp(8)
 	bh := gtx.Dp(th.BarHeight)
-	bw := gtx.Dp(90)
 	by := size.Y - bh - m
 	at := func(x, y int, sz image.Point, f func(gtx layout.Context)) {
 		st := op.Offset(image.Pt(x, y)).Push(gtx.Ops)
@@ -477,13 +479,14 @@ func (v *jobView) layoutButtons(gtx layout.Context, th *theme.Theme, i job.Info)
 	// Left aligned, the last one (Close, Abort) at the right.
 	x := m
 	for k, b := range v.bottom {
-		w := bw
+		w := gtx.Dp(90)
 		if b.c == &v.retryBtn {
 			w = gtx.Dp(110)
 		}
+		w = max(w, textsWidth(gtx, th, b.label, b.alt))
 		bx := x
 		if k == len(v.bottom)-1 {
-			bx = size.X - m - bw
+			bx = size.X - m - w
 		}
 		at(bx, by, image.Pt(w, bh), func(gtx layout.Context) {
 			jobButtonSel(gtx, th, b.c, "", b.label, b.on, k == v.btnSel)
@@ -492,8 +495,8 @@ func (v *jobView) layoutButtons(gtx layout.Context, th *theme.Theme, i job.Info)
 	}
 }
 
-// layoutErrors draws the errors of the job, the message above the path,
-// and the button row.
+// layoutErrors draws the errors of the job, the message above the path, both
+// wrapped, and the button row.
 func (v *jobView) layoutErrors(gtx layout.Context, th *theme.Theme, i job.Info) {
 	size := gtx.Constraints.Max
 	m := gtx.Dp(8)
@@ -506,17 +509,9 @@ func (v *jobView) layoutErrors(gtx layout.Context, th *theme.Theme, i job.Info) 
 	material.List(th.Theme, &v.errList).Layout(lgtx, len(i.Errors), func(gtx layout.Context, k int) layout.Dimensions {
 		e := i.Errors[k]
 		w := gtx.Constraints.Max.X
-		msg := e.Message() + errorNote(e)
-		row := func(y int, s string, c color.NRGBA) {
-			st := op.Offset(image.Pt(m, y)).Push(gtx.Ops)
-			cgtx := gtx
-			cgtx.Constraints = layout.Exact(image.Pt(max(w-2*m, 0), rh))
-			th.Text(cgtx, s, text.Start, c)
-			st.Pop()
-		}
-		row(0, msg, th.Error)
-		row(rh, e.Path, th.Fg)
-		return layout.Dimensions{Size: image.Pt(w, 2*rh+rh/2)}
+		h := wrapRows(gtx, th, m, 0, w-2*m, errorLine(e), th.Error)
+		h += wrapRows(gtx, th, m, h, w-2*m, e.Path, th.Fg)
+		return layout.Dimensions{Size: image.Pt(w, h+rh/2)}
 	})
 	st.Pop()
 	v.layoutButtons(gtx, th, i)
@@ -656,7 +651,7 @@ func layoutGraph(gtx layout.Context, th *theme.Theme, i job.Info) {
 		st := op.Offset(image.Pt(0, y)).Push(gtx.Ops)
 		theme.Fill(gtx, th.FgDim, image.Pt(size.X, 1))
 		st.Pop()
-		label(y-rh, app.FormatSize(int64(avg))+"/s average", text.Start)
+		label(y-rh, i18n.Tf("%s/s average", app.FormatSize(int64(avg))), text.Start)
 	}
 	if i.Rate > 0 && i.State == job.Running {
 		label(int(yOf(float32(i.Rate)))-rh, app.FormatSize(int64(i.Rate))+"/s", text.End)

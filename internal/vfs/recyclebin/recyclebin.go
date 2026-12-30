@@ -103,7 +103,7 @@ func ReadInfo(path string) (Info, error) {
 	return ParseInfo(b)
 }
 
-var errBadInfo = errors.New("not a recycle bin record")
+var errBadInfo = errors.New("not a recycle bin record") //i18n:skip never shown: the item goes without its record
 
 // ParseInfo decodes a record: version 1 (Windows Vista to 8) has the path in
 // 260 UTF-16 units, version 2 (Windows 10 on) with its length before it.

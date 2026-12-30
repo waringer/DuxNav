@@ -12,9 +12,12 @@
 package command
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // Arg is one argument of a call. Key is the upper-cased name of a KEY=value
@@ -37,19 +40,40 @@ type Call struct {
 // in runes; 0 if it is about the line as a whole).
 type Error struct {
 	Col int
-	Msg string
+	Err error
 }
 
 func (e *Error) Error() string {
 	if e.Col > 0 {
-		return fmt.Sprintf("%s at %d", e.Msg, e.Col)
+		return fmt.Sprintf("%v at %d", e.Err, e.Col)
 	}
-	return e.Msg
+	return e.Err.Error()
+}
+
+func (e *Error) Unwrap() error { return e.Err }
+
+// ErrText is the text in the language of the interface. A mistake in the
+// line is told in English, as the names of the commands are, and then as a
+// whole; what only does not hold where the line runs is translated
+// (i18n.Errorf).
+func (e *Error) ErrText() string {
+	if _, _, ok := i18n.Parts(e.Err); !ok {
+		return e.Error()
+	}
+	if e.Col > 0 {
+		return i18n.Tf("%v at %d", e.Err, e.Col)
+	}
+	return i18n.ErrText(e.Err)
 }
 
 // errAt returns an Error for byte offset pos of line.
 func errAt(line string, pos int, format string, a ...any) *Error {
-	return &Error{Col: utf8.RuneCountInString(line[:pos]) + 1, Msg: fmt.Sprintf(format, a...)}
+	return atPos(line, pos, fmt.Errorf(format, a...))
+}
+
+// atPos returns err as an Error for byte offset pos of line.
+func atPos(line string, pos int, err error) *Error {
+	return &Error{Col: utf8.RuneCountInString(line[:pos]) + 1, Err: err}
 }
 
 // token is one whitespace-separated word of a line, quotes removed.
@@ -153,7 +177,7 @@ func Parse(line string) (Call, error) {
 		return Call{}, err
 	}
 	if len(toks) == 0 {
-		return Call{}, &Error{Msg: "empty command"}
+		return Call{}, &Error{Err: errors.New("empty command")}
 	}
 	name := toks[0]
 	if name.quoted || !isIdent(name.text) {

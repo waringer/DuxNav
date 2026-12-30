@@ -16,6 +16,6 @@ var envPprof pprofsrv.Server
 // are shown in a message box; DuxNav runs on without the server.
 func startPprof(addr string) {
 	if err := envPprof.Start(addr); err != nil {
-		go instance.Alert(fmt.Sprintf("%s: %v", pprofsrv.Env, err))
+		go instance.Alert(fmt.Sprintf("%s: %v", pprofsrv.Env, err)) //i18n:skip the settings with the language are not loaded yet
 	}
 }

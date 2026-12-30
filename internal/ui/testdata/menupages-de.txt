@@ -1,0 +1,1768 @@
+== toolbars
+
+29 Einträge werden wegen Fehlern ausgelassen (Art „Fehler“).
+Filter:
+52 von 162 Einträgen
+Name | Toolbar 4
+Ausrichtung | rechts in ihrer Zeile
+Abstand | 9 dp vom rechten Rand
+Knöpfe | Standard (Tools), folgt Updates von DuxNav
+Name | Art | Befehl | Icon
+unbekanntes Feld „extra“ | Fehler
+Main | Toolbar
+One | Knopf | Copy | tabler:copy
+Trennlinie
+Sub | Menüknopf
+Here | Eintrag | Go UP
+Trennlinie
+More | Untermenü
+Deep | Eintrag | Go BACK
+Split | Knopf mit Menü | Go UP (+1)
+Var | Eintrag | Go UP
+E1 | Fehler
+Go UP | Fehler | Go UP
+E3 | Fehler | Go UP | tabler:nope
+E4 | Fehler | Go UP | shell:
+E5 | Fehler | Go UP | x
+E6 | Fehler
+E7 | Fehler | Go UP (+1)
+E8 | Fehler
+E9 | Fehler | Go UP (+1)
+E10 | Fehler | Foo
+E11 | Fehler | Go UP
+Go UP
+E12 | Fehler
+E13 | Fehler
+E14 | Fehler
+E15 | Fehler
+Go UP | Eintrag | Go UP
+E16 | Fehler
+a | Untermenü | Go UP
+E17 | Fehler
+a | Eintrag
+E18 | Fehler
+a | Untermenü
+c | Eintrag | Go UP
+E19 | Fehler
+a | Untermenü
+b | Eintrag | Foo
+E20 | Fehler
+Trennlinie | Eintrag
+E21 | Fehler
+Files | Toolbar (ausgeblendet, gleiche Zeile)
+X | Knopf | Go UP
+Low | Toolbar (unten)
+Toolbar 4 | Toolbar (rechts)
+Empty | Toolbar
+Toolbar 6 | Fehler
+Toolbar 7 | Fehler
+Toolbar 8 | Fehler
+Toolbar 9 | Fehler
+Toolbar 10 | Fehler
+Toolbar 11 | Fehler
+Toolbar 12 | Fehler
+
+== toolbars row 0 ""
+
+Fehler | unbekanntes Feld „extra“
+
+== toolbars row 1 ""
+
+Name | Main
+
+== toolbars row 2 "One"
+
+Text | One
+Icon | tabler:copy
+Tooltip | Copy it
+Befehl | Copy
+
+== toolbars row 3 ""
+
+
+
+== toolbars row 4 "Sub"
+
+Text | Sub
+
+== toolbars row 5 "Here"
+
+Text | Here
+Befehl | Go UP
+
+== toolbars row 6 ""
+
+
+
+== toolbars row 7 "More"
+
+Text | More
+
+== toolbars row 8 "Deep"
+
+Text | Deep
+Befehl | Go BACK
+
+== toolbars row 9 "Split"
+
+Text | Split
+Befehl | Go UP
+Go BACK
+
+== toolbars row 10 "Var"
+
+Text | Var
+Befehl | Go UP
+
+== toolbars row 11 "E1"
+
+Text | E1
+Fehler | kein Befehl und kein Menü
+
+== toolbars row 12 ""
+
+Befehl | Go UP
+Fehler | braucht einen Text oder ein Icon
+
+== toolbars row 13 "E3"
+
+Text | E3
+Icon | tabler:nope
+Befehl | Go UP
+Fehler | unbekanntes Icon „tabler:nope“
+
+== toolbars row 14 "E4"
+
+Text | E4
+Icon | shell:
+Befehl | Go UP
+Fehler | Icon „shell:“ nennt keine Datei und keinen Ordner
+
+== toolbars row 15 "E5"
+
+Text | E5
+Icon | x
+Befehl | Go UP
+Fehler | Icon „x“ ist weder tabler:<Name> noch shell:<Pfad> noch <Datei>,<Index>
+
+== toolbars row 16 "E6"
+
+Text | E6
+Fehler | kein Befehl
+
+== toolbars row 17 "E7"
+
+Text | E7
+Befehl | Go UP
+Fehler | Zeile 2: leer
+
+== toolbars row 18 "E8"
+
+Text | E8
+Befehl
+Fehler | kein Befehl
+
+== toolbars row 19 "E9"
+
+Text | E9
+Befehl | Go UP
+Foo
+Fehler | Zeile 2: unknown command "Foo" at 1
+
+== toolbars row 20 "E10"
+
+Text | E10
+Befehl | Foo
+Fehler | unknown command "Foo" at 1
+
+== toolbars row 21 "E11"
+
+Text | E11
+Befehl | Go UP
+Go UP
+Fehler | nur eine Befehlszeile; für mehrere eine Liste verwenden
+
+== toolbars row 22 "E12"
+
+In der Datei | {"text": "E12", "command": 3}
+Fehler | command ist weder ein Text noch eine Liste von Texten
+
+== toolbars row 23 "E13"
+
+Text | E13
+Fehler | eine Trennlinie hat keine weiteren Felder
+
+== toolbars row 24 "E14"
+
+Text | E14
+Fehler | leeres Menü
+
+== toolbars row 25 "E15"
+
+Text | E15
+Fehler | Eintrag 1 (Go UP): braucht einen Text
+
+== toolbars row 26 ""
+
+Befehl | Go UP
+Fehler | Eintrag 1 (Go UP): braucht einen Text
+
+== toolbars row 27 "E16"
+
+Text | E16
+Fehler | Eintrag 1 (a): ein Befehl oder ein Menü, nicht beides
+
+== toolbars row 28 "a"
+
+Text | a
+Befehl | Go UP
+Fehler | Eintrag 1 (a): ein Befehl oder ein Menü, nicht beides
+
+== toolbars row 29 "E17"
+
+Text | E17
+Fehler | Eintrag 1 (a): kein Befehl und kein Menü
+
+== toolbars row 30 "a"
+
+Text | a
+Fehler | Eintrag 1 (a): kein Befehl und kein Menü
+
+== toolbars row 31 "E18"
+
+Text | E18
+Fehler | Eintrag 1 (a): ein Untermenü hat keinen Tooltip
+
+== toolbars row 32 "a"
+
+Text | a
+Tooltip | b
+Fehler | Eintrag 1 (a): ein Untermenü hat keinen Tooltip
+
+== toolbars row 33 "c"
+
+Text | c
+Befehl | Go UP
+
+== toolbars row 34 "E19"
+
+Text | E19
+Fehler | Eintrag 1 (a): Eintrag 1 (b): unknown command "Foo" at 1
+
+== toolbars row 35 "a"
+
+Text | a
+
+== toolbars row 36 "b"
+
+Text | b
+Befehl | Foo
+Fehler | Eintrag 1 (a): Eintrag 1 (b): unknown command "Foo" at 1
+
+== toolbars row 37 "E20"
+
+Text | E20
+Fehler | Eintrag 1 (Trennlinie): braucht einen Text
+
+== toolbars row 38 ""
+
+Fehler | Eintrag 1 (Trennlinie): braucht einen Text
+
+== toolbars row 39 "E21"
+
+In der Datei | {"text": "E21", "colour": 1}
+Fehler | json: unknown field "colour"
+
+== toolbars row 40 ""
+
+Name | Files
+Ausgeblendet | ja: wird im Fenster nicht angezeigt
+Zeile | wie die Toolbar davor
+Knöpfe | geändert; „Auf Standard zurücksetzen“ holt die Knöpfe des Standards zurück
+
+== toolbars row 41 "X"
+
+Text | X
+Befehl | Go UP
+
+== toolbars row 42 ""
+
+Name | Low
+Position | unten im Fenster
+Zeile | wie die Toolbar davor: davor steht keine an derselben Position, deshalb eine eigene Zeile
+Abstand | 7 dp vom linken Rand
+Knöpfe | Standard (View), folgt Updates von DuxNav
+
+== toolbars row 43 ""
+
+Name | Toolbar 4
+Ausrichtung | rechts in ihrer Zeile
+Abstand | 9 dp vom rechten Rand
+Knöpfe | Standard (Tools), folgt Updates von DuxNav
+
+== toolbars row 44 ""
+
+Name | Empty
+
+== toolbars row 45 ""
+
+In der Datei | {"name": 3}
+Fehler | json: cannot unmarshal number into Go struct field .name of type string
+
+== toolbars row 46 ""
+
+In der Datei | {"offset": -1}
+Fehler | offset muss eine ganze Zahl von 0 bis 10000 sein
+
+== toolbars row 47 ""
+
+In der Datei | {"row": "x"}
+Fehler | row muss "same" oder "new" sein
+
+== toolbars row 48 ""
+
+In der Datei | {"align": "x"}
+Fehler | align muss "left" oder "right" sein
+
+== toolbars row 49 ""
+
+In der Datei | {"position": "x"}
+Fehler | position muss "top" oder "bottom" sein
+
+== toolbars row 50 ""
+
+In der Datei | {"default": "foo"}
+Fehler | unbekannte Standard-Toolbar „foo“ (files, view, tools)
+
+== toolbars row 51 ""
+
+In der Datei | {"default": "files", "buttons": []}
+Fehler | default oder buttons, nicht beides
+
+== menu of Main
+
+Neu | Einfg
+> Toolbar | 
+> Knopf | 
+> Menüknopf | 
+> Trennlinie | 
+> Eintrag | 
+> Untermenü | 
+>  | 
+> Standard-Toolbar | 
+> > Files | 
+> > View | 
+> > Tools | 
+ | 
+Bearbeiten | F2
+Nach oben | Alt+Oben
+Nach unten | Alt+Unten
+Duplizieren | 
+Entfernen | Entf
+Angezeigt | 
+Position | 
+> Oben | 
+> Unten | 
+Gleiche Zeile | 
+Ausrichtung | 
+> Links | 
+> Rechts | 
+ | 
+Auf Standard zurücksetzen | 
+Alle Toolbars zurücksetzen… | 
+ | 
+Zuklappen | 
+Alle zuklappen | 
+Alle aufklappen | 
+ | 
+Befehle | Strg+L
+
+== menu of Files
+
+Neu | Einfg
+> Toolbar | 
+> Knopf | 
+> Menüknopf | 
+> Trennlinie | 
+> Eintrag | 
+> Untermenü | 
+>  | 
+> Standard-Toolbar | 
+> > Files | 
+> > View | 
+> > Tools | 
+ | 
+Bearbeiten | F2
+Nach oben | Alt+Oben
+Nach unten | Alt+Unten
+Duplizieren | 
+Entfernen | Entf
+Angezeigt | 
+Position | 
+> Oben | 
+> Unten | 
+Gleiche Zeile | 
+Ausrichtung | 
+> Links | 
+> Rechts | 
+ | 
+Auf Standard zurücksetzen | 
+Alle Toolbars zurücksetzen… | 
+ | 
+Zuklappen | 
+Alle zuklappen | 
+Alle aufklappen | 
+ | 
+Befehle | Strg+L
+
+== menu of One
+
+Neu | Einfg
+> Toolbar | 
+> Knopf | 
+> Menüknopf | 
+> Trennlinie | 
+> Eintrag | 
+> Untermenü | 
+>  | 
+> Standard-Toolbar | 
+> > Files | 
+> > View | 
+> > Tools | 
+ | 
+Bearbeiten | F2
+Nach oben | Alt+Oben
+Nach unten | Alt+Unten
+Duplizieren | 
+Entfernen | Entf
+Angezeigt | 
+Position | 
+> Oben | 
+> Unten | 
+Gleiche Zeile | 
+Ausrichtung | 
+> Links | 
+> Rechts | 
+ | 
+Auf Standard zurücksetzen | 
+Alle Toolbars zurücksetzen… | 
+ | 
+Zuklappen | 
+Alle zuklappen | 
+Alle aufklappen | 
+ | 
+Befehle | Strg+L
+
+== menu of Here
+
+Neu | Einfg
+> Toolbar | 
+> Knopf | 
+> Menüknopf | 
+> Trennlinie | 
+> Eintrag | 
+> Untermenü | 
+>  | 
+> Standard-Toolbar | 
+> > Files | 
+> > View | 
+> > Tools | 
+ | 
+Bearbeiten | F2
+Nach oben | Alt+Oben
+Nach unten | Alt+Unten
+Duplizieren | 
+Entfernen | Entf
+Angezeigt | 
+Position | 
+> Oben | 
+> Unten | 
+Gleiche Zeile | 
+Ausrichtung | 
+> Links | 
+> Rechts | 
+ | 
+Auf Standard zurücksetzen | 
+Alle Toolbars zurücksetzen… | 
+ | 
+Zuklappen | 
+Alle zuklappen | 
+Alle aufklappen | 
+ | 
+Befehle | Strg+L
+
+== menu of a collapsed row
+
+Neu | Einfg
+> Toolbar | 
+> Knopf | 
+> Menüknopf | 
+> Trennlinie | 
+> Eintrag | 
+> Untermenü | 
+>  | 
+> Standard-Toolbar | 
+> > Files | 
+> > View | 
+> > Tools | 
+ | 
+Bearbeiten | F2
+Nach oben | Alt+Oben
+Nach unten | Alt+Unten
+Duplizieren | 
+Entfernen | Entf
+Angezeigt | 
+Position | 
+> Oben | 
+> Unten | 
+Gleiche Zeile | 
+Ausrichtung | 
+> Links | 
+> Rechts | 
+ | 
+Auf Standard zurücksetzen | 
+Alle Toolbars zurücksetzen… | 
+ | 
+Aufklappen | 
+Alle zuklappen | 
+Alle aufklappen | 
+ | 
+Befehle | Strg+L
+
+== free menu
+
+Neu | 
+> Toolbar | 
+> Knopf | 
+> Menüknopf | 
+> Trennlinie | 
+> Eintrag | 
+> Untermenü | 
+>  | 
+> Standard-Toolbar | 
+> > Files | 
+> > View | 
+> > Tools | 
+ | 
+Alle Toolbars zurücksetzen… | 
+ | 
+Alle zuklappen | 
+Alle aufklappen | 
+ | 
+Befehle | Strg+L
+
+== fields of Main
+
+Name
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+
+== fields of One
+
+Text
+Icon
+Tooltip
+Befehl
+...
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+
+== fields of More
+
+Text
+Icon
+...
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+
+== syntax
+
+Go [UP] [BACK] [FORWARD] [REFRESH] [ADMIN] [GRANT] [THISPC] [RECYCLEBIN] [NEWTAB] [BACKGROUND] [OTHER] [MENU] [PATH=<path>] [COUNT=<n>] [<path>…]
+
+== One: Icon <tabler:nope>
+
+Eingabe übernimmt, Esc bricht ab, Strg+Leertaste: Icons, Tab: nächstes Feld
+Text
+Icon
+unbekanntes Icon „tabler:nope“
+Tooltip
+Befehl
+...
+
+== One: Icon <shell:>
+
+Eingabe übernimmt, Esc bricht ab, Strg+Leertaste: Icons, Tab: nächstes Feld
+Text
+Icon
+Icon „shell:“ nennt keine Datei und keinen Ordner
+Tooltip
+Befehl
+...
+
+== One: Icon <x>
+
+Eingabe übernimmt, Esc bricht ab, Strg+Leertaste: Icons, Tab: nächstes Feld
+Text
+Icon
+Icon „x“ ist weder tabler:<Name> noch shell:<Pfad> noch <Datei>,<Index>
+Tooltip
+Befehl
+...
+
+== One: Command <>
+
+Ein Befehl je Zeile. Strg+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Text
+Icon
+Tooltip
+Befehl
+kein Befehl und kein Menü
+...
+
+== One: Command <Foo>
+
+Ein Befehl je Zeile. Strg+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Text
+Icon
+Tooltip
+Befehl
+unknown command "Foo" at 1
+...
+ContextMenu
+Copy
+CreateFolder
+Cursor
+Delete
+
+== One: Command <Go UP
+Foo>
+
+Go [UP] [BACK] [FORWARD] [REFRESH] [ADMIN] [GRANT] [THISPC] [RECYCLEBIN] [NEWTAB] [BACKGROUND] [OTHER] [MENU] [PATH=<path>] [COUNT=<n>] [<path>…]
+Text
+Icon
+Tooltip
+Befehl
+Zeile 2: unknown command "Foo" at 1
+...
+ContextMenu
+Copy
+CreateFolder
+Cursor
+Delete
+
+== Here: Text <>
+
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Text
+ein Menüeintrag braucht einen Text
+Icon
+Tooltip
+Befehl
+...
+
+== new toolbar
+
+29 Einträge werden wegen Fehlern ausgelassen (Art „Fehler“).
+Filter:
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Name
+Name | Art | Befehl | Icon
+unbekanntes Feld „extra“ | Fehler
+Main | Toolbar
+One | Knopf | Copy | tabler:copy
+Trennlinie
+Sub | Menüknopf
+Here | Eintrag | Go UP
+Trennlinie
+More | Untermenü
+Deep | Eintrag | Go BACK
+Split | Knopf mit Menü | Go UP (+1)
+Var | Eintrag | Go UP
+E1 | Fehler
+Go UP | Fehler | Go UP
+E3 | Fehler | Go UP | tabler:nope
+E4 | Fehler | Go UP | shell:
+E5 | Fehler | Go UP | x
+E6 | Fehler
+E7 | Fehler | Go UP (+1)
+E8 | Fehler
+E9 | Fehler | Go UP (+1)
+E10 | Fehler | Foo
+E11 | Fehler | Go UP
+Go UP
+E12 | Fehler
+E13 | Fehler
+E14 | Fehler
+E15 | Fehler
+Go UP | Eintrag | Go UP
+E16 | Fehler
+a | Untermenü | Go UP
+E17 | Fehler
+a | Eintrag
+E18 | Fehler
+a | Untermenü
+c | Eintrag | Go UP
+E19 | Fehler
+a | Untermenü
+b | Eintrag | Foo
+E20 | Fehler
+Trennlinie | Eintrag
+E21 | Fehler
+(neu) | Toolbar
+Files | Toolbar (ausgeblendet, gleiche Zeile)
+X | Knopf | Go UP
+Low | Toolbar (unten)
+Toolbar 5 | Toolbar (rechts)
+Go to | Menüknopf | tabler:home
+This PC | Eintrag | Go THISPC | tabler:device-desktop
+Recycle bin | Eintrag | Go RECYCLEBIN | tabler:trash
+Trennlinie
+Home | Eintrag | Go PATH=~
+AppData | Eintrag | Go PATH=%APPDATA%
+Local AppData | Eintrag | Go PATH=%LOCALAPPDATA%
+Temp | Eintrag | Go PATH=%TEMP%
+ProgramData | Eintrag | Go PATH=%ProgramData%
+Program Files | Eintrag | Go PATH=%ProgramFiles%
+Windows | Eintrag | Go PATH=%SystemRoot%
+Trennlinie
+Favorites… | Eintrag | Favorite MENU | tabler:star
+PowerShell here | Knopf mit Menü | Run PATH=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe DIR={source} | tabler:brand-powershell
+Windows Terminal | Eintrag | Run PATH=wt.exe DIRECT DIR={source} -d .
+Command Prompt | Eintrag | Run PATH=%SystemRoot%\System32\cmd.exe DIR={source} | tabler:terminal-2
+Trennlinie
+PowerShell as administrator | Eintrag | Run PATH=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe ADMIN | tabler:shield
+Command Prompt as administrator | Eintrag | Run PATH=%SystemRoot%\System32\cmd.exe ADMIN | tabler:shield
+Trennlinie
+Explorer | Eintrag | Run PATH=%SystemRoot%\explorer.exe DIR={source} . | tabler:folder
+Notepad | Eintrag | Run PATH=%SystemRoot%\System32\notepad.exe {file} | tabler:notebook
+Command line | Knopf | CommandLine | tabler:terminal-2
+Settings | Knopf mit Menü | Settings | tabler:settings
+Keys and mouse buttons | Eintrag | Keymap | tabler:keyboard
+Toolbars | Eintrag | Toolbars | tabler:tools
+Context menu | Eintrag | Settings PAGE=contextmenu
+Trennlinie
+Light or dark | Eintrag | Settings appearance.theme=dark,light | tabler:palette
+Trennlinie
+About | Eintrag | About | tabler:info-circle
+Empty | Toolbar
+Toolbar 7 | Fehler
+Toolbar 8 | Fehler
+Toolbar 9 | Fehler
+Toolbar 10 | Fehler
+Toolbar 11 | Fehler
+Toolbar 12 | Fehler
+Toolbar 13 | Fehler
+
+== new button
+
+29 Einträge werden wegen Fehlern ausgelassen (Art „Fehler“).
+Filter:
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Text
+Icon
+Tooltip
+Befehl
+Name | Art | Befehl | Icon
+unbekanntes Feld „extra“ | Fehler
+Main | Toolbar
+One | Knopf | Copy | tabler:copy
+Trennlinie
+Sub | Menüknopf
+Here | Eintrag | Go UP
+Trennlinie
+More | Untermenü
+Deep | Eintrag | Go BACK
+(neu) | Knopf
+Split | Knopf mit Menü | Go UP (+1)
+Var | Eintrag | Go UP
+E1 | Fehler
+Go UP | Fehler | Go UP
+E3 | Fehler | Go UP | tabler:nope
+E4 | Fehler | Go UP | shell:
+E5 | Fehler | Go UP | x
+E6 | Fehler
+E7 | Fehler | Go UP (+1)
+E8 | Fehler
+E9 | Fehler | Go UP (+1)
+E10 | Fehler | Foo
+E11 | Fehler | Go UP
+Go UP
+E12 | Fehler
+E13 | Fehler
+E14 | Fehler
+E15 | Fehler
+Go UP | Eintrag | Go UP
+E16 | Fehler
+a | Untermenü | Go UP
+E17 | Fehler
+a | Eintrag
+E18 | Fehler
+a | Untermenü
+c | Eintrag | Go UP
+E19 | Fehler
+a | Untermenü
+b | Eintrag | Foo
+E20 | Fehler
+Trennlinie | Eintrag
+E21 | Fehler
+Files | Toolbar (ausgeblendet, gleiche Zeile)
+X | Knopf | Go UP
+Low | Toolbar (unten)
+Toolbar 4 | Toolbar (rechts)
+Empty | Toolbar
+Toolbar 6 | Fehler
+Toolbar 7 | Fehler
+Toolbar 8 | Fehler
+Toolbar 9 | Fehler
+Toolbar 10 | Fehler
+Toolbar 11 | Fehler
+Toolbar 12 | Fehler
+...
+
+== empty button
+
+Ein Befehl je Zeile. Strg+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Text
+Icon
+Tooltip
+Befehl
+kein Befehl und kein Menü
+...
+
+== button without a command
+
+Ein Befehl je Zeile. Strg+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Text
+Icon
+Tooltip
+Befehl
+kein Befehl und kein Menü
+...
+
+== new menu
+
+29 Einträge werden wegen Fehlern ausgelassen (Art „Fehler“).
+Filter:
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Text
+Icon
+Tooltip
+Befehl
+Text des Eintrags
+Befehl des Eintrags
+Name | Art | Befehl | Icon
+unbekanntes Feld „extra“ | Fehler
+Main | Toolbar
+One | Knopf | Copy | tabler:copy
+Trennlinie
+Sub | Menüknopf
+Here | Eintrag | Go UP
+Trennlinie
+More | Untermenü
+Deep | Eintrag | Go BACK
+(neu) | Menüknopf
+(neu) | Eintrag
+Split | Knopf mit Menü | Go UP (+1)
+Var | Eintrag | Go UP
+E1 | Fehler
+Go UP | Fehler | Go UP
+E3 | Fehler | Go UP | tabler:nope
+E4 | Fehler | Go UP | shell:
+E5 | Fehler | Go UP | x
+E6 | Fehler
+E7 | Fehler | Go UP (+1)
+E8 | Fehler
+E9 | Fehler | Go UP (+1)
+E10 | Fehler | Foo
+E11 | Fehler | Go UP
+Go UP
+E12 | Fehler
+E13 | Fehler
+E14 | Fehler
+E15 | Fehler
+Go UP | Eintrag | Go UP
+E16 | Fehler
+a | Untermenü | Go UP
+E17 | Fehler
+a | Eintrag
+E18 | Fehler
+a | Untermenü
+c | Eintrag | Go UP
+E19 | Fehler
+a | Untermenü
+b | Eintrag | Foo
+E20 | Fehler
+Trennlinie | Eintrag
+E21 | Fehler
+Files | Toolbar (ausgeblendet, gleiche Zeile)
+X | Knopf | Go UP
+Low | Toolbar (unten)
+Toolbar 4 | Toolbar (rechts)
+Empty | Toolbar
+Toolbar 6 | Fehler
+Toolbar 7 | Fehler
+Toolbar 8 | Fehler
+Toolbar 9 | Fehler
+Toolbar 10 | Fehler
+Toolbar 11 | Fehler
+Toolbar 12 | Fehler
+...
+
+== empty menu
+
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Text
+braucht einen Text oder ein Icon
+Icon
+Tooltip
+Befehl
+Text des Eintrags
+Befehl des Eintrags
+...
+
+== new item
+
+29 Einträge werden wegen Fehlern ausgelassen (Art „Fehler“).
+Filter:
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Text
+Icon
+Tooltip
+Befehl
+Name | Art | Befehl | Icon
+unbekanntes Feld „extra“ | Fehler
+Main | Toolbar
+One | Knopf | Copy | tabler:copy
+Trennlinie
+Sub | Menüknopf
+Here | Eintrag | Go UP
+(neu) | Eintrag
+Trennlinie
+More | Untermenü
+Deep | Eintrag | Go BACK
+Split | Knopf mit Menü | Go UP (+1)
+Var | Eintrag | Go UP
+E1 | Fehler
+Go UP | Fehler | Go UP
+E3 | Fehler | Go UP | tabler:nope
+E4 | Fehler | Go UP | shell:
+E5 | Fehler | Go UP | x
+E6 | Fehler
+E7 | Fehler | Go UP (+1)
+E8 | Fehler
+E9 | Fehler | Go UP (+1)
+E10 | Fehler | Foo
+E11 | Fehler | Go UP
+Go UP
+E12 | Fehler
+E13 | Fehler
+E14 | Fehler
+E15 | Fehler
+Go UP | Eintrag | Go UP
+E16 | Fehler
+a | Untermenü | Go UP
+E17 | Fehler
+a | Eintrag
+E18 | Fehler
+a | Untermenü
+c | Eintrag | Go UP
+E19 | Fehler
+a | Untermenü
+b | Eintrag | Foo
+E20 | Fehler
+Trennlinie | Eintrag
+E21 | Fehler
+Files | Toolbar (ausgeblendet, gleiche Zeile)
+X | Knopf | Go UP
+Low | Toolbar (unten)
+Toolbar 4 | Toolbar (rechts)
+Empty | Toolbar
+Toolbar 6 | Fehler
+Toolbar 7 | Fehler
+Toolbar 8 | Fehler
+Toolbar 9 | Fehler
+Toolbar 10 | Fehler
+Toolbar 11 | Fehler
+Toolbar 12 | Fehler
+...
+
+== empty item
+
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Text
+braucht einen Text
+Icon
+Tooltip
+Befehl
+...
+
+== new submenu
+
+29 Einträge werden wegen Fehlern ausgelassen (Art „Fehler“).
+Filter:
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Text
+Icon
+Text des Eintrags
+Befehl des Eintrags
+Name | Art | Befehl | Icon
+unbekanntes Feld „extra“ | Fehler
+Main | Toolbar
+One | Knopf | Copy | tabler:copy
+Trennlinie
+Sub | Menüknopf
+Here | Eintrag | Go UP
+(neu) | Untermenü
+(neu) | Eintrag
+Trennlinie
+More | Untermenü
+Deep | Eintrag | Go BACK
+Split | Knopf mit Menü | Go UP (+1)
+Var | Eintrag | Go UP
+E1 | Fehler
+Go UP | Fehler | Go UP
+E3 | Fehler | Go UP | tabler:nope
+E4 | Fehler | Go UP | shell:
+E5 | Fehler | Go UP | x
+E6 | Fehler
+E7 | Fehler | Go UP (+1)
+E8 | Fehler
+E9 | Fehler | Go UP (+1)
+E10 | Fehler | Foo
+E11 | Fehler | Go UP
+Go UP
+E12 | Fehler
+E13 | Fehler
+E14 | Fehler
+E15 | Fehler
+Go UP | Eintrag | Go UP
+E16 | Fehler
+a | Untermenü | Go UP
+E17 | Fehler
+a | Eintrag
+E18 | Fehler
+a | Untermenü
+c | Eintrag | Go UP
+E19 | Fehler
+a | Untermenü
+b | Eintrag | Foo
+E20 | Fehler
+Trennlinie | Eintrag
+E21 | Fehler
+Files | Toolbar (ausgeblendet, gleiche Zeile)
+X | Knopf | Go UP
+Low | Toolbar (unten)
+Toolbar 4 | Toolbar (rechts)
+Empty | Toolbar
+Toolbar 6 | Fehler
+Toolbar 7 | Fehler
+Toolbar 8 | Fehler
+Toolbar 9 | Fehler
+Toolbar 10 | Fehler
+Toolbar 11 | Fehler
+Toolbar 12 | Fehler
+...
+
+== empty submenu
+
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Text
+braucht einen Text
+Icon
+Text des Eintrags
+Befehl des Eintrags
+...
+
+== up
+
+Steht schon ganz oben.
+
+== down
+
+Steht schon ganz unten.
+
+== last item
+
+Der letzte Eintrag eines Menüs lässt sich nicht entfernen; entferne das Menü.
+
+== duplicate toolbar
+
+Duplizieren geht nur mit Knöpfen und Menüeinträgen, nicht mit Toolbars.
+
+== reset
+
+Nur die Standard-Toolbars (Files, View, Tools) lassen sich zurücksetzen.
+
+== restore
+
+Eine Toolbar mit diesem Namen gibt es schon; setze sie stattdessen zurück.
+
+== separator
+
+Eine Trennlinie hat keine Felder.
+
+== edit an unreadable one
+
+Dieser Eintrag kann nicht gelesen werden; bitte in toolbars.json korrigieren.
+
+== unknown field
+
+Bitte in toolbars.json korrigieren.
+
+== item without a menu
+
+Einträge gehören in das Menü eines Knopfs.
+
+== button without a toolbar
+
+Knöpfe gehören in eine Toolbar.
+
+== remove Sub
+Toolbars
+Menü „Sub“ mit 3 Einträgen entfernen?
+<Entfernen><*Abbrechen>
+== remove More
+Toolbars
+Menü „More“ mit 1 Eintrag entfernen?
+<Entfernen><*Abbrechen>
+== remove Main
+Toolbars
+Toolbar „Main“ mit 25 Knöpfen entfernen?
+<Entfernen><*Abbrechen>
+== remove Files
+Toolbars
+Toolbar „Files“ mit 1 Knopf entfernen?
+<Entfernen><*Abbrechen>
+== reset all
+Toolbars zurücksetzen
+Alle Toolbars durch die Standard-Toolbars (Files, View, Tools) ersetzen?
+Deine eigenen Toolbars und Änderungen gehen verloren. Das lässt sich nicht rückgängig machen.
+<Zurücksetzen><*Abbrechen>
+== drop on toolbars
+
+Knopf hinzufügen | Zum Hinzufügen Alt halten
+Knopf hinzufügen | Zum Hinzufügen Alt halten
+Knopf hinzufügen | Zum Hinzufügen Alt halten
+Knopf hinzufügen | 
+
+== drop a missing file
+Toolbars
+Kein Knopf für GONE:
+GetFileAttributesEx GONE: Das System kann die angegebene Datei nicht finden.
+<*OK>
+== commands
+
+Befehle
+Filter:
+CreateFolder [NAME=<text>]
+1 von 390 Zeilen
+Befehl
+CreateFolder
+
+== title of the commands
+
+Befehl
+
+== a heading
+
+Befehle
+Filter:
+Backup [SAVE] [RESTORE] [TO=<path>] [FROM=<path>] [ONLY=<text>]
+Dieser Befehl braucht ein Argument; nimm eine der Zeilen darunter.
+Befehl
+Backup
+Backup SAVE
+Backup RESTORE
+Settings
+Settings PAGE=backup
+
+== while editing
+
+Befehle
+Filter:
+CreateFolder [NAME=<text>]
+Nicht, solange ein Eintrag bearbeitet oder hinzugefügt wird.
+Befehl
+CreateFolder
+
+== icon panel
+
+Icon für One
+Pfad zu .ico, .exe, .dll…
+Rückgängig
+Eingebaut
+...
+Standard
+Pfad zu .ico, .exe, .dll…
+
+== no icons
+
+Icon für One
+Rückgängig
+gone
+...
+Datei nicht gefunden: GONE
+Standard
+Pfad zu .ico, .exe, .dll…
+
+== no icons
+
+Icon für One
+Rückgängig
+a.txt
+...
+Keine Icons in a.txt.
+Standard
+Pfad zu .ico, .exe, .dll…
+
+== loading
+
+Icon für One
+Rückgängig
+a.txt
+...
+Wird geladen…
+Standard
+Pfad zu .ico, .exe, .dll…
+
+== icon source
+
+Eingebaut | 
+ | 
+Aus dem Lister | 
+ | 
+
+== icon of a file
+
+y.ico, Icon 3 von 5
+
+== no icon
+
+Kein Icon
+
+== no entry
+
+Icon
+Pfad zu .ico, .exe, .dll…
+Einen Eintrag mit Icon bearbeiten (F2).
+Standard | Rückgängig
+Eingebaut
+...
+Pfad zu .ico, .exe, .dll…
+
+== comments
+
+29 Einträge werden wegen Fehlern ausgelassen (Art „Fehler“).
+toolbars.json enthält Kommentare oder überzählige Kommas; sie gehen verloren, wenn hier etwas geändert wird.
+CONFIG\toolbars.json
+
+== one error
+
+1 Eintrag wird wegen eines Fehlers ausgelassen (Art „Fehler“).
+toolbars.json enthält Kommentare oder überzählige Kommas; sie gehen verloren, wenn hier etwas geändert wird.
+CONFIG\toolbars.json
+
+== kept
+
+toolbars.json kann nicht gelesen werden: why. Die Toolbars bleiben, wie sie waren; Ändern ist aus, bis die Datei wieder lesbar ist.
+
+CONFIG\toolbars.json
+
+== read only
+
+toolbars.json kann nicht gelesen werden; Ändern ist aus.
+
+== edit read only
+
+toolbars.json kann nicht gelesen werden; Ändern ist aus.
+
+== reset all, unreadable
+Toolbars zurücksetzen
+Alle Toolbars durch die Standard-Toolbars (Files, View, Tools) ersetzen?
+Deine eigenen Toolbars und Änderungen gehen verloren. Das lässt sich nicht rückgängig machen.
+
+toolbars.json kann nicht gelesen werden; die Datei wird überschrieben.
+<Zurücksetzen><*Abbrechen>
+== unreadable
+
+toolbars.json kann nicht gelesen werden: why. Die Standard-Toolbars werden angezeigt; Ändern ist aus.
+
+CONFIG\toolbars.json
+
+== no file
+
+29 Einträge werden wegen Fehlern ausgelassen (Art „Fehler“).
+
+Standard-Toolbars (keine toolbars.json)
+
+== reasons
+
+Ein Eintrag kann nicht in sich selbst verschoben werden.
+Der letzte Eintrag eines Menüs kann nicht herausgezogen werden.
+Toolbars gehören zwischen Toolbars.
+Nicht, solange eine Befehlsfolge läuft.
+Nicht, solange ein Eintrag bearbeitet oder hinzugefügt wird.
+toolbars.json kann nicht gelesen werden; Ändern ist aus.
+toolbars.json kann nicht gelesen werden; Ändern ist aus.
+Bitte in toolbars.json korrigieren.
+Steht schon ganz unten.
+Steht schon ganz oben.
+Eine Toolbar mit diesem Namen gibt es schon; setze sie stattdessen zurück.
+Nur die Standard-Toolbars (Files, View, Tools) lassen sich zurücksetzen.
+Knöpfe gehören in eine Toolbar.
+Einträge gehören in das Menü eines Knopfs.
+Dieser Befehl braucht ein Argument; nimm eine der Zeilen darunter.
+Muster gelten nur, wenn „Dateien“ eingeschaltet ist.
+
+== context menu
+
+6 Einträge werden wegen Fehlern ausgelassen (Art „Fehler“).
+Filter:
+13 von 13 Einträgen
+In der Datei | {"x": 1}
+Fehler | unbekanntes Feld „future“
+Name | Art | Für | Befehl | Icon
+unbekanntes Feld „future“ | Fehler
+Git | Untermenü | Ordner
+Log | Eintrag | Go UP
+All | Eintrag | Dateien | Go UP
+Both | Eintrag | Dateien, Ordner | Go UP
+Conv | Eintrag | *.jpg "re:a b", Ordner | Go UP
+None | Eintrag | Nichts | Go UP
+Trennlinie
+Trennlinie | Fehler
+Re | Fehler | re:( | Go UP
+Blank | Fehler | "" | Go UP
+Go UP | Fehler | Dateien | Go UP
+Odd | Fehler
+
+== context menu row 0 ""
+
+In der Datei | {"x": 1}
+Fehler | unbekanntes Feld „future“
+
+== context menu row 1 "Git"
+
+Text | Git
+Für | Ordner
+
+== context menu row 2 "Log"
+
+Text | Log
+Befehl | Go UP
+
+== context menu row 3 "All"
+
+Text | All
+Für | Dateien
+Befehl | Go UP
+
+== context menu row 4 "Both"
+
+Text | Both
+Für | Dateien, Ordner
+Befehl | Go UP
+
+== context menu row 5 "Conv"
+
+Text | Conv
+Für | *.jpg "re:a b", Ordner
+Befehl | Go UP
+
+== context menu row 6 "None"
+
+Text | None
+Für | Nichts
+Befehl | Go UP
+
+== context menu row 7 ""
+
+
+
+== context menu row 8 ""
+
+Fehler | eine Trennlinie hat keine weiteren Felder
+
+== context menu row 9 "Re"
+
+Text | Re
+Für | re:(
+Befehl | Go UP
+Fehler | match: „re:(“: ungültiger regulärer Ausdruck: schließende ) fehlt: `(?i)(`
+
+== context menu row 10 "Blank"
+
+Text | Blank
+Für | ""
+Befehl | Go UP
+Fehler | match: „“: leeres Muster
+
+== context menu row 11 ""
+
+Für | Dateien
+Befehl | Go UP
+Fehler | braucht einen Text
+
+== context menu row 12 "Odd"
+
+In der Datei | {"text": "Odd", "colour": 1}
+Fehler | json: unknown field "colour"
+
+== context menu, menu of a row
+
+Neu | Einfg
+> Eintrag | 
+> Untermenü | 
+> Trennlinie | 
+ | 
+Bearbeiten | F2
+Nach oben | Alt+Oben
+Nach unten | Alt+Unten
+Duplizieren | 
+Entfernen | Entf
+ | 
+Zuklappen | 
+Alle zuklappen | 
+Alle aufklappen | 
+ | 
+Befehle | Strg+L
+
+== context menu, fields of Conv
+
+Text
+Icon
+Tooltip
+Befehl
+Dateien
+für Dateien anzeigen
+Muster
+Ordner
+für Ordner und Laufwerke anzeigen
+...
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+
+== context menu, fields of Git
+
+Text
+Icon
+Dateien
+für Dateien anzeigen
+Muster
+Ordner
+für Ordner und Laufwerke anzeigen
+...
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+
+== Conv: Patterns <re:(>
+
+Muster mit Leerzeichen trennen, mit Leerzeichen darin in Anführungszeichen. Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Text
+Icon
+Tooltip
+Befehl
+Dateien
+für Dateien anzeigen
+Muster
+match: „re:(“: ungültiger regulärer Ausdruck: schließende ) fehlt: `(?i)(`
+Ordner
+für Ordner und Laufwerke anzeigen
+...
+
+== Conv: Patterns <">
+
+Muster mit Leerzeichen trennen, mit Leerzeichen darin in Anführungszeichen. Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Text
+Icon
+Tooltip
+Befehl
+Dateien
+für Dateien anzeigen
+Muster
+Anführungszeichen nicht geschlossen
+Ordner
+für Ordner und Laufwerke anzeigen
+...
+
+== Conv: Patterns <"">
+
+Muster mit Leerzeichen trennen, mit Leerzeichen darin in Anführungszeichen. Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Text
+Icon
+Tooltip
+Befehl
+Dateien
+für Dateien anzeigen
+Muster
+match: „“: leeres Muster
+Ordner
+für Ordner und Laufwerke anzeigen
+...
+
+== empty submenu
+
+6 Einträge werden wegen Fehlern ausgelassen (Art „Fehler“).
+Filter:
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Text
+braucht einen Text
+Icon
+Text des Eintrags
+Befehl des Eintrags
+Name | Art | Für | Befehl | Icon
+unbekanntes Feld „future“ | Fehler
+Git | Untermenü | Ordner
+Menü | Untermenü
+Trennlinie | Eintrag
+Log | Eintrag | Go UP
+All | Eintrag | Dateien | Go UP
+Both | Eintrag | Dateien, Ordner | Go UP
+Conv | Eintrag | *.jpg "re:a b", Ordner | Go UP
+None | Eintrag | Nichts | Go UP
+Trennlinie
+Trennlinie | Fehler
+Re | Fehler | re:( | Go UP
+Blank | Fehler | "" | Go UP
+Go UP | Fehler | Dateien | Go UP
+Odd | Fehler
+...
+
+== context menu, separator
+
+Eine Trennlinie hat keine Felder.
+
+== context menu, unknown field
+
+Bitte in contextmenu.json korrigieren.
+
+== context menu, remove
+Kontextmenü
+Menü „Git“ mit 1 Eintrag entfernen?
+<Entfernen><*Abbrechen>
+== drop on the context menu
+
+Eintrag hinzufügen
+
+== context menu, drop a missing file
+Kontextmenü
+Kein Eintrag für GONE:
+GetFileAttributesEx GONE: Das System kann die angegebene Datei nicht finden.
+<*OK>
+== notice
+
+Der Filter von „Conv“ wurde entfernt.
+
+== context menu, comments
+
+6 Einträge werden wegen Fehlern ausgelassen (Art „Fehler“).
+contextmenu.json enthält Kommentare oder überzählige Kommas; sie gehen verloren, wenn hier etwas geändert wird.
+CONFIG\contextmenu.json
+
+== context menu, one error
+
+1 Eintrag wird wegen eines Fehlers ausgelassen (Art „Fehler“).
+contextmenu.json enthält Kommentare oder überzählige Kommas; sie gehen verloren, wenn hier etwas geändert wird.
+CONFIG\contextmenu.json
+
+== context menu, unreadable
+
+contextmenu.json kann nicht gelesen werden: why. Eigene Einträge werden nicht angezeigt.
+
+CONFIG\contextmenu.json
+
+== context menu, kept
+
+contextmenu.json kann nicht gelesen werden: why. Die eigenen Einträge bleiben, wie sie waren.
+
+CONFIG\contextmenu.json
+
+== context menu, read only
+
+contextmenu.json kann nicht gelesen werden; Ändern ist aus.
+
+== context menu, no file
+
+6 Einträge werden wegen Fehlern ausgelassen (Art „Fehler“).
+
+CONFIG\contextmenu.json (noch nicht angelegt)
+
+== favorites
+
+Filter:
+4 von 4 Einträgen
+Name | beta
+Pfad | ROOT\beta
+Name | Pfad
+alpha | ROOT\alpha
+beta | ROOT\beta
+gone | ROOT\gone
+gamma | ROOT\gamma
+
+== favorites row 0 "alpha"
+
+Name | alpha
+Pfad | ROOT\alpha
+
+== favorites row 1 "beta"
+
+Name | beta
+Pfad | ROOT\beta
+
+== favorites row 2 "gone"
+
+Name | gone
+Pfad | ROOT\gone
+Fehler | Nicht gefunden
+
+== favorites row 3 "gamma"
+
+Name | gamma
+Pfad | ROOT\gamma
+
+== favorites, menu of a row
+
+Neu | Einfg
+> Favorit | 
+ | 
+Bearbeiten | F2
+Nach oben | Alt+Oben
+Nach unten | Alt+Unten
+Duplizieren | 
+Entfernen | Entf
+Öffnen | 
+ | 
+Zuklappen | 
+Alle zuklappen | 
+Alle aufklappen | 
+
+== favorites, free menu
+
+Neu | 
+> Favorit | 
+ | 
+Alle zuklappen | 
+Alle aufklappen | 
+
+== fields of a favorite
+
+Name
+Pfad
+Ordner nicht gefunden; der Favorit bleibt und wird rot angezeigt.
+Icon
+...
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+
+== beta: Path <>
+
+Vollständiger Pfad eines Ordners. ↓ ↑ Vorschläge, Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Name
+Pfad
+Einen Ordner eingeben.
+Icon
+...
+
+== beta: Path <sub>
+
+Vollständiger Pfad eines Ordners. ↓ ↑ Vorschläge, Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Name
+Pfad
+Vollständigen Pfad eingeben.
+Icon
+...
+
+== beta: Path <ROOT\alpha>
+
+Vollständiger Pfad eines Ordners. ↓ ↑ Vorschläge, Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Name
+Pfad
+alpha ist schon ein Favorit.
+Icon
+...
+
+== beta: Icon <tabler:nope>
+
+Eingabe übernimmt, Esc bricht ab, Strg+Leertaste: Icons, Tab: nächstes Feld
+Name
+Pfad
+Icon
+Unbekanntes Icon nope; Strg+Leertaste zeigt die Icons.
+...
+
+== beta: Icon <x>
+
+Eingabe übernimmt, Esc bricht ab, Strg+Leertaste: Icons, Tab: nächstes Feld
+Name
+Pfad
+Icon
+tabler:<Name> oder <Datei>,<Index> eingeben; Strg+Leertaste zeigt die Icons.
+...
+
+== empty favorite
+
+Filter:
+Vollständiger Pfad eines Ordners. ↓ ↑ Vorschläge, Eingabe übernimmt, Esc bricht ab, Tab: nächstes Feld
+Pfad
+Einen Ordner eingeben.
+Name
+Icon
+Name | Pfad
+alpha | ROOT\alpha
+beta | ROOT\beta
+(neu)
+gone | ROOT\gone
+gamma | ROOT\gamma
+...
+
+== favorites, up
+
+Steht schon ganz oben.
+
+== favorites, down
+
+Steht schon ganz unten.
+
+== favorites, duplicate
+
+Ein Ordner kann nur einmal Favorit sein.
+
+== favorites, submenu
+
+Favoriten haben keine Untermenüs.
+
+== icon panel without a favorite
+
+Einen Favoriten im Baum auswählen.
+
+== icon panel, folder icon
+
+Icon des Ordners
+
+== icon, read only
+Favoriten
+favorites.json kann nicht gelesen werden, deshalb wird das Icon nicht geändert:
+why
+<*OK>
+== favorites, kept
+
+favorites.json kann nicht gelesen werden: why. Die Favoriten bleiben, wie sie waren.
+
+== favorites, unreadable
+
+favorites.json kann nicht gelesen werden: why. Favoriten werden nicht angezeigt.
+
+== favorites, read only
+
+favorites.json kann nicht gelesen werden; Ändern ist aus.
+

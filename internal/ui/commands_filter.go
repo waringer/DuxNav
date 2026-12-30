@@ -7,6 +7,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -131,7 +132,7 @@ func (u *Window) filterMenus() {
 				pos := a.presetsRect.Add(u.paneOrigin[i].Add(image.Pt(0, pv.advTop))).Min
 				x := cmdTarget{p: p}
 				b := menuBuilder{up: true}
-				u.cmdItem(&b, widget.MenuItem{Label: "Save as named filter…", Icon: uiicons.MenuSave}, x, "FilterPreset SAVE")
+				u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Save as named filter…"), Icon: uiicons.MenuSave}, x, "FilterPreset SAVE")
 				b.sep()
 				u.filterPresetItems(&b, x, true)
 				b.sep()
@@ -167,24 +168,24 @@ func (u *Window) filterMenus() {
 func (u *Window) filterMenu(p paneParts, pos image.Point) {
 	x := cmdTarget{p: p}
 	b := menuBuilder{up: true}
-	u.cmdItem(&b, widget.MenuItem{Label: "Edit filter…", Icon: uiicons.MenuFilter}, x, "Filter PANEL")
+	u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Edit filter…"), Icon: uiicons.MenuFilter}, x, "Filter PANEL")
 	b.sep()
 	u.filterPresetItems(&b, x, false)
-	u.cmdItem(&b, widget.MenuItem{Label: "Save filter as…", Icon: uiicons.MenuSave}, x, "FilterPreset SAVE")
+	u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Save filter as…"), Icon: uiicons.MenuSave}, x, "FilterPreset SAVE")
 	b.sep()
 	for _, t := range p.l.AdvFilter().Terms() {
-		label := "Remove " + t[0] + "=" + truncText(t[1], maxStatusFilter)
+		label := i18n.Tf("Remove %s", t[0]+"="+truncText(t[1], maxStatusFilter))
 		u.cmdItem(&b, widget.MenuItem{Label: label, Icon: uiicons.MenuRemove}, x, "Filter "+t[0]+"= ADD")
 	}
 	b.sep()
-	u.cmdItem(&b, widget.MenuItem{Label: "Clear filter", Icon: uiicons.MenuFilterClear}, x, "Filter CLEAR")
+	u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Clear filter"), Icon: uiicons.MenuFilterClear}, x, "Filter CLEAR")
 	u.openMenu(&b, pos)
 }
 
 // filterStatus is the button of the advanced filter f in the status bar:
 // the name of the named filter equal to f, else its criteria.
 func (u *Window) filterStatus(f app.AdvFilter) string {
-	return "Filter: " + truncText(u.filterLabel(f), maxStatusFilter) + " ▾"
+	return i18n.Tf("Filter: %s ▾", truncText(u.filterLabel(f), maxStatusFilter))
 }
 
 // filterLabel names the advanced filter f: the name of the named filter

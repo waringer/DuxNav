@@ -14,6 +14,7 @@ import (
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -94,7 +95,7 @@ func (u *Window) reloadTabGroups(r tabGroupsRead) {
 	case r.err != nil:
 		dlog.Errorf("tab groups: %v", r.err)
 		u.groupsErr = r.err
-		u.showConfigError(tabGroupsFile, configErrRead, "Tab groups", fmt.Sprintf("%s cannot be read:\n%v\nThe tab groups stay as they were; saving, renaming and deleting are off until the file can be read again.", tabGroupsFile, r.err))
+		u.showConfigError(tabGroupsFile, configErrRead, i18n.T("Tab groups"), i18n.Tf("%s cannot be read:\n%v\nThe tab groups stay as they were; saving, renaming and deleting are off until the file can be read again.", tabGroupsFile, r.err))
 	default:
 		u.groups, u.groupsErr, u.groupsOwn = r.gs, nil, nil
 		u.closeConfigError(tabGroupsFile)
@@ -137,18 +138,18 @@ func groupIndex(gs []TabGroup, name string) int {
 // While tabgroups.json cannot be read, only the groups kept to load and why.
 func (u *Window) groupsMenu(b *menuBuilder, x cmdTarget) {
 	gs, err := u.groups, u.groupsErr
-	b.sub("Groups", uiicons.MenuTabGroups, func(sb *menuBuilder) {
-		u.cmdItem(sb, widget.MenuItem{Label: "Save tabs…", Icon: uiicons.MenuSave}, x, "TabGroup SAVE")
-		u.cmdItem(sb, widget.MenuItem{Label: "Save tabs (both sides)…", Icon: uiicons.MenuSave}, x, "TabGroup SAVE BOTH")
+	b.sub(i18n.C("tabs", "Groups"), uiicons.MenuTabGroups, func(sb *menuBuilder) {
+		u.cmdItem(sb, widget.MenuItem{Label: i18n.T("Save tabs…"), Icon: uiicons.MenuSave}, x, "TabGroup SAVE")
+		u.cmdItem(sb, widget.MenuItem{Label: i18n.T("Save tabs (both sides)…"), Icon: uiicons.MenuSave}, x, "TabGroup SAVE BOTH")
 		if err != nil {
 			sb.sep()
-			sb.add(widget.MenuItem{Label: "Saved groups cannot be read", Disabled: true}, func(layout.Context) {})
+			sb.add(widget.MenuItem{Label: i18n.T("Saved groups cannot be read"), Disabled: true}, func(layout.Context) {})
 		}
 		if len(gs) == 0 {
 			return
 		}
 		sb.sep()
-		sb.add(widget.MenuItem{Label: "Saved tab groups", Disabled: true}, func(layout.Context) {})
+		sb.add(widget.MenuItem{Label: i18n.T("Saved tab groups"), Disabled: true}, func(layout.Context) {})
 		for _, g := range gs {
 			icon := uiicons.MenuGroupOne
 			if g.Both {
@@ -160,12 +161,12 @@ func (u *Window) groupsMenu(b *menuBuilder, x cmdTarget) {
 			return
 		}
 		sb.sep()
-		sb.sub("Rename", uiicons.MenuRename, func(rb *menuBuilder) {
+		sb.sub(i18n.T("Rename"), uiicons.MenuRename, func(rb *menuBuilder) {
 			for _, g := range gs {
 				u.cmdItem(rb, widget.MenuItem{Label: g.Name}, x, "TabGroup RENAME="+command.Quote(g.Name))
 			}
 		})
-		sb.sub("Delete", uiicons.MenuDelete, func(db *menuBuilder) {
+		sb.sub(i18n.T("Delete"), uiicons.MenuDelete, func(db *menuBuilder) {
 			for _, g := range gs {
 				u.cmdItem(db, widget.MenuItem{Label: g.Name}, x, "TabGroup DELETE="+command.Quote(g.Name))
 			}
@@ -177,20 +178,20 @@ func (u *Window) groupsMenu(b *menuBuilder, x cmdTarget) {
 // panes) as a group; then (may be nil) runs after it was saved.
 func (u *Window) saveGroupDialog(pane int, both bool, then func()) {
 	name := u.lastGroup[pane]
-	title := "Save tabs"
+	title := i18n.T("Save tabs")
 	if both {
-		name, title = u.lastGroupBoth, "Save tabs of both sides"
+		name, title = u.lastGroupBoth, i18n.T("Save tabs of both sides")
 	}
 	u.askInit(widget.Dialog{
 		Title:   title,
-		Text:    "Name of the group.",
-		Buttons: []string{"Save", "Cancel"},
+		Text:    i18n.T("Name of the group."),
+		Buttons: []string{i18n.T("Save"), i18n.T("Cancel")},
 		Cancel:  1,
 		Validate: func(d *widget.Dialog, r widget.DialogResult) string {
 			// A group of this name: warn first; saving again with the
 			// warning still shown (the text unchanged) replaces it.
 			if i := groupIndex(u.groups, strings.TrimSpace(r.Text)); i >= 0 && d.Error() == "" {
-				return fmt.Sprintf("A group called \"%s\" exists already. Save again to replace it.", u.groups[i].Name)
+				return i18n.Tf("A group called \"%s\" exists already. Save again to replace it.", u.groups[i].Name)
 			}
 			return ""
 		},
@@ -208,7 +209,7 @@ func (u *Window) saveGroupDialog(pane int, both bool, then func()) {
 		}
 		gs, err := u.tabGroups()
 		if err != nil {
-			u.showError("Save tabs", "The saved groups cannot be read, so the group is not saved:\n"+err.Error())
+			u.showError(i18n.T("Save tabs"), i18n.Tf("The saved groups cannot be read, so the group is not saved:\n%v", err))
 			return
 		}
 		if i := groupIndex(gs, name); i >= 0 {
@@ -240,19 +241,19 @@ func (u *Window) rememberGroup(g TabGroup, pane int) {
 func (u *Window) loadGroupAsk(name string, pane int) {
 	i := groupIndex(u.groups, name)
 	if i < 0 {
-		u.groupMissing("Load tab group", name, u.groupsErr)
+		u.groupMissing(i18n.T("Load tab group"), name, u.groupsErr)
 		return
 	}
 	both := u.groups[i].Both
-	what := "the tabs of this lister"
-	if both {
-		what = "the tabs of both listers"
-	}
 	if u.groupsErr != nil {
+		text := i18n.Tf("\"%s\" replaces the tabs of this lister.\nThey cannot be saved as a group now: %s cannot be read.", name, tabGroupsFile)
+		if both {
+			text = i18n.Tf("\"%s\" replaces the tabs of both listers.\nThey cannot be saved as a group now: %s cannot be read.", name, tabGroupsFile)
+		}
 		u.ask(widget.Dialog{
-			Title:   "Load tab group",
-			Text:    fmt.Sprintf("\"%s\" replaces %s.\nThey cannot be saved as a group now: %s cannot be read.", name, what, tabGroupsFile),
-			Buttons: []string{"Load", "Cancel"},
+			Title:   i18n.T("Load tab group"),
+			Text:    text,
+			Buttons: []string{i18n.T("Load"), i18n.T("Cancel")},
 			Cancel:  1,
 		}, 0, func(r widget.DialogResult) {
 			if r.Button == 0 {
@@ -261,10 +262,14 @@ func (u *Window) loadGroupAsk(name string, pane int) {
 		})
 		return
 	}
+	text := i18n.Tf("\"%s\" replaces the tabs of this lister.\nSave the current tabs as a group first?", name)
+	if both {
+		text = i18n.Tf("\"%s\" replaces the tabs of both listers.\nSave the current tabs as a group first?", name)
+	}
 	u.ask(widget.Dialog{
-		Title:   "Load tab group",
-		Text:    fmt.Sprintf("\"%s\" replaces %s.\nSave the current tabs as a group first?", name, what),
-		Buttons: []string{"Save…", "Don't save", "Cancel"},
+		Title:   i18n.T("Load tab group"),
+		Text:    text,
+		Buttons: []string{i18n.T("Save…"), i18n.T("Don't save"), i18n.T("Cancel")},
 		Cancel:  2,
 	}, 0, func(r widget.DialogResult) {
 		switch r.Button {
@@ -281,7 +286,7 @@ func (u *Window) loadGroupAsk(name string, pane int) {
 func (u *Window) loadGroup(name string, pane int) {
 	i := groupIndex(u.groups, name)
 	if i < 0 {
-		u.groupMissing("Load tab group", name, u.groupsErr)
+		u.groupMissing(i18n.T("Load tab group"), name, u.groupsErr)
 		return
 	}
 	g := u.groups[i]
@@ -295,7 +300,7 @@ func (u *Window) loadGroup(name string, pane int) {
 	case !g.Both && len(g.Panes) == 1:
 		u.restorePane(pane, g.Panes[0])
 	default:
-		u.showError("Load tab group", fmt.Sprintf("The group \"%s\" is damaged.", name))
+		u.showError(i18n.T("Load tab group"), i18n.Tf("The group \"%s\" is damaged.", name))
 		return
 	}
 	u.rememberGroup(g, pane)
@@ -305,22 +310,22 @@ func (u *Window) loadGroup(name string, pane int) {
 // groupMissing reports a group that cannot be read or is gone.
 func (u *Window) groupMissing(title, name string, err error) {
 	if err != nil {
-		u.showError(title, "The saved groups cannot be read:\n"+err.Error())
+		u.showError(title, i18n.Tf("The saved groups cannot be read:\n%v", err))
 		return
 	}
-	u.showError(title, fmt.Sprintf("The group \"%s\" does not exist anymore.", name))
+	u.showError(title, i18n.Tf("The group \"%s\" does not exist anymore.", name))
 }
 
 // renameGroupDialog asks for a new name of the group called name.
 func (u *Window) renameGroupDialog(name string) {
 	u.askInit(widget.Dialog{
-		Title:   "Rename tab group",
-		Text:    fmt.Sprintf("New name of \"%s\":", name),
-		Buttons: []string{"Rename", "Cancel"},
+		Title:   i18n.T("Rename tab group"),
+		Text:    i18n.Tf("New name of \"%s\":", name),
+		Buttons: []string{i18n.T("Rename"), i18n.T("Cancel")},
 		Cancel:  1,
 		Validate: func(_ *widget.Dialog, r widget.DialogResult) string {
 			if j := groupIndex(u.groups, strings.TrimSpace(r.Text)); j >= 0 && j != groupIndex(u.groups, name) {
-				return fmt.Sprintf("A group called \"%s\" exists already.", u.groups[j].Name)
+				return i18n.Tf("A group called \"%s\" exists already.", u.groups[j].Name)
 			}
 			return ""
 		},
@@ -335,11 +340,11 @@ func (u *Window) renameGroupDialog(name string) {
 			i = groupIndex(gs, name)
 		}
 		if i < 0 {
-			u.groupMissing("Rename tab group", name, err)
+			u.groupMissing(i18n.T("Rename tab group"), name, err)
 			return
 		}
 		if j := groupIndex(gs, to); j >= 0 && j != i {
-			u.showError("Rename tab group", fmt.Sprintf("A group called \"%s\" exists already.", gs[j].Name))
+			u.showError(i18n.T("Rename tab group"), i18n.Tf("A group called \"%s\" exists already.", gs[j].Name))
 			return
 		}
 		gs[i].Name = to
@@ -358,9 +363,9 @@ func (u *Window) renameGroupDialog(name string) {
 // deleteGroupAsk deletes the group called name after asking.
 func (u *Window) deleteGroupAsk(name string) {
 	u.ask(widget.Dialog{
-		Title:   "Delete tab group",
-		Text:    fmt.Sprintf("Delete the group \"%s\"?\nThis cannot be undone.", name),
-		Buttons: []string{"Delete", "Cancel"},
+		Title:   i18n.T("Delete tab group"),
+		Text:    i18n.Tf("Delete the group \"%s\"?\nThis cannot be undone.", name),
+		Buttons: []string{i18n.T("Delete"), i18n.T("Cancel")},
 		Cancel:  1,
 	}, 1, func(r widget.DialogResult) {
 		if r.Button != 0 {
@@ -372,7 +377,7 @@ func (u *Window) deleteGroupAsk(name string) {
 			i = groupIndex(gs, name)
 		}
 		if i < 0 {
-			u.groupMissing("Delete tab group", name, err)
+			u.groupMissing(i18n.T("Delete tab group"), name, err)
 			return
 		}
 		u.setGroups(slices.Delete(gs, i, i+1))

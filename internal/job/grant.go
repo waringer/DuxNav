@@ -3,21 +3,21 @@ package job
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io/fs"
 
 	"github.com/waringer/DuxNav/internal/elevate"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
 // ErrElevationDeclined is returned by Config.Elevate when the user declined
 // the prompt for administrator rights.
-var ErrElevationDeclined = errors.New("elevation declined")
+var ErrElevationDeclined = i18n.Errorf("elevation declined")
 
 // errStillDenied: the right was there or was added, and the folder still
 // cannot be listed.
-var errStillDenied = errors.New("access is still denied, by another entry, a folder above or the network share; nothing was changed")
+var errStillDenied = i18n.Errorf("access is still denied, by another entry, a folder above or the network share; nothing was changed")
 
 // GrantSpec returns the job that gives the current user permanent access to
 // read the folder dir and what inherits from it. place is what dir really was
@@ -53,7 +53,7 @@ func (j *job) grant() {
 		if before != after { // failed after the entry was written
 			j.touch(dir)
 			if terr := j.removeGrant(sid, before, after); terr != nil {
-				j.fail(dir, fmt.Errorf("%v, and the new access right could not be removed: %v", err, terr), Item{})
+				j.fail(dir, i18n.Errorf("%v, and the new access right could not be removed: %v", err, terr), Item{})
 				return
 			}
 		}
@@ -75,7 +75,7 @@ func (j *job) grant() {
 	// Something else denies it. The new right would be of no use: take it back.
 	if before != after {
 		if err := j.removeGrant(sid, before, after); err != nil {
-			j.fail(dir, fmt.Errorf("access is still denied, by another entry, a folder above or the network share, and the new right could not be removed: %v", err), Item{})
+			j.fail(dir, i18n.Errorf("access is still denied, by another entry, a folder above or the network share, and the new right could not be removed: %v", err), Item{})
 			return
 		}
 	}
@@ -121,7 +121,7 @@ func (j *job) grantRead(dir platform.Folder, sid string) (before, after string, 
 	if eerr := j.elevate(); errors.Is(eerr, ErrElevationDeclined) {
 		return "", "", eerr
 	} else if eerr != nil {
-		return "", "", &notedError{err, "running as administrator failed: " + eerr.Error()}
+		return "", "", &notedError{err, i18n.Errorf("running as administrator failed: %v", eerr)}
 	}
 	return try()
 }

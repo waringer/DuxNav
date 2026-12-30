@@ -10,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
@@ -58,7 +59,7 @@ func List(dir string) ([]Entry, error) {
 	if errors.Is(err, fs.ErrNotExist) {
 		// Windows says so of a file, too.
 		if fi, err := winpath.Stat(dir); err == nil && !fi.IsDir() {
-			return nil, errors.New("it is not a folder")
+			return nil, i18n.Errorf("it is not a folder")
 		}
 		return nil, nil
 	}

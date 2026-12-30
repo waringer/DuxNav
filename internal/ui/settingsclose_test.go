@@ -150,7 +150,7 @@ func TestTakeSettingsEdits(t *testing.T) {
 	d.toolCursorTo("Copy")
 	d.toolEdit()
 	d.setText("Copy2")
-	u.openRenamePanel(u.pane(u.ws.Active).l, nil, nil, "", false)
+	u.openRenamePanel(u.pane(u.ws.Active).l, nil, nil, nil, false)
 	d.settleFocus()
 	if u.setPanel.show || !u.renamePanel.show {
 		t.Fatalf("rename: settings %v, rename %v", u.setPanel.show, u.renamePanel.show)

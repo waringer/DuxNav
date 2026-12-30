@@ -16,6 +16,7 @@ import (
 	"gioui.org/widget/material"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
@@ -64,9 +65,10 @@ func newViewerText(p app.TextPreview) *viewerText {
 // info is the line below the text: name, encoding, lines, size and
 // whether only the start is shown.
 func (t *viewerText) info(name string, bytes int64, limit int) string {
-	s := fmt.Sprintf("%s  ·  %s  ·  %d lines  ·  %s", name, t.Encoding, len(t.Lines), app.FormatSize(bytes))
+	n := len(t.Lines)
+	s := fmt.Sprintf("%s  ·  %s  ·  %s  ·  %s", name, t.Encoding, i18n.N(n, "%d line", "%d lines", n), app.FormatSize(bytes))
 	if t.Truncated {
-		s += "  ·  first " + kbLabel(limit) + " shown"
+		s += "  ·  " + i18n.Tf("first %s shown", kbLabel(limit))
 	}
 	return s
 }

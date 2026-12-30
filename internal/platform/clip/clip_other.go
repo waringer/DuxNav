@@ -4,10 +4,14 @@
 // not implemented yet.
 package clip
 
-import "errors"
+import (
+	"errors"
+
+	"github.com/waringer/DuxNav/internal/i18n"
+)
 
 // ErrEmpty means the clipboard has no data of the requested kind.
-var ErrEmpty = errors.New("nothing suitable on the clipboard")
+var ErrEmpty = i18n.Errorf("nothing suitable on the clipboard")
 
 // Content tells what kinds of data the clipboard holds.
 type Content struct{ Files, Text, Image bool }

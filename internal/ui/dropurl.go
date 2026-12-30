@@ -4,6 +4,7 @@ import (
 	"image"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform/dnd"
 )
@@ -40,7 +41,7 @@ func (t *dropTarget) DropURL(link dnd.URL, _ dnd.Keys, pt image.Point, _ dnd.Eff
 	name, data, err := app.InternetShortcut(link.URL, link.Title)
 	if err != nil {
 		u.post(func() {
-			u.tabError(z.l, "Cannot drop", "The link "+link.URL+" cannot become a shortcut: "+err.Error()+".")
+			u.tabError(z.l, i18n.T("Cannot drop"), i18n.Tf("The link %s cannot become a shortcut: %v.", link.URL, err))
 		})
 		return
 	}

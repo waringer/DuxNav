@@ -8,11 +8,11 @@ package elevation
 
 import (
 	"context"
-	"errors"
 	"sync"
 	"time"
 
 	"github.com/waringer/DuxNav/internal/elevate"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -31,13 +31,13 @@ const DefaultIdle = 30 * time.Second
 
 var (
 	// ErrDeclined: the user declined the UAC prompt.
-	ErrDeclined = errors.New("elevation declined")
+	ErrDeclined = i18n.Errorf("elevation declined")
 	// ErrBlocked: a policy of Windows forbids to start this program elevated,
 	// no prompt was shown. The user reads it in the lister and in jobs.
-	ErrBlocked = errors.New("blocked by a policy of your organization")
+	ErrBlocked = i18n.Errorf("blocked by a policy of your organization")
 	// ErrUnsupported: there is no elevation on this system.
-	ErrUnsupported = errors.New("elevation is not supported")
-	errClosed      = errors.New("DuxNav is closing")
+	ErrUnsupported = i18n.Errorf("elevation is not supported")
+	errClosed      = i18n.Errorf("DuxNav is closing")
 )
 
 // Manager holds the connection to one helper process. Jobs lease it while

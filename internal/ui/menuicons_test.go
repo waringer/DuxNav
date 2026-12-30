@@ -119,7 +119,7 @@ func TestMenuItemIcons(t *testing.T) {
 	d.frame()
 	var cols []string
 	for _, c := range columnDefs {
-		cols = append(cols, c.Label)
+		cols = append(cols, string(c.Label))
 	}
 	checkMenuIcons(t, "columns", u.menu.Menu(0).Items, cols, map[string]string{"Reset columns": uiicons.MenuReset})
 	u.menu.Close()

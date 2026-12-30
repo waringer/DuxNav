@@ -10,6 +10,7 @@ import (
 	"gioui.org/text"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -27,7 +28,7 @@ const (
 
 var (
 	viewerModes      = []string{viewerModeAuto, viewerModeText, viewerModeHex}
-	viewerModeLabels = []string{"Auto", "Text", "Hex"}
+	viewerModeLabels = []i18n.Msg{"viewer\x04Auto", "viewer\x04Text", "viewer\x04Hex"}
 )
 
 // modeOf is the mode of v; viewerModeAuto if unset.
@@ -70,8 +71,8 @@ func (u *Window) layoutViewerInfo(gtx layout.Context, info string) {
 	x := size.X
 	cur := slices.Index(viewerModes, v.modeOf())
 	for i := len(viewerModeLabels) - 1; i >= 0; i-- {
-		b := &v.modeBtn[i]
-		w := th.TextWidth(gtx, viewerModeLabels[i])
+		b, label := &v.modeBtn[i], i18n.T(viewerModeLabels[i])
+		w := th.TextWidth(gtx, label)
 		x -= w
 		st := op.Offset(image.Pt(x, 0)).Push(gtx.Ops)
 		g := gtx
@@ -80,7 +81,7 @@ func (u *Window) layoutViewerInfo(gtx layout.Context, info string) {
 		b.Layout(g, func(gtx layout.Context) layout.Dimensions {
 			hot, pressed := b.Look(true)
 			theme.ButtonFill(gtx, th, hot, pressed, gtx.Constraints.Max)
-			th.Text(gtx, viewerModeLabels[i], text.Middle, th.Fg)
+			th.Text(gtx, label, text.Middle, th.Fg)
 			return layout.Dimensions{Size: gtx.Constraints.Max}
 		})
 		st.Pop()
@@ -95,5 +96,5 @@ func (u *Window) layoutViewerInfo(gtx layout.Context, info string) {
 
 // hexInfo is the info line of the hex view.
 func hexInfo(name string, d *hexDoc) string {
-	return fmt.Sprintf("%s  ·  Hex  ·  %s", name, app.FormatSize(d.size))
+	return fmt.Sprintf("%s  ·  %s  ·  %s", name, i18n.C("viewer", "Hex"), app.FormatSize(d.size))
 }

@@ -16,6 +16,7 @@ import (
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -51,7 +52,8 @@ type restored struct {
 	From  string `json:"from"`
 	Saved string `json:"saved"`
 	Error string `json:"error,omitempty"`
-	// Parts are the labels of the parts restored, if not all of the backup.
+	// Parts are the names of the parts restored, if not all of the backup:
+	// the next start may speak another language.
 	Parts []string `json:"parts,omitempty"`
 }
 
@@ -61,7 +63,8 @@ func (r *Restore) Apply() string {
 	res := restored{From: r.from, Saved: r.saved, Parts: r.parts}
 	if err := backup.Apply(r.dir, r.files, r.remove); err != nil {
 		dlog.Errorf("restore: %s: %v", r.from, err)
-		res.Error = err.Error()
+		// The settings are as before, so the next start has this language.
+		res.Error = i18n.ErrText(err)
 	} else {
 		dlog.Printf("restore: %s restored", r.from)
 	}
@@ -84,17 +87,17 @@ func (u *Window) reportRestored(outcome string) {
 		return
 	}
 	if r.Error != "" {
-		u.showError(restoreTitle, "The backup was not restored:\n"+r.From+"\n\n"+r.Error+"\n\nThe settings before the restore are in:\n"+r.Saved)
+		u.showError(i18n.T(restoreTitle), i18n.Tf("The backup was not restored:\n%s\n\n%s\n\nThe settings before the restore are in:\n%s", r.From, r.Error, r.Saved))
 		return
 	}
-	only := ""
+	s := i18n.Tf("Restored from:\n%s\n\nThe settings before are in:\n%s", r.From, r.Saved)
 	if len(r.Parts) > 0 {
-		only = "\n\nOnly these parts: " + strings.Join(r.Parts, ", ")
+		s = i18n.Tf("Restored from:\n%s\n\nOnly these parts: %s\n\nThe settings before are in:\n%s", r.From, strings.Join(namedLabels(r.Parts), ", "), r.Saved)
 	}
-	u.showError(restoreTitle, "Restored from:\n"+r.From+only+"\n\nThe settings before are in:\n"+r.Saved)
+	u.showError(i18n.T(restoreTitle), s)
 }
 
-const restoreTitle = "Restore settings"
+const restoreTitle = i18n.Msg("Restore settings")
 
 // restorePlan is a backup checked for the question.
 type restorePlan struct {
@@ -107,10 +110,10 @@ type restorePlan struct {
 	folders    []string // folders of its settings that are not there
 
 	parts []backupPart // what can be restored: in it, or removed
-	// only are the parts to preselect; nil is all. lacks are the labels of
-	// those that are not in parts.
+	// only are the parts to preselect; nil is all. lacks are those that are
+	// not in parts.
 	only  []backupPart
-	lacks []string
+	lacks partList
 }
 
 func runRestore(c *cmdCtx, a command.Args) error {
@@ -153,7 +156,7 @@ func runRestore(c *cmdCtx, a command.Args) error {
 // on the UI thread.
 func planRestore(path string, only []backupPart) (*restorePlan, error) {
 	fail := func(err error) (*restorePlan, error) {
-		return nil, fmt.Errorf("%s cannot be restored: %w", quoteName(path), err)
+		return nil, i18n.Errorf("%s cannot be restored: %w", quoteName(path), err)
 	}
 	dir, err := config.Dir()
 	if err != nil {
@@ -162,14 +165,14 @@ func planRestore(path string, only []backupPart) (*restorePlan, error) {
 	if fi, err := winpath.Stat(path); err != nil {
 		return fail(err)
 	} else if !fi.Mode().IsRegular() {
-		return fail(errors.New("it is not a file"))
+		return fail(i18n.Errorf("it is not a file"))
 	}
 	data, err := backup.ReadZip(path)
 	if err != nil {
 		return fail(err)
 	}
 	files := slices.Sorted(maps.Keys(configWatches))
-	c, err := backup.Read(data, backup.Names{Files: files, Session: sessionFile, Themes: themesDir})
+	c, err := backup.Read(data, backup.Names{Files: files, Session: sessionFile, Themes: themesDir, Langs: langDir})
 	if err != nil {
 		return fail(err)
 	}
@@ -199,14 +202,14 @@ func planRestore(path string, only []backupPart) (*restorePlan, error) {
 		if slices.ContainsFunc(slices.Collect(maps.Keys(c.Files)), part.has) || slices.Contains(p.removed, part.file) {
 			p.parts = append(p.parts, part)
 		} else if slices.Contains(only, part) {
-			p.lacks = append(p.lacks, part.label)
+			p.lacks = append(p.lacks, part)
 		}
 	}
 	switch {
 	case len(p.parts) == 0:
-		return fail(errors.New("there is nothing in it to restore"))
+		return fail(i18n.Errorf("there is nothing in it to restore"))
 	case len(only) > 0 && len(p.lacks) == len(only):
-		return fail(errors.New("it does not have what ONLY names: " + strings.Join(p.lacks, ", ")))
+		return fail(i18n.Errorf("it does not have what ONLY names: %w", p.lacks))
 	}
 	if data, ok := c.Files[app.SettingsFile]; ok {
 		if s, err := app.DecodeSettings(data); err == nil {
@@ -239,30 +242,28 @@ func folderThere(path string) bool {
 // text is the text of the question above the check boxes.
 func (p *restorePlan) text() string {
 	m := p.c.Manifest
-	var b strings.Builder
-	b.WriteString(p.from + "\n")
-	made := "Made"
+	made := i18n.Tf("Made by DuxNav %s.", m.Version)
 	if !m.Created.IsZero() {
-		made += " on " + m.Created.Local().Format("2006-01-02 15:04:05")
+		made = i18n.Tf("Made on %s by DuxNav %s.", m.Created.Local().Format("2006-01-02 15:04:05"), m.Version)
 	}
-	b.WriteString(made + " by DuxNav " + m.Version + ".\n\nWhat is checked is replaced and DuxNav restarts. All settings as they are now are backed up first.")
-	return b.String()
+	return p.from + "\n" + made + "\n\n" +
+		i18n.T("What is checked is replaced and DuxNav restarts. All settings as they are now are backed up first.")
 }
 
 // notes is the text below the check boxes: what to know about restoring
 // sel, some of p.parts.
 func (p *restorePlan) notes(sel []backupPart) string {
 	var ps []string
-	list := func(title string, names []string) {
+	list := func(format i18n.Msg, names []string) {
 		const most = 10
 		if len(names) == 0 {
 			return
 		}
-		s := title + " " + strings.Join(names[:min(len(names), most)], ", ")
+		s := strings.Join(names[:min(len(names), most)], ", ")
 		if n := len(names) - most; n > 0 {
-			s += fmt.Sprintf(" and %d more", n)
+			s = i18n.Tf("%s and %d more", s, n)
 		}
-		ps = append(ps, s)
+		ps = append(ps, i18n.Tf(format, s))
 	}
 	labels := func(files []string, all bool) []string {
 		var ls []string
@@ -275,16 +276,16 @@ func (p *restorePlan) notes(sel []backupPart) string {
 	}
 	unread := labels(p.unread, false)
 	if p.badSession {
-		unread = append(unread, partLabel(sessionFile)+" (left out)")
+		unread = append(unread, i18n.Tf("%s (left out)", partLabel(sessionFile)))
 	}
-	list("Named by ONLY, but not in the backup:", p.lacks)
-	list("Not in the backup, stays as it is:", labels(p.kept, true))
-	list("Did not exist then, will be removed:", labels(p.removed, false))
-	list("Cannot be read by this version of DuxNav:", unread)
-	list("Not known to this version, left out:", p.c.Unknown)
+	list("Named by ONLY, but not in the backup: %s", partLabels(p.lacks))
+	list("Not in the backup, stays as it is: %s", labels(p.kept, true))
+	list("Did not exist then, will be removed: %s", labels(p.removed, false))
+	list("Cannot be read by this version of DuxNav: %s", unread)
+	list("Not known to this version, left out: %s", p.c.Unknown)
 	if slices.ContainsFunc(sel, func(x backupPart) bool { return x.file == app.SettingsFile }) {
 		for _, f := range p.folders {
-			list("Folder in its settings that is not found here:", []string{f})
+			list("Folder in its settings that is not found here: %s", []string{f})
 		}
 	}
 	return strings.Join(ps, "\n")
@@ -303,13 +304,13 @@ func (p *restorePlan) chosen(checked []bool) []backupPart {
 
 // askRestore asks whether to restore p, then does it.
 func (c *cmdCtx) askRestore(p *restorePlan) {
-	d := dwidget.Dialog{Title: restoreTitle, Text: p.text(),
-		Buttons: []string{"Restore and restart", "Cancel"}, Cancel: restoreCancel, OptionColumns: 2}
+	d := dwidget.Dialog{Title: i18n.T(restoreTitle), Text: p.text(),
+		Buttons: []string{i18n.T("Restore and restart"), i18n.T("Cancel")}, Cancel: restoreCancel, OptionColumns: 2}
 	var checked []bool
 	for _, part := range p.parts {
 		on := p.only == nil || slices.Contains(p.only, part)
 		checked = append(checked, on)
-		d.Options = append(d.Options, dwidget.DialogOption{Label: part.label, Key: part.key, Checked: on})
+		d.Options = append(d.Options, dwidget.DialogOption{Label: i18n.T(part.label), Key: part.key, Checked: on})
 	}
 	d.Note = p.notes(p.chosen(checked))
 	d.OnOptions = func(d *dwidget.Dialog) {
@@ -318,7 +319,7 @@ func (c *cmdCtx) askRestore(p *restorePlan) {
 		d.Note = p.notes(p.chosen(on))
 	}
 	if len(p.parts) > 1 {
-		d.Option, d.OptionKey, d.Checked = "Everything in the backup", "A", !slices.Contains(checked, false)
+		d.Option, d.OptionKey, d.Checked = i18n.T("Everything in the backup"), "A", !slices.Contains(checked, false)
 		d.OnOption = func(d *dwidget.Dialog) {
 			d.SetOptions(d.OptionChecked())
 			d.Note = p.notes(p.chosen(d.OptionsChecked()))
@@ -326,7 +327,7 @@ func (c *cmdCtx) askRestore(p *restorePlan) {
 	}
 	d.Validate = func(_ *dwidget.Dialog, r dwidget.DialogResult) string {
 		if !slices.Contains(r.Options, true) {
-			return "Choose at least one part."
+			return i18n.T("Choose at least one part.")
 		}
 		return ""
 	}
@@ -359,13 +360,13 @@ func (c *cmdCtx) restore(p *restorePlan, sel []backupPart) error {
 			return backup.SaveIn(backupDirOf(setting, dir), at, backup.BeforeRestore, data)
 		})
 		if err != nil {
-			return nil, fmt.Errorf("nothing was restored, as the settings as they are now cannot be backed up: %w", err)
+			return nil, i18n.Errorf("nothing was restored, as the settings as they are now cannot be backed up: %w", err)
 		}
 		return func() error {
 			u.readBackups() // that one is new
 			if u.dlg.IsOpen() && u.queue().Active() > 0 {
 				// confirmQuit asks nothing then.
-				return errors.New("nothing was restored: jobs are running and another question is open")
+				return i18n.Errorf("nothing was restored: jobs are running and another question is open")
 			}
 			out := func(name string) bool {
 				return !slices.ContainsFunc(sel, func(x backupPart) bool { return x.has(name) })
@@ -374,7 +375,7 @@ func (c *cmdCtx) restore(p *restorePlan, sel []backupPart) error {
 			maps.DeleteFunc(r.files, func(name string, _ []byte) bool { return out(name) })
 			r.remove = slices.DeleteFunc(slices.Clone(p.removed), out)
 			if len(sel) < len(p.parts) {
-				r.parts = partLabels(sel)
+				r.parts = partNames(sel)
 			}
 			u.restartWith(r)
 			return nil

@@ -1,0 +1,533 @@
+== lister.typeAhead
+
+Typing in a list
+What typing letters in a file list does.
+Filter the list (quick filter)
+Jump to the next name that starts with the typed text
+
+
+== lister.fullRowSelect
+
+Selection in Details view
+What of a row is the entry. Beside its icon and name, a click clears the selection, a drag draws a rubber band, a right click opens the folder's menu.
+The whole row
+Only the icon and the name
+
+
+== lister.rowRightClick
+
+Right click in Details view
+What a right click in a row outside the name column opens. Only with the whole row selected.
+The menu of the row's entry
+The menu of the folder, as in free space (only the name is the entry)
+
+
+== tabs.wheelDown
+
+Mouse wheel over the tab bar
+Where turning the wheel down scrolls a tab bar with more tabs than fit.
+Show the tabs further left
+Show the tabs further right
+
+
+== tree.follow
+
+Follow the lister
+The tree opens the way to the folder of the active lister and moves its cursor there.
+
+
+== tree.showHidden
+
+Show hidden folders
+Folders with the hidden attribute. Until switched itself, Show system folders follows this.
+
+
+== tree.showSystem
+
+Show system folders
+Folders with the system attribute.
+
+
+== lister.slowClick
+
+Slow double click on a name
+Renames the entry when its name is clicked again, more slowly than a double click, within this time after the previous click. Without a time limit one click on a selected name will do.
+Off
+Within 1 second
+Within 2.5 seconds
+Within 5 seconds
+No time limit (like Explorer)
+Within 200 ms (settings.json)
+
+
+== lister.runEachAsk
+
+Ask before starting a program for many files
+Run EACH starts a program once per selected item. From this many items it asks first.
+Never
+From 2 files
+From 5 files
+From 10 files
+From 25 files
+From 100 files
+From 17 files (settings.json)
+From 1 file (settings.json)
+
+
+== lister.inexactNames
+
+Opening names that end with a dot or a space
+Windows cannot open files and programs with such names: it takes "name." for "name". DuxNav can start the program itself with the exact path, but some programs open the entry without the dot or space even then, without a notice. Names like this are also those of folders on the way to a file.
+Refuse
+Start directly
+
+
+== lister.confirmRecycle
+
+Moving to the recycle bin
+Whether Delete asks before it moves files and folders to the recycle bin. Shift+Delete always asks.
+Without asking
+Ask first
+
+
+== lister.confirmNoBin
+
+Deleting without a recycle bin
+Whether Delete, and Undo of a copy, ask before they permanently delete what cannot go to the recycle bin, for example in WSL. Without asking, it is gone at once and cannot be restored. Shift+Delete always asks.
+Ask first
+Without asking
+
+
+== lister.relativeDates
+
+Dates in lists
+Whether the date columns show Today, Yesterday and 2 days ago with the time instead of the date of the last three days. Sorting goes by the date either way.
+Always the date
+Today, Yesterday, 2 days ago
+
+
+== lister.markBlanks
+
+Spaces at the start or end of names
+Whether lists, the folder tree, the rename preview and the fields for names mark such spaces, which are not to be seen otherwise. Many programs cannot open names that end with a space.
+Mark
+Do not mark
+
+
+== lister.markExtBlanks
+
+Spaces before the extension
+Whether lists, their field for a new name and the rename preview mark spaces between the name of a file and its extension, as in "name .txt".
+Mark
+Do not mark
+
+
+== lister.freeSpaceLocal
+
+Free space on local drives
+How often the free space in the status bar and in This PC is read again, to follow what other programs write and delete. Never: only when a folder loads and after jobs.
+Never
+Every 5 seconds
+Every 10 seconds
+Every 30 seconds
+Every minute
+Every 5 minutes
+
+
+== lister.freeSpaceNetwork
+
+Free space on network drives
+The same for network drives and folders on them or on shares. Reading it regularly can keep a connection or a server awake.
+Never
+Every 5 seconds
+Every 10 seconds
+Every 30 seconds
+Every minute
+Every 5 minutes
+
+
+== lister.adminCopies
+
+Offer copies of files opened as admin
+Opening a file of a folder opened as admin then also offers a read-only copy.
+The copy lies unprotected in the temp folder: until DuxNav exits, every program running under your account can read it, even if only administrators may read the original. Turning this off removes the copies.
+
+
+== appearance.theme
+
+Theme
+The colors of the main and the job windows. System follows the light or dark mode of the system for apps, also when it changes. Own themes are the folders in themes of the configuration directory, each with a theme.json.
+
+
+== appearance.fontSize
+
+Font size
+The size of the text in the main and the job windows; rows and bars grow with it. Icons, gaps and widths stay as they are.
+10 pt
+11 pt
+12 pt
+13 pt
+14 pt
+15 pt
+16 pt
+18 pt
+20 pt
+24 pt
+17 pt (settings.json)
+
+
+== appearance.font
+
+Font
+The font of the text in the main and the job windows. Characters it lacks come from other fonts. Type to filter; Enter or a click chooses.
+Font
+
+
+== lister.sortLanguage
+
+Sort names by language
+The rules of which language order the names, such as where letters with accents go. Type to filter; Enter or a click chooses.
+Language
+
+
+== tabs.showDrive
+
+Drive in tab name
+Whether a tab shows the drive or the share before the folder name, as in "F: DuxNav". The root of a drive keeps its name.
+Show the drive
+Only the folder name
+
+
+== appearance.toolbarIcons
+
+Toolbar icon size
+The size of the icons in the toolbars of the main window. With large icons the toolbar rows grow.
+Small
+Large
+
+
+== tree.recycleBin
+
+Recycle Bin
+Where the Recycle Bin stands among the folders on the left. Go RECYCLEBIN and the path field open it anyway.
+Under User Folders
+Under This PC, after the drives
+Not shown
+
+
+== tabs.searchResults
+
+Search results
+Where the command Search shows what it finds. Search NEWTAB and Search HERE choose for one search.
+Open in a new tab
+Replace the current tab
+
+
+== tabs.searchMaxFileSize
+
+Content search: largest file
+Search CONTAINS reads no file larger than this; such files are no hits. A change counts from the next search.
+1 MB
+16 MB
+64 MB
+256 MB
+1024 MB
+7 MB (settings.json)
+
+
+== tabs.filterBanner
+
+Filter banner in search results
+Whether search results say above the list that an advanced filter hides hits, with buttons to clear and edit it.
+Show
+Do not show
+
+
+== diagnostics.pprof
+
+Profiling server
+Run the profiling server (pprof)
+Shows where each goroutine stands and more at http://127.0.0.1:PORT/debug/pprof/, also when DuxNav hangs. Only this computer can reach it.
+
+
+== diagnostics.pprofPort
+
+Profiling server
+Port of the profiling server
+The profiling server listens on 127.0.0.1 at this port. Enter, Tab or leaving the field applies it.
+Port:
+Enter a whole number from 1024 to 65535.
+
+
+== diagnostics.logLevel
+
+Log
+Log level
+What DuxNav writes to duxnav.log in the configuration folder: errors only; normally also notes and its start and exit; Debug also traces drag and drop, commands and jobs.
+Level:
+Errors only
+Normal
+Debug
+
+
+== tabs.closeButton
+
+Close button on tabs
+When a tab shows its ×. On hover it covers the end of the name and takes no room. Middle click, Ctrl+W and Close in the tab menu close also without it.
+On hover, over the end of the name
+Always, with room of its own
+Never
+
+
+== tabs.confirmCloseLocked
+
+Closing a locked tab
+Whether closing a locked tab (×, middle click, Ctrl+W, Close in the tab menu) asks first. Close others never closes locked tabs.
+Without asking
+Ask first
+
+
+== update.check
+
+Check for new versions on GitHub
+Asks GitHub for the releases of DuxNav 10 seconds after the start and then once a day. GitHub sees the address of this computer and the version of DuxNav, nothing else is sent.
+
+
+== update.channel
+
+Versions to look for
+Pre-releases (Alpha, Beta) come first and more often; releases only waits for the next release. Not set, a pre-release build looks for pre-releases. An older version than the running one is never offered.
+Pre-releases and releases
+Releases only
+
+
+== update.install
+
+When a new version is found
+Ask: the button Update downloads it, installs it and restarts DuxNav. Install at the next start: DuxNav downloads it at once and checks it; the next start installs it.
+Ask before installing
+Install at the next start
+
+
+== shell.replaceExplorer
+
+Replace the Explorer
+Folders and drives that Windows or other programs open, and Win+E, open in DuxNav. Only for this user; switched off, the Explorer opens them again. Not saved in settings.json: it shows what Windows has registered. Programs that ask for the verb "open" or "explore" by name still get the Explorer.
+
+
+== system.autostart
+
+Start with Windows
+DuxNav starts when you sign in to Windows. Only for this user; the Task Manager lists it under Startup apps. Not saved in settings.json: it shows what Windows has registered.
+
+
+== system.startMinimized
+
+Start minimized
+When Windows starts DuxNav at sign-in, the window opens minimized in the taskbar. A start by hand opens it as usual.
+
+
+== backup.dir
+
+Folder for backups
+Where backups go. Empty is "backups" in the configuration folder; a relative path starts there.
+Folder:
+Enter a folder without control characters, or nothing for the default.
+
+
+== jobs.autoOpen
+
+Open job window
+When a copy, move, delete or rename runs this long, its window opens by itself. A job ending with errors always opens its window; the status bar opens it any time.
+Never
+At once
+After 1 second
+After 3 seconds
+After 10 seconds
+
+
+== jobs.elevatedIdle
+
+Keep elevated helper after a job
+A job that runs elevated starts a helper with administrator rights (UAC prompt). So does a folder opened as admin, as long as a tab shows it. This long after the last such job or folder it keeps running, and further ones need no prompt; meanwhile a program of your account that takes control of DuxNav could use it too.
+End at once
+30 seconds
+2 minutes
+10 minutes
+
+
+== jobs.keepHardLinks
+
+Keep hard links when copying
+Further names of a file copied in the same job become hard links to its first copy; only from local drives.
+
+
+== thumbnails.show
+
+Thumbnails
+Show thumbnails in the icon and Power views
+Pictures (JPEG, PNG, GIF, BMP, TIFF, WebP) show their content instead of the icon of their type. Not in Details and List, not in the recycle bin.
+
+
+== thumbnails.cacheDir
+
+Thumbnails
+Folder of the thumbnail cache
+Where thumbnails are kept. Empty is the default; a relative path starts at the configuration folder.
+Folder:
+Enter a folder without control characters, or nothing for the default.
+
+
+== thumbnails.cacheSize
+
+Thumbnails
+Size of the thumbnail cache
+The oldest thumbnails are removed when the cache grows larger.
+Size:
+128 MB
+256 MB
+512 MB
+1024 MB
+4096 MB
+77 MB (settings.json)
+
+
+== viewer.position
+
+Viewer
+Place of the viewer
+The viewer (F3) shows the file at the cursor of the active list. Between the lists: between the two lists, below them with one list. Instead of the other list: the window is split as with two lists, the viewer takes the half of the other list while it is open.
+Below the lists
+Between the lists
+Right of the lists
+Left of the lists
+Instead of the other list
+
+
+== viewer.wrap
+
+Viewer
+Wrap lines
+Long lines of text continue on the next line. Off, they go on to the right and scroll sideways.
+
+
+== viewer.textLimit
+
+Viewer
+Text read at most
+The viewer shows the start of a text file up to this size.
+Size:
+256 KB
+1 MB
+4 MB
+16 MB
+77 KB (settings.json)
+
+
+== appearance.language
+
+Language
+The language of the interface, at once.
+
+
+== button 0
+
+Profiling server
+Open in browser
+
+
+== button 1
+
+Profiling server
+Copy link
+
+
+== button 2
+
+Log
+Open log
+
+
+== button 3
+
+Log
+Show folder
+
+
+== button 4
+
+Goroutine dump
+Goroutine dump
+Writes where each goroutine stands to a file in the configuration folder. If DuxNav hangs, only the profiling server helps.
+Write goroutine dump
+
+
+== button 5
+
+Goroutine dump
+Show folder
+
+
+== button 6
+
+Own translations
+The folder lang in the configuration folder: duxnav.pot has all texts, a file such as fr.po beside it adds a language or replaces texts of a built-in one.
+Show folder
+
+
+== button 7
+
+Status
+Check now
+
+
+== button 8
+
+Update
+
+
+== button 9
+
+What's new
+
+
+== button 10
+
+Thumbnails
+Thumbnail cache
+Removes the thumbnails kept on disk; those on screen are made again.
+Clear cache
+
+
+== button 11
+
+Back up the settings
+Settings, keys, toolbars, menus, presets, favorites, themes and session in a new ZIP file.
+Back up now
+
+
+== section
+
+Profiling server
+
+
+== section
+
+Log
+
+
+== section
+
+Goroutine dump
+
+
+== section
+
+Thumbnails
+
+
+== section
+
+Viewer
+
+

@@ -3,6 +3,7 @@ package app
 import (
 	"time"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -22,7 +23,7 @@ const (
 	stepNoDate
 )
 
-var dateLabels = [...]string{
+var dateLabels = [...]i18n.Msg{
 	stepFuture:    "Future",
 	stepToday:     "Today",
 	stepYesterday: "Yesterday",

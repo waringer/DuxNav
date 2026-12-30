@@ -13,6 +13,7 @@ import (
 	"gioui.org/text"
 	"gioui.org/widget/material"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
@@ -211,7 +212,7 @@ func (v *jobView) layoutQueue(gtx layout.Context, th *theme.Theme, q *job.Queue,
 		st := op.Offset(image.Pt(m, m)).Push(gtx.Ops)
 		cgtx := gtx
 		cgtx.Constraints = layout.Exact(image.Pt(max(gtx.Constraints.Max.X-2*m, 0), gtx.Dp(th.RowHeight)))
-		th.Text(cgtx, "No queued jobs", text.Start, th.FgDim)
+		th.Text(cgtx, i18n.T("No queued jobs"), text.Start, th.FgDim)
 		st.Pop()
 		return
 	}
@@ -232,21 +233,28 @@ func (v *jobView) layoutQueue(gtx layout.Context, th *theme.Theme, q *job.Queue,
 	area := clip.Rect{Max: gtx.Constraints.Max}.Push(gtx.Ops)
 	defer area.Pop()
 	event.Op(gtx.Ops, &v.queueTag)
+	fromLabel, toLabel := i18n.T("From:"), i18n.T("To:")
+	labels := []string{fromLabel, toLabel}
+	for _, i := range queue {
+		if l := jobKindName(i.Spec) + ":"; !slices.Contains(labels, l) {
+			labels = append(labels, l)
+		}
+	}
+	labelW := textsWidth(gtx, th, labels...)
 	if v.dragging {
 		pointer.CursorGrabbing.Add(gtx.Ops)
 	}
 	ls.Layout(gtx, len(queue), func(gtx layout.Context, k int) layout.Dimensions {
 		i := queue[k]
-		labelW := jobLabelWidth(gtx, th)
 		w := gtx.Constraints.Max.X
 		if (v.dragging && i.ID == v.dragID) || (!v.dragging && i.ID == v.queueSel) {
 			theme.Fill(gtx, th.Sel, image.Pt(w, g.rowH))
 		}
 		layoutGrip(gtx, th, g, !v.dragging)
 		from, to := jobFromTo(i.Spec)
-		rows := [][2]string{{jobKindName(i.Spec) + ":", queueCount(i)}, {"From:", from}}
+		rows := [][2]string{{jobKindName(i.Spec) + ":", queueCount(i)}, {fromLabel, from}}
 		if to != "" {
-			rows = append(rows, [2]string{"To:", to})
+			rows = append(rows, [2]string{toLabel, to})
 		}
 		for r, row := range rows {
 			x := g.textX()
@@ -441,10 +449,39 @@ func moveQueued(queue []job.Info, id, target int) []job.Info {
 }
 
 // jobKindName names the kind of job s in the queue: a Link says what it
-// creates.
+// creates. job.Kind.String has the names for the log.
 func jobKindName(s job.Spec) string {
-	if s.Kind == job.Link {
-		return s.LinkType.String()
+	switch s.Kind {
+	case job.Copy:
+		return i18n.T("Copy")
+	case job.Move:
+		return i18n.T("Move")
+	case job.Delete:
+		return i18n.T("Delete")
+	case job.Recycle:
+		return i18n.T("Recycle")
+	case job.Mkdir:
+		return i18n.T("New folder")
+	case job.Rename, job.BulkRename:
+		return i18n.T("Rename")
+	case job.Create:
+		return i18n.T("New file")
+	case job.Undo:
+		return i18n.T("Undo")
+	case job.Restore:
+		return i18n.T("Restore")
+	case job.Grant:
+		return i18n.T("Grant access")
+	case job.Link:
+		switch s.LinkType {
+		case job.LinkHard:
+			return i18n.T("Hard link")
+		case job.LinkSymbolic:
+			return i18n.T("Symbolic link")
+		case job.LinkJunction:
+			return i18n.T("Junction")
+		}
+		return i18n.T("Shortcut")
 	}
-	return s.Kind.String()
+	return i18n.T("Job")
 }

@@ -11,6 +11,7 @@ import (
 	"gioui.org/f32"
 	"gioui.org/io/key"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -329,7 +330,7 @@ func TestUpdateAbout(t *testing.T) {
 		d, _ := updateDriver(t, `{"version": 1, "update": {"check": false}}`)
 		v := &d.u.about
 		d.runBar("About")
-		d.dialogIs(aboutTip)
+		d.dialogIs(i18n.T(aboutTip))
 		if v.status != "Checks for updates are off" || v.checkAt.Empty() || !v.newsAt.Empty() {
 			t.Fatalf("status %q, Check now %v, What's new %v", v.status, v.checkAt, v.newsAt)
 		}
@@ -355,7 +356,7 @@ func TestUpdateAbout(t *testing.T) {
 		d, _ := updateDriver(t, `{"version": 1, "update": {"check": true}}`)
 		v := &d.u.about
 		d.runBar("About")
-		d.dialogIs(aboutTip)
+		d.dialogIs(i18n.T(aboutTip))
 		if v.status != "This build never checks for updates." || !v.checkAt.Empty() || srv.Load() != 0 {
 			t.Fatalf("status %q, Check now %v, %d requests", v.status, v.checkAt, srv.Load())
 		}
@@ -374,7 +375,7 @@ func TestUpdateCommand(t *testing.T) {
 		t.Fatalf("opened %v", o)
 	}
 	d.runBar("Update CHECK")
-	d.dialogIs(aboutTip)
+	d.dialogIs(i18n.T(aboutTip))
 	d.waitFor("the check", func() bool { return d.u.upd.found.Tag == testNewer })
 	if srv.Load() != 1 {
 		t.Fatalf("%d requests", srv.Load())
@@ -419,7 +420,7 @@ func TestUpdateCheckOnce(t *testing.T) {
 func buttonOf(t *testing.T, label string) int {
 	t.Helper()
 	for k, a := range setActions {
-		if a.button == label {
+		if english(a.button) == label {
 			return k
 		}
 	}

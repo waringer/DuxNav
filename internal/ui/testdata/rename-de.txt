@@ -1,0 +1,603 @@
+== panel pattern
+
+Umbenennen | DIR
+Entfernen | Nach oben | Nach unten
+Muster:
+0 von 2 werden umbenannt
+Unterordner einbeziehen
+Umbenennen
+Kopieren | Verschieben | Umbenennen | Neuer Ordner | » | » | »
+# | Schritt | Einstellungen
+1 | Muster | {name}{ext}
+Hinzufügen ▾ | Zurücksetzen | Presets ▾
+Alter Name | Neuer Name | Status
+a.txt | a.txt | unverändert
+b.txt | b.txt | unverändert
+
+== panel replace
+
+Umbenennen | DIR
+Entfernen | Nach oben | Nach unten
+Suchen:
+Ersetzen durch:
+0 von 2 werden umbenannt
+Regex
+Groß/klein beachten
+Nur erster Treffer
+Ganzer Name
+Nur Name
+Nur Endung
+Unterordner einbeziehen
+Umbenennen
+Kopieren | Verschieben | Umbenennen | Neuer Ordner | » | » | »
+# | Schritt | Einstellungen
+1 | Suchen/Ersetzen | leer
+Hinzufügen ▾ | Zurücksetzen | Presets ▾
+Alter Name | Neuer Name | Status
+a.txt | a.txt | unverändert
+b.txt | b.txt | unverändert
+
+== panel number
+
+Umbenennen | DIR
+Entfernen | Nach oben | Nach unten
+Start:
+Schrittweite:
+Stellen:
+Trenner:
+Position:
+2 von 2 werden umbenannt
+Von hinten
+Vor dem Namen
+Nach dem Namen
+An Position
+Statt des Namens
+Unterordner einbeziehen
+Kopieren | Verschieben | Umbenennen | Neuer Ordner | » | » | »
+# | Schritt | Einstellungen
+1 | Nummerieren | 1_Name  (Start 1, Schrittweite 1)
+Hinzufügen ▾ | Zurücksetzen | Presets ▾
+Alter Name | Neuer Name | Status
+a.txt | 1_a.txt
+b.txt | 2_b.txt
+Umbenennen
+
+== panel case
+
+Umbenennen | DIR
+Entfernen | Nach oben | Nach unten
+Name:
+Beibehalten
+klein
+GROSS
+Jedes Wort Groß
+Nur erster Buchstabe groß
+Endung:
+Beibehalten
+klein
+GROSS
+0 von 2 werden umbenannt
+Unterordner einbeziehen
+Umbenennen
+Kopieren | Verschieben | Umbenennen | Neuer Ordner | » | » | »
+# | Schritt | Einstellungen
+1 | Groß/klein | Endung: klein
+Hinzufügen ▾ | Zurücksetzen | Presets ▾
+Alter Name | Neuer Name | Status
+a.txt | a.txt | unverändert
+b.txt | b.txt | unverändert
+
+== panel remove
+
+Umbenennen | DIR
+Entfernen | Nach oben | Nach unten
+Anzahl:
+Position:
+2 Namen kollidieren – Umbenennen ist gesperrt
+Von hinten
+Ganzer Name
+Nur Name
+Nur Endung
+Unterordner einbeziehen
+Umbenennen
+Kopieren | Verschieben | Umbenennen | Neuer Ordner | » | » | »
+# | Schritt | Einstellungen
+1 | Zeichen entfernen | 1 ab 0
+Hinzufügen ▾ | Zurücksetzen | Presets ▾
+Alter Name | Neuer Name | Status
+a.txt | .txt | „b.txt“ bekommt denselben Namen
+b.txt | .txt | „a.txt“ bekommt denselben Namen
+
+== panel insert
+
+Umbenennen | DIR
+Entfernen | Nach oben | Nach unten
+Text:
+Position:
+0 von 2 werden umbenannt
+Von hinten
+Ganzer Name
+Nur Name
+Nur Endung
+Unterordner einbeziehen
+Umbenennen
+Kopieren | Verschieben | Umbenennen | Neuer Ordner | » | » | »
+# | Schritt | Einstellungen
+1 | Text einfügen | leer
+Hinzufügen ▾ | Zurücksetzen | Presets ▾
+Alter Name | Neuer Name | Status
+a.txt | a.txt | unverändert
+b.txt | b.txt | unverändert
+
+== panel trim
+
+Umbenennen | DIR
+Entfernen | Nach oben | Nach unten
+Auch:
+0 von 2 werden umbenannt
+Am Anfang
+Am Ende
+Ganzer Name
+Nur Name
+Nur Endung
+Unterordner einbeziehen
+Umbenennen
+Kopieren | Verschieben | Umbenennen | Neuer Ordner | » | » | »
+# | Schritt | Einstellungen
+1 | Leerraum entfernen | am Anfang und Ende
+Hinzufügen ▾ | Zurücksetzen | Presets ▾
+Alter Name | Neuer Name | Status
+a.txt | a.txt | unverändert
+b.txt | b.txt | unverändert
+
+== summaries
+
+leer
+"a" → "b"
+1 ab 0  (ganzer Name)
+"x" an 0  (ganzer Name)
+am Anfang und Ende, auch "_"  (ganzer Name)
+"a" → "b"  (nur Name)
+1 ab 0
+"x" an 0
+am Anfang und Ende, auch "_"
+"a" → "b"  (nur Endung)
+1 ab 0  (nur Endung)
+"x" an 0  (nur Endung)
+am Anfang und Ende, auch "_"  (nur Endung)
+"a" → ""  (Regex, Groß/klein, erster Treffer)
+1_Name  (Start 1, Schrittweite 1)
+Name_1  (Start 1, Schrittweite 1)
+1Name  (Start 1, Schrittweite 1)
+1  (Start 1, Schrittweite 1)
+Endung: klein
+Name: klein, Endung: klein
+Name: GROSS, Endung: klein
+Name: Jedes Wort Groß, Endung: klein
+Name: Nur erster Buchstabe groß, Endung: klein
+keine Änderung
+Endung: klein
+Endung: GROSS
+nichts
+1 ab 0  (von hinten)
+leer
+"x" an 0  (von hinten, ganzer Name)
+am Anfang und Ende
+am Anfang
+am Ende
+keine Änderung
+
+== bad pattern {
+
+Schritt 2: Spalte 1: Platzhalter ohne schließende Klammer
+Schritt 2: Spalte 1: Platzhalter ohne schließende Klammer
+
+== bad pattern ab{foo}
+
+Schritt 2: Spalte 3: unbekannter Platzhalter {foo}
+Schritt 2: Spalte 3: unbekannter Platzhalter {foo}
+
+== bad pattern {name:1}
+
+Schritt 2: Spalte 1: {name} hat kein Argument
+Schritt 2: Spalte 1: {name} hat kein Argument
+
+== bad pattern {date:}
+
+Schritt 2: Spalte 1: {date:}: Das Layout ist leer
+Schritt 2: Spalte 1: {date:}: Das Layout ist leer
+
+== bad pattern {counter:1:2:3:4}
+
+Schritt 2: Spalte 1: {counter:1:2:3:4}: höchstens Stellen:Start:Schrittweite
+Schritt 2: Spalte 1: {counter:1:2:3:4}: höchstens Stellen:Start:Schrittweite
+
+== bad pattern {counter:0}
+
+Schritt 2: Spalte 1: {counter:0}: Stellen muss eine Zahl von 1 bis 20 sein
+Schritt 2: Spalte 1: {counter:0}: Stellen muss eine Zahl von 1 bis 20 sein
+
+== bad pattern {counter:x}
+
+Schritt 2: Spalte 1: {counter:x}: Stellen muss eine Zahl von 1 bis 20 sein
+Schritt 2: Spalte 1: {counter:x}: Stellen muss eine Zahl von 1 bis 20 sein
+
+== bad pattern {counter:1:x}
+
+Schritt 2: Spalte 1: {counter:1:x}: Start muss eine Zahl von -1000000000 bis 1000000000 sein
+Schritt 2: Spalte 1: {counter:1:x}: Start muss eine Zahl von -1000000000 bis 1000000000 sein
+
+== bad pattern {counter:1:1:0}
+
+Schritt 2: Spalte 1: {counter:1:1:0}: Schrittweite muss eine Zahl von -1000000000 bis 1000000000 und nicht 0 sein
+Schritt 2: Spalte 1: {counter:1:1:0}: Schrittweite muss eine Zahl von -1000000000 bis 1000000000 und nicht 0 sein
+
+== bad number x
+
+Schritt 2: Start muss eine Zahl von -1000000000 bis 1000000000 sein
+Schritt 2: Start muss eine Zahl von -1000000000 bis 1000000000 sein
+
+== bad number 1
+
+Schritt 2: Schrittweite muss eine Zahl von -1000000000 bis 1000000000 und nicht 0 sein
+Schritt 2: Schrittweite muss eine Zahl von -1000000000 bis 1000000000 und nicht 0 sein
+
+== bad number 1
+
+Schritt 2: Stellen muss eine Zahl von 0 bis 20 sein
+Schritt 2: Stellen muss eine Zahl von 0 bis 20 sein
+
+== bad number 1
+
+Schritt 2: Position muss eine Zahl von 0 bis 255 sein
+Schritt 2: Position muss eine Zahl von 0 bis 255 sein
+
+== bad remove x
+
+Schritt 2: Anzahl muss eine Zahl von 0 bis 255 sein
+Schritt 2: Anzahl muss eine Zahl von 0 bis 255 sein
+
+== bad remove 1
+
+Schritt 2: Position muss eine Zahl von 0 bis 255 sein
+Schritt 2: Position muss eine Zahl von 0 bis 255 sein
+
+== bad insert 
+
+Schritt 2: Position muss eine Zahl von 0 bis 255 sein
+Schritt 2: Position muss eine Zahl von 0 bis 255 sein
+
+== bad replace (
+
+Schritt 2: Regex: schließende ) fehlt: `(?i)(`
+Schritt 2: Regex: schließende ) fehlt: `(?i)(`
+
+== bad replace )
+
+Schritt 2: Regex: unerwartete ): `(?i))`
+Schritt 2: Regex: unerwartete ): `(?i))`
+
+== bad replace [a
+
+Schritt 2: Regex: schließende ] fehlt: `[a`
+Schritt 2: Regex: schließende ] fehlt: `[a`
+
+== bad replace [b-a]
+
+Schritt 2: Regex: ungültiger Bereich in einer Zeichenklasse: `b-a`
+Schritt 2: Regex: ungültiger Bereich in einer Zeichenklasse: `b-a`
+
+== bad replace [[:foo:]]
+
+Schritt 2: Regex: ungültiger Bereich in einer Zeichenklasse: `[:foo:]`
+Schritt 2: Regex: ungültiger Bereich in einer Zeichenklasse: `[:foo:]`
+
+== bad replace \y
+
+Schritt 2: Regex: ungültige Escape-Sequenz: `\y`
+Schritt 2: Regex: ungültige Escape-Sequenz: `\y`
+
+== bad replace (?P<n
+
+Schritt 2: Regex: ungültige benannte Gruppe: `(?P<n`
+Schritt 2: Regex: ungültige benannte Gruppe: `(?P<n`
+
+== bad replace (?z)
+
+Schritt 2: Regex: ungültige oder nicht unterstützte Perl-Syntax: `(?z`
+Schritt 2: Regex: ungültige oder nicht unterstützte Perl-Syntax: `(?z`
+
+== bad replace a**
+
+Schritt 2: Regex: ungültige Wiederholung einer Wiederholung: `**`
+Schritt 2: Regex: ungültige Wiederholung einer Wiederholung: `**`
+
+== bad replace *
+
+Schritt 2: Regex: vor der Wiederholung fehlt, was wiederholt wird: `*`
+Schritt 2: Regex: vor der Wiederholung fehlt, was wiederholt wird: `*`
+
+== bad replace a{2000}
+
+Schritt 2: Regex: ungültige Anzahl von Wiederholungen: `{2000}`
+Schritt 2: Regex: ungültige Anzahl von Wiederholungen: `{2000}`
+
+== bad replace a\
+
+Schritt 2: Regex: einzelner Backslash am Ende: ``
+Schritt 2: Regex: einzelner Backslash am Ende: ``
+
+== bad replace ?
+
+0 von 2 werden umbenannt
+"�" → ""  (Regex)
+
+== bad replace ((((((((((((((((((((((((((((((
+
+Schritt 2: Regex: Ausdruck ist zu tief verschachtelt: `(?i)()`
+Schritt 2: Regex: Ausdruck ist zu tief verschachtelt: `(?i)()`
+
+== bad replace ((a{100}){100}){100}
+
+Schritt 2: Regex: ungültige Anzahl von Wiederholungen: `{100}`
+Schritt 2: Regex: ungültige Anzahl von Wiederholungen: `{100}`
+
+== preview x{ext}
+
+2 Namen kollidieren – Umbenennen ist gesperrt
+
+a.txt | x.txt | „b.txt“ bekommt denselben Namen
+b.txt | x.txt | „a.txt“ bekommt denselben Namen
+
+== preview b{ext}
+
+1 Name kollidiert – Umbenennen ist gesperrt
+
+a.txt | b.txt | „b.txt“ ist schon vorhanden und behält den Namen
+b.txt | b.txt | unverändert
+
+== preview keep{ext}
+
+2 Namen kollidieren – Umbenennen ist gesperrt
+
+a.txt | keep.txt | „keep.txt“ ist schon vorhanden
+b.txt | keep.txt | „keep.txt“ ist schon vorhanden
+
+== preview a:{counter
+
+2 Namen kollidieren – Umbenennen ist gesperrt
+
+a.txt | a:1 | ungültiger Name: „:“ ist nicht erlaubt
+b.txt | a:2 | ungültiger Name: „:“ ist nicht erlaubt
+
+== preview  
+
+2 Namen kollidieren – Umbenennen ist gesperrt
+
+a.txt |   | ungültiger Name: darf nicht leer sein
+b.txt |   | ungültiger Name: darf nicht leer sein
+
+== preview CON{ext}
+
+2 Namen kollidieren – Umbenennen ist gesperrt
+
+a.txt | CON.txt | ungültiger Name: CON.txt ist von Windows reserviert
+b.txt | CON.txt | ungültiger Name: CON.txt ist von Windows reserviert
+
+== preview nnnnnnnnnn
+
+2 Namen kollidieren – Umbenennen ist gesperrt
+
+a.txt | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn | der Name ist länger als 255 Zeichen
+b.txt | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn | der Name ist länger als 255 Zeichen
+
+== preview {name}_{ex
+
+2 von 2 werden umbenannt
+
+a.txt | a_.txt | 
+b.txt | b_.txt | 
+
+== one folder left out
+
+2 von 2 werden umbenannt
+1 Ordner konnte nicht gelesen werden und fehlt hier
+a.txt | a_.txt | 
+b.txt | b_.txt | 
+
+== two folders left out
+
+2 von 2 werden umbenannt
+2 Ordner konnten nicht gelesen werden und fehlen hier
+a.txt | a_.txt | 
+b.txt | b_.txt | 
+
+== reading folders
+
+Ordner werden gelesen…
+
+== reading subfolders
+
+Unterordner werden gelesen… 0 Dateien
+
+== reading subfolders
+
+Unterordner werden gelesen… 1 Datei
+
+== reading subfolders
+
+Unterordner werden gelesen… 2 Dateien
+
+== rolled back
+
+b.txt: Nicht gefunden – nichts wurde umbenannt
+
+== rolled back
+
+Zugriff verweigert – nichts wurde umbenannt
+
+== placeholders
+
+{name} | {name} – Name ohne Endung
+{ext} | {ext} – Endung mit Punkt
+{counter} | {counter} – Position in der Liste, ab 1
+{counter: | {counter:Stellen:Start:Schrittweite} – z. B. {counter:3:10:5}, Teile dürfen leer sein
+{date} | {date} – Änderungsdatum (2006-01-02)
+{date: | {date:Layout} – Änderungszeit in einem Layout von Go
+{parent} | {parent} – Name des Ordners
+{size} | {size} – Größe in Bytes, bei Ordnern leer
+
+== menu Add
+
+Muster | 
+Suchen/Ersetzen | 
+Nummerieren | 
+Groß/klein | 
+Zeichen entfernen | 
+Text einfügen | 
+Leerraum entfernen | 
+
+== menu Presets
+
+Als Preset speichern… | 
+ | 
+Alpha | 
+Beta | 
+ | 
+Umbenennen | 
+> Alpha | 
+> Beta | 
+Löschen | 
+> Alpha | 
+> Beta | 
+
+== save
+Als Preset speichern
+Name des Umbenennen-Presets mit den Schritten des Panels:
+<*Speichern><Abbrechen>
+== save: hints
+
+Einen Namen eingeben.
+Ein Umbenennen-Preset „Alpha“ gibt es schon. Nochmals speichern ersetzt es.
+
+
+== rename
+Preset umbenennen
+Neuer Name des Umbenennen-Presets „Alpha“:
+<*Umbenennen><Abbrechen>
+== rename: hints
+
+Einen Namen eingeben.
+Ein Umbenennen-Preset „Beta“ gibt es schon.
+
+
+== delete
+Preset löschen
+Umbenennen-Preset „Alpha“ löschen?
+Das lässt sich nicht rückgängig machen.
+<Löschen><*Abbrechen>
+== missing
+Umbenennen
+Das Umbenennen-Preset „Gamma“ gibt es nicht.
+<*OK>
+== gone
+Preset löschen
+Das Umbenennen-Preset „Gamma“ gibt es nicht mehr.
+<*OK>
+== rename a missing one
+Preset umbenennen
+Das Umbenennen-Preset „Gamma“ gibt es nicht.
+<*OK>
+== save a bad step
+Als Preset speichern
+Schritt 1 ist nicht verwendbar: Spalte 1: unbekannter Platzhalter {foo}
+<*OK>
+== save without the panel
+Als Preset speichern
+Das Panel „Umbenennen“ ist nicht offen.
+<*OK>
+== menu Presets, none
+
+Als Preset speichern… | 
+ | 
+Keine Presets | 
+
+== menu Presets, broken
+
+Als Preset speichern… | 
+ | 
+Presets können nicht gelesen werden | 
+ | 
+Alpha | 
+Beta | 
+
+== missing, broken
+Umbenennen
+Das Umbenennen-Preset „Gamma“ gibt es nicht; rename-presets.json kann nicht gelesen werden:
+why
+<*OK>
+== gone, broken
+Preset löschen
+Die Umbenennen-Presets können nicht gelesen werden:
+why
+<*OK>
+== conflicts
+
+1 Name kollidiert, nichts wurde umbenannt:
+a → :: ungültiger Name: „:“ ist nicht erlaubt
+
+== unreadable
+
+1 Ordner konnte nicht gelesen werden, nichts wurde umbenannt:
+D
+
+== conflicts
+
+2 Namen kollidieren, nichts wurde umbenannt:
+a → :: ungültiger Name: „:“ ist nicht erlaubt
+b → :: ungültiger Name: „:“ ist nicht erlaubt
+
+== unreadable
+
+2 Ordner konnten nicht gelesen werden, nichts wurde umbenannt:
+D
+D
+
+== conflicts
+
+12 Namen kollidieren, nichts wurde umbenannt:
+a → :: ungültiger Name: „:“ ist nicht erlaubt
+b → :: ungültiger Name: „:“ ist nicht erlaubt
+c → :: ungültiger Name: „:“ ist nicht erlaubt
+d → :: ungültiger Name: „:“ ist nicht erlaubt
+e → :: ungültiger Name: „:“ ist nicht erlaubt
+f → :: ungültiger Name: „:“ ist nicht erlaubt
+g → :: ungültiger Name: „:“ ist nicht erlaubt
+h → :: ungültiger Name: „:“ ist nicht erlaubt
+i → :: ungültiger Name: „:“ ist nicht erlaubt
+j → :: ungültiger Name: „:“ ist nicht erlaubt
+… und 2 weitere
+
+== unreadable
+
+12 Ordner konnten nicht gelesen werden, nichts wurde umbenannt:
+D
+D
+D
+D
+D
+D
+D
+D
+D
+D
+… und 2 weitere
+
+== nothing to rename
+
+nichts umzubenennen: Alle Namen bleiben, wie sie sind
+
+== pattern of a command
+
+pattern column 1: unknown placeholder {foo}
+

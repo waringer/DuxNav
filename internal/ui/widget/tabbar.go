@@ -18,6 +18,7 @@ import (
 	"gioui.org/text"
 	"gioui.org/unit"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 )
@@ -415,11 +416,11 @@ func (b *TabBar) layoutTip(gtx layout.Context, th *theme.Theme, maxFirst int) {
 	key, tip, r := 0, "", image.Rectangle{}
 	switch {
 	case b.hovers(b.plus):
-		key, tip, r = 1, "New tab (behind the last one)", b.plus
+		key, tip, r = 1, i18n.T("New tab (behind the last one)"), b.plus
 	case b.first > 0 && b.hovers(b.left):
-		key, tip, r = 2, "Scroll tabs left", b.left
+		key, tip, r = 2, i18n.T("Scroll tabs left"), b.left
 	case b.first < maxFirst && b.hovers(b.right):
-		key, tip, r = 3, "Scroll tabs right", b.right
+		key, tip, r = 3, i18n.T("Scroll tabs right"), b.right
 	}
 	b.tip.Layout(gtx, th, key, tip, r)
 }
