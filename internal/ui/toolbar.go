@@ -12,6 +12,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/icons"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/widget"
@@ -105,9 +106,9 @@ func (u *Window) toolIcon(icon string) widget.ToolIcon {
 // its command line, with the key bound to the command (a key has a single
 // line).
 func (u *Window) toolTip(b toolButton) string {
-	tip := b.Tip
+	tip := shownTip(b)
 	if tip == "" {
-		tip = b.label()
+		tip = shownLabel(b)
 	}
 	if len(b.Command) == 1 {
 		if k := shortcutIn(u.keys.list, b.Command[0]); k != "" {
@@ -115,7 +116,7 @@ func (u *Window) toolTip(b toolButton) string {
 		}
 	}
 	if u.buttonNotice(b) {
-		tip += " – DuxNav " + u.upd.found.Tag + " is available"
+		tip = i18n.Tf("%s – DuxNav %s is available", tip, u.upd.found.Tag)
 	}
 	return tip
 }
@@ -503,7 +504,7 @@ func (u *Window) toolbarItems(i int, x cmdTarget) []widget.ToolButton {
 		tv.greyed[k] = len(b.Command) > 0 &&
 			(u.seqRunning(seqKey{bar: i, button: k}) || u.commandDisabled(x, b.Command.first()))
 		tv.on[k] = len(b.Command) > 0 && u.linesChecked(x, b.Command)
-		items[k] = widget.ToolButton{Text: b.Text, Tip: u.toolTip(b), Icon: tv.icons[k], Disabled: tv.greyed[k],
+		items[k] = widget.ToolButton{Text: shownText(b), Tip: u.toolTip(b), Icon: tv.icons[k], Disabled: tv.greyed[k],
 			Menu: b.Menu != nil && !b.split(), Split: b.split(), Notice: u.buttonNotice(b),
 			On: tv.on[k]}
 	}
@@ -533,14 +534,14 @@ func (u *Window) toolbarMore(tv *toolbarView, bar int, x cmdTarget, r image.Rect
 			b.sep()
 			continue
 		}
-		it := toolMenuItem(bt.label(), tv.icons[k])
+		it := toolMenuItem(shownLabel(bt), tv.icons[k])
 		it.Notice = u.buttonNotice(bt)
 		key := seqKey{bar: bar, button: k}
 		switch {
 		case bt.split(): // its own command first, then its menu
 			b.subItem(it, func(sb *menuBuilder) {
-				main := toolMenuItem(bt.label(), tv.icons[k])
-				main.Tip = bt.Tip
+				main := toolMenuItem(shownLabel(bt), tv.icons[k])
+				main.Tip = shownTip(bt)
 				main.Checked = u.linesChecked(x, bt.Command)
 				u.linesItem(sb, main, x, key, bt.Command)
 				sb.sep()
@@ -549,7 +550,7 @@ func (u *Window) toolbarMore(tv *toolbarView, bar int, x cmdTarget, r image.Rect
 		case bt.Menu != nil:
 			b.subItem(it, func(sb *menuBuilder) { u.toolMenuItems(sb, x, key, bt.Menu) })
 		default:
-			it.Tip = bt.Tip
+			it.Tip = shownTip(bt)
 			it.Checked = u.linesChecked(x, bt.Command)
 			u.linesItem(&b, it, x, key, bt.Command)
 		}
@@ -575,8 +576,8 @@ func (u *Window) toolMenuItems(b *menuBuilder, x cmdTarget, key seqKey, items []
 			b.sep()
 			continue
 		}
-		it := toolMenuItem(mi.Text, u.toolIcon(mi.Icon))
-		it.Tip = mi.Tip
+		it := toolMenuItem(shownText(mi), u.toolIcon(mi.Icon))
+		it.Tip = shownTip(mi)
 		it.Notice = u.buttonNotice(mi)
 		it.Checked = u.linesChecked(x, mi.Command)
 		ik := key

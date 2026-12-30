@@ -213,7 +213,7 @@ func TestKeyRowMenuRunsCommands(t *testing.T) {
 	}
 	open()
 	for act, label := range keyPanelButtons {
-		it := d.menuItem(0, label)
+		it := d.menuItem(0, english(label))
 		if want := shortcutIn(u.keys.keys, "Keymap "+keyPanelArgs[act]); it.Shortcut != want {
 			t.Errorf("%s: key %q, want %q", label, it.Shortcut, want)
 		}
@@ -221,16 +221,16 @@ func TestKeyRowMenuRunsCommands(t *testing.T) {
 			t.Errorf("%s: grey %v", label, it.Disabled)
 		}
 	}
-	d.choose(0, keyPanelButtons[keyActRemove])
+	d.choose(0, english(keyPanelButtons[keyActRemove]))
 	logged("Keymap REMOVE (menu)")
 	if r, ok := p.cursorRow(); !ok || r.source != keySrcRemoved {
 		t.Fatalf("row %+v not removed", r)
 	}
 	open()
-	if !d.menuItem(0, keyPanelButtons[keyActRemove]).Disabled {
+	if !d.menuItem(0, english(keyPanelButtons[keyActRemove])).Disabled {
 		t.Error("Remove of a removed key not grey")
 	}
-	d.choose(0, keyPanelButtons[keyActReset])
+	d.choose(0, english(keyPanelButtons[keyActReset]))
 	logged("Keymap RESET (menu)")
 	if r, _ := p.cursorRow(); r.source == keySrcRemoved {
 		t.Fatal("not reset")

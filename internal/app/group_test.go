@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -88,7 +89,7 @@ func TestGroupsVirtual(t *testing.T) {
 	hit := func(name, folder string) vfs.Entry {
 		return vfs.Entry{Name: name, Ext: &vfs.EntryExt{Origin: folder}}
 	}
-	drive := func(name, kind, fs string) vfs.Entry {
+	drive := func(name string, kind i18n.Msg, fs string) vfs.Entry {
 		return vfs.Entry{Name: name, Attr: vfs.AttrDir, Ext: &vfs.EntryExt{Kind: kind, FS: fs}}
 	}
 	hits := []vfs.Entry{hit("a", "x2"), hit("b", "x10"), hit("c", ""), hit("d", "X2")}
@@ -148,7 +149,7 @@ func checkGroups(t *testing.T, what string, l *Lister, want int) {
 			t.Fatalf("%s: group %+v (next row %d) in %+v", what, g, next, gs)
 		}
 		for i := range g.N {
-			if got := groupLabel(l.Entry(g.First+i), l.by); got != g.Label {
+			if _, got := groupTitle(l.Entry(g.First+i), l.by); got != g.Label {
 				t.Fatalf("%s: row %d of %s belongs to %s", what, g.First+i, g.Label, got)
 			}
 		}

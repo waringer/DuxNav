@@ -6,6 +6,8 @@ The default keys and mouse clicks. Most of them run a command; the [default bind
 
 Keys inside the panels (Settings, Rename, Filter, Search, Toolbars) are described on the pages of those panels.
 
+Menus, tooltips and the page “Keyboard” name keys in the [language](language.md) of the interface, in German for example “Strg+Umschalt+V”. In `keymap.json` they always have their English names (`Ctrl+Shift+V`).
+
 ## Lister
 
 | Key / mouse | Action |

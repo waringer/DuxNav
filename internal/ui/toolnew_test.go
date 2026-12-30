@@ -35,7 +35,7 @@ func (d *uiDriver) toolNew(label string) {
 	d.key(key.NameInsert, 0)
 	d.frame()
 	if !d.menuHas("Button") {
-		d.t.Fatalf("Ins opened no menu New (note %q)", d.u.toolPanel.note)
+		d.t.Fatalf("Ins opened no menu New (note %q)", errStr(d.u.toolPanel.note))
 	}
 	d.menuPick(label)
 	d.settleFocus()
@@ -74,7 +74,7 @@ func TestToolNewButton(t *testing.T) {
 	d.key(key.NameReturn, key.ModShortcut)
 	d.settleFocus()
 	if p.edit.on || !p.focused {
-		t.Fatalf("Enter: editing %v (error %q), table focused %v", p.edit.on, d.toolField().err, p.focused)
+		t.Fatalf("Enter: editing %v (error %q), table focused %v", p.edit.on, errStr(d.toolField().err), p.focused)
 	}
 	if b := u.toolbars[0].def.Buttons; len(b) != 5 || b[0].Text != "Copy" || b[1].Text != "X" {
 		t.Fatalf("toolbar %+v", b)
@@ -102,11 +102,11 @@ func TestToolNewInvalid(t *testing.T) {
 	if !p.edit.on || u.toolbarsState.draft == nil {
 		t.Fatal("Enter took a button without a command")
 	}
-	if f := d.toolField(); f.name != toolFieldCommand || !strings.Contains(f.err, "no command or menu") {
-		t.Fatalf("field %s, error %q", f.name, f.err)
+	if f := d.toolField(); f.name != toolFieldCommand || !strings.Contains(errStr(f.err), "no command or menu") {
+		t.Fatalf("field %s, error %q", f.name, errStr(f.err))
 	}
-	if strings.Contains(p.edit.fields[0].err, "command") {
-		t.Errorf("Text says %q", p.edit.fields[0].err)
+	if strings.Contains(errStr(p.edit.fields[0].err), "command") {
+		t.Errorf("Text says %q", errStr(p.edit.fields[0].err))
 	}
 	d.key(key.NameEscape, 0)
 	d.settleFocus()
@@ -238,17 +238,17 @@ func TestToolNewMenu(t *testing.T) {
 	d.setText("I")
 	d.key(key.NameReturn, 0)
 	d.settleFocus()
-	if f := d.toolField(); !p.edit.on || f.name != toolFieldItemCommand || f.err == "" {
-		t.Fatalf("no item command: editing %v, field %s %q", p.edit.on, f.name, f.err)
+	if f := d.toolField(); !p.edit.on || f.name != toolFieldItemCommand || errStr(f.err) == "" {
+		t.Fatalf("no item command: editing %v, field %s %q", p.edit.on, f.name, errStr(f.err))
 	}
-	if p.edit.fields[3].err != "" {
-		t.Errorf("Command says %q", p.edit.fields[3].err)
+	if errStr(p.edit.fields[3].err) != "" {
+		t.Errorf("Command says %q", errStr(p.edit.fields[3].err))
 	}
 	d.setText("Go UP")
 	d.key(key.NameReturn, key.ModShortcut)
 	d.settleFocus()
 	if p.edit.on {
-		t.Fatalf("still editing: %q", d.toolField().err)
+		t.Fatalf("still editing: %q", errStr(d.toolField().err))
 	}
 	b, ok := barButton(u, "M")
 	if !ok || len(b.Menu) != 1 || b.Menu[0].Text != "I" || b.Menu[0].Command.first() != "Go UP" || b.Command != nil {
@@ -350,7 +350,7 @@ func TestToolNewMenuKeys(t *testing.T) {
 	for _, it := range u.menu.Menu(0).Items {
 		got = append(got, it.Label)
 	}
-	if want := append(toolNewLabels[:], "", "Default toolbar"); !slices.Equal(got, want) {
+	if want := append(englishTexts(toolNewLabels[:]), "", "Default toolbar"); !slices.Equal(got, want) {
 		t.Fatalf("New %q", got)
 	}
 	d.key(key.NameEscape, 0)
@@ -416,8 +416,8 @@ func TestToolNewClose(t *testing.T) {
 	if !u.setPanel.show || !p.edit.on || u.toolbarsState.draft == nil {
 		t.Fatalf("shown %v, editing %v", u.setPanel.show, p.edit.on)
 	}
-	if f := d.toolField(); f.name != toolFieldCommand || !strings.Contains(f.err, "no command or menu") || !p.edit.active {
-		t.Fatalf("field %s, error %q, focused %v", f.name, f.err, p.edit.active)
+	if f := d.toolField(); f.name != toolFieldCommand || !strings.Contains(errStr(f.err), "no command or menu") || !p.edit.active {
+		t.Fatalf("field %s, error %q, focused %v", f.name, errStr(f.err), p.edit.active)
 	}
 	u.takeSettingsEdits()
 	u.focusList = true // for Ctrl+Shift+B below; nothing else takes it here

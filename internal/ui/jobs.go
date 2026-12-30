@@ -15,11 +15,13 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/elevate"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/elevation"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/ui/widget"
+	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
 
@@ -219,7 +221,7 @@ func (u *Window) jobsChanged() {
 	last := u.jobs.q.LastID() // before the snapshot, see jobWindows.sync
 	snap := u.jobs.q.Snapshot()
 	u.pruneFollow(snap)
-	u.jobs.summary = summarize(snap, false)
+	u.jobs.summary = summarize(snap)
 	u.refreshFreeSpace(snap)
 	u.jobMarks.sync(u.jobs.q) // the window is redrawn after every change anyway
 	u.syncJobWindows(snap, last)
@@ -266,13 +268,11 @@ func (u *Window) refreshFreeAll() {
 }
 
 // summarize describes the unfinished jobs in snap in one line, e.g.
-// "2 jobs · 40 % · 12 MB/s · 1 failed", with eta also the time left; failed
-// counts finished jobs kept for their errors. Empty if there is nothing.
-func summarize(snap []job.Info, eta bool) string {
+// "2 jobs · 40 % · 12 MB/s · 1 failed"; failed counts finished jobs kept for
+// their errors. Empty if there is nothing.
+func summarize(snap []job.Info) string {
 	active, nfailed := 0, 0
 	var done, total, rate float64
-	var left int64
-	known := true // every job knows its bytes, so the time left is known
 	for _, i := range snap {
 		if failed(i) {
 			nfailed++
@@ -285,34 +285,23 @@ func summarize(snap []job.Info, eta bool) string {
 		if i.Bytes > 0 {
 			done += float64(i.BytesDone)
 			total += float64(i.Bytes)
-			left += max(i.Bytes-i.BytesDone, 0)
-		} else {
-			known = false
-			if i.Files > 0 {
-				done += float64(i.FilesDone)
-				total += float64(i.Files)
-			}
+		} else if i.Files > 0 {
+			done += float64(i.FilesDone)
+			total += float64(i.Files)
 		}
 	}
 	var parts []string
 	if active > 0 {
-		s := "1 job"
-		if active > 1 {
-			s = fmt.Sprintf("%d jobs", active)
-		}
-		parts = append(parts, s)
+		parts = append(parts, i18n.N(active, "%d job", "%d jobs", active))
 		if total > 0 {
 			parts = append(parts, fmt.Sprintf("%d %%", int(100*done/total)))
 		}
 		if rate > 0 {
 			parts = append(parts, app.FormatSize(int64(rate))+"/s")
-			if eta && known {
-				parts = append(parts, formatDuration(time.Duration(float64(left)/rate*float64(time.Second)))+" left")
-			}
 		}
 	}
 	if nfailed > 0 {
-		parts = append(parts, fmt.Sprintf("%d failed", nfailed))
+		parts = append(parts, i18n.N(nfailed, "%d failed", "%d failed", nfailed))
 	}
 	return strings.Join(parts, " · ")
 }
@@ -325,41 +314,47 @@ func jobETA(i job.Info) (time.Duration, bool) {
 	return time.Duration(float64(max(i.Bytes-i.BytesDone, 0)) / i.Rate * float64(time.Second)), true
 }
 
-// formatDuration writes d coarsely: "45 s", "3:07 min", "1:05 h".
-func formatDuration(d time.Duration) string {
-	s := int64(d.Round(time.Second) / time.Second)
-	switch {
-	case s < 60:
-		return fmt.Sprintf("%d s", s)
-	case s < 3600:
-		return fmt.Sprintf("%d:%02d min", s/60, s%60)
-	}
-	return fmt.Sprintf("%d:%02d h", s/3600, s%3600/60)
-}
-
-// kindVerb describes what a job of kind k does, for messages.
-func kindVerb(k job.Kind) string {
+// failureTitle is the title of a question about a job of kind k that
+// failed.
+func failureTitle(k job.Kind) string {
 	switch k {
 	case job.Copy:
-		return "copy"
+		return i18n.T("Cannot copy")
 	case job.Move:
-		return "move"
+		return i18n.T("Cannot move")
 	case job.Delete:
-		return "delete"
+		return i18n.T("Cannot delete")
 	case job.Recycle:
-		return "move to the recycle bin"
+		return i18n.T("Cannot move to the recycle bin")
 	case job.Mkdir:
-		return "create the folder"
-	case job.Rename:
-		return "rename"
+		return i18n.T("Cannot create the folder")
+	case job.Rename, job.BulkRename:
+		return i18n.T("Cannot rename")
 	case job.Create:
-		return "create the file"
+		return i18n.T("Cannot create the file")
 	case job.Link:
-		return "create the shortcut"
+		return linkFailureTitle(job.LinkShortcut)
+	case job.Undo:
+		return i18n.T("Cannot undo")
+	case job.Restore:
+		return i18n.T("Cannot restore")
 	case job.Grant:
-		return "grant access"
+		return i18n.T("Cannot grant access")
 	}
-	return strings.ToLower(k.String())
+	return i18n.T("Error")
+}
+
+// linkFailureTitle is failureTitle for a job that creates links of type t.
+func linkFailureTitle(t job.LinkType) string {
+	switch t {
+	case job.LinkHard:
+		return i18n.T("Cannot create the hard link")
+	case job.LinkSymbolic:
+		return i18n.T("Cannot create the symbolic link")
+	case job.LinkJunction:
+		return i18n.T("Cannot create the junction")
+	}
+	return i18n.T("Cannot create the shortcut")
 }
 
 // tabJobAsk is a job question asked in tab l.
@@ -467,6 +462,9 @@ type jobQuestion struct {
 	dlg    widget.Dialog
 	def    int                                       // the button selected first
 	answer func(q *job.Queue, r widget.DialogResult) // passes the choice to the job
+	// actions are those of the buttons of a failure, without the last, which
+	// cancels the job.
+	actions []job.ErrorAction
 }
 
 // questionOf returns the question job i waits for, if any.
@@ -477,8 +475,8 @@ func questionOf(i job.Info) (jobQuestion, bool) {
 		return conflictQuestion(i.ID, i.Conflict), true
 	case i.Failure != nil:
 		q := failureQuestion(i.ID, i.Spec.Kind, i.Failure)
-		if i.Spec.Kind == job.Link && i.Spec.LinkType != job.LinkShortcut {
-			q.dlg.Title = "Cannot create the " + strings.ToLower(i.Spec.LinkType.String())
+		if i.Spec.Kind == job.Link {
+			q.dlg.Title = linkFailureTitle(i.Spec.LinkType)
 		}
 		return q, true
 	}
@@ -509,32 +507,30 @@ func questionIn(snap []job.Info, id int) (jobQuestion, bool) {
 
 // conflictQuestion asks what to do about an existing target.
 func conflictQuestion(id int, c *job.Conflict) jobQuestion {
-	desc := func(e string, size, mt, otherSize, otherMt int64) string {
-		s := fmt.Sprintf("%s: %s, %s", e, app.FormatSize(size), app.FormatTime(mt))
-		var more []string
-		if mt > otherMt {
-			more = append(more, "newer")
+	// more is what e is compared with o, behind its line.
+	more := func(e, o vfs.Entry) string {
+		switch newer, larger := e.ModTime > o.ModTime, e.Size > o.Size; {
+		case newer && larger:
+			return " (" + i18n.T("newer, larger") + ")"
+		case newer:
+			return " (" + i18n.T("newer") + ")"
+		case larger:
+			return " (" + i18n.T("larger") + ")"
 		}
-		if size > otherSize {
-			more = append(more, "larger")
-		}
-		if len(more) > 0 {
-			s += " (" + strings.Join(more, ", ") + ")"
-		}
-		return s
+		return ""
 	}
 	se, de := c.SrcEntry, c.DstEntry
-	text := fmt.Sprintf("%s already exists in %s.\n\n%s\n%s",
-		filepath.Base(c.Dst), filepath.Dir(c.Dst),
-		desc("Existing", de.Size, de.ModTime, se.Size, se.ModTime),
-		desc("New", se.Size, se.ModTime, de.Size, de.ModTime))
+	text := i18n.Tf("%s already exists in %s.", filepath.Base(c.Dst), filepath.Dir(c.Dst)) + "\n\n" +
+		i18n.Tf("Existing: %s, %s", app.FormatSize(de.Size), app.FormatTime(de.ModTime)) + more(de, se) + "\n" +
+		i18n.Tf("New: %s, %s", app.FormatSize(se.Size), app.FormatTime(se.ModTime)) + more(se, de)
 	return jobQuestion{id: id, key: c, def: 3,
 		dlg: widget.Dialog{
-			Title:     "File already exists",
-			Text:      text,
-			Buttons:   []string{"Overwrite", "If newer", "If larger", "Skip", "Keep both", "Cancel job"},
+			Title: i18n.T("File already exists"),
+			Text:  text,
+			Buttons: []string{i18n.T("Overwrite"), i18n.T("If newer"), i18n.T("If larger"),
+				i18n.T("Skip"), i18n.T("Keep both"), i18n.T("Cancel job")},
 			Cancel:    5,
-			Option:    "Do this for all further conflicts of this job (Shift+click or Ctrl+Enter)",
+			Option:    i18n.T("Do this for all further conflicts of this job (Shift+click or Ctrl+Enter)"),
 			OptionKey: "A",
 			AllMods:   true,
 		},
@@ -551,22 +547,22 @@ func conflictQuestion(id int, c *job.Conflict) jobQuestion {
 
 // failureQuestion asks what to do about an error while the job waits for it.
 func failureQuestion(id int, k job.Kind, f *job.Failure) jobQuestion {
-	buttons := []string{"Skip", "Skip all", "Cancel job"}
+	buttons := []string{i18n.T("Skip"), i18n.T("Skip all"), i18n.T("Cancel job")}
 	actions := []job.ErrorAction{job.SkipError, job.SkipAllErrors}
 	if f.NoSkip {
 		// A bulk rename is all or nothing: not retrying rolls it back.
 		// Not a cancel: the error is kept (the rename panel shows it).
-		buttons, actions = []string{"Roll back"}, []job.ErrorAction{job.SkipError}
+		buttons, actions = []string{i18n.T("Roll back")}, []job.ErrorAction{job.SkipError}
 	}
 	def := 0
 	if f.CanElevate {
 		// A plain retry of a missing right fails again: running as
 		// administrator is what the user most likely wants.
-		buttons = append([]string{"Retry as admin"}, buttons...)
+		buttons = append([]string{i18n.T("Retry as admin")}, buttons...)
 		actions = append([]job.ErrorAction{job.RetryElevated}, actions...)
 	}
 	if f.CanRetry {
-		buttons = append([]string{"Retry"}, buttons...)
+		buttons = append([]string{i18n.T("Retry")}, buttons...)
 		actions = append([]job.ErrorAction{job.Retry}, actions...)
 		if f.CanElevate {
 			def = 1
@@ -576,41 +572,42 @@ func failureQuestion(id int, k job.Kind, f *job.Failure) jobQuestion {
 	if f.CanForce {
 		// Taking back what changed since, or replacing what may be the source
 		// itself, is not the default: Skip is.
-		force := "Undo anyway"
+		force := i18n.T("Undo anyway")
 		if maybeSame {
-			force = "Replace anyway"
+			force = i18n.T("Replace anyway")
 		}
 		buttons = append([]string{force}, buttons...)
 		actions = append([]job.ErrorAction{job.Force}, actions...)
-		def = slices.Index(buttons, "Skip")
+		def = slices.Index(actions, job.SkipError)
 	}
-	text := f.Error.Error()
+	text := i18n.ErrText(f.Error)
 	if maybeSame {
-		text += "\n\nIf they are the same file, replacing it loses the file."
+		text += "\n\n" + i18n.T("If they are the same file, replacing it loses the file.")
 	}
 	if f.CanDelete {
 		// Skip is the default here too: Delete meant the recycle bin.
-		del, act := []string{"Delete permanently"}, []job.ErrorAction{job.DeletePermanently}
+		del, act := []string{i18n.T("Delete permanently")}, []job.ErrorAction{job.DeletePermanently}
 		if f.CanDeleteAll {
-			del, act = append(del, "Delete all permanently"), append(act, job.DeleteAll)
+			del, act = append(del, i18n.T("Delete all permanently")), append(act, job.DeleteAll)
 		}
 		def += len(del)
 		buttons, actions = append(del, buttons...), append(act, actions...)
-		why := "Windows has no recycle bin for this entry. It"
+		why := i18n.T("Windows has no recycle bin for this entry. It can only be deleted permanently. This cannot be undone.")
 		var in *job.InsideError
 		if errors.As(f.Err, &in) {
-			why = fmt.Sprintf("The folder contains \"%s\". Windows cannot move entries whose name ends with a dot or a space to the recycle bin. The folder", in.Name)
+			why = i18n.Tf("The folder contains \"%s\". Windows cannot move entries whose name ends with a dot or a space to the recycle bin. The folder can only be deleted permanently. This cannot be undone.", in.Name)
 		} else if errors.Is(f.Err, winpath.ErrInexact) {
-			why = "The name ends with a dot or a space. Windows cannot move such entries to the recycle bin. It"
+			why = i18n.T("The name ends with a dot or a space. Windows cannot move such entries to the recycle bin. It can only be deleted permanently. This cannot be undone.")
 		}
-		text = f.Path + "\n\n" + why + " can only be deleted permanently. This cannot be undone."
+		text = f.Path + "\n\n" + why
 	}
 	if f.ElevateErr != nil {
-		text += "\n\nRunning as administrator failed: " + strings.TrimSuffix(f.ElevateErr.Error(), ".") + "." // texts of Windows end with one
+		why := strings.TrimSuffix(i18n.ErrText(f.ElevateErr), ".") // texts of Windows end with one
+		text += "\n\n" + i18n.Tf("Running as administrator failed: %s.", why)
 	}
-	return jobQuestion{id: id, key: f, def: def,
+	return jobQuestion{id: id, key: f, def: def, actions: actions,
 		dlg: widget.Dialog{
-			Title:   "Cannot " + kindVerb(k),
+			Title:   failureTitle(k),
 			Text:    text,
 			Buttons: buttons,
 			Cancel:  len(buttons) - 1,
@@ -754,7 +751,7 @@ func (u *Window) jobDone(i job.Info) {
 		app.SamePath(f.l.Path, f.dir) {
 		f.l.Navigate(f.enter) // still where the folders were created
 		if again != nil {
-			again.msg += " (in " + f.dir + ")" // the list is elsewhere now
+			again.msg = i18n.Tf("%s (in %s)", again.msg, f.dir) // the list is elsewhere now
 		}
 	}
 	if again != nil {
@@ -810,7 +807,7 @@ func removedPaths(s job.Spec) []string {
 // showError shows a message with an OK button, after the open dialog if
 // there is one.
 func (u *Window) showError(title, text string) {
-	u.ask(widget.Dialog{Title: title, Text: text, Buttons: []string{"OK"}}, 0, nil)
+	u.ask(widget.Dialog{Title: title, Text: text, Buttons: []string{i18n.T("OK")}}, 0, nil)
 }
 
 // takeMessages shows the messages of the listers (failed navigation or
@@ -819,7 +816,7 @@ func (u *Window) takeMessages() {
 	for _, p := range u.ws.Panes {
 		for _, l := range p.Tabs {
 			if l.Message != "" {
-				u.tabError(l, "Error", l.Message)
+				u.tabError(l, i18n.T("Error"), l.Message)
 				l.Message = ""
 			}
 		}
@@ -882,15 +879,19 @@ func (u *Window) confirmQuit(close func()) {
 	if u.dlg.IsOpen() {
 		return
 	}
-	n := u.queue().Active()
-	what := "A job is"
+	u.askQuit(u.queue().Active(), close)
+}
+
+// askQuit is the question of confirmQuit for n running jobs.
+func (u *Window) askQuit(n int, close func()) {
+	text := i18n.T("A job is still running. Cancel and quit?")
 	if n > 1 {
-		what = fmt.Sprintf("%d jobs are", n)
+		text = i18n.N(n, "%d job is still running. Cancel and quit?", "%d jobs are still running. Cancel and quit?", n)
 	}
 	u.ask(widget.Dialog{
-		Title:   "Jobs are running",
-		Text:    what + " still running. Cancel and quit?",
-		Buttons: []string{"Cancel jobs and quit", "Keep running"},
+		Title:   i18n.T("Jobs are running"),
+		Text:    text,
+		Buttons: []string{i18n.T("Cancel jobs and quit"), i18n.T("Keep running")},
 		Cancel:  1,
 	}, 1, func(r widget.DialogResult) {
 		if r.Button != 0 {

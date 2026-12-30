@@ -12,6 +12,8 @@ import (
 	"time"
 
 	"golang.org/x/sys/windows"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 func TestCopyDirLinkJunction(t *testing.T) { bothFS(t, testCopyDirLinkJunction) }
@@ -141,5 +143,17 @@ func TestSymlinkPrivilegeError(t *testing.T) {
 	err := &os.LinkError{Op: "symlink", Err: symlinkErr(windows.ERROR_PRIVILEGE_NOT_HELD)}
 	if !errors.Is(err, fs.ErrPermission) || !errors.Is(err, windows.ERROR_PRIVILEGE_NOT_HELD) {
 		t.Fatalf("%v is no permission error", err)
+	}
+	c, _, lerr := i18n.Load("de", nil)
+	if lerr != nil {
+		t.Fatal(lerr)
+	}
+	if got, want := i18n.ErrText(errSymlinkPrivilege), "symbolic links need developer mode or administrator rights"; got != want || errSymlinkPrivilege.Error() != want {
+		t.Errorf("text %q", got)
+	}
+	i18n.Use(c)
+	defer i18n.Use(nil)
+	if got := i18n.ErrText(errSymlinkPrivilege); got != "symbolische Links brauchen den Entwicklermodus oder Administratorrechte" {
+		t.Errorf("German: %q", got)
 	}
 }

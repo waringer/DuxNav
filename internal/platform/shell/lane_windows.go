@@ -4,13 +4,14 @@ package shell
 
 import (
 	"context"
-	"errors"
 	"sync"
 	"time"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // ErrNotResponding is returned for a call that hangs in the shell.
-var ErrNotResponding = errors.New("the shell is not responding")
+var ErrNotResponding = i18n.Errorf("the shell is not responding")
 
 // maxLost is how many workers of a lane may hang at a time.
 const maxLost = 4

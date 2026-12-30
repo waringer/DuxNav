@@ -1,13 +1,13 @@
 package ui
 
 import (
-	"strconv"
 	"strings"
 
 	"gioui.org/io/event"
 	"gioui.org/io/key"
 	"gioui.org/layout"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -81,26 +81,43 @@ func matchesQuery(q string, texts ...string) bool {
 	return false
 }
 
+// matchesMsg reports whether one of ms contains q, in the language of the
+// interface or in English: a search from the documentation or by the names
+// of settings.json goes in every language.
+func matchesMsg(q string, ms ...i18n.Msg) bool {
+	for _, m := range ms {
+		if m != "" && matchesQuery(q, i18n.T(m), english(m)) {
+			return true
+		}
+	}
+	return false
+}
+
 // settingMatches reports whether setting i matches q: the name of its page,
-// its label, its help or one of its options contains q.
+// its label, its help or one of its options contains q. Options made up from
+// numbers match only as they are shown.
 func (u *Window) settingMatches(i int, q string) bool {
 	d := settingDefs[i]
-	if matchesQuery(q, setPageNames[d.page], d.section, d.label, d.help, d.warning) {
+	if matchesMsg(q, setPageNames[d.page], d.section, d.label, d.help, d.warning) || matchesMsg(q, d.labels...) {
 		return true
 	}
-	_, labels := d.choices(&u.settings)
-	return matchesQuery(q, labels...)
+	values, labels := d.choices(&u.settings)
+	return matchesQuery(q, labels...) || matchesQuery(q, d.aliasesOf(values)...)
 }
 
 // treeListMatch reports whether list k of page Tree matches q: the name of
 // the page, its label, its help or the name of a row contains q.
 func (u *Window) treeListMatch(k int, q string) bool {
 	_, label, help := treeListText(k)
-	if matchesQuery(q, setPageNames[setPageTree], label, help) {
+	if matchesMsg(q, setPageNames[setPageTree], label, help) {
 		return true
 	}
-	labels, _, _ := u.treeListRows(k)
-	return matchesQuery(q, labels...)
+	for _, g := range *u.treeListSettings(k) {
+		if matchesMsg(q, treeRowName(k, g.ID)) {
+			return true
+		}
+	}
+	return false
 }
 
 // searchHits returns the settings that match q.
@@ -135,12 +152,12 @@ func (u *Window) searchHits(q string) setSearchHits {
 		}
 	}
 	for k := range h.linkPage {
-		h.linkPage[k] = matchesQuery(q, setPageNames[setPageKeyboard+k])
+		h.linkPage[k] = matchesMsg(q, setPageNames[setPageKeyboard+k])
 	}
 	for k, a := range setActions {
-		h.actions[k] = matchesQuery(q, setPageNames[a.page], a.section, a.label, a.help, a.button)
+		h.actions[k] = matchesMsg(q, setPageNames[a.page], a.section, a.label, a.help, a.button)
 	}
-	h.backups = matchesQuery(q, setPageNames[setPageBackup], backupListLabel, backupListHelp, backupListButton)
+	h.backups = matchesMsg(q, setPageNames[setPageBackup]) || matchesMsg(q, backupListLabel, backupListHelp, backupListButton)
 	return h
 }
 
@@ -195,7 +212,7 @@ func (p *setPanel) formItems() []int {
 	for _, page := range pages {
 		// What is in no section (the settings, the lists of page Tree, the
 		// buttons), then section by section in the order of setSections.
-		add := func(section string) {
+		add := func(section i18n.Msg) {
 			for i, d := range settingDefs {
 				if d.page == page && d.section == section && i < len(p.groups) && (!p.searching() || p.hits.defs[i]) {
 					items = append(items, i)
@@ -250,7 +267,7 @@ func itemPage(item int) int {
 }
 
 // itemSection returns the section of an item of formItems, "" if none.
-func itemSection(item int) string {
+func itemSection(item int) i18n.Msg {
 	switch {
 	case isActionItem(item):
 		return setActions[actionOf(item)].section
@@ -308,14 +325,19 @@ func (p *setPanel) itemFocused(item int) int {
 func (h setSearchHits) linkLabel(k int) string {
 	n := h.links[k]
 	if n == 0 {
-		return "Open page"
+		return i18n.T("Open page")
 	}
-	one := [...]string{"key", "mouse action", "toolbar entry", "context menu entry", "favorite"}[k]
-	many := [...]string{"keys", "mouse actions", "toolbar entries", "context menu entries", "favorites"}[k]
-	if n == 1 {
-		return "Show 1 " + one
+	switch k + setPageKeyboard {
+	case setPageKeyboard:
+		return i18n.N(n, "Show %d key", "Show %d keys", n)
+	case setPageMouse:
+		return i18n.N(n, "Show %d mouse action", "Show %d mouse actions", n)
+	case setPageToolbars:
+		return i18n.N(n, "Show %d toolbar entry", "Show %d toolbar entries", n)
+	case setPageContextMenu:
+		return i18n.N(n, "Show %d context menu entry", "Show %d context menu entries", n)
 	}
-	return "Show " + strconv.Itoa(n) + " " + many
+	return i18n.N(n, "Show %d favorite", "Show %d favorites", n)
 }
 
 // openSearchLink ends the search and opens page (Keyboard … Favorites)

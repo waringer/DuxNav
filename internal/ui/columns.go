@@ -8,6 +8,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -34,8 +35,8 @@ const (
 // colDef describes a column the lists can show.
 type colDef struct {
 	ID       string
-	Title    string // header
-	Label    string // in the header menu
+	Title    i18n.Msg // header, short enough for Width in all languages
+	Label    i18n.Msg // in the menus
 	Width    unit.Dp
 	MinWidth unit.Dp
 	Align    text.Alignment
@@ -65,8 +66,8 @@ var columnDefs = []colDef{
 	{ID: idFolder, Title: "Folder", Label: "Folder", Width: 260, Sort: app.ByFolder, Only: app.KindSearch, DefaultIn: inSearch},
 	{ID: idSize, Title: "Size", Label: "Size", Width: 90, Align: text.End, Sort: app.BySize, DefaultIn: inAll},
 	{ID: idType, Title: "Type", Label: "Type", Width: 150, Sort: app.ByType, DefaultIn: inAll | inDrives, Drives: true},
-	{ID: idTotal, Title: "Total size", Label: "Total size", Width: 90, Align: text.End, Sort: app.BySize, Only: app.KindDrives, DefaultIn: inDrives},
-	{ID: idFree, Title: "Free space", Label: "Free space", Width: 90, Align: text.End, Sort: app.ByFree, Only: app.KindDrives, DefaultIn: inDrives},
+	{ID: idTotal, Title: "header\x04Total size", Label: "Total size", Width: 90, Align: text.End, Sort: app.BySize, Only: app.KindDrives, DefaultIn: inDrives},
+	{ID: idFree, Title: "header\x04Free space", Label: "Free space", Width: 90, Align: text.End, Sort: app.ByFree, Only: app.KindDrives, DefaultIn: inDrives},
 	{ID: idUsed, Title: "Used", Label: "Used space", Width: 120, Align: text.End, Sort: app.ByUsed, Only: app.KindDrives, DefaultIn: inDrives},
 	{ID: idFS, Title: "File system", Label: "File system", Width: 90, Sort: app.ByFS, Only: app.KindDrives, DefaultIn: inDrives},
 	{ID: idModified, Title: "Modified", Label: "Modified", Width: 130, Sort: app.ByModified, DefaultIn: inFolders | inSearch},
@@ -120,7 +121,7 @@ func colDefOf(id string) (colDef, bool) {
 
 // column builds a list column of d at its default width.
 func (d colDef) column() widget.Column {
-	return widget.Column{ID: d.ID, Title: d.Title, Width: d.Width, MinWidth: d.MinWidth, Align: d.Align}
+	return widget.Column{ID: d.ID, Head: d.Title, Width: d.Width, MinWidth: d.MinWidth, Align: d.Align}
 }
 
 // defaultColumns returns the columns shown by default in folders.
@@ -268,7 +269,7 @@ func (u *Window) columnMenu(p paneParts, at int) {
 			continue
 		}
 		shown := columnIndex(list.Columns, d.ID) >= 0
-		u.cmdItem(&b, widget.MenuItem{Label: d.Label, Checked: shown}, x, "Column TOGGLE="+d.ID)
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T(d.Label), Checked: shown}, x, "Column TOGGLE="+d.ID)
 	}
 	b.sep()
 	if at >= 0 && at < len(list.Columns) {
@@ -278,11 +279,11 @@ func (u *Window) columnMenu(p paneParts, at int) {
 		if c.Fill {
 			fill = "Column FILL=" + fillNone
 		}
-		u.cmdItem(&b, widget.MenuItem{Label: "Fill width", Checked: c.Fill}, x, fill)
-		u.cmdItem(&b, widget.MenuItem{Label: "Size column to fit", Icon: uiicons.MenuColumnFit}, x, "Column FIT="+c.ID)
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Fill width"), Checked: c.Fill}, x, fill)
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Size column to fit"), Icon: uiicons.MenuColumnFit}, x, "Column FIT="+c.ID)
 	}
-	u.cmdItem(&b, widget.MenuItem{Label: "Size all columns to fit", Icon: uiicons.MenuColumnFit}, x, "Column FIT="+fitAll)
-	u.cmdItem(&b, widget.MenuItem{Label: "Reset columns", Icon: uiicons.MenuReset}, x, "Column RESET")
+	u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Size all columns to fit"), Icon: uiicons.MenuColumnFit}, x, "Column FIT="+fitAll)
+	u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Reset columns"), Icon: uiicons.MenuReset}, x, "Column RESET")
 	u.openMenu(&b, u.pointer)
 }
 

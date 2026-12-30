@@ -2,12 +2,10 @@ package ui
 
 import (
 	"errors"
-	"fmt"
 	"io/fs"
 	"path/filepath"
 	"reflect"
 	"slices"
-	"strings"
 	"sync"
 	"time"
 
@@ -18,6 +16,7 @@ import (
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/diag/startup"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/version"
 )
@@ -450,7 +449,7 @@ func (u *Window) Start(paths []string, home string) {
 	defer startup.Mark("session") // the session and the first listers
 	defer func() {
 		if len(problems) > 0 {
-			u.showError("Configuration", strings.Join(problems, "\n\n"))
+			u.showError(i18n.T("Configuration"), problemsText(problems))
 		}
 	}()
 	var s Session
@@ -461,15 +460,14 @@ func (u *Window) Start(paths []string, home string) {
 		u.openPaths(paths, nil)
 		return
 	case !errors.Is(err, fs.ErrNotExist):
-		msg := fmt.Sprintf("%s cannot be read:\n%v\n", sessionFile, err)
+		dlog.Errorf("session: %v", err)
 		if bad, qerr := config.Quarantine(sessionFile); qerr == nil {
-			msg += fmt.Sprintf("It was kept as %s. DuxNav starts with a new session.", filepath.Base(bad))
+			err = i18n.Errorf("%s cannot be read:\n%v\nIt was kept as %s. DuxNav starts with a new session.", sessionFile, err, filepath.Base(bad))
 		} else {
 			u.persist = false
-			msg += fmt.Sprintf("It could not be set aside (%v), so this session is not saved.", qerr)
+			err = i18n.Errorf("%s cannot be read:\n%v\nIt could not be set aside (%v), so this session is not saved.", sessionFile, err, qerr)
 		}
-		dlog.Errorf("session: %v", err)
-		problems = append(problems, msg)
+		problems = append(problems, err)
 	}
 	if len(paths) == 0 {
 		u.Open(home)
@@ -593,34 +591,39 @@ func (s *fileSaver[T]) wait() { s.done.Wait() }
 // returns the messages of files that cannot be read (or entries of
 // keymap.json and toolbars.json); the
 // defaults stay, and the files are left as they are.
-func (u *Window) loadSettings() []string {
-	var problems []string
+func (u *Window) loadSettings() []error {
+	var problems []error
 	s, doc, err := app.LoadSettingsDoc()
-	u.settingsDoc, u.settingsLocked, u.settingsPath = doc, "", ""
+	u.settingsDoc, u.settingsLocked, u.settingsPath = doc, nil, ""
 	if dir, derr := config.Dir(); derr == nil {
 		u.settingsPath = filepath.Join(dir, app.SettingsFile)
 	}
 	if err != nil {
 		dlog.Errorf("settings: %v", err)
-		problems = append(problems, fmt.Sprintf("%s: %v\nThe default settings are used; the file is left as it is.", app.SettingsFile, err))
+		problems = append(problems, i18n.Errorf("%s: %v\nThe default settings are used; the file is left as it is.", app.SettingsFile, err))
 		if doc == nil {
-			u.settingsLocked = fmt.Sprintf("%s cannot be read: %v. The default settings are used; editing is off.", app.SettingsFile, err)
+			u.settingsLocked = i18n.Errorf("%s cannot be read: %v. The default settings are used; editing is off.", app.SettingsFile, err)
 			u.noteConfigError(app.SettingsFile, configErrRead) // reported once, here
 		}
 	}
 	u.settings = s
+	ownLanguages, langReport = readLangFiles("")
+	if p := u.setLanguage(); p.err != nil { // before anything shows a text
+		problems = append(problems, p.err)
+		u.noteConfigError(languageIssue, p.kind) // reported once, here
+	}
 	applySearchMax(u)
 	applyElevatedIdle(u)
 	applyAdminCopies(u)
 	u.systemDark = readSystemDark() // at start: may read the registry
 	customThemes = readThemeList().themes
-	if issue := u.setTheme(); issue.text != "" {
-		problems = append(problems, issue.text)
+	if issue := u.setTheme(); issue.err != nil {
+		problems = append(problems, issue.err)
 		u.noteConfigError(issue.file, issue.kind) // reported once, here
 		u.themeIssueFile = issue.file
 	}
 	u.setFontSize()
-	if p := fontSizeProblem(&s); p != "" {
+	if p := fontSizeProblem(&s); p != nil {
 		dlog.Printf("settings: %s", p)
 		problems = append(problems, p) // reloading reports it only if it changes
 	}
@@ -638,20 +641,20 @@ func (u *Window) loadSettings() []string {
 	startup.Mark("font index")
 	u.setFont()
 	startup.Mark("font")
-	if p := fontProblem(&s); p != "" {
+	if p := fontProblem(&s); p != nil {
 		dlog.Printf("settings: %s", p)
 		problems = append(problems, p) // as the font size
 	}
 	// Before the first lister loads: the keys are computed while loading.
 	if err := app.SetSortLanguage(s.Lister.SortLanguage); err != nil {
 		dlog.Errorf("settings: %v", err)
-		problems = append(problems, fmt.Sprintf("%s: lister.sortLanguage: %v\nNames are sorted by the language of the system.", app.SettingsFile, err))
+		problems = append(problems, i18n.Errorf("%s: lister.sortLanguage: %v\nNames are sorted by the language of the system.", app.SettingsFile, err))
 		app.SetSortLanguage("")
 	}
 	f, err := app.LoadFavorites()
 	if err != nil {
 		dlog.Errorf("favorites: %v", err)
-		problems = append(problems, fmt.Sprintf("%s cannot be read:\n%v\nNo favorites are shown, and none can be added until it can be read again; the file is left as it is.", app.FavoritesFile, err))
+		problems = append(problems, i18n.Errorf("%s cannot be read:\n%v\nNo favorites are shown, and none can be added until it can be read again; the file is left as it is.", app.FavoritesFile, err))
 		u.noteConfigError(app.FavoritesFile, configErrRead) // reported once, here
 	}
 	u.favorites = f
@@ -659,19 +662,19 @@ func (u *Window) loadSettings() []string {
 	u.groups, u.groupsErr = loadTabGroups()
 	if err := u.groupsErr; err != nil {
 		dlog.Errorf("tab groups: %v", err)
-		problems = append(problems, fmt.Sprintf("%s cannot be read:\n%v\nSaved tab groups cannot be used until it can be read again; the file is left as it is.", tabGroupsFile, err))
+		problems = append(problems, i18n.Errorf("%s cannot be read:\n%v\nSaved tab groups cannot be used until it can be read again; the file is left as it is.", tabGroupsFile, err))
 		u.noteConfigError(tabGroupsFile, configErrRead) // reported once, here
 	}
 	u.presets, u.presetsErr = loadPresets()
 	if err := u.presetsErr; err != nil {
 		dlog.Errorf("presets: %v", err)
-		problems = append(problems, fmt.Sprintf("%s cannot be read:\n%v\nView presets cannot be used until it can be read again; the file is left as it is.", presetsFile, err))
+		problems = append(problems, i18n.Errorf("%s cannot be read:\n%v\nView presets cannot be used until it can be read again; the file is left as it is.", presetsFile, err))
 		u.noteConfigError(presetsFile, configErrRead) // reported once, here
 	}
 	if rp := readRenamePresetsFile(); rp.err != nil {
 		u.renamePresetsErr = rp.err
 		dlog.Errorf("rename presets: %v", rp.err)
-		problems = append(problems, fmt.Sprintf("%s cannot be read:\n%v\nRename presets cannot be used until it can be read again; the file is left as it is.", renamePresetsFile, rp.err))
+		problems = append(problems, i18n.Errorf("%s cannot be read:\n%v\nRename presets cannot be used until it can be read again; the file is left as it is.", renamePresetsFile, rp.err))
 		u.noteConfigError(renamePresetsFile, configErrRead) // reported once, here
 	} else {
 		u.renamePresets = rp.ps
@@ -679,7 +682,7 @@ func (u *Window) loadSettings() []string {
 	if fp := readFilterPresetsFile(); fp.err != nil {
 		u.filterPresetsErr = fp.err
 		dlog.Errorf("filters: %v", fp.err)
-		problems = append(problems, fmt.Sprintf("%s cannot be read:\n%v\nNamed filters cannot be used until it can be read again.", filterPresetsFile, fp.err))
+		problems = append(problems, i18n.Errorf("%s cannot be read:\n%v\nNamed filters cannot be used until it can be read again.", filterPresetsFile, fp.err))
 		u.noteConfigError(filterPresetsFile, configErrRead) // reported once, here
 	} else {
 		u.filterPresets = fp.ps

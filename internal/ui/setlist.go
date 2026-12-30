@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"image"
 	"slices"
 	"strings"
@@ -12,6 +11,7 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -28,19 +28,20 @@ const setListRows = 10
 type setList struct {
 	filter        dwidget.FilterField
 	list          *dwidget.ColumnList
-	shown         []int // the options that pass the filter
-	cursor        int   // index into shown, -1 if none passes
-	focused       bool  // the list has the focus
-	filterFocused bool  // the field had the focus in the last frame
-	value         int   // the chosen option
+	values        []string // the options at the last refilter
+	shown         []int    // the options that pass the filter
+	cursor        int      // index into shown, -1 if none passes
+	focused       bool     // the list has the focus
+	filterFocused bool     // the field had the focus in the last frame
+	value         int      // the chosen option
 }
 
 // init makes the list on first use, with the title of its column.
-func (l *setList) init(column string) {
+func (l *setList) init(column i18n.Msg) {
 	if l.list != nil {
 		return
 	}
-	l.list = dwidget.NewColumnList([]dwidget.Column{{Title: column, Width: 400, MinWidth: 100}})
+	l.list = dwidget.NewColumnList([]dwidget.Column{{Head: column, Width: 400, MinWidth: 100}})
 	l.list.FixedCols = 1
 	l.list.SlowWindow = -1 // no renaming
 	l.filter.Set("")
@@ -74,15 +75,23 @@ func (l *setList) clearFilter() bool {
 	return true
 }
 
-// refilter computes the options whose label contains the filter, ignoring
-// case. The cursor stays on its option if it passes, else it goes to the
-// chosen one, else to the first.
-func (l *setList) refilter(labels []string) {
+// refilter computes the options whose label, or alias if there are any,
+// contains the filter, ignoring case. The options may have changed since the
+// last time, such as their order with the language. The cursor stays on its
+// option if it passes, else it goes to the chosen one, else to the first.
+func (l *setList) refilter(values, labels, aliases []string) {
 	cur := l.Current()
+	moved := !slices.Equal(values, l.values)
+	if moved {
+		if cur >= 0 && cur < len(l.values) {
+			cur = slices.Index(values, l.values[cur])
+		}
+		l.values = slices.Clone(values)
+	}
 	q := strings.ToLower(strings.TrimSpace(l.filter.Text()))
 	l.shown = l.shown[:0]
 	for i, s := range labels {
-		if q == "" || strings.Contains(strings.ToLower(s), q) {
+		if q == "" || matchesQuery(q, s) || i < len(aliases) && matchesQuery(q, aliases[i]) {
 			l.shown = append(l.shown, i)
 		}
 	}
@@ -93,7 +102,7 @@ func (l *setList) refilter(labels []string) {
 	if l.cursor < 0 && len(l.shown) > 0 {
 		l.cursor = 0
 	}
-	if l.cursor >= 0 && cur != l.Current() {
+	if l.cursor >= 0 && (moved || cur != l.Current()) {
 		l.list.EnsureVisible(l.cursor)
 	}
 }
@@ -136,6 +145,8 @@ func (u *Window) setListEvents(gtx layout.Context, i int) {
 	l.filterFocused = l.filter.Focused(gtx)
 	values, labels := d.choices(&u.settings)
 	l.value = d.valueIndex(&u.settings) // as it is now
+	aliases := d.aliasesOf(values)
+	l.refilter(values, labels, aliases) // the options may be others by now
 	choose := func() {
 		if c := l.Current(); c >= 0 && c != l.value {
 			l.value = c
@@ -147,7 +158,7 @@ func (u *Window) setListEvents(gtx layout.Context, i int) {
 	for _, e := range l.filter.Update(gtx) {
 		switch e.Kind {
 		case dwidget.FilterChanged:
-			l.refilter(labels)
+			l.refilter(values, labels, aliases)
 		case dwidget.FilterKey:
 			if e.Key.Name == key.NameReturn || e.Key.Name == key.NameEnter {
 				choose()
@@ -171,7 +182,7 @@ func (u *Window) setListEvents(gtx layout.Context, i int) {
 			gtx.Execute(key.FocusCmd{Tag: l.list.Tag()})
 		}
 	}
-	l.refilter(labels)
+	l.refilter(values, labels, aliases)
 	for _, ev := range l.list.Update(gtx, len(l.shown)) {
 		if ev.Kind != dwidget.RowClicked {
 			continue
@@ -200,7 +211,7 @@ func (u *Window) setListEvents(gtx layout.Context, i int) {
 			// Typing goes on in the field, as in the panel "Toolbars".
 			if t := printable(e.Text); t != "" {
 				l.filter.Show(l.filter.Text() + t)
-				l.refilter(labels)
+				l.refilter(values, labels, aliases)
 			}
 		case key.Event:
 			if e.State != key.Press || e.Modifiers != 0 {
@@ -228,7 +239,7 @@ func (l *setList) layout(gtx layout.Context, th *theme.Theme, labels []string, o
 	fh := gtx.Dp(th.BarHeight)
 	fg := gtx
 	fg.Constraints = layout.Exact(image.Pt(w, fh))
-	l.filter.Layout(fg, th, fmt.Sprintf("%d of %d", len(l.shown), len(labels)))
+	l.filter.Layout(fg, th, i18n.Tf("%d of %d", len(l.shown), len(labels)))
 	y := fh + gtx.Dp(unit.Dp(6))
 	lh := gtx.Dp(th.RowHeight) + gtx.Dp(4) + setListRows*gtx.Dp(th.RowHeight) + 2*max(gtx.Dp(1), 1)
 	st := op.Offset(image.Pt(0, y)).Push(gtx.Ops)

@@ -41,6 +41,12 @@ func TestOpenLinkTarget(t *testing.T) {
 	if !d.u.commandDisabled(on("a.txt"), "Open LINKTARGET") {
 		t.Fatal("Open LINKTARGET on a file")
 	}
+	useLanguage(t, "de")
+	if labels := d.ctxMenuOn("j"); !slices.Contains(labels, "Zum Linkziel") {
+		t.Errorf("German menu %v", labels)
+	}
+	d.closeCtxMenu()
+	useLanguage(t, "en")
 	if labels := d.ctxMenuOn("j"); !slices.Contains(labels, "Go to link target") {
 		t.Fatalf("menu of a junction: %v", labels)
 	}

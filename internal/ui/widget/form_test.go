@@ -62,7 +62,8 @@ func (d *formDriver) click(x, y int) {
 }
 
 // ↑ ↓ Home End choose an option of the focused group and report it; a
-// click chooses the clicked one; without the focus keys do nothing.
+// click on its mark or label chooses one, a click right of the label does
+// not; without the focus keys do nothing.
 func TestRadioGroup(t *testing.T) {
 	d := &formDriver{th: theme.New("")}
 	d.frame()
@@ -86,10 +87,21 @@ func TestRadioGroup(t *testing.T) {
 			t.Fatalf("%s: value %d changed %v, want %d %v", s.k, d.g.Value, d.changed, s.want, s.ch)
 		}
 	}
-	d.click(150, 22+11) // the second row, right of its label
-	if d.g.Value != 1 || !d.changed {
-		t.Fatalf("click: value %d changed %v", d.g.Value, d.changed)
+	for _, x := range []int{d.g.rows[1].Max.X + 1, 250} { // the second row, right of its label
+		d.click(x, 22+11)
+		if d.g.Value != 2 || d.changed {
+			t.Fatalf("click at %d, right of the label: value %d changed %v", x, d.g.Value, d.changed)
+		}
 	}
+	d.click(d.g.rows[1].Max.X-8, 22+11) // the end of its label
+	if d.g.Value != 1 || !d.changed {
+		t.Fatalf("click on the label: value %d changed %v", d.g.Value, d.changed)
+	}
+	d.click(10, 11) // the mark of the first
+	if d.g.Value != 0 || !d.changed {
+		t.Fatalf("click on the mark: value %d changed %v", d.g.Value, d.changed)
+	}
+	d.press(key.NameDownArrow)
 	// Disabled: nothing changes, a click still takes the focus.
 	d.off = true
 	d.focus = d.c.Tag()

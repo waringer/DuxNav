@@ -5,7 +5,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"io/fs"
 	"maps"
@@ -15,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
@@ -31,6 +31,7 @@ type Names struct {
 	Files   []string // the configuration files
 	Session string   // the file of the session
 	Themes  string   // the folder of the own themes
+	Langs   string   // the folder of the own translations
 }
 
 // Content is a backup as read, checked whole.
@@ -50,7 +51,7 @@ func ReadZip(path string) ([]byte, error) {
 	defer f.Close()
 	data, err := io.ReadAll(io.LimitReader(f, maxTotal+1))
 	if err == nil && int64(len(data)) > maxTotal {
-		err = fmt.Errorf("it is larger than %d MiB", maxTotal>>20)
+		err = i18n.Errorf("it is larger than %d MiB", maxTotal>>20)
 	}
 	return data, err
 }
@@ -61,10 +62,10 @@ func ReadZip(path string) ([]byte, error) {
 func Read(data []byte, names Names) (*Content, error) {
 	z, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
 	if err != nil {
-		return nil, fmt.Errorf("it is no complete ZIP file: %w", err)
+		return nil, i18n.Errorf("it is no complete ZIP file: %w", err)
 	}
 	if len(z.File) > maxEntries {
-		return nil, fmt.Errorf("it has more than %d files", maxEntries)
+		return nil, i18n.Errorf("it has more than %d files", maxEntries)
 	}
 	c := &Content{Files: map[string][]byte{}}
 	var manifest []byte
@@ -80,42 +81,42 @@ func Read(data []byte, names Names) (*Content, error) {
 			continue // of another ZIP program; a backup has none
 		}
 		if k := strings.ToLower(name); seen[k] {
-			return nil, fmt.Errorf("it has %q twice", name)
+			return nil, i18n.Errorf("it has %q twice", name)
 		} else {
 			seen[k] = true
 		}
 		b, err := unpack(f, min(maxFile, left))
 		if err != nil {
-			return nil, fmt.Errorf("%q in it is damaged or too large: %w", name, err)
+			return nil, i18n.Errorf("%q in it is damaged or too large: %w", name, err)
 		}
 		left -= int64(len(b))
 		switch {
 		case name == ManifestFile:
 			manifest = b
-		case slices.Contains(names.Files, name), name == names.Session, isThemeFile(name, names.Themes):
+		case slices.Contains(names.Files, name), name == names.Session, isThemeFile(name, names.Themes), isLangFile(name, names.Langs):
 			c.Files[name] = b
 		default:
 			c.Unknown = append(c.Unknown, name)
 		}
 	}
 	if manifest == nil {
-		return nil, fmt.Errorf("it is no backup of DuxNav: %s is missing", ManifestFile)
+		return nil, i18n.Errorf("it is no backup of DuxNav: %s is missing", ManifestFile)
 	}
 	// The format first: a newer one may have other fields.
 	var v struct {
 		Format int `json:"format"`
 	}
 	if err := json.Unmarshal(manifest, &v); err != nil {
-		return nil, fmt.Errorf("%s in it cannot be read: %w", ManifestFile, err)
+		return nil, i18n.Errorf("%s in it cannot be read: %w", ManifestFile, err)
 	}
 	switch {
 	case v.Format < 1:
-		return nil, fmt.Errorf("it is no backup of DuxNav: %s has no format", ManifestFile)
+		return nil, i18n.Errorf("it is no backup of DuxNav: %s has no format", ManifestFile)
 	case v.Format > Format:
-		return nil, fmt.Errorf("it was made by a newer version of DuxNav (format %d, this version knows %d)", v.Format, Format)
+		return nil, i18n.Errorf("it was made by a newer version of DuxNav (format %d, this version knows %d)", v.Format, Format)
 	}
 	if err := json.Unmarshal(manifest, &c.Manifest); err != nil {
-		return nil, fmt.Errorf("%s in it cannot be read: %w", ManifestFile, err)
+		return nil, i18n.Errorf("%s in it cannot be read: %w", ManifestFile, err)
 	}
 	c.Manifest.Absent = slices.DeleteFunc(c.Manifest.Absent, func(n string) bool {
 		return !slices.Contains(names.Files, n) || c.Files[n] != nil
@@ -137,7 +138,7 @@ func unpack(f *zip.File, limit int64) ([]byte, error) {
 		return nil, err
 	}
 	if int64(len(b)) > limit {
-		return nil, fmt.Errorf("more than %d bytes", limit)
+		return nil, i18n.Errorf("more than %d bytes", limit)
 	}
 	return b, nil
 }
@@ -151,12 +152,18 @@ func isThemeFile(name, themes string) bool {
 	return len(parts) == 3 && strings.EqualFold(parts[2], "theme.json") || strings.EqualFold(path.Ext(name), ".svg")
 }
 
+// isLangFile reports whether name is a file langFiles puts into a backup.
+func isLangFile(name, langs string) bool {
+	folder, file, ok := strings.Cut(name, "/")
+	return langs != "" && ok && folder == langs && !strings.Contains(file, "/") && strings.EqualFold(path.Ext(file), langExt)
+}
+
 // checkName checks the name of an entry, a relative path with /: the same on
 // every system, as a backup may come from another one.
 func checkName(name string) error {
 	for _, part := range strings.Split(name, "/") {
 		if !validPart(part) {
-			return fmt.Errorf("it has a name that is not allowed: %q", name)
+			return i18n.Errorf("it has a name that is not allowed: %q", name)
 		}
 	}
 	return nil
@@ -211,7 +218,7 @@ func Apply(dir string, files map[string][]byte, remove []string) error {
 		case errors.Is(err, fs.ErrNotExist):
 			b = nil
 		case err != nil:
-			return fmt.Errorf("%s cannot be read: %w", name, winpath.Err(err))
+			return i18n.Errorf("%s cannot be read: %w", name, winpath.Err(err))
 		}
 		old[name] = b
 	}
@@ -231,7 +238,7 @@ func Apply(dir string, files map[string][]byte, remove []string) error {
 			err = drop(name)
 		}
 		if err != nil {
-			err = fmt.Errorf("%s cannot be replaced: %w", name, winpath.Err(err))
+			err = i18n.Errorf("%s cannot be replaced: %w", name, winpath.Err(err))
 			break
 		}
 		done = append(done, name) // one that failed is as it was
@@ -247,7 +254,7 @@ func Apply(dir string, files map[string][]byte, remove []string) error {
 			berr = drop(name)
 		}
 		if berr != nil {
-			err = errors.Join(err, fmt.Errorf("%s could not be put back: %w", name, winpath.Err(berr)))
+			err = errors.Join(err, i18n.Errorf("%s could not be put back: %w", name, winpath.Err(berr)))
 		}
 	}
 	return err

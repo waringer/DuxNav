@@ -11,6 +11,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/rename"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
@@ -86,7 +87,7 @@ func settingsSchema() *config.Schema {
 	}
 	sections["tree"].Properties["groups"] = &config.Schema{
 		Type:        "array",
-		Description: treeGroupsLabel + ": " + treeGroupsHelp,
+		Description: english(treeGroupsLabel) + ": " + english(treeGroupsHelp),
 		Items: (&config.Schema{Type: "object", Required: []string{"id"}, Properties: map[string]*config.Schema{
 			"id":   {Enum: ids, Description: "The group."},
 			"show": {Type: "boolean", Description: "Whether the tree shows the group."},
@@ -103,7 +104,7 @@ func settingsSchema() *config.Schema {
 	}
 	sections["tree"].Properties["userFolders"] = &config.Schema{
 		Type:        "array",
-		Description: userFoldersLabel + ": " + userFoldersHelp,
+		Description: english(userFoldersLabel) + ": " + english(userFoldersHelp),
 		Items: (&config.Schema{Type: "object", Required: []string{"id"}, Properties: map[string]*config.Schema{
 			"id":   {Enum: folders, Description: "The user folder."},
 			"show": {Type: "boolean", Description: "Whether the tree shows the user folder."},
@@ -131,7 +132,7 @@ var nullIsTrue = map[string]bool{"lister.confirmNoBin": true, "lister.markBlanks
 
 // settingSchema is the schema of the value of setting d.
 func settingSchema(d settingDef) *config.Schema {
-	s := &config.Schema{Description: d.label + ": " + d.help}
+	s := &config.Schema{Description: english(d.label) + ": " + english(d.help)}
 	switch {
 	case d.isOn != nil:
 		s.Type = "boolean"
@@ -150,6 +151,13 @@ func settingSchema(d settingDef) *config.Schema {
 		s.Type = "string"
 		s.Description += " \"system\", \"dark\", \"light\" or the folder of an own theme (themes/<folder>/theme.json)."
 		s.Examples = []any{app.ThemeSystem, app.ThemeDark, app.ThemeLight}
+	case d.path == "appearance.language":
+		// Any BCP 47 tag goes; those with translations are examples.
+		s.Type = []string{"string", "null"}
+		s.Description += " A BCP 47 tag such as \"de\", built in or of an own file lang/<tag>.po; null (or none) is the language of the system."
+		for _, v := range i18n.Languages() {
+			s.Examples = append(s.Examples, v)
+		}
 	case d.path == "appearance.fontSize":
 		// Any size within the limits goes; the steps of the panel are examples.
 		lo, hi := float64(app.MinFontSize), float64(app.MaxFontSize)
@@ -183,8 +191,8 @@ func settingSchema(d settingDef) *config.Schema {
 		// Any BCP 47 tag goes; the list of the panel are examples.
 		s.Type = []string{"string", "null"}
 		s.Description += " A BCP 47 tag such as \"sv\" or \"de-u-co-phonebk\", \"und\" for the Unicode order; null (or none) is the language of the system."
-		vs, _ := sortLanguageList()
-		for _, v := range vs {
+		// The order of English, as the schema is the same in every language.
+		for _, v := range sortLanguageList(i18n.English).values {
 			s.Examples = append(s.Examples, v)
 		}
 	default:
@@ -195,10 +203,10 @@ func settingSchema(d settingDef) *config.Schema {
 			}
 			s.Enum = append(s.Enum, j)
 		}
-		s.EnumDescriptions = d.labels
+		s.EnumDescriptions = englishTexts(d.labels)
 		if nullIsTrue[d.path] {
 			s.Enum = append(s.Enum, nil)
-			s.EnumDescriptions = append(slices.Clone(d.labels), "The default, as true")
+			s.EnumDescriptions = append(s.EnumDescriptions, "The default, as true")
 		}
 	}
 	return s
@@ -262,7 +270,7 @@ func mouseSchema(names []string) *config.Schema {
 		}
 		s.Properties[t.name] = &config.Schema{
 			Type:                 "object",
-			Description:          t.label + ". " + possibleClicks(t.name),
+			Description:          english(t.label) + ". Possible: " + clickNames(t.gestures).Error() + "; with Ctrl, Alt, Shift.",
 			PropertyNames:        &config.Schema{Pattern: clickPattern(t.gestures)},
 			AdditionalProperties: lineSchema("", names),
 			Properties: defaultProperties(defaults, names, func(b binding) string {
@@ -666,18 +674,18 @@ func renamePresetsSchema() *config.Schema {
 	str := func(desc string) *config.Schema { return &config.Schema{Type: "string", Description: desc} }
 	flag := func(desc string) *config.Schema { return &config.Schema{Type: "boolean", Description: desc} }
 	scope := func(def string) *config.Schema {
-		return &config.Schema{Type: "string", Enum: enumOf(scopeValues), EnumDescriptions: replaceScopes,
+		return &config.Schema{Type: "string", Enum: enumOf(scopeValues), EnumDescriptions: englishTexts(replaceScopes),
 			Description: "What the step works on; missing: " + def + "."}
 	}
 	cases := func(values []string, desc string) *config.Schema {
-		return &config.Schema{Type: "string", Enum: enumOf(values), EnumDescriptions: caseNames[:len(values)], Description: desc}
+		return &config.Schema{Type: "string", Enum: enumOf(values), EnumDescriptions: englishTexts(caseNames[:len(values)]), Description: desc}
 	}
 	const (
 		maxCounter = float64(rename.MaxCounter)
 		maxPos     = float64(rename.MaxPos)
 	)
 	step := func(kind renameStepKind, desc string, props map[string]*config.Schema) *config.Schema {
-		props["type"] = &config.Schema{Const: stepTypes[kind], Description: "The kind of the step: " + stepForms[kind].label + "."}
+		props["type"] = &config.Schema{Const: stepTypes[kind], Description: "The kind of the step: " + english(stepForms[kind].label) + "."}
 		return (&config.Schema{Type: "object", Description: desc, Required: []string{"type"}, Properties: props}).Closed()
 	}
 	defs := map[string]*config.Schema{
@@ -697,7 +705,7 @@ func renamePresetsSchema() *config.Schema {
 			"step":      {Type: "integer", Minimum: new(-maxCounter), Maximum: new(maxCounter), Not: &config.Schema{Const: 0}, Description: "Added for each item, not 0; negative counts down; missing: 1."},
 			"digits":    num(0, rename.MaxDigits, "The least number of digits, padded with zeros; missing or 0: as many as needed."),
 			"separator": str(`Between the number and the name (before and after); missing: "_".`),
-			"position": {Type: "string", Enum: enumOf(positionValues), EnumDescriptions: numberPositions,
+			"position": {Type: "string", Enum: enumOf(positionValues), EnumDescriptions: englishTexts(numberPositions),
 				Description: "Where the number goes; missing: before."},
 			"at":      num(0, maxPos, "With position at: the characters of the name before the number; missing: 0."),
 			"fromEnd": flag("With position at: at counts from the end of the name."),

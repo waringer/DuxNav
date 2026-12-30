@@ -2,7 +2,6 @@ package ui
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"path/filepath"
 	"slices"
@@ -11,6 +10,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/rename"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -19,7 +19,7 @@ import (
 // maxConflictRows is the number of conflicting rows an error lists.
 const maxConflictRows = 10
 
-var errNothingToRename = errors.New("nothing to rename: every name stays as it is")
+var errNothingToRename = i18n.Errorf("nothing to rename: every name stays as it is")
 
 // renameByPattern renames the targets of the lister (the selection, else
 // the entry under the cursor) by the rename pattern src, as one bulk rename
@@ -38,6 +38,7 @@ func (c *cmdCtx) renameByPattern(src string) error {
 func patternPipeline(src string) (rename.Pipeline, error) {
 	p, err := rename.NewPattern(src)
 	if err != nil {
+		// A mistake in the command line: all English (docs/i18n-plan.md).
 		return nil, fmt.Errorf("pattern %s", err)
 	}
 	return rename.Pipeline{p}, nil
@@ -56,7 +57,7 @@ func (c *cmdCtx) renameByPipeline(p rename.Pipeline) error {
 		rows := p.Preview(items, names)
 		return func() error {
 			if l.Path != dir {
-				return errors.New("the list changed while the new names were computed, nothing was renamed")
+				return i18n.Errorf("the list changed while the new names were computed, nothing was renamed")
 			}
 			return u.renameRows(l, rows)
 		}, nil
@@ -66,7 +67,7 @@ func (c *cmdCtx) renameByPipeline(p rename.Pipeline) error {
 // renameRows starts the bulk rename of rows unless names conflict.
 func (u *Window) renameRows(l *app.Lister, rows []rename.Row) error {
 	if n := rename.Blocking(rows); n > 0 {
-		return conflictError(rows, n)
+		return conflictError(rows)
 	}
 	return u.startBulkRename(l, rows, nil)
 }
@@ -86,7 +87,7 @@ func (c *cmdCtx) renameHits(p rename.Pipeline) error {
 		}
 		return func() error {
 			if l.Path != dir {
-				return errors.New("the list changed while the folders of the hits were read, nothing was renamed")
+				return i18n.Errorf("the list changed while the folders of the hits were read, nothing was renamed")
 			}
 			return u.renameRows(l, p.PreviewFolders(items, existing))
 		}, nil
@@ -132,10 +133,10 @@ func (c *cmdCtx) renameTree(p rename.Pipeline) error {
 		}
 		return func() error {
 			if l.Path != dir {
-				return errors.New("the list changed while the subfolders were read, nothing was renamed")
+				return i18n.Errorf("the list changed while the subfolders were read, nothing was renamed")
 			}
 			if len(res.Items) == 0 {
-				return errors.New("nothing to rename: there are no files in the selected folders")
+				return i18n.Errorf("nothing to rename: there are no files in the selected folders")
 			}
 			return u.renameRows(l, p.PreviewTree(res.Items, res.Existing))
 		}, nil
@@ -176,22 +177,32 @@ func listerEntries(l *app.Lister, items []rename.Item) []vfs.Entry {
 	return out
 }
 
-// unreadableError lists the first of the folders that could not be read.
-func unreadableError(dirs []string) error {
-	var b strings.Builder
-	if len(dirs) == 1 {
-		b.WriteString("1 folder could not be read, nothing was renamed:")
-	} else {
-		fmt.Fprintf(&b, "%d folders could not be read, nothing was renamed:", len(dirs))
+// unreadableError tells of folders that could not be read.
+type unreadableError []string
+
+func (e unreadableError) Error() string {
+	n := len(e)
+	head := fmt.Sprintf("%d folders could not be read, nothing was renamed:", n)
+	if n == 1 {
+		head = "1 folder could not be read, nothing was renamed:"
 	}
-	for i, d := range dirs {
-		if i == maxConflictRows {
-			fmt.Fprintf(&b, "\n… and %d more", len(dirs)-i)
-			break
-		}
-		b.WriteString("\n" + d)
+	return listError(head, e, "… and %d more")
+}
+
+// ErrText is the error in the language of the interface (i18n.ErrText).
+func (e unreadableError) ErrText() string {
+	n := len(e)
+	return listError(i18n.N(n, "%d folder could not be read, nothing was renamed:", "%d folders could not be read, nothing was renamed:", n),
+		e, i18n.T("… and %d more"))
+}
+
+// listError is head with the first of lines below it; more tells of the
+// others.
+func listError(head string, lines []string, more string) string {
+	if n := len(lines); n > maxConflictRows {
+		lines = append(slices.Clone(lines[:maxConflictRows]), fmt.Sprintf(more, n-maxConflictRows))
 	}
-	return errors.New(b.String())
+	return head + "\n" + strings.Join(lines, "\n")
 }
 
 // renameItems returns the targets of l (the selection, else the entry under
@@ -254,31 +265,37 @@ func (u *Window) startBulkRename(l *app.Lister, rows []rename.Row, ret *renameRe
 func renameHints() []command.Candidate {
 	out := make([]command.Candidate, len(rename.Hints))
 	for i, h := range rename.Hints {
-		out[i] = command.Candidate{Text: h.Text, Label: h.Label}
+		out[i] = command.Candidate{Text: h.Text, Label: i18n.T(h.Label)}
 	}
 	return out
 }
 
-// conflictError lists the first rows of rows that block the rename; n is
-// their number.
-func conflictError(rows []rename.Row, n int) error {
-	var b strings.Builder
+// conflictError tells of the rows of a preview that block the rename.
+type conflictError []rename.Row
+
+func (e conflictError) Error() string {
+	n := rename.Blocking(e)
+	head := fmt.Sprintf("%d names conflict, nothing was renamed:", n)
 	if n == 1 {
-		b.WriteString("1 name conflicts, nothing was renamed:")
-	} else {
-		fmt.Fprintf(&b, "%d names conflict, nothing was renamed:", n)
+		head = "1 name conflicts, nothing was renamed:"
 	}
-	shown := 0
-	for _, r := range rows {
-		if !r.Issue.Blocks() {
-			continue
+	return listError(head, e.lines(error.Error), "… and %d more")
+}
+
+// ErrText is the error in the language of the interface (i18n.ErrText).
+func (e conflictError) ErrText() string {
+	n := rename.Blocking(e)
+	return listError(i18n.N(n, "%d name conflicts, nothing was renamed:", "%d names conflict, nothing was renamed:", n),
+		e.lines(i18n.ErrText), i18n.T("… and %d more"))
+}
+
+// lines are the blocking rows with their reasons as text puts them.
+func (e conflictError) lines(text func(error) string) []string {
+	var out []string
+	for _, r := range e {
+		if r.Issue.Blocks() {
+			out = append(out, fmt.Sprintf("%s → %s: %s", filepath.Join(r.Folder, r.Old), r.New, text(r.Detail)))
 		}
-		if shown == maxConflictRows {
-			fmt.Fprintf(&b, "\n… and %d more", n-shown)
-			break
-		}
-		fmt.Fprintf(&b, "\n%s → %s: %s", filepath.Join(r.Folder, r.Old), r.New, r.Detail)
-		shown++
 	}
-	return errors.New(b.String())
+	return out
 }

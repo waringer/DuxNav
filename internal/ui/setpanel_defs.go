@@ -1,39 +1,39 @@
 package ui
 
 import (
-	"fmt"
 	"slices"
 	"strconv"
-	"strings"
-	"time"
-	"unicode"
 
 	"gioui.org/layout"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/update"
 )
 
 // settingDef is a setting of settings.json shown in the panel "Settings":
 // a choice of values (values, labels, get, set) or a switch (isOn,
-// switchTo; label is the label of the checkbox).
+// switchTo; label is the label of the checkbox). Its texts are translated
+// where they are drawn; the schema and the search read the English ones too.
 type settingDef struct {
 	page  int
 	path  string // in settings.json, keys separated by dots
-	label string
-	help  string
+	label i18n.Msg
+	help  i18n.Msg
 	// warning, if set, stands out below the help of a checkbox, on as many
 	// lines as it needs: what switching it on puts at risk.
-	warning string
-	values  []string // as saved
-	labels  []string // as shown, one per value
+	warning i18n.Msg
+	values  []string   // as saved
+	labels  []i18n.Msg // as shown, one per value
 	get     func(s *app.Settings) string
 	set     func(s *app.Settings, v string)
-	// options, if set, gives the values and labels in place of values
-	// and labels, for options that depend on the settings (a value of
+	// options, if set, gives the values and the translated labels in place
+	// of values and labels, for options that depend on the settings (a value of
 	// the file that is not one of the options).
 	options func(s *app.Settings) (values, labels []string)
+	// alias, if set, is a further name of a value that a search finds it by.
+	alias func(value string) string
 	// jsonValue, if set, turns a value into what is saved (a number or
 	// null instead of the string).
 	jsonValue func(v string) any
@@ -44,12 +44,13 @@ type settingDef struct {
 	// many options; Enter or a click chooses) instead of a RadioGroup,
 	// with column as the title of its column.
 	list   bool
-	column string
+	column i18n.Msg
 	// field shows the setting as a text field (setField) with column as
 	// its label; free takes what is typed, and fieldHint says below the
-	// field what it takes when free does not.
+	// field what it takes when free does not (an error, as the command
+	// Settings says it too, in English).
 	field     bool
-	fieldHint string
+	fieldHint error
 	// dir is for a folder: the field has the width of a path and lists
 	// the folders that start with the text, as the path bar does.
 	dir bool
@@ -60,7 +61,7 @@ type settingDef struct {
 	// section, if set, is the section of the page the setting is in (one of
 	// setSections): the page shows it under the name of the section,
 	// indented, without its own label.
-	section string
+	section i18n.Msg
 	// inline shows the field of the setting at the right of the checkbox
 	// of the setting before it, with no help of its own, while both are
 	// shown and the form shows no search.
@@ -134,13 +135,16 @@ func applyTreeVisibility(u *Window) {
 	u.tree.model.SetVisibility(u.settings.Tree.ShowHidden, u.settings.Tree.SystemShown())
 }
 
+// adminCopiesLabel is the name of the setting lister.adminCopies.
+const adminCopiesLabel i18n.Msg = "Offer copies of files opened as admin"
+
 // settingDefs are the settings of the panel, in their order on the pages.
 var settingDefs = []settingDef{
 	{
 		page: setPageLister, path: "lister.typeAhead", label: "Typing in a list",
 		help:   "What typing letters in a file list does.",
 		values: []string{app.TypeAheadFilter, app.TypeAheadJump},
-		labels: []string{"Filter the list (quick filter)", "Jump to the next name that starts with the typed text"},
+		labels: []i18n.Msg{"Filter the list (quick filter)", "Jump to the next name that starts with the typed text"},
 		get:    func(s *app.Settings) string { return s.Lister.TypeAhead },
 		set:    func(s *app.Settings, v string) { s.Lister.TypeAhead = v },
 	},
@@ -148,7 +152,7 @@ var settingDefs = []settingDef{
 		page: setPageLister, path: "lister.fullRowSelect", label: "Selection in Details view",
 		help:   "What of a row is the entry. Beside its icon and name, a click clears the selection, a drag draws a rubber band, a right click opens the folder's menu.",
 		values: []string{"true", "false"},
-		labels: []string{"The whole row", "Only the icon and the name"},
+		labels: []i18n.Msg{"The whole row", "Only the icon and the name"},
 		get:    func(s *app.Settings) string { return strconv.FormatBool(s.Lister.FullRow()) },
 		set: func(s *app.Settings, v string) {
 			on := v != "false"
@@ -160,7 +164,7 @@ var settingDefs = []settingDef{
 		page: setPageLister, path: "lister.rowRightClick", label: "Right click in Details view",
 		help:    "What a right click in a row outside the name column opens. Only with the whole row selected.",
 		values:  []string{app.RightClickRow, app.RightClickName},
-		labels:  []string{"The menu of the row's entry", "The menu of the folder, as in free space (only the name is the entry)"},
+		labels:  []i18n.Msg{"The menu of the row's entry", "The menu of the folder, as in free space (only the name is the entry)"},
 		get:     func(s *app.Settings) string { return s.Lister.RowRightClick },
 		set:     func(s *app.Settings, v string) { s.Lister.RowRightClick = v },
 		enabled: func(s *app.Settings) bool { return s.Lister.FullRow() },
@@ -169,7 +173,7 @@ var settingDefs = []settingDef{
 		page: setPageTabs, path: "tabs.wheelDown", label: "Mouse wheel over the tab bar",
 		help:   "Where turning the wheel down scrolls a tab bar with more tabs than fit.",
 		values: []string{app.WheelDownLeft, app.WheelDownRight},
-		labels: []string{"Show the tabs further left", "Show the tabs further right"},
+		labels: []i18n.Msg{"Show the tabs further left", "Show the tabs further right"},
 		get:    func(s *app.Settings) string { return s.Tabs.WheelDown },
 		set:    func(s *app.Settings, v string) { s.Tabs.WheelDown = v },
 	},
@@ -233,7 +237,7 @@ var settingDefs = []settingDef{
 		page: setPageLister, path: "lister.inexactNames", label: "Opening names that end with a dot or a space",
 		help:   "Windows cannot open files and programs with such names: it takes \"name.\" for \"name\". DuxNav can start the program itself with the exact path, but some programs open the entry without the dot or space even then, without a notice. Names like this are also those of folders on the way to a file.",
 		values: []string{app.InexactRefuse, app.InexactDirect},
-		labels: []string{"Refuse", "Start directly"},
+		labels: []i18n.Msg{"Refuse", "Start directly"},
 		get: func(s *app.Settings) string {
 			if s.Lister.StartsDirect() {
 				return app.InexactDirect
@@ -247,7 +251,7 @@ var settingDefs = []settingDef{
 		page: setPageLister, path: "lister.confirmRecycle", label: "Moving to the recycle bin",
 		help:      "Whether Delete asks before it moves files and folders to the recycle bin. Shift+Delete always asks.",
 		values:    []string{"false", "true"},
-		labels:    []string{"Without asking", "Ask first"},
+		labels:    []i18n.Msg{"Without asking", "Ask first"},
 		get:       func(s *app.Settings) string { return strconv.FormatBool(s.Lister.ConfirmRecycle) },
 		set:       func(s *app.Settings, v string) { s.Lister.ConfirmRecycle = v == "true" },
 		jsonValue: func(v string) any { return v == "true" },
@@ -256,7 +260,7 @@ var settingDefs = []settingDef{
 		page: setPageLister, path: "lister.confirmNoBin", label: "Deleting without a recycle bin",
 		help:   "Whether Delete, and Undo of a copy, ask before they permanently delete what cannot go to the recycle bin, for example in WSL. Without asking, it is gone at once and cannot be restored. Shift+Delete always asks.",
 		values: []string{"true", "false"},
-		labels: []string{"Ask first", "Without asking"},
+		labels: []i18n.Msg{"Ask first", "Without asking"},
 		get:    func(s *app.Settings) string { return strconv.FormatBool(s.Lister.AskNoBin()) },
 		set: func(s *app.Settings, v string) {
 			on := v != "false"
@@ -268,7 +272,7 @@ var settingDefs = []settingDef{
 		page: setPageLister, path: "lister.relativeDates", label: "Dates in lists",
 		help:      "Whether the date columns show Today, Yesterday and 2 days ago with the time instead of the date of the last three days. Sorting goes by the date either way.",
 		values:    []string{"false", "true"},
-		labels:    []string{"Always the date", "Today, Yesterday, 2 days ago"},
+		labels:    []i18n.Msg{"Always the date", "Today, Yesterday, 2 days ago"},
 		get:       func(s *app.Settings) string { return strconv.FormatBool(s.Lister.RelativeDates) },
 		set:       func(s *app.Settings, v string) { s.Lister.RelativeDates = v == "true" },
 		jsonValue: func(v string) any { return v == "true" },
@@ -277,7 +281,7 @@ var settingDefs = []settingDef{
 		page: setPageLister, path: "lister.markBlanks", label: "Spaces at the start or end of names",
 		help:   "Whether lists, the folder tree, the rename preview and the fields for names mark such spaces, which are not to be seen otherwise. Many programs cannot open names that end with a space.",
 		values: []string{"true", "false"},
-		labels: []string{"Mark", "Do not mark"},
+		labels: []i18n.Msg{"Mark", "Do not mark"},
 		get:    func(s *app.Settings) string { return strconv.FormatBool(s.Lister.MarksBlanks()) },
 		set: func(s *app.Settings, v string) {
 			on := v != "false"
@@ -289,7 +293,7 @@ var settingDefs = []settingDef{
 		page: setPageLister, path: "lister.markExtBlanks", label: "Spaces before the extension",
 		help:   "Whether lists, their field for a new name and the rename preview mark spaces between the name of a file and its extension, as in \"name .txt\".",
 		values: []string{"true", "false"},
-		labels: []string{"Mark", "Do not mark"},
+		labels: []i18n.Msg{"Mark", "Do not mark"},
 		get:    func(s *app.Settings) string { return strconv.FormatBool(s.Lister.MarksExtBlanks()) },
 		set: func(s *app.Settings, v string) {
 			on := v != "false"
@@ -371,6 +375,7 @@ var settingDefs = []settingDef{
 		list:    true,
 		column:  "Language",
 		options: sortLanguageOptions,
+		alias:   sortLanguageEnglish,
 		get:     func(s *app.Settings) string { return s.Lister.SortLanguage },
 		set:     func(s *app.Settings, v string) { s.Lister.SortLanguage = v },
 		jsonValue: func(v string) any {
@@ -386,7 +391,7 @@ var settingDefs = []settingDef{
 		page: setPageTabs, path: "tabs.showDrive", label: "Drive in tab name",
 		help:   "Whether a tab shows the drive or the share before the folder name, as in \"F: DuxNav\". The root of a drive keeps its name.",
 		values: []string{"true", "false"},
-		labels: []string{"Show the drive", "Only the folder name"},
+		labels: []i18n.Msg{"Show the drive", "Only the folder name"},
 		get:    func(s *app.Settings) string { return strconv.FormatBool(s.Tabs.DriveInLabel()) },
 		set: func(s *app.Settings, v string) {
 			on := v != "false"
@@ -398,7 +403,7 @@ var settingDefs = []settingDef{
 		page: setPageAppearance, path: "appearance.toolbarIcons", label: "Toolbar icon size",
 		help:   "The size of the icons in the toolbars of the main window. With large icons the toolbar rows grow.",
 		values: []string{app.ToolbarIconsSmall, app.ToolbarIconsLarge},
-		labels: []string{"Small", "Large"},
+		labels: []i18n.Msg{"Small", "Large"},
 		get: func(s *app.Settings) string {
 			if s.Appearance.LargeToolbarIcons() {
 				return app.ToolbarIconsLarge
@@ -411,7 +416,7 @@ var settingDefs = []settingDef{
 		page: setPageTree, path: "tree.recycleBin", label: "Recycle Bin",
 		help:    "Where the Recycle Bin stands among the folders on the left. Go RECYCLEBIN and the path field open it anyway.",
 		values:  []string{app.BinUserFolders, app.BinThisPC, app.BinNone},
-		labels:  []string{"Under User Folders", "Under This PC, after the drives", "Not shown"},
+		labels:  []i18n.Msg{"Under User Folders", "Under This PC, after the drives", "Not shown"},
 		get:     func(s *app.Settings) string { return s.Tree.BinPlace() },
 		set:     func(s *app.Settings, v string) { s.Tree.RecycleBin = v },
 		enabled: func(*app.Settings) bool { return hasRecycleBin },
@@ -421,7 +426,7 @@ var settingDefs = []settingDef{
 		page: setPageTabs, path: "tabs.searchResults", label: "Search results",
 		help:   "Where the command Search shows what it finds. Search NEWTAB and Search HERE choose for one search.",
 		values: []string{app.SearchNewTab, app.SearchCurrent},
-		labels: []string{"Open in a new tab", "Replace the current tab"},
+		labels: []i18n.Msg{"Open in a new tab", "Replace the current tab"},
 		get:    func(s *app.Settings) string { return s.Tabs.SearchPlace() },
 		set:    func(s *app.Settings, v string) { s.Tabs.SearchResults = v },
 	},
@@ -446,7 +451,7 @@ var settingDefs = []settingDef{
 		page: setPageTabs, path: "tabs.filterBanner", label: "Filter banner in search results",
 		help:   "Whether search results say above the list that an advanced filter hides hits, with buttons to clear and edit it.",
 		values: []string{"true", "false"},
-		labels: []string{"Show", "Do not show"},
+		labels: []i18n.Msg{"Show", "Do not show"},
 		get:    func(s *app.Settings) string { return strconv.FormatBool(s.Tabs.ShowFilterBanner()) },
 		set: func(s *app.Settings, v string) {
 			on := v != "false"
@@ -469,7 +474,7 @@ var settingDefs = []settingDef{
 		field:     true,
 		inline:    true,
 		column:    "Port:",
-		fieldHint: fmt.Sprintf("Enter a whole number from %d to %d.", app.MinPprofPort, app.MaxPprofPort),
+		fieldHint: i18n.Errorf("Enter a whole number from %d to %d.", app.MinPprofPort, app.MaxPprofPort),
 		options: func(s *app.Settings) (values, labels []string) {
 			v := pprofPortValue(s)
 			return []string{v}, []string{v}
@@ -492,7 +497,7 @@ var settingDefs = []settingDef{
 		page: setPageDiagnostics, section: sectionLog, path: "diagnostics.logLevel", label: "Log level",
 		help:   "What DuxNav writes to duxnav.log in the configuration folder: errors only; normally also notes and its start and exit; Debug also traces drag and drop, commands and jobs.",
 		values: []string{app.LogErrors, app.LogNormal, app.LogDebug},
-		labels: []string{"Errors only", "Normal", "Debug"},
+		labels: []i18n.Msg{"Errors only", "Normal", "Debug"},
 		across: true,
 		column: "Level:",
 		get:    func(s *app.Settings) string { return s.Diagnostics.LogLevelOf() },
@@ -503,7 +508,7 @@ var settingDefs = []settingDef{
 		page: setPageTabs, path: "tabs.closeButton", label: "Close button on tabs",
 		help:   "When a tab shows its ×. On hover it covers the end of the name and takes no room. Middle click, Ctrl+W and Close in the tab menu close also without it.",
 		values: []string{app.CloseButtonHover, app.CloseButtonAlways, app.CloseButtonNever},
-		labels: []string{"On hover, over the end of the name", "Always, with room of its own", "Never"},
+		labels: []i18n.Msg{"On hover, over the end of the name", "Always, with room of its own", "Never"},
 		get:    func(s *app.Settings) string { return s.Tabs.CloseButtonOf() },
 		set:    func(s *app.Settings, v string) { s.Tabs.CloseButton = v },
 	},
@@ -511,7 +516,7 @@ var settingDefs = []settingDef{
 		page: setPageTabs, path: "tabs.confirmCloseLocked", label: "Closing a locked tab",
 		help:      "Whether closing a locked tab (×, middle click, Ctrl+W, Close in the tab menu) asks first. Close others never closes locked tabs.",
 		values:    []string{"false", "true"},
-		labels:    []string{"Without asking", "Ask first"},
+		labels:    []i18n.Msg{"Without asking", "Ask first"},
 		get:       func(s *app.Settings) string { return strconv.FormatBool(s.Tabs.ConfirmCloseLocked) },
 		set:       func(s *app.Settings, v string) { s.Tabs.ConfirmCloseLocked = v == "true" },
 		jsonValue: func(v string) any { return v == "true" },
@@ -528,7 +533,7 @@ var settingDefs = []settingDef{
 		page: setPageUpdates, path: "update.channel", label: "Versions to look for",
 		help:   "Pre-releases (Alpha, Beta) come first and more often; releases only waits for the next release. Not set, a pre-release build looks for pre-releases. An older version than the running one is never offered.",
 		values: []string{app.ChannelPreRelease, app.ChannelRelease},
-		labels: []string{"Pre-releases and releases", "Releases only"},
+		labels: []i18n.Msg{"Pre-releases and releases", "Releases only"},
 		get:    func(s *app.Settings) string { return s.Update.ChannelFor(update.IsPreRelease(appVersion())) },
 		set:    func(s *app.Settings, v string) { s.Update.Channel = v },
 		apply:  applyUpdateChannel,
@@ -537,7 +542,7 @@ var settingDefs = []settingDef{
 		page: setPageUpdates, path: "update.install", label: "When a new version is found",
 		help:   "Ask: the button Update downloads it, installs it and restarts DuxNav. Install at the next start: DuxNav downloads it at once and checks it; the next start installs it.",
 		values: []string{app.InstallAsk, app.InstallAtStart},
-		labels: []string{"Ask before installing", "Install at the next start"},
+		labels: []i18n.Msg{"Ask before installing", "Install at the next start"},
 		get:    func(s *app.Settings) string { return s.Update.InstallMode() },
 		set:    func(s *app.Settings, v string) { s.Update.Install = v },
 		apply:  applyUpdateInstall,
@@ -550,7 +555,7 @@ var settingDefs = []settingDef{
 		page: setPageJobs, path: "jobs.autoOpen", label: "Open job window",
 		help:   "When a copy, move, delete or rename runs this long, its window opens by itself. A job ending with errors always opens its window; the status bar opens it any time.",
 		values: app.AutoOpenValues,
-		labels: []string{"Never", "At once", "After 1 second", "After 3 seconds", "After 10 seconds"},
+		labels: []i18n.Msg{"Never", "At once", "After 1 second", "After 3 seconds", "After 10 seconds"},
 		get:    func(s *app.Settings) string { return s.Jobs.AutoOpenMode() },
 		set:    func(s *app.Settings, v string) { s.Jobs.AutoOpen = v },
 	},
@@ -558,7 +563,7 @@ var settingDefs = []settingDef{
 		page: setPageJobs, path: "jobs.elevatedIdle", label: "Keep elevated helper after a job",
 		help:   "A job that runs elevated starts a helper with administrator rights (UAC prompt). So does a folder opened as admin, as long as a tab shows it. This long after the last such job or folder it keeps running, and further ones need no prompt; meanwhile a program of your account that takes control of DuxNav could use it too.",
 		values: app.ElevatedIdleValues,
-		labels: []string{"End at once", "30 seconds", "2 minutes", "10 minutes"},
+		labels: []i18n.Msg{"End at once", "30 seconds", "2 minutes", "10 minutes"},
 		get:    func(s *app.Settings) string { return s.Jobs.ElevatedIdleMode() },
 		set:    func(s *app.Settings, v string) { s.Jobs.ElevatedIdle = v },
 		apply:  applyElevatedIdle,
@@ -581,7 +586,7 @@ var settingDefs = []settingDef{
 		field:     true,
 		column:    "Folder:",
 		dir:       true,
-		fieldHint: "Enter a folder without control characters, or nothing for the default.",
+		fieldHint: errFolderField,
 		options: func(s *app.Settings) (values, labels []string) {
 			return []string{s.Thumbnails.CacheDir}, []string{s.Thumbnails.CacheDir}
 		},
@@ -644,199 +649,20 @@ var settingDefs = []settingDef{
 		},
 		apply: applyViewerText,
 	},
-}
-
-// freeSpaceLabels are the labels of app.FreeSpaceValues.
-var freeSpaceLabels = []string{"Never", "Every 5 seconds", "Every 10 seconds", "Every 30 seconds", "Every minute", "Every 5 minutes"}
-
-// thumbSizeSteps are the values of thumbnails.cacheSize in the panel (MB).
-var thumbSizeSteps = []int{128, 256, app.DefaultThumbCacheSize, 1024, 4096}
-
-// thumbSizeOptions are the options of thumbnails.cacheSize: the steps and
-// a value of the file that is none of these.
-func thumbSizeOptions(s *app.Settings) (values, labels []string) {
-	for _, n := range thumbSizeSteps {
-		values = append(values, strconv.Itoa(n))
-		labels = append(labels, fmt.Sprintf("%d MB", n))
-	}
-	if v := strconv.Itoa(s.Thumbnails.CacheSizeOf()); !slices.Contains(values, v) {
-		values = append(values, v)
-		labels = append(labels, v+" MB (settings.json)")
-	}
-	return values, labels
-}
-
-// viewerLimitSteps are the values of viewer.textLimit in the panel (KB).
-var viewerLimitSteps = []int{256, app.DefaultViewerTextLimit, 4096, 16384}
-
-// viewerLimitOptions are the options of viewer.textLimit: the steps and a
-// value of the file that is none of these.
-func viewerLimitOptions(s *app.Settings) (values, labels []string) {
-	for _, n := range viewerLimitSteps {
-		values = append(values, strconv.Itoa(n))
-		labels = append(labels, kbLabel(n))
-	}
-	if n := s.Viewer.TextLimitOf(); !slices.Contains(values, strconv.Itoa(n)) {
-		values = append(values, strconv.Itoa(n))
-		labels = append(labels, kbLabel(n)+" (settings.json)")
-	}
-	return values, labels
-}
-
-// kbLabel shows n KB as KB or, in whole MB, as MB.
-func kbLabel(n int) string {
-	if n%1024 == 0 {
-		return fmt.Sprintf("%d MB", n/1024)
-	}
-	return fmt.Sprintf("%d KB", n)
-}
-
-// freeFolder takes a folder typed into a field: trimmed, without control
-// characters; "" is the default. Whether it can be used shows when it is
-// applied (on its own goroutine).
-func freeFolder(v string) (string, bool) {
-	v = strings.TrimSpace(v)
-	if strings.ContainsFunc(v, unicode.IsControl) {
-		return "", false
-	}
-	return v, true
-}
-
-// freeInt returns a settingDef.free that takes whole numbers from lo to hi
-// (no upper limit if hi < lo).
-func freeInt(lo, hi int) func(string) (string, bool) {
-	return func(v string) (string, bool) {
-		n, err := strconv.Atoi(v)
-		if err != nil || n < lo || hi >= lo && n > hi {
-			return "", false
-		}
-		return strconv.Itoa(n), true
-	}
-}
-
-// fontSizeSteps are the values of appearance.fontSize in the panel.
-var fontSizeSteps = []int{10, 11, 12, app.DefaultFontSize, 14, 15, 16, 18, 20, 24}
-
-// fontSizeOptions are the options of appearance.fontSize: the steps and a
-// size of the file that is none of these.
-func fontSizeOptions(s *app.Settings) (values, labels []string) {
-	for _, n := range fontSizeSteps {
-		values = append(values, strconv.Itoa(n))
-		labels = append(labels, fmt.Sprintf("%d pt", n))
-	}
-	n, _ := s.Appearance.FontSizeOf()
-	if v := strconv.Itoa(n); !slices.Contains(values, v) {
-		values = append(values, v)
-		labels = append(labels, v+" pt (settings.json)")
-	}
-	return values, labels
-}
-
-// searchMaxSteps are the values of tabs.searchMaxFileSize in the panel, in
-// MB.
-var searchMaxSteps = []int{1, 16, app.DefaultSearchMaxFileSize, 256, 1024}
-
-// searchMaxOptions are the options of tabs.searchMaxFileSize: the steps
-// and a value of the file that is none of these.
-func searchMaxOptions(s *app.Settings) (values, labels []string) {
-	for _, n := range searchMaxSteps {
-		values = append(values, strconv.Itoa(n))
-		labels = append(labels, fmt.Sprintf("%d MB", n))
-	}
-	if v := strconv.Itoa(s.Tabs.SearchMaxFileMB()); !slices.Contains(values, v) {
-		values = append(values, v)
-		labels = append(labels, v+" MB (settings.json)")
-	}
-	return values, labels
-}
-
-// applyElevatedIdle passes jobs.elevatedIdle to the elevated helper (read
-// at the end of each job that used it).
-func applyElevatedIdle(u *Window) {
-	u.jobs.elevIdle.Store(int64(u.settings.Jobs.ElevatedIdleOf()))
-}
-
-// applySearchMax passes tabs.searchMaxFileSize to the searches.
-func applySearchMax(u *Window) {
-	u.searchMax.Store(int64(u.settings.Tabs.SearchMaxFileMB()) << 20)
-}
-
-// runEachAskSteps are the values of lister.runEachAsk in the panel besides
-// never (0).
-var runEachAskSteps = []int{2, 5, app.DefaultRunEachAsk, 25, 100}
-
-// runEachAskOptions are the options of lister.runEachAsk: never, the
-// steps and a value of the file that is none of these.
-func runEachAskOptions(s *app.Settings) (values, labels []string) {
-	values, labels = []string{"0"}, []string{"Never"}
-	for _, n := range runEachAskSteps {
-		values = append(values, strconv.Itoa(n))
-		labels = append(labels, fmt.Sprintf("From %d files", n))
-	}
-	if v := strconv.Itoa(s.Lister.RunEachAskFrom()); !slices.Contains(values, v) {
-		values = append(values, v)
-		labels = append(labels, "From "+v+" files (settings.json)")
-	}
-	return values, labels
-}
-
-// valueIndex returns the index of the current value of d in s; an unknown
-// value counts as the first (the default).
-func (d settingDef) valueIndex(s *app.Settings) int {
-	values, _ := d.choices(s)
-	return max(slices.Index(values, d.get(s)), 0)
-}
-
-// choices returns the values and labels of the options of d in s.
-func (d settingDef) choices(s *app.Settings) (values, labels []string) {
-	if d.options != nil {
-		return d.options(s)
-	}
-	return d.values, d.labels
-}
-
-// Values of the setting lister.slowClick in the panel: off (0), time
-// windows in milliseconds and no limit (null in the file).
-const slowClickNoLimit = "nolimit"
-
-var slowClickSteps = []struct {
-	ms    int
-	label string
-}{{1000, "Within 1 second"}, {2500, "Within 2.5 seconds"}, {5000, "Within 5 seconds"}}
-
-// slowClickOptions are the options of lister.slowClick: off, the steps, no
-// limit and a value of the file that is none of these.
-func slowClickOptions(s *app.Settings) (values, labels []string) {
-	values, labels = []string{"0"}, []string{"Off"}
-	for _, st := range slowClickSteps {
-		values = append(values, strconv.Itoa(st.ms))
-		labels = append(labels, st.label)
-	}
-	values = append(values, slowClickNoLimit)
-	labels = append(labels, "No time limit (like Explorer)")
-	if v := slowClickValue(s); !slices.Contains(values, v) {
-		values = append(values, v)
-		labels = append(labels, "Within "+v+" ms (settings.json)")
-	}
-	return values, labels
-}
-
-// slowClickValue is lister.slowClick of s as a value of the panel.
-func slowClickValue(s *app.Settings) string {
-	switch p := s.Lister.SlowClick; {
-	case p == nil:
-		return slowClickNoLimit
-	case *p <= 0:
-		return "0"
-	default:
-		return strconv.Itoa(*p)
-	}
-}
-
-// slowWindow is the time window of a slow click in the lists
-// (ColumnList.SlowWindow).
-func (u *Window) slowWindow() time.Duration {
-	return u.settings.Lister.SlowClickWindow()
+	{
+		page: setPageAppearance, path: "appearance.language", label: "Language",
+		help:    "The language of the interface, at once.",
+		options: languageOptions,
+		get:     languageValue,
+		set:     func(s *app.Settings, v string) { s.Appearance.Language = v },
+		jsonValue: func(v string) any {
+			if v == languageSystem {
+				return nil
+			}
+			return v
+		},
+		apply: applyLanguage,
+	},
 }
 
 // setAction is a button of the form that runs a command line, with a name
@@ -846,10 +672,10 @@ func (u *Window) slowWindow() time.Duration {
 // the name and help of the first if it has them.
 type setAction struct {
 	page    int
-	section string // as settingDef.section; "" below the settings of the page
-	label   string // "" for none
-	help    string // "" for none
-	button  string // the text of the button
+	section i18n.Msg // as settingDef.section; "" below the settings of the page
+	label   i18n.Msg // "" for none
+	help    i18n.Msg // "" for none
+	button  i18n.Msg // the text of the button
 	// buttonFor, if set, is the text of the button as things stand; button
 	// is what the search finds.
 	buttonFor func(u *Window) string
@@ -868,21 +694,21 @@ type setAction struct {
 // settings and buttons of the section.
 type setSection struct {
 	page int
-	name string
+	name i18n.Msg
 }
 
 // The sections of the page Diagnostics.
 const (
-	sectionPprof = "Profiling server"
-	sectionLog   = "Log"
-	sectionDump  = "Goroutine dump"
+	sectionPprof i18n.Msg = "Profiling server"
+	sectionLog   i18n.Msg = "Log"
+	sectionDump  i18n.Msg = "Goroutine dump"
 )
 
 // sectionThumbs is the section of the thumbnails on the page Lister.
-const sectionThumbs = "Thumbnails"
+const sectionThumbs i18n.Msg = "Thumbnails"
 
 // sectionViewer is the section of the viewer on the page Lister.
-const sectionViewer = "Viewer"
+const sectionViewer i18n.Msg = "Viewer"
 
 // setSections are the sections, in their order on the pages.
 var setSections = []setSection{
@@ -895,7 +721,7 @@ var setSections = []setSection{
 
 // setActionCount is the number of setActions (arrays of the panel by it
 // cannot use len: setAction refers to Window).
-const setActionCount = 11
+const setActionCount = 12
 
 // setActions are the buttons of the form, shown in their section or below
 // the settings of their page.
@@ -931,6 +757,13 @@ var setActions = [setActionCount]setAction{
 		page: setPageDiagnostics, section: sectionDump,
 		button: "Show folder", icon: uiicons.MenuOpenTab,
 		line: diagnosticsCmd + " FOLDER SHOW=" + showDump,
+	},
+	{
+		page: setPageAppearance, label: "Own translations",
+		help:   "The folder lang in the configuration folder: duxnav.pot has all texts, a file such as fr.po beside it adds a language or replaces texts of a built-in one.",
+		button: "Show folder", icon: uiicons.MenuOpenTab,
+		run:     func(_ layout.Context, u *Window) { u.showLangFolder() },
+		enabled: func(u *Window) bool { return u.settingsPath != "" },
 	},
 	{
 		page: setPageUpdates, label: "Status",

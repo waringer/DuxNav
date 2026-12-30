@@ -5,19 +5,26 @@ import (
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // SyntaxError is a mistake in a pattern; Col is the 1-based column (in
 // characters) where the placeholder starts.
 type SyntaxError struct {
 	Col int
-	Msg string
+	Err error // the mistake
 }
 
-func (e *SyntaxError) Error() string { return fmt.Sprintf("column %d: %s", e.Col, e.Msg) }
+func (e *SyntaxError) Error() string { return fmt.Sprintf("column %d: %v", e.Col, e.Err) }
 
-func errAt(src string, i int, format string, args ...any) error {
-	return &SyntaxError{Col: utf8.RuneCountInString(src[:i]) + 1, Msg: fmt.Sprintf(format, args...)}
+// ErrText is the error in the language of the interface (i18n.ErrText).
+func (e *SyntaxError) ErrText() string { return i18n.Tf("column %d: %v", e.Col, e.Err) }
+
+func (e *SyntaxError) Unwrap() error { return e.Err }
+
+func errAt(src string, i int, err error) error {
+	return &SyntaxError{Col: utf8.RuneCountInString(src[:i]) + 1, Err: err}
 }
 
 type segKind uint8
@@ -58,10 +65,10 @@ const (
 	MaxPos     = maxAt      // a position or a count of characters
 )
 
-// Messages for start and step of {counter} and the Number step.
+// The mistakes of start and step of {counter} and the Number step.
 var (
-	errStartMsg = fmt.Sprintf("start must be a number from %d to %d", -maxCounter, maxCounter)
-	errStepMsg  = fmt.Sprintf("step must be a number from %d to %d other than 0", -maxCounter, maxCounter)
+	errStart = i18n.Errorf("start must be a number from %d to %d", -maxCounter, maxCounter)
+	errStep  = i18n.Errorf("step must be a number from %d to %d other than 0", -maxCounter, maxCounter)
 )
 
 // validStart and validStep report whether start and step are in range; a
@@ -85,7 +92,10 @@ func formatCounter(n int64, width int) string {
 
 // Hint is a placeholder for completions: Text is inserted, Label explains
 // it. Text ending in ":" leaves the placeholder open for its argument.
-type Hint struct{ Text, Label string }
+type Hint struct {
+	Text  string
+	Label i18n.Msg
+}
 
 // Hints are the placeholders of a pattern.
 var Hints = []Hint{
@@ -134,11 +144,11 @@ func NewPattern(src string) (*Pattern, error) {
 		}
 		end := strings.IndexByte(src[i:], '}')
 		if end < 0 {
-			return nil, errAt(src, i, "unterminated placeholder")
+			return nil, errAt(src, i, i18n.Errorf("unterminated placeholder"))
 		}
-		seg, msg := parsePlaceholder(src[i+1 : i+end])
-		if msg != "" {
-			return nil, errAt(src, i, "%s", msg)
+		seg, err := parsePlaceholder(src[i+1 : i+end])
+		if err != nil {
+			return nil, errAt(src, i, err)
 		}
 		flush()
 		p.segs = append(p.segs, seg)
@@ -148,27 +158,26 @@ func NewPattern(src string) (*Pattern, error) {
 	return p, nil
 }
 
-// parsePlaceholder parses what stands between the braces; msg is the
-// mistake, empty if there is none.
-func parsePlaceholder(body string) (seg segment, msg string) {
+// parsePlaceholder parses what stands between the braces.
+func parsePlaceholder(body string) (seg segment, err error) {
 	name, arg, hasArg := strings.Cut(body, ":")
 	name = strings.ToLower(name)
 	switch name {
 	case "counter":
 		seg.kind, seg.start, seg.step = segCounter, 1, 1
 		if hasArg {
-			return seg, parseCounter(&seg, body, arg)
+			err = parseCounter(&seg, body, arg)
 		}
-		return seg, ""
+		return seg, err
 	case "date":
 		seg.kind, seg.text = segDate, defaultDate
 		if hasArg {
 			if arg == "" {
-				return seg, "{date:}: the layout is empty"
+				return seg, i18n.Errorf("{date:}: the layout is empty")
 			}
 			seg.text = arg
 		}
-		return seg, ""
+		return seg, nil
 	case "name":
 		seg.kind = segName
 	case "ext":
@@ -178,43 +187,43 @@ func parsePlaceholder(body string) (seg segment, msg string) {
 	case "size":
 		seg.kind = segSize
 	default:
-		return seg, fmt.Sprintf("unknown placeholder {%s}", body)
+		return seg, i18n.Errorf("unknown placeholder {%s}", body)
 	}
 	if hasArg {
-		return seg, fmt.Sprintf("{%s} takes no argument", name)
+		return seg, i18n.Errorf("{%s} takes no argument", name)
 	}
-	return seg, ""
+	return seg, nil
 }
 
 // parseCounter reads DIGITS:START:STEP of {counter:…} into seg; empty
-// parts keep their default. It returns the mistake, "" if there is none.
-func parseCounter(seg *segment, body, arg string) string {
+// parts keep their default.
+func parseCounter(seg *segment, body, arg string) error {
 	parts := strings.Split(arg, ":")
 	if len(parts) > 3 {
-		return fmt.Sprintf("{%s}: at most digits:start:step", body)
+		return i18n.Errorf("{%s}: at most digits:start:step", body)
 	}
 	if parts[0] != "" {
 		n, err := strconv.Atoi(parts[0])
 		if err != nil || n < 1 || n > maxWidth {
-			return fmt.Sprintf("{%s}: digits must be a number from 1 to %d", body, maxWidth)
+			return i18n.Errorf("{%s}: digits must be a number from 1 to %d", body, maxWidth)
 		}
 		seg.width = n
 	}
 	if len(parts) > 1 && parts[1] != "" {
 		n, err := strconv.ParseInt(parts[1], 10, 64)
 		if err != nil || !validStart(n) {
-			return fmt.Sprintf("{%s}: %s", body, errStartMsg)
+			return i18n.Errorf("{%s}: %v", body, errStart)
 		}
 		seg.start = n
 	}
 	if len(parts) > 2 && parts[2] != "" {
 		n, err := strconv.ParseInt(parts[2], 10, 64)
 		if err != nil || !validStep(n) {
-			return fmt.Sprintf("{%s}: %s", body, errStepMsg)
+			return i18n.Errorf("{%s}: %v", body, errStep)
 		}
 		seg.step = n
 	}
-	return ""
+	return nil
 }
 
 // String returns the pattern as it was written.

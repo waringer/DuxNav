@@ -1,0 +1,56 @@
+== over a program
+
+Öffnen mit app.exe
+
+== from an archive over a program
+
+Zuerst entpacken
+
+== menu on a program
+
+Öffnen mit app.exe | 
+ | 
+Hierher kopieren | 
+Hierher verschieben | 
+Hier Links erstellen | 
+> Verknüpfungen | 
+> Hardlinks | 
+> Symbolische Links | 
+> Junctions | 
+ | 
+Abbrechen | 
+
+== menu
+
+Hierher kopieren | 
+Hierher verschieben | 
+Hier Links erstellen | 
+> Verknüpfungen | 
+> Hardlinks | 
+> Symbolische Links | 
+> Junctions | 
+ | 
+Abbrechen | 
+
+== not staged
+Ablegen nicht möglich
+Die abgelegten Elemente konnten nicht gesichert werden, bevor ihre Quelle sie entfernt. Es wurde nichts kopiert oder verschoben.
+
+Zugriff verweigert
+<*OK>
+== no link
+Ablegen nicht möglich
+Aus dem Link javascript:alert(1) kann keine Verknüpfung werden: kein Link auf eine Webseite.
+<*OK>
+== archive on a program
+Öffnen mit app.exe nicht möglich
+Dateien aus einem Archiv können nicht an ein Programm übergeben werden. Zuerst entpacken.
+<*OK>
+== program fails
+Öffnen mit app.exe nicht möglich
+Zugriff verweigert
+<*OK>
+== icon panel
+
+Icons verwenden
+

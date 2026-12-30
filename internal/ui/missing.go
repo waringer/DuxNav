@@ -12,6 +12,7 @@ import (
 	"gioui.org/widget/material"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/icons"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
@@ -27,7 +28,10 @@ type missingNotice struct {
 }
 
 // missingButton is a button of the notice and its command.
-type missingButton struct{ label, line string }
+type missingButton struct {
+	label i18n.Msg
+	line  string
+}
 
 // missingButtons are the buttons of the notice. The first deniedButtons are
 // only there for a denied location (missingFirst).
@@ -61,7 +65,7 @@ func missingMain(l *app.Lister) int {
 func missingLabels(l *app.Lister) []string {
 	var s []string
 	for _, b := range missingButtons[missingFirst(l):] {
-		s = append(s, b.label)
+		s = append(s, i18n.T(b.label))
 	}
 	return s
 }
@@ -72,12 +76,12 @@ const missingIconSize = 48
 // missingTitle is the title of the notice of l.
 func missingTitle(l *app.Lister) string {
 	switch {
-	case l.Unreachable != "":
+	case l.Unreachable != nil:
 		return app.UnreachableTitle(l.Path)
 	case l.Denied:
-		return "Access denied"
+		return i18n.T("Access denied")
 	}
-	return "Folder not found"
+	return i18n.T("Folder not found")
 }
 
 // missingIcon is the theme icon of the notice of l (Unreachable has one of
@@ -95,15 +99,15 @@ func missingIcon(l *app.Lister) string {
 func missingReason(l *app.Lister) string {
 	switch {
 	case l.DeniedAdmin:
-		return "Administrator rights are not enough"
-	case l.AdminError != "":
-		return "No administrator rights: " + l.AdminError
+		return i18n.T("Administrator rights are not enough")
+	case l.AdminError != nil:
+		return i18n.Tf("No administrator rights: %v", l.AdminError)
 	case l.DeniedLink != "":
-		return "Opened through the link " + l.DeniedLink
-	case l.Unreachable != "":
-		return l.Unreachable
+		return i18n.Tf("Opened through the link %s", l.DeniedLink)
+	case l.Unreachable != nil:
+		return i18n.ErrText(l.Unreachable)
 	case l.BrokenLink != "":
-		return "The link target " + l.BrokenLink + " does not exist"
+		return i18n.Tf("The link target %s does not exist", l.BrokenLink)
 	}
 	return ""
 }
@@ -134,7 +138,7 @@ func (u *Window) layoutMissing(gtx layout.Context, p paneParts) {
 	size := gtx.Constraints.Max
 	header := p.tv.list.HeaderHeight()
 	w := max(size.X-2*pad, 0)
-	unreachable := p.l.Unreachable != ""
+	unreachable := p.l.Unreachable != nil
 	title, reason := missingTitle(p.l), missingReason(p.l)
 	labels := missingLabels(p.l)
 	bw := min(widget.ButtonsWidth(gtx, th, labels), w)

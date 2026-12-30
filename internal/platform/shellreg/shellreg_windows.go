@@ -78,18 +78,51 @@ func (c Classes) verbPart(shell string) (part, error) {
 }
 
 // Enable registers exe for folders, drives and Win+E; parts already there
-// are written anew.
-func (c Classes) Enable(exe string) error {
+// are written anew. label is the text of the verb in the context menu.
+func (c Classes) Enable(exe, label string) error {
 	defer c.notify() // after a failure too: some parts may have changed
 	for _, s := range shells {
-		if err := c.enableVerb(s, exe); err != nil {
+		if err := c.enableVerb(s, exe, label); err != nil {
 			return err
 		}
 	}
 	return c.enableWinE(exe)
 }
 
-func (c Classes) enableVerb(shell, exe string) error {
+// SetLabel makes label the text of the verb where it runs exe and has
+// another one. It changes nothing else and nothing of another program.
+func (c Classes) SetLabel(exe, label string) error {
+	changed := false
+	defer func() {
+		if changed {
+			c.notify()
+		}
+	}()
+	for _, s := range shells {
+		verb := c.key(s + `\` + Verb)
+		cmd, err := readValue(verb+`\command`, "")
+		if err != nil {
+			return err
+		}
+		if !cmd.set || !strings.EqualFold(filepath.Clean(exeOf(cmd.s)), filepath.Clean(exe)) {
+			continue
+		}
+		old, err := readValue(verb, "")
+		if err != nil {
+			return err
+		}
+		if old.s == label {
+			continue
+		}
+		if err := c.put(verb, "", value{s: label, set: true}); err != nil {
+			return err
+		}
+		changed = true
+	}
+	return nil
+}
+
+func (c Classes) enableVerb(shell, exe, label string) error {
 	old, err := readValue(c.key(shell), "")
 	if err != nil {
 		return err
@@ -101,7 +134,7 @@ func (c Classes) enableVerb(shell, exe string) error {
 		}
 	}
 	for _, v := range []struct{ path, name, s string }{
-		{verb, "", "Open in DuxNav"},
+		{verb, "", label},
 		{verb, "Icon", `"` + exe + `",0`},
 		{verb + `\command`, "", `"` + exe + `" "%V"`},
 		{c.key(shell), "", Verb},

@@ -6,6 +6,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // reloadFavorites applies favorites.json as read after a change of the
@@ -42,7 +43,7 @@ func (u *Window) reloadFavorites(r app.FavoritesRead) {
 func (u *Window) favoritesUnreadable(r app.FavoritesRead) {
 	dlog.Errorf("favorites: %v", r.Err)
 	u.favorites.Apply(r)
-	u.showConfigError(app.FavoritesFile, configErrRead, "Favorites", fmt.Sprintf("%s cannot be read:\n%v\nThe favorites stay as they were; changing them is off until the file can be read again.", app.FavoritesFile, r.Err))
+	u.showConfigError(app.FavoritesFile, configErrRead, i18n.T("Favorites"), i18n.Tf("%s cannot be read:\n%v\nThe favorites stay as they were; changing them is off until the file can be read again.", app.FavoritesFile, r.Err))
 }
 
 // favoritesBusy reports whether something refers to a favorite by its
@@ -115,11 +116,11 @@ func (u *Window) takePendingFavorites() {
 		u.favoritesUnreadable(*r)
 	default:
 		dlog.Printf("favorites: changed outside while changed here; replaced")
-		u.showError("Favorites", fmt.Sprintf("%s was changed outside DuxNav while the favorites were changed here.\nThe change made here replaces it.", app.FavoritesFile))
+		u.showError(i18n.T("Favorites"), i18n.Tf("%s was changed outside DuxNav while the favorites were changed here.\nThe change made here replaces it.", app.FavoritesFile))
 	}
 }
 
 // fileLocked is why command cmd is off while file cannot be read.
 func fileLocked(cmd, file string) error {
-	return fmt.Errorf("%s: %w: %s cannot be read", cmd, command.ErrDisabled, file)
+	return fmt.Errorf("%s: %w", cmd, i18n.Errorf("%w: %s cannot be read", command.ErrDisabled, file))
 }

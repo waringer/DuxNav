@@ -10,6 +10,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
@@ -88,17 +89,17 @@ func TestStartDirect(t *testing.T) {
 			started{long + `\p.exe.`, `"` + long + `\p.exe." /x "y"`, dir}, ""},
 		{"Start", func() error { return Start(p(`p.exe.`), []string{"a"}, `C:\w`) },
 			started{long + `\p.exe.`, `"` + long + `\p.exe." a`, `C:\w`}, ""},
-		{"admin", func() error { return Run(p(`p.exe.`), nil, "", true, 0) }, started{}, whyAdmin},
-		{"working folder", func() error { return Run(p(`p.exe.`), nil, p(`foo.`), false, 0) }, started{}, whyFolder},
-		{"batch", open(`x.cmd.`), started{}, whyBatch},
-		{"folder", open(`foo.`), started{}, whyDir},
+		{"admin", func() error { return Run(p(`p.exe.`), nil, "", true, 0) }, started{}, whyAdmin.Error()},
+		{"working folder", func() error { return Run(p(`p.exe.`), nil, p(`foo.`), false, 0) }, started{}, whyFolder.Error()},
+		{"batch", open(`x.cmd.`), started{}, whyBatch.Error()},
+		{"folder", open(`foo.`), started{}, whyDir.Error()},
 		{"no extension", open(`none.`), started{}, "without an extension"},
 		{"no program", open(`z.zzz.`), started{}, ".zzz files"},
 	} {
 		SetStartDirect(false)
 		*got = nil
 		err := c.start()
-		if !errors.Is(err, winpath.ErrInexact) || len(*got) != 0 || !strings.Contains(err.Error(), whyOff) {
+		if !errors.Is(err, winpath.ErrInexact) || len(*got) != 0 || !strings.Contains(err.Error(), whyOff.Error()) {
 			t.Errorf("%s, off: %v, started %q", c.name, err, *got)
 		}
 		SetStartDirect(true)
@@ -148,7 +149,7 @@ func TestPassPaths(t *testing.T) {
 		t.Errorf("on: %q, %v (given %q)", got, err, args)
 	}
 	SetStartDirect(false)
-	if _, err := PassPaths(args); !errors.Is(err, winpath.ErrInexact) || !strings.Contains(err.Error(), whyOff) {
+	if _, err := PassPaths(args); !errors.Is(err, winpath.ErrInexact) || !strings.Contains(err.Error(), whyOff.Error()) {
 		t.Errorf("off: %v", err)
 	}
 	for name, start := range map[string]func() error{
@@ -206,14 +207,14 @@ func TestStartShortcut(t *testing.T) {
 		want     started
 		off, err string // the reason with the setting off, and on
 	}{
-		{"Run", target, run(lnk, `C:\w`, false), started{long + `\p.exe.`, `"` + long + `\p.exe." /l "x y" "a b"`, `C:\l`}, whyOff, ""},
-		{"Run, no folder in it", noDir, run(lnk, `C:\w`, false), started{long + `\p.exe.`, `"` + long + `\p.exe." "a b"`, `C:\w`}, whyOff, ""},
-		{"Run, bare name", noDir, run("none.lnk", dir, false), started{long + `\p.exe.`, `"` + long + `\p.exe." "a b"`, dir}, whyOff, ""},
-		{"RunParams", target, func() error { return RunParams(lnk, "", "", false, 0) }, started{long + `\p.exe.`, `"` + long + `\p.exe." /l "x y"`, `C:\l`}, whyOff, ""},
-		{"Open", target, func() error { return Open(lnk) }, started{long + `\p.exe.`, `"` + long + `\p.exe." /l "x y"`, `C:\l`}, whyOff, ""},
-		{"ADMIN", target, run(lnk, `C:\w`, true), started{}, whyOff, whyAdmin},
-		{"admin in it", admin, run(lnk, `C:\w`, false), started{}, whyOff, whyAdmin},
-		{"folder in it", badDir, run(lnk, `C:\w`, false), started{}, whyFolder, whyFolder},
+		{"Run", target, run(lnk, `C:\w`, false), started{long + `\p.exe.`, `"` + long + `\p.exe." /l "x y" "a b"`, `C:\l`}, whyOff.Error(), ""},
+		{"Run, no folder in it", noDir, run(lnk, `C:\w`, false), started{long + `\p.exe.`, `"` + long + `\p.exe." "a b"`, `C:\w`}, whyOff.Error(), ""},
+		{"Run, bare name", noDir, run("none.lnk", dir, false), started{long + `\p.exe.`, `"` + long + `\p.exe." "a b"`, dir}, whyOff.Error(), ""},
+		{"RunParams", target, func() error { return RunParams(lnk, "", "", false, 0) }, started{long + `\p.exe.`, `"` + long + `\p.exe." /l "x y"`, `C:\l`}, whyOff.Error(), ""},
+		{"Open", target, func() error { return Open(lnk) }, started{long + `\p.exe.`, `"` + long + `\p.exe." /l "x y"`, `C:\l`}, whyOff.Error(), ""},
+		{"ADMIN", target, run(lnk, `C:\w`, true), started{}, whyOff.Error(), whyAdmin.Error()},
+		{"admin in it", admin, run(lnk, `C:\w`, false), started{}, whyOff.Error(), whyAdmin.Error()},
+		{"folder in it", badDir, run(lnk, `C:\w`, false), started{}, whyFolder.Error(), whyFolder.Error()},
 	} {
 		readShortcut = func(p string) (Link, error) {
 			if p != lnk {
@@ -269,15 +270,50 @@ func TestStartShortcutInexactName(t *testing.T) {
 	dir, _ := inexactDir(t, `ok.txt`)
 	for _, name := range []string{"l.lnk.", "l.lnk "} {
 		SetStartDirect(false)
-		if done, err := startShortcut(name, "", dir, false); !done || err == nil || !strings.Contains(err.Error(), whyOff) {
+		if done, err := startShortcut(name, "", dir, false); !done || err == nil || !strings.Contains(err.Error(), whyOff.Error()) {
 			t.Errorf("%q: done %v, %v", name, done, err)
 		}
 		SetStartDirect(true)
-		if done, err := startShortcut(name, "", dir, true); !done || err == nil || !strings.Contains(err.Error(), whyAdmin) {
+		if done, err := startShortcut(name, "", dir, true); !done || err == nil || !strings.Contains(err.Error(), whyAdmin.Error()) {
 			t.Errorf("%q as admin: done %v, %v", name, done, err)
 		}
 		if done, err := startShortcut(name, "", dir, false); !done || !errors.Is(err, os.ErrNotExist) {
 			t.Errorf("%q, directly: done %v, %v", name, done, err)
+		}
+	}
+}
+
+// TestDirectReasonsGerman: why a program is not started is shown in the
+// language of the interface, naming the setting as it is called there; the
+// error itself stays English for the log.
+func TestDirectReasonsGerman(t *testing.T) {
+	t.Cleanup(func() { i18n.Use(nil); SetStartDirect(false) })
+	c, _, err := i18n.Load("de", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i18n.Use(c)
+	setting := i18n.T("Start directly")
+	for _, x := range []struct {
+		name   string
+		direct bool
+		want   string
+	}{
+		{"x.txt.", false, "erlaube „" + setting + "“"},
+		{"x.cmd.", true, "eine Batchdatei kann nicht ohne die Shell gestartet werden"},
+		{"none.", true, "für eine Datei ohne Endung gibt es kein Programm"},
+		{"z.zzz.", true, "für .zzz-Dateien ist kein Programm bekannt"},
+	} {
+		holdDirect(t, nil)
+		SetStartDirect(x.direct)
+		dir, _ := inexactDir(t, x.name)
+		err := Open(dir + `\` + x.name)
+		got := i18n.ErrText(err)
+		if !errors.Is(err, winpath.ErrInexact) || !strings.Contains(got, x.want) || !strings.Contains(got, "die Windows-Shell") {
+			t.Errorf("%s: %q", x.name, got)
+		}
+		if s := err.Error(); !strings.Contains(s, "the Windows shell cannot address") || strings.Contains(s, setting) {
+			t.Errorf("%s: the log says %q", x.name, s)
 		}
 	}
 }

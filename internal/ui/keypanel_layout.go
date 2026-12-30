@@ -1,7 +1,6 @@
 package ui
 
 import (
-	"fmt"
 	"image"
 	"image/color"
 	"strings"
@@ -15,6 +14,7 @@ import (
 	"gioui.org/text"
 	"gioui.org/unit"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -32,57 +32,56 @@ func (u *Window) keyPanelHints() []keyHint {
 	p, st, th := &u.keyPanel, &u.keymapState, u.th
 	switch {
 	case p.page == pageMouse && p.mode == keyCapture: // the lines above the field
-		hs := []keyHint{{fmt.Sprintf(`Click into the field for "%s" (%s).`, p.target.line, p.target.area), th.Fg, font.Bold}}
+		hs := []keyHint{{i18n.Tf(`Click into the field for "%s" (%s).`, p.target.line, p.target.area), th.Fg, font.Bold}}
 		if p.adding {
-			hs[0].text = fmt.Sprintf("Click into the field to add a click on %s.", p.target.area)
+			hs[0].text = i18n.Tf("Click into the field to add a click on %s.", p.target.area)
 		} else if p.target.key != "" {
-			hs = append(hs, keyHint{"Now: " + p.target.key, th.FgDim, font.Normal})
+			hs = append(hs, keyHint{i18n.Tf("Now: %s", p.target.key), th.FgDim, font.Normal})
 		}
 		hs = append(hs, keyHint{possibleClicks(p.target.target), th.FgDim, font.Normal})
 		switch {
 		case p.clickWait:
-			hs = append(hs, keyHint{"Click… click again for a double click.", th.Fg, font.Normal})
+			hs = append(hs, keyHint{i18n.T("Click… click again for a double click."), th.Fg, font.Normal})
 		case p.capErr != "":
 			hs = append(hs, keyHint{p.capErr + ".", th.Error, font.Normal})
 		}
-		return append(hs, keyHint{"Esc cancels.", th.FgDim, font.Normal})
+		return append(hs, keyHint{i18n.T("Esc cancels."), th.FgDim, font.Normal})
 	case p.page == pageMouse && p.mode == keyConflict:
 		return []keyHint{
-			{fmt.Sprintf(`%s runs "%s".`, comboText("mouse", p.cand), p.candLine), th.Fg, font.Bold},
-			{"Enter replaces it; or click again.", th.Fg, font.Normal},
-			{"Esc cancels.", th.FgDim, font.Normal},
+			{i18n.Tf(`%s runs "%s".`, comboText("mouse", p.cand), p.candLine), th.Fg, font.Bold},
+			{i18n.T("Enter replaces it; or click again."), th.Fg, font.Normal},
+			{i18n.T("Esc cancels."), th.FgDim, font.Normal},
 		}
 	}
 	switch p.mode {
 	case keyCapture: // the lines of the capture view
-		hs := []keyHint{{fmt.Sprintf(`Press the new key for "%s" (%s).`, p.target.line, p.target.area), th.Fg, font.Bold}}
+		hs := []keyHint{{i18n.Tf(`Press the new key for "%s" (%s).`, p.target.line, p.target.area), th.Fg, font.Bold}}
 		if p.adding {
-			hs[0].text = fmt.Sprintf("Press the key to add (%s).", p.target.area)
+			hs[0].text = i18n.Tf("Press the key to add (%s).", p.target.area)
 		} else if p.target.key != "" {
-			hs = append(hs, keyHint{"Now: " + p.target.key, th.FgDim, font.Normal})
+			hs = append(hs, keyHint{i18n.Tf("Now: %s", p.target.key), th.FgDim, font.Normal})
 		}
 		if p.capErr != "" {
 			hs = append(hs, keyHint{p.capErr + ".", th.Error, font.Normal})
 		}
-		return append(hs, keyHint{"Esc cancels.", th.FgDim, font.Normal})
+		return append(hs, keyHint{i18n.T("Esc cancels."), th.FgDim, font.Normal})
 	case keyConflict:
 		return []keyHint{
-			{fmt.Sprintf(`%s runs "%s".`, comboLabel(p.cand), p.candLine), th.Fg, font.Bold},
-			{"Enter replaces it; or press another key.", th.Fg, font.Normal},
-			{"Esc cancels.", th.FgDim, font.Normal},
+			{i18n.Tf(`%s runs "%s".`, comboShown(p.cand), p.candLine), th.Fg, font.Bold},
+			{i18n.T("Enter replaces it; or press another key."), th.Fg, font.Normal},
+			{i18n.T("Esc cancels."), th.FgDim, font.Normal},
 		}
 	}
-	if st.locked != "" {
-		return []keyHint{{st.locked, th.Error, font.Normal}}
+	if st.locked != nil {
+		return []keyHint{{i18n.ErrText(st.locked), th.Error, font.Normal}}
 	}
 	var hs []keyHint
 	if st.exists && !st.plain {
-		hs = append(hs, keyHint{fmt.Sprintf("%s has comments or trailing commas; they are lost when a key is changed here.", keymapFile), th.FgDim, font.Normal})
+		hs = append(hs, keyHint{i18n.Tf("%s has comments or trailing commas; they are lost when a key is changed here.", keymapFile), th.FgDim, font.Normal})
 	}
-	if n := len(st.problems()); n == 1 {
-		hs = append(hs, keyHint{fmt.Sprintf("1 entry of %s has an error (shown in red); it is skipped.", keymapFile), th.Error, font.Normal})
-	} else if n > 1 {
-		hs = append(hs, keyHint{fmt.Sprintf("%d entries of %s have errors (shown in red); they are skipped.", n, keymapFile), th.Error, font.Normal})
+	if n := len(st.problems()); n > 0 {
+		hs = append(hs, keyHint{i18n.N(n, "%d entry of %s has an error (shown in red); it is skipped.",
+			"%d entries of %s have errors (shown in red); they are skipped.", n, keymapFile), th.Error, font.Normal})
 	}
 	return hs
 }
@@ -110,9 +109,11 @@ func (p *keyPanel) cellOf(th *theme.Theme, i, j int) dwidget.Cell {
 	if ed := &p.edit; ed.on && i == ed.idx {
 		switch j {
 		case keyColArea:
-			area := areaOf(ed.sec)
-			if ed.sec == "mouse" {
-				area = targetLabel(ed.target)
+			area := ""
+			if ed.sec != "mouse" {
+				area = areaOf(ed.sec)
+			} else {
+				area = targetLabel(ed.target, i18n.T)
 			}
 			return dwidget.Cell{Text: area + " ▾", Color: th.Fg, Frame: ed.cell == keyColArea}
 		case keyColKey:
@@ -187,9 +188,11 @@ func (u *Window) layoutKeyPage(gtx layout.Context) layout.Dimensions {
 	for i := range enabled {
 		enabled[i] = u.keyActionEnabled(i)
 	}
-	labels, what := keyPanelButtons[:], "keys"
-	if p.page == pageMouse {
-		labels, what = mousePanelButtons[:], "clicks"
+	labels := make([]string, len(keyPanelButtons))
+	for i := range labels {
+		if labels[i] = i18n.T(keyPanelButtons[i]); p.page == pageMouse {
+			labels[i] = i18n.T(mousePanelButtons[i])
+		}
 	}
 	children = append(children,
 		row(func(gtx layout.Context) { p.filter.Layout(gtx, th, "") }),
@@ -207,7 +210,9 @@ func (u *Window) layoutKeyPage(gtx layout.Context) layout.Dimensions {
 		}),
 		gap,
 		row(func(gtx layout.Context) {
-			th.Text(gtx, u.keyPanelStatus(what), text.Start, th.FgDim)
+			sg := gtx // the status ends before the buttons
+			sg.Constraints = layout.Exact(image.Pt(max(gtx.Constraints.Max.X-dwidget.ButtonsWidth(gtx, th, labels)-gtx.Dp(th.Pad), 0), rowH))
+			th.Text(sg, u.keyPanelStatus(), text.Start, th.FgDim)
 			dwidget.Buttons(gtx, th, labels, p.btns[:], enabled[:])
 		}),
 	)
@@ -230,6 +235,6 @@ func (p *keyPanel) layoutClickField(gtx layout.Context, th *theme.Theme, base, p
 	theme.Frame(gtx, th.Accent, size, gtx.Dp(2))
 	fg := gtx
 	fg.Constraints = layout.Exact(size)
-	th.TextWeight(fg, "Click here", text.Middle, th.FgDim, font.Normal)
+	th.TextWeight(fg, i18n.T("Click here"), text.Middle, th.FgDim, font.Normal)
 	p.clickRect = r.Add(base)
 }

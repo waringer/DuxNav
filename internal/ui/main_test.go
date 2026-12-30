@@ -66,6 +66,8 @@ func TestMain(m *testing.M) {
 		<-ctx.Done()
 		return nil
 	}
+	// The system is English, whatever the machine.
+	systemLanguages = func() []string { return []string{"en-US"} }
 	// The same few fonts are installed, whatever the machine.
 	systemFontIndex = func() ([]fontscan.Footprint, error) {
 		var fps []fontscan.Footprint

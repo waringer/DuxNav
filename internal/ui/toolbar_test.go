@@ -378,7 +378,7 @@ func TestLoadToolbars(t *testing.T) {
 		`toolbar 2: json: unknown field "bottons"`,
 		`unknown field "extra"`,
 	} {
-		if !strings.Contains(ps[0], want) {
+		if !strings.Contains(errText(ps[0]), want) {
 			t.Errorf("message lacks %q:\n%s", want, ps[0])
 		}
 	}

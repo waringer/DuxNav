@@ -62,7 +62,7 @@ func TestMouseFreeMenu(t *testing.T) {
 		t.Fatalf("menu %v %q", u.menu.IsOpen(), d.openLabels())
 	}
 	d.choose(0, "Add")
-	if !u.menu.IsOpen() || !d.menuHas(mouseTargets[0].label) || !d.menuAt(at.Round()) {
+	if !u.menu.IsOpen() || !d.menuHas(english(mouseTargets[0].label)) || !d.menuAt(at.Round()) {
 		t.Fatalf("targets: open %v, %q", u.menu.IsOpen(), d.openLabels())
 	}
 	if u.menu.Menu(0).Preselect != 0 {

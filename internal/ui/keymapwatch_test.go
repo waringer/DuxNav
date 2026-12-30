@@ -43,10 +43,10 @@ func TestReloadKeymapOwn(t *testing.T) {
 	d := keyPanelDriver(t, `{"version": 1}`)
 	u := d.u
 	line := func(s string) *string { return &s }
-	u.editKeys("List", "", func() { u.entriesOf("list")["Ctrl+J"] = line("Go UP") })
+	u.editKeys("list", "", func() { u.entriesOf("list")["Ctrl+J"] = line("Go UP") })
 	u.keymapSaver.wait()
 	first := readKeymap()
-	u.editKeys("List", "", func() { u.entriesOf("list")["Ctrl+Alt+J"] = line("Go BACK") })
+	u.editKeys("list", "", func() { u.entriesOf("list")["Ctrl+Alt+J"] = line("Go BACK") })
 	u.reloadKeymap(first)
 	if l := lineOf(u.keys.list, "J", key.ModCtrl|key.ModAlt); l != "Go BACK" {
 		t.Fatalf("went back: Ctrl+Alt+J runs %q", l)
@@ -108,20 +108,20 @@ func TestReloadKeymapBroken(t *testing.T) {
 	d := keyPanelDriver(t, `{"version": 1, "list": {"Ctrl+J": "Go UP"}}`)
 	u := d.u
 	reloadKeymapFile(t, u, `{`)
-	if u.keymapState.locked == "" || lineOf(u.keys.list, "J", key.ModCtrl) != "Go UP" {
+	if u.keymapState.locked == nil || lineOf(u.keys.list, "J", key.ModCtrl) != "Go UP" {
 		t.Fatalf("locked %q, Ctrl+J %q", u.keymapState.locked, lineOf(u.keys.list, "J", key.ModCtrl))
 	}
 	if !u.dlg.IsOpen() || u.dlg.Title != "Keys" || !strings.Contains(u.dlg.Text, "cannot be read") {
 		t.Fatalf("dialog %v %q", u.dlg.IsOpen(), u.dlg.Text)
 	}
 	reloadKeymapFile(t, u, `{"version": 99}`)
-	if len(u.dlgQueue) != 0 || !strings.Contains(u.keymapState.locked, "newer") {
+	if len(u.dlgQueue) != 0 || !strings.Contains(errText(u.keymapState.locked), "newer") {
 		t.Fatalf("second error: %d queued, locked %q", len(u.dlgQueue), u.keymapState.locked)
 	}
 	// A commit while locked does not write the broken file over.
-	u.editKeys("List", "", func() { t.Fatal("edited while locked") })
+	u.editKeys("list", "", func() { t.Fatal("edited while locked") })
 	reloadKeymapFile(t, u, `{"version": 1, "list": {"Ctrl+Alt+J": "Go BACK"}}`)
-	if u.keymapState.locked != "" || u.dlg.IsOpen() || lineOf(u.keys.list, "J", key.ModCtrl|key.ModAlt) != "Go BACK" {
+	if u.keymapState.locked != nil || u.dlg.IsOpen() || lineOf(u.keys.list, "J", key.ModCtrl|key.ModAlt) != "Go BACK" {
 		t.Fatalf("readable: locked %q, dialog %v", u.keymapState.locked, u.dlg.IsOpen())
 	}
 }

@@ -85,7 +85,7 @@ func settingItems(d settingDef, values []string, v string) ([]string, error) {
 			}
 		}
 		if d.field {
-			return nil, fmt.Errorf(`%s %s: "%s": %s`, settingCmd, d.path, p, d.fieldHint)
+			return nil, fmt.Errorf(`%s %s: "%s": %s`, settingCmd, d.path, p, d.fieldHint.Error())
 		}
 		return nil, fmt.Errorf(`%s %s: "%s" is not one of %s`, settingCmd, d.path, p, strings.Join(quoted(values), ", "))
 	}

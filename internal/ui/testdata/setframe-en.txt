@@ -1,0 +1,403 @@
+== page Tree
+
+Settings
+DIR\settings.json
+Search:
+Lister
+Tabs
+Tree
+Jobs
+Appearance
+Diagnostics
+Updates
+System
+Backup
+Keyboard
+Mouse
+Toolbars
+Context menu
+Favorites
+Follow the lister
+The tree opens the way to the folder of the active lister and moves its cursor there.
+Show hidden folders
+Folders with the hidden attribute. Until switched itself, Show system folders follows this.
+Show system folders
+Folders with the system attribute.
+Recycle Bin
+Where the Recycle Bin stands among the folders on the left. Go RECYCLEBIN and the path field open it anyway.
+Under User Folders
+Under This PC, after the drives
+Not shown
+Groups
+Order and visibility of the groups in the tree. Alt+↑ ↓ move the current one.
+Favorites
+User Folders
+This PC
+Network
+User folders
+Order and visibility of the user folders. Alt+↑ ↓ move the current one.
+Desktop
+Documents
+Downloads
+Pictures
+Music
+Videos
+Home
+Move up
+Move down
+Move up
+Move down
+
+== title of a page of keys
+
+DIR\keymap.json (not created yet)
+
+== no hit
+
+Settings
+DIR\settings.json
+Search:
+0
+Lister
+Tabs
+Tree
+Jobs
+Appearance
+Diagnostics
+Updates
+System
+Backup
+Keyboard
+Mouse
+Toolbars
+Context menu
+Favorites
+No settings match.
+
+== warning
+
+Security risk
+
+== links
+
+Open page
+Show 1 key
+Show 2 keys
+Show 30 keys
+Open page
+Show 1 mouse action
+Show 2 mouse actions
+Show 30 mouse actions
+Open page
+Show 1 toolbar entry
+Show 2 toolbar entries
+Show 30 toolbar entries
+Open page
+Show 1 context menu entry
+Show 2 context menu entries
+Show 30 context menu entries
+Open page
+Show 1 favorite
+Show 2 favorites
+Show 30 favorites
+
+== themes
+
+System
+Dark
+Light
+My theme (themes/mine/theme.json)
+gone (settings.json, missing)
+
+== fonts
+
+System default (SYSTEMFONT)
+Go (built-in)
+Consolas
+NoSuchFont (not installed)
+
+== languages
+
+System language (SYSTEM)
+Neutral (Unicode order) (und)
+Afar (aa)
+Afrikaans (af)
+Albanian (sq)
+American English (en-US)
+American English, POSIX (en-US-u-va-posix)
+Arabic (ar)
+Armenian (hy)
+Assamese (as)
+Azerbaijani (az)
+Bangla (bn)
+Belarusian (be)
+Bosnian (Cyrillic) (bs-Cyrl)
+Bosnian (bs)
+Bulgarian (bg)
+Burmese (my)
+Canadian French (fr-CA)
+Catalan (ca)
+Chinese (zh)
+Chinese, stroke order (zh-u-co-stroke)
+Croatian (hr)
+Czech (cs)
+Danish (da)
+Dari (fa-AF)
+Dzongkha (dz)
+English (en)
+Esperanto (eo)
+Estonian (et)
+Ewe (ee)
+Faroese (fo)
+Filipino (fil)
+Finnish (fi)
+Finnish, standard (fi-u-co-standard)
+French (fr)
+German (de)
+German, phone book (de-u-co-phonebk)
+Greek (el)
+Gujarati (gu)
+Hausa (ha)
+Hawaiian (haw)
+Hebrew (he)
+Hindi (hi)
+Hungarian (hu)
+Icelandic (is)
+Igbo (ig)
+Japanese (ja)
+Kalaallisut (kl)
+Kannada (kn)
+Kazakh (kk)
+Khmer (km)
+Konkani (kok)
+Korean (ko)
+Latvian (lv)
+Lingala (ln)
+Lingala, phonetic (ln-u-co-phonetic)
+Lithuanian (lt)
+Macedonian (mk)
+Malayalam (ml)
+Maltese (mt)
+Marathi (mr)
+Northern Sami (se)
+Northern Sotho (nso)
+Norwegian Bokmål (nb)
+Norwegian Nynorsk (nn)
+Odia (or)
+Oromo (om)
+Pashto (ps)
+Persian (fa)
+Polish (pl)
+Punjabi (pa)
+Romanian (ro)
+Russian (ru)
+Saho (ssy)
+Serbian (sr)
+Serbo-Croatian (sr-Latn)
+Sinhala (si)
+Slovak (sk)
+Slovenian (sl)
+Spanish (es)
+Swedish (sv)
+Swedish, standard (sv-u-co-standard)
+Tamil (ta)
+Telugu (te)
+Thai (th)
+Tongan (to)
+Traditional Chinese (zh-Hant)
+Traditional Chinese, pinyin (zh-Hant-u-co-pinyin)
+Tswana (tn)
+Turkish (tr)
+Ukrainian (uk)
+Urdu (ur)
+Vietnamese (vi)
+Walser (wae)
+Welsh (cy)
+Yoruba (yo)
+sv-FI (settings.json)
+
+== no language
+
+zz-nothing (settings.json, unknown: the system language is used)
+
+== server of the environment
+
+DUXNAV_PPROF=127.0.0.1:1 is set and takes precedence over these settings.
+false
+
+== no server
+
+Not running.
+false
+
+== server
+
+Running at http://127.0.0.1:1/debug/pprof/
+false
+
+== server failed
+
+Not running: why
+true
+
+== cache
+
+In use: DIR\cache\thumbs
+false
+
+== usage
+
+0 B of 512.0 MB used.
+false
+
+== cache opening
+
+Opening the cache…
+false
+
+== cache clearing
+
+Clearing…
+false
+
+== cache failed
+
+Not kept on disk: why
+true
+
+== no cache
+
+No cache on disk.
+false
+
+== autostart unread
+
+Reading what is registered…
+false
+
+== autostart unreadable
+
+Cannot read what is registered: why
+true
+
+== autostart disabled
+
+Disabled in the Task Manager (C:\in\a.exe); switch on to enable it again.
+true
+
+== autostart on
+
+Starts C:\in\a.exe.
+false
+
+== autostart off
+
+
+false
+
+== explorer unread
+
+Reading what is registered…
+false
+
+== explorer unreadable
+
+Cannot read what is registered: why
+true
+
+== explorer partly
+
+Only partly registered; switch on to repair.
+true
+
+== explorer partly with a program
+
+Only partly registered (C:\in\a.exe); switch on to repair.
+true
+
+== explorer hooked
+
+Registered for C:\in\a.exe. Another program hooks into the Explorer and may keep Win+E: C:\a, C:\in.
+true
+
+== explorer on
+
+Registered for C:\in\a.exe.
+false
+
+== explorer off
+
+
+false
+
+== folder for backups
+
+In use: DIR\backups
+false
+
+== backup
+
+Not encrypted: paths, favorites and open tabs can be read in it.
+false
+
+== autostart fails true
+Cannot start DuxNav with Windows
+why
+<*OK>
+== explorer fails true
+Cannot replace the Explorer
+why
+<*OK>
+== autostart fails false
+Cannot stop starting DuxNav with Windows
+why
+<*OK>
+== explorer fails false
+Cannot give folders back to the Explorer
+why
+<*OK>
+== start check both
+Explorer replacement
+Folders and Win+E open C:\in\a.exe, and Windows starts it at sign-in.
+Use this copy (OWN) instead?
+<*Use this copy><Keep>
+== start check both differ
+Explorer replacement
+Folders and Win+E open C:\in\a.exe.
+Windows starts C:\a at sign-in.
+Use this copy (OWN) instead?
+<*Use this copy><Keep>
+== start check explorer
+Explorer replacement
+Folders and Win+E open C:\in\a.exe.
+Use this copy (OWN) instead?
+<*Use this copy><Keep>
+== start check autostart
+Start with Windows
+Windows starts C:\a at sign-in.
+Use this copy (OWN) instead?
+<*Use this copy><Keep>
+== cache not kept
+Thumbnail cache
+The thumbnails cannot be kept on disk:
+why
+
+They are made each time until another folder is chosen on the page Lister of the settings.
+<*OK>
+== cache not cleared
+Thumbnail cache
+The cache could not be cleared:
+why
+<*OK>
+== server cannot listen
+Profiling server
+The profiling server cannot listen on 127.0.0.1:1:
+why
+
+Choose another port on the page Diagnostics of the settings.
+<*OK>
+== dump
+Goroutine dump
+Written to:
+DIR\DUMP
+<Show in folder><*OK>

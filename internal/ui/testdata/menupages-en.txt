@@ -1,0 +1,1768 @@
+== toolbars
+
+29 entries are left out because of errors (Kind Error).
+Filter:
+52 of 162 entries
+Name | Toolbar 4
+Align | right of its row
+Offset | 9 dp from the right edge
+Buttons | default (Tools), follows updates of DuxNav
+Name | Kind | Command | Icon
+unknown field "extra" | Error
+Main | Toolbar
+One | Button | Copy | tabler:copy
+Separator
+Sub | Menu button
+Here | Item | Go UP
+Separator
+More | Submenu
+Deep | Item | Go BACK
+Split | Split button | Go UP (+1)
+Var | Item | Go UP
+E1 | Error
+Go UP | Error | Go UP
+E3 | Error | Go UP | tabler:nope
+E4 | Error | Go UP | shell:
+E5 | Error | Go UP | x
+E6 | Error
+E7 | Error | Go UP (+1)
+E8 | Error
+E9 | Error | Go UP (+1)
+E10 | Error | Foo
+E11 | Error | Go UP
+Go UP
+E12 | Error
+E13 | Error
+E14 | Error
+E15 | Error
+Go UP | Item | Go UP
+E16 | Error
+a | Submenu | Go UP
+E17 | Error
+a | Item
+E18 | Error
+a | Submenu
+c | Item | Go UP
+E19 | Error
+a | Submenu
+b | Item | Foo
+E20 | Error
+separator | Item
+E21 | Error
+Files | Toolbar (hidden, same row)
+X | Button | Go UP
+Low | Toolbar (bottom)
+Toolbar 4 | Toolbar (right)
+Empty | Toolbar
+Toolbar 6 | Error
+Toolbar 7 | Error
+Toolbar 8 | Error
+Toolbar 9 | Error
+Toolbar 10 | Error
+Toolbar 11 | Error
+Toolbar 12 | Error
+
+== toolbars row 0 ""
+
+Error | unknown field "extra"
+
+== toolbars row 1 ""
+
+Name | Main
+
+== toolbars row 2 "One"
+
+Text | One
+Icon | tabler:copy
+Tip | Copy it
+Command | Copy
+
+== toolbars row 3 ""
+
+
+
+== toolbars row 4 "Sub"
+
+Text | Sub
+
+== toolbars row 5 "Here"
+
+Text | Here
+Command | Go UP
+
+== toolbars row 6 ""
+
+
+
+== toolbars row 7 "More"
+
+Text | More
+
+== toolbars row 8 "Deep"
+
+Text | Deep
+Command | Go BACK
+
+== toolbars row 9 "Split"
+
+Text | Split
+Command | Go UP
+Go BACK
+
+== toolbars row 10 "Var"
+
+Text | Var
+Command | Go UP
+
+== toolbars row 11 "E1"
+
+Text | E1
+Error | no command or menu
+
+== toolbars row 12 ""
+
+Command | Go UP
+Error | needs a text or an icon
+
+== toolbars row 13 "E3"
+
+Text | E3
+Icon | tabler:nope
+Command | Go UP
+Error | unknown icon "tabler:nope"
+
+== toolbars row 14 "E4"
+
+Text | E4
+Icon | shell:
+Command | Go UP
+Error | icon "shell:" names no file or folder
+
+== toolbars row 15 "E5"
+
+Text | E5
+Icon | x
+Command | Go UP
+Error | icon "x" is neither tabler:<name>, shell:<path> nor <file>,<index>
+
+== toolbars row 16 "E6"
+
+Text | E6
+Error | no command
+
+== toolbars row 17 "E7"
+
+Text | E7
+Command | Go UP
+Error | line 2: empty
+
+== toolbars row 18 "E8"
+
+Text | E8
+Command
+Error | no command
+
+== toolbars row 19 "E9"
+
+Text | E9
+Command | Go UP
+Foo
+Error | line 2: unknown command "Foo" at 1
+
+== toolbars row 20 "E10"
+
+Text | E10
+Command | Foo
+Error | unknown command "Foo" at 1
+
+== toolbars row 21 "E11"
+
+Text | E11
+Command | Go UP
+Go UP
+Error | only one command line; use a list for several
+
+== toolbars row 22 "E12"
+
+As written | {"text": "E12", "command": 3}
+Error | command is neither a string nor a list of strings
+
+== toolbars row 23 "E13"
+
+Text | E13
+Error | a separator has no other fields
+
+== toolbars row 24 "E14"
+
+Text | E14
+Error | empty menu
+
+== toolbars row 25 "E15"
+
+Text | E15
+Error | item 1 (Go UP): needs a text
+
+== toolbars row 26 ""
+
+Command | Go UP
+Error | item 1 (Go UP): needs a text
+
+== toolbars row 27 "E16"
+
+Text | E16
+Error | item 1 (a): a command or a menu, not both
+
+== toolbars row 28 "a"
+
+Text | a
+Command | Go UP
+Error | item 1 (a): a command or a menu, not both
+
+== toolbars row 29 "E17"
+
+Text | E17
+Error | item 1 (a): no command or menu
+
+== toolbars row 30 "a"
+
+Text | a
+Error | item 1 (a): no command or menu
+
+== toolbars row 31 "E18"
+
+Text | E18
+Error | item 1 (a): a submenu has no tip
+
+== toolbars row 32 "a"
+
+Text | a
+Tip | b
+Error | item 1 (a): a submenu has no tip
+
+== toolbars row 33 "c"
+
+Text | c
+Command | Go UP
+
+== toolbars row 34 "E19"
+
+Text | E19
+Error | item 1 (a): item 1 (b): unknown command "Foo" at 1
+
+== toolbars row 35 "a"
+
+Text | a
+
+== toolbars row 36 "b"
+
+Text | b
+Command | Foo
+Error | item 1 (a): item 1 (b): unknown command "Foo" at 1
+
+== toolbars row 37 "E20"
+
+Text | E20
+Error | item 1 (separator): needs a text
+
+== toolbars row 38 ""
+
+Error | item 1 (separator): needs a text
+
+== toolbars row 39 "E21"
+
+As written | {"text": "E21", "colour": 1}
+Error | json: unknown field "colour"
+
+== toolbars row 40 ""
+
+Name | Files
+Hidden | yes: not shown in the window
+Row | same as the toolbar before
+Buttons | changed; Reset to default brings back the default buttons
+
+== toolbars row 41 "X"
+
+Text | X
+Command | Go UP
+
+== toolbars row 42 ""
+
+Name | Low
+Position | bottom of the window
+Row | same as the toolbar before: none before it at the same position, so a row of its own
+Offset | 7 dp from the left edge
+Buttons | default (View), follows updates of DuxNav
+
+== toolbars row 43 ""
+
+Name | Toolbar 4
+Align | right of its row
+Offset | 9 dp from the right edge
+Buttons | default (Tools), follows updates of DuxNav
+
+== toolbars row 44 ""
+
+Name | Empty
+
+== toolbars row 45 ""
+
+As written | {"name": 3}
+Error | json: cannot unmarshal number into Go struct field .name of type string
+
+== toolbars row 46 ""
+
+As written | {"offset": -1}
+Error | offset must be a whole number from 0 to 10000
+
+== toolbars row 47 ""
+
+As written | {"row": "x"}
+Error | row must be "same" or "new"
+
+== toolbars row 48 ""
+
+As written | {"align": "x"}
+Error | align must be "left" or "right"
+
+== toolbars row 49 ""
+
+As written | {"position": "x"}
+Error | position must be "top" or "bottom"
+
+== toolbars row 50 ""
+
+As written | {"default": "foo"}
+Error | unknown default toolbar "foo" (files, view, tools)
+
+== toolbars row 51 ""
+
+As written | {"default": "files", "buttons": []}
+Error | default or buttons, not both
+
+== menu of Main
+
+New | Ins
+> Toolbar | 
+> Button | 
+> Menu button | 
+> Separator | 
+> Item | 
+> Submenu | 
+>  | 
+> Default toolbar | 
+> > Files | 
+> > View | 
+> > Tools | 
+ | 
+Edit | F2
+Move up | Alt+Up
+Move down | Alt+Down
+Duplicate | 
+Remove | Del
+Shown | 
+Position | 
+> Top | 
+> Bottom | 
+Same row | 
+Align | 
+> Left | 
+> Right | 
+ | 
+Reset to default | 
+Reset all toolbars… | 
+ | 
+Collapse | 
+Collapse all | 
+Expand all | 
+ | 
+Commands | Ctrl+L
+
+== menu of Files
+
+New | Ins
+> Toolbar | 
+> Button | 
+> Menu button | 
+> Separator | 
+> Item | 
+> Submenu | 
+>  | 
+> Default toolbar | 
+> > Files | 
+> > View | 
+> > Tools | 
+ | 
+Edit | F2
+Move up | Alt+Up
+Move down | Alt+Down
+Duplicate | 
+Remove | Del
+Shown | 
+Position | 
+> Top | 
+> Bottom | 
+Same row | 
+Align | 
+> Left | 
+> Right | 
+ | 
+Reset to default | 
+Reset all toolbars… | 
+ | 
+Collapse | 
+Collapse all | 
+Expand all | 
+ | 
+Commands | Ctrl+L
+
+== menu of One
+
+New | Ins
+> Toolbar | 
+> Button | 
+> Menu button | 
+> Separator | 
+> Item | 
+> Submenu | 
+>  | 
+> Default toolbar | 
+> > Files | 
+> > View | 
+> > Tools | 
+ | 
+Edit | F2
+Move up | Alt+Up
+Move down | Alt+Down
+Duplicate | 
+Remove | Del
+Shown | 
+Position | 
+> Top | 
+> Bottom | 
+Same row | 
+Align | 
+> Left | 
+> Right | 
+ | 
+Reset to default | 
+Reset all toolbars… | 
+ | 
+Collapse | 
+Collapse all | 
+Expand all | 
+ | 
+Commands | Ctrl+L
+
+== menu of Here
+
+New | Ins
+> Toolbar | 
+> Button | 
+> Menu button | 
+> Separator | 
+> Item | 
+> Submenu | 
+>  | 
+> Default toolbar | 
+> > Files | 
+> > View | 
+> > Tools | 
+ | 
+Edit | F2
+Move up | Alt+Up
+Move down | Alt+Down
+Duplicate | 
+Remove | Del
+Shown | 
+Position | 
+> Top | 
+> Bottom | 
+Same row | 
+Align | 
+> Left | 
+> Right | 
+ | 
+Reset to default | 
+Reset all toolbars… | 
+ | 
+Collapse | 
+Collapse all | 
+Expand all | 
+ | 
+Commands | Ctrl+L
+
+== menu of a collapsed row
+
+New | Ins
+> Toolbar | 
+> Button | 
+> Menu button | 
+> Separator | 
+> Item | 
+> Submenu | 
+>  | 
+> Default toolbar | 
+> > Files | 
+> > View | 
+> > Tools | 
+ | 
+Edit | F2
+Move up | Alt+Up
+Move down | Alt+Down
+Duplicate | 
+Remove | Del
+Shown | 
+Position | 
+> Top | 
+> Bottom | 
+Same row | 
+Align | 
+> Left | 
+> Right | 
+ | 
+Reset to default | 
+Reset all toolbars… | 
+ | 
+Expand | 
+Collapse all | 
+Expand all | 
+ | 
+Commands | Ctrl+L
+
+== free menu
+
+New | 
+> Toolbar | 
+> Button | 
+> Menu button | 
+> Separator | 
+> Item | 
+> Submenu | 
+>  | 
+> Default toolbar | 
+> > Files | 
+> > View | 
+> > Tools | 
+ | 
+Reset all toolbars… | 
+ | 
+Collapse all | 
+Expand all | 
+ | 
+Commands | Ctrl+L
+
+== fields of Main
+
+Name
+Enter applies, Esc cancels, Tab: next field
+
+== fields of One
+
+Text
+Icon
+Tip
+Command
+...
+Enter applies, Esc cancels, Tab: next field
+Enter applies, Esc cancels, Tab: next field
+Enter applies, Esc cancels, Tab: next field
+Enter applies, Esc cancels, Tab: next field
+
+== fields of More
+
+Text
+Icon
+...
+Enter applies, Esc cancels, Tab: next field
+Enter applies, Esc cancels, Tab: next field
+
+== syntax
+
+Go [UP] [BACK] [FORWARD] [REFRESH] [ADMIN] [GRANT] [THISPC] [RECYCLEBIN] [NEWTAB] [BACKGROUND] [OTHER] [MENU] [PATH=<path>] [COUNT=<n>] [<path>…]
+
+== One: Icon <tabler:nope>
+
+Enter applies, Esc cancels, Ctrl+Space: icons, Tab: next field
+Text
+Icon
+unknown icon "tabler:nope"
+Tip
+Command
+...
+
+== One: Icon <shell:>
+
+Enter applies, Esc cancels, Ctrl+Space: icons, Tab: next field
+Text
+Icon
+icon "shell:" names no file or folder
+Tip
+Command
+...
+
+== One: Icon <x>
+
+Enter applies, Esc cancels, Ctrl+Space: icons, Tab: next field
+Text
+Icon
+icon "x" is neither tabler:<name>, shell:<path> nor <file>,<index>
+Tip
+Command
+...
+
+== One: Command <>
+
+One command per line. Ctrl+Enter applies, Esc cancels, Tab: next field
+Text
+Icon
+Tip
+Command
+no command or menu
+...
+
+== One: Command <Foo>
+
+One command per line. Ctrl+Enter applies, Esc cancels, Tab: next field
+Text
+Icon
+Tip
+Command
+unknown command "Foo" at 1
+...
+ContextMenu
+Copy
+CreateFolder
+Cursor
+Delete
+
+== One: Command <Go UP
+Foo>
+
+Go [UP] [BACK] [FORWARD] [REFRESH] [ADMIN] [GRANT] [THISPC] [RECYCLEBIN] [NEWTAB] [BACKGROUND] [OTHER] [MENU] [PATH=<path>] [COUNT=<n>] [<path>…]
+Text
+Icon
+Tip
+Command
+line 2: unknown command "Foo" at 1
+...
+ContextMenu
+Copy
+CreateFolder
+Cursor
+Delete
+
+== Here: Text <>
+
+Enter applies, Esc cancels, Tab: next field
+Text
+a menu item needs a text
+Icon
+Tip
+Command
+...
+
+== new toolbar
+
+29 entries are left out because of errors (Kind Error).
+Filter:
+Enter applies, Esc cancels, Tab: next field
+Name
+Name | Kind | Command | Icon
+unknown field "extra" | Error
+Main | Toolbar
+One | Button | Copy | tabler:copy
+Separator
+Sub | Menu button
+Here | Item | Go UP
+Separator
+More | Submenu
+Deep | Item | Go BACK
+Split | Split button | Go UP (+1)
+Var | Item | Go UP
+E1 | Error
+Go UP | Error | Go UP
+E3 | Error | Go UP | tabler:nope
+E4 | Error | Go UP | shell:
+E5 | Error | Go UP | x
+E6 | Error
+E7 | Error | Go UP (+1)
+E8 | Error
+E9 | Error | Go UP (+1)
+E10 | Error | Foo
+E11 | Error | Go UP
+Go UP
+E12 | Error
+E13 | Error
+E14 | Error
+E15 | Error
+Go UP | Item | Go UP
+E16 | Error
+a | Submenu | Go UP
+E17 | Error
+a | Item
+E18 | Error
+a | Submenu
+c | Item | Go UP
+E19 | Error
+a | Submenu
+b | Item | Foo
+E20 | Error
+separator | Item
+E21 | Error
+(new) | Toolbar
+Files | Toolbar (hidden, same row)
+X | Button | Go UP
+Low | Toolbar (bottom)
+Toolbar 5 | Toolbar (right)
+Go to | Menu button | tabler:home
+This PC | Item | Go THISPC | tabler:device-desktop
+Recycle bin | Item | Go RECYCLEBIN | tabler:trash
+Separator
+Home | Item | Go PATH=~
+AppData | Item | Go PATH=%APPDATA%
+Local AppData | Item | Go PATH=%LOCALAPPDATA%
+Temp | Item | Go PATH=%TEMP%
+ProgramData | Item | Go PATH=%ProgramData%
+Program Files | Item | Go PATH=%ProgramFiles%
+Windows | Item | Go PATH=%SystemRoot%
+Separator
+Favorites… | Item | Favorite MENU | tabler:star
+PowerShell here | Split button | Run PATH=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe DIR={source} | tabler:brand-powershell
+Windows Terminal | Item | Run PATH=wt.exe DIRECT DIR={source} -d .
+Command Prompt | Item | Run PATH=%SystemRoot%\System32\cmd.exe DIR={source} | tabler:terminal-2
+Separator
+PowerShell as administrator | Item | Run PATH=%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe ADMIN | tabler:shield
+Command Prompt as administrator | Item | Run PATH=%SystemRoot%\System32\cmd.exe ADMIN | tabler:shield
+Separator
+Explorer | Item | Run PATH=%SystemRoot%\explorer.exe DIR={source} . | tabler:folder
+Notepad | Item | Run PATH=%SystemRoot%\System32\notepad.exe {file} | tabler:notebook
+Command line | Button | CommandLine | tabler:terminal-2
+Settings | Split button | Settings | tabler:settings
+Keys and mouse buttons | Item | Keymap | tabler:keyboard
+Toolbars | Item | Toolbars | tabler:tools
+Context menu | Item | Settings PAGE=contextmenu
+Separator
+Light or dark | Item | Settings appearance.theme=dark,light | tabler:palette
+Separator
+About | Item | About | tabler:info-circle
+Empty | Toolbar
+Toolbar 7 | Error
+Toolbar 8 | Error
+Toolbar 9 | Error
+Toolbar 10 | Error
+Toolbar 11 | Error
+Toolbar 12 | Error
+Toolbar 13 | Error
+
+== new button
+
+29 entries are left out because of errors (Kind Error).
+Filter:
+Enter applies, Esc cancels, Tab: next field
+Text
+Icon
+Tip
+Command
+Name | Kind | Command | Icon
+unknown field "extra" | Error
+Main | Toolbar
+One | Button | Copy | tabler:copy
+Separator
+Sub | Menu button
+Here | Item | Go UP
+Separator
+More | Submenu
+Deep | Item | Go BACK
+(new) | Button
+Split | Split button | Go UP (+1)
+Var | Item | Go UP
+E1 | Error
+Go UP | Error | Go UP
+E3 | Error | Go UP | tabler:nope
+E4 | Error | Go UP | shell:
+E5 | Error | Go UP | x
+E6 | Error
+E7 | Error | Go UP (+1)
+E8 | Error
+E9 | Error | Go UP (+1)
+E10 | Error | Foo
+E11 | Error | Go UP
+Go UP
+E12 | Error
+E13 | Error
+E14 | Error
+E15 | Error
+Go UP | Item | Go UP
+E16 | Error
+a | Submenu | Go UP
+E17 | Error
+a | Item
+E18 | Error
+a | Submenu
+c | Item | Go UP
+E19 | Error
+a | Submenu
+b | Item | Foo
+E20 | Error
+separator | Item
+E21 | Error
+Files | Toolbar (hidden, same row)
+X | Button | Go UP
+Low | Toolbar (bottom)
+Toolbar 4 | Toolbar (right)
+Empty | Toolbar
+Toolbar 6 | Error
+Toolbar 7 | Error
+Toolbar 8 | Error
+Toolbar 9 | Error
+Toolbar 10 | Error
+Toolbar 11 | Error
+Toolbar 12 | Error
+...
+
+== empty button
+
+One command per line. Ctrl+Enter applies, Esc cancels, Tab: next field
+Text
+Icon
+Tip
+Command
+no command or menu
+...
+
+== button without a command
+
+One command per line. Ctrl+Enter applies, Esc cancels, Tab: next field
+Text
+Icon
+Tip
+Command
+no command or menu
+...
+
+== new menu
+
+29 entries are left out because of errors (Kind Error).
+Filter:
+Enter applies, Esc cancels, Tab: next field
+Text
+Icon
+Tip
+Command
+Item text
+Item command
+Name | Kind | Command | Icon
+unknown field "extra" | Error
+Main | Toolbar
+One | Button | Copy | tabler:copy
+Separator
+Sub | Menu button
+Here | Item | Go UP
+Separator
+More | Submenu
+Deep | Item | Go BACK
+(new) | Menu button
+(new) | Item
+Split | Split button | Go UP (+1)
+Var | Item | Go UP
+E1 | Error
+Go UP | Error | Go UP
+E3 | Error | Go UP | tabler:nope
+E4 | Error | Go UP | shell:
+E5 | Error | Go UP | x
+E6 | Error
+E7 | Error | Go UP (+1)
+E8 | Error
+E9 | Error | Go UP (+1)
+E10 | Error | Foo
+E11 | Error | Go UP
+Go UP
+E12 | Error
+E13 | Error
+E14 | Error
+E15 | Error
+Go UP | Item | Go UP
+E16 | Error
+a | Submenu | Go UP
+E17 | Error
+a | Item
+E18 | Error
+a | Submenu
+c | Item | Go UP
+E19 | Error
+a | Submenu
+b | Item | Foo
+E20 | Error
+separator | Item
+E21 | Error
+Files | Toolbar (hidden, same row)
+X | Button | Go UP
+Low | Toolbar (bottom)
+Toolbar 4 | Toolbar (right)
+Empty | Toolbar
+Toolbar 6 | Error
+Toolbar 7 | Error
+Toolbar 8 | Error
+Toolbar 9 | Error
+Toolbar 10 | Error
+Toolbar 11 | Error
+Toolbar 12 | Error
+...
+
+== empty menu
+
+Enter applies, Esc cancels, Tab: next field
+Text
+needs a text or an icon
+Icon
+Tip
+Command
+Item text
+Item command
+...
+
+== new item
+
+29 entries are left out because of errors (Kind Error).
+Filter:
+Enter applies, Esc cancels, Tab: next field
+Text
+Icon
+Tip
+Command
+Name | Kind | Command | Icon
+unknown field "extra" | Error
+Main | Toolbar
+One | Button | Copy | tabler:copy
+Separator
+Sub | Menu button
+Here | Item | Go UP
+(new) | Item
+Separator
+More | Submenu
+Deep | Item | Go BACK
+Split | Split button | Go UP (+1)
+Var | Item | Go UP
+E1 | Error
+Go UP | Error | Go UP
+E3 | Error | Go UP | tabler:nope
+E4 | Error | Go UP | shell:
+E5 | Error | Go UP | x
+E6 | Error
+E7 | Error | Go UP (+1)
+E8 | Error
+E9 | Error | Go UP (+1)
+E10 | Error | Foo
+E11 | Error | Go UP
+Go UP
+E12 | Error
+E13 | Error
+E14 | Error
+E15 | Error
+Go UP | Item | Go UP
+E16 | Error
+a | Submenu | Go UP
+E17 | Error
+a | Item
+E18 | Error
+a | Submenu
+c | Item | Go UP
+E19 | Error
+a | Submenu
+b | Item | Foo
+E20 | Error
+separator | Item
+E21 | Error
+Files | Toolbar (hidden, same row)
+X | Button | Go UP
+Low | Toolbar (bottom)
+Toolbar 4 | Toolbar (right)
+Empty | Toolbar
+Toolbar 6 | Error
+Toolbar 7 | Error
+Toolbar 8 | Error
+Toolbar 9 | Error
+Toolbar 10 | Error
+Toolbar 11 | Error
+Toolbar 12 | Error
+...
+
+== empty item
+
+Enter applies, Esc cancels, Tab: next field
+Text
+needs a text
+Icon
+Tip
+Command
+...
+
+== new submenu
+
+29 entries are left out because of errors (Kind Error).
+Filter:
+Enter applies, Esc cancels, Tab: next field
+Text
+Icon
+Item text
+Item command
+Name | Kind | Command | Icon
+unknown field "extra" | Error
+Main | Toolbar
+One | Button | Copy | tabler:copy
+Separator
+Sub | Menu button
+Here | Item | Go UP
+(new) | Submenu
+(new) | Item
+Separator
+More | Submenu
+Deep | Item | Go BACK
+Split | Split button | Go UP (+1)
+Var | Item | Go UP
+E1 | Error
+Go UP | Error | Go UP
+E3 | Error | Go UP | tabler:nope
+E4 | Error | Go UP | shell:
+E5 | Error | Go UP | x
+E6 | Error
+E7 | Error | Go UP (+1)
+E8 | Error
+E9 | Error | Go UP (+1)
+E10 | Error | Foo
+E11 | Error | Go UP
+Go UP
+E12 | Error
+E13 | Error
+E14 | Error
+E15 | Error
+Go UP | Item | Go UP
+E16 | Error
+a | Submenu | Go UP
+E17 | Error
+a | Item
+E18 | Error
+a | Submenu
+c | Item | Go UP
+E19 | Error
+a | Submenu
+b | Item | Foo
+E20 | Error
+separator | Item
+E21 | Error
+Files | Toolbar (hidden, same row)
+X | Button | Go UP
+Low | Toolbar (bottom)
+Toolbar 4 | Toolbar (right)
+Empty | Toolbar
+Toolbar 6 | Error
+Toolbar 7 | Error
+Toolbar 8 | Error
+Toolbar 9 | Error
+Toolbar 10 | Error
+Toolbar 11 | Error
+Toolbar 12 | Error
+...
+
+== empty submenu
+
+Enter applies, Esc cancels, Tab: next field
+Text
+needs a text
+Icon
+Item text
+Item command
+...
+
+== up
+
+Already at the top.
+
+== down
+
+Already at the bottom.
+
+== last item
+
+The last item of a menu cannot be removed; remove the menu.
+
+== duplicate toolbar
+
+Duplicate a button or a menu item, not a toolbar.
+
+== reset
+
+Only the default toolbars (Files, View, Tools) can be reset.
+
+== restore
+
+There is a toolbar of this name already; reset it instead.
+
+== separator
+
+A separator has no fields.
+
+== edit an unreadable one
+
+This entry cannot be read; fix it in toolbars.json.
+
+== unknown field
+
+Fix it in toolbars.json.
+
+== item without a menu
+
+Items go into the menu of a button.
+
+== button without a toolbar
+
+Buttons go into a toolbar.
+
+== remove Sub
+Toolbars
+Remove menu "Sub" and its 3 items?
+<Remove><*Cancel>
+== remove More
+Toolbars
+Remove menu "More" and its 1 item?
+<Remove><*Cancel>
+== remove Main
+Toolbars
+Remove toolbar "Main" and its 25 buttons?
+<Remove><*Cancel>
+== remove Files
+Toolbars
+Remove toolbar "Files" and its 1 button?
+<Remove><*Cancel>
+== reset all
+Reset toolbars
+Replace all toolbars with the default toolbars (Files, View, Tools)?
+Your own toolbars and changes are lost. This cannot be undone.
+<Reset><*Cancel>
+== drop on toolbars
+
+Add button | Hold Alt to add a button
+Add button | Hold Alt to add a button
+Add button | Hold Alt to add a button
+Add button | 
+
+== drop a missing file
+Toolbars
+No button for GONE:
+WHY
+<*OK>
+== commands
+
+Commands
+Filter:
+CreateFolder [NAME=<text>]
+1 of 390 lines
+Command
+CreateFolder
+
+== title of the commands
+
+Command
+
+== a heading
+
+Commands
+Filter:
+Backup [SAVE] [RESTORE] [TO=<path>] [FROM=<path>] [ONLY=<text>]
+This command needs an argument; take one of the lines below it.
+Command
+Backup
+Backup SAVE
+Backup RESTORE
+Settings
+Settings PAGE=backup
+
+== while editing
+
+Commands
+Filter:
+CreateFolder [NAME=<text>]
+Not while an entry is edited or added.
+Command
+CreateFolder
+
+== icon panel
+
+Icon for One
+Path to .ico, .exe, .dll…
+Undo
+Built-in
+...
+Default
+Path to .ico, .exe, .dll…
+
+== no icons
+
+Icon for One
+Undo
+gone
+...
+File not found: GONE
+Default
+Path to .ico, .exe, .dll…
+
+== no icons
+
+Icon for One
+Undo
+a.txt
+...
+No icons in a.txt.
+Default
+Path to .ico, .exe, .dll…
+
+== loading
+
+Icon for One
+Undo
+a.txt
+...
+Loading…
+Default
+Path to .ico, .exe, .dll…
+
+== icon source
+
+Built-in | 
+ | 
+From lister | 
+ | 
+
+== icon of a file
+
+y.ico, icon 3 of 5
+
+== no icon
+
+No icon
+
+== no entry
+
+Icon
+Path to .ico, .exe, .dll…
+Edit an entry with an icon (F2).
+Default | Undo
+Built-in
+...
+Path to .ico, .exe, .dll…
+
+== comments
+
+29 entries are left out because of errors (Kind Error).
+toolbars.json has comments or trailing commas; they are lost when something is changed here.
+CONFIG\toolbars.json
+
+== one error
+
+1 entry is left out because of an error (Kind Error).
+toolbars.json has comments or trailing commas; they are lost when something is changed here.
+CONFIG\toolbars.json
+
+== kept
+
+toolbars.json cannot be read: why. The toolbars stay as they were; editing is off until the file can be read again.
+
+CONFIG\toolbars.json
+
+== read only
+
+toolbars.json cannot be read; editing is off.
+
+== edit read only
+
+toolbars.json cannot be read; editing is off.
+
+== reset all, unreadable
+Reset toolbars
+Replace all toolbars with the default toolbars (Files, View, Tools)?
+Your own toolbars and changes are lost. This cannot be undone.
+
+toolbars.json cannot be read; it is overwritten.
+<Reset><*Cancel>
+== unreadable
+
+toolbars.json cannot be read: why. The default toolbars are shown; editing is off.
+
+CONFIG\toolbars.json
+
+== no file
+
+29 entries are left out because of errors (Kind Error).
+
+Default toolbars (no toolbars.json)
+
+== reasons
+
+An entry cannot go into itself.
+The last item of a menu cannot be moved out of it.
+Toolbars go between toolbars.
+Not while a command sequence runs.
+Not while an entry is edited or added.
+toolbars.json cannot be read; editing is off.
+toolbars.json cannot be read; editing is off.
+Fix it in toolbars.json.
+Already at the bottom.
+Already at the top.
+There is a toolbar of this name already; reset it instead.
+Only the default toolbars (Files, View, Tools) can be reset.
+Buttons go into a toolbar.
+Items go into the menu of a button.
+This command needs an argument; take one of the lines below it.
+Patterns apply while Files is on.
+
+== context menu
+
+6 entries are left out because of errors (Kind Error).
+Filter:
+13 of 13 entries
+As written | {"x": 1}
+Error | unknown field "future"
+Name | Kind | For | Command | Icon
+unknown field "future" | Error
+Git | Submenu | Folders
+Log | Item | Go UP
+All | Item | Files | Go UP
+Both | Item | Files, folders | Go UP
+Conv | Item | *.jpg "re:a b", folders | Go UP
+None | Item | Nothing | Go UP
+Separator
+separator | Error
+Re | Error | re:( | Go UP
+Blank | Error | "" | Go UP
+Go UP | Error | Files | Go UP
+Odd | Error
+
+== context menu row 0 ""
+
+As written | {"x": 1}
+Error | unknown field "future"
+
+== context menu row 1 "Git"
+
+Text | Git
+For | Folders
+
+== context menu row 2 "Log"
+
+Text | Log
+Command | Go UP
+
+== context menu row 3 "All"
+
+Text | All
+For | Files
+Command | Go UP
+
+== context menu row 4 "Both"
+
+Text | Both
+For | Files, folders
+Command | Go UP
+
+== context menu row 5 "Conv"
+
+Text | Conv
+For | *.jpg "re:a b", folders
+Command | Go UP
+
+== context menu row 6 "None"
+
+Text | None
+For | Nothing
+Command | Go UP
+
+== context menu row 7 ""
+
+
+
+== context menu row 8 ""
+
+Error | a separator has no other fields
+
+== context menu row 9 "Re"
+
+Text | Re
+For | re:(
+Command | Go UP
+Error | match: "re:(": invalid regular expression: error parsing regexp: missing closing ): `(?i)(`
+
+== context menu row 10 "Blank"
+
+Text | Blank
+For | ""
+Command | Go UP
+Error | match: "": empty pattern
+
+== context menu row 11 ""
+
+For | Files
+Command | Go UP
+Error | needs a text
+
+== context menu row 12 "Odd"
+
+As written | {"text": "Odd", "colour": 1}
+Error | json: unknown field "colour"
+
+== context menu, menu of a row
+
+New | Ins
+> Item | 
+> Submenu | 
+> Separator | 
+ | 
+Edit | F2
+Move up | Alt+Up
+Move down | Alt+Down
+Duplicate | 
+Remove | Del
+ | 
+Collapse | 
+Collapse all | 
+Expand all | 
+ | 
+Commands | Ctrl+L
+
+== context menu, fields of Conv
+
+Text
+Icon
+Tip
+Command
+Files
+shown for files
+Patterns
+Folders
+shown for folders and drives
+...
+Enter applies, Esc cancels, Tab: next field
+Enter applies, Esc cancels, Tab: next field
+Enter applies, Esc cancels, Tab: next field
+Enter applies, Esc cancels, Tab: next field
+Enter applies, Esc cancels, Tab: next field
+Enter applies, Esc cancels, Tab: next field
+Enter applies, Esc cancels, Tab: next field
+
+== context menu, fields of Git
+
+Text
+Icon
+Files
+shown for files
+Patterns
+Folders
+shown for folders and drives
+...
+Enter applies, Esc cancels, Tab: next field
+Enter applies, Esc cancels, Tab: next field
+Enter applies, Esc cancels, Tab: next field
+Enter applies, Esc cancels, Tab: next field
+Enter applies, Esc cancels, Tab: next field
+
+== Conv: Patterns <re:(>
+
+Patterns separated by spaces, in quotes if they have one. Enter applies, Esc cancels, Tab: next field
+Text
+Icon
+Tip
+Command
+Files
+shown for files
+Patterns
+match: "re:(": invalid regular expression: error parsing regexp: missing closing ): `(?i)(`
+Folders
+shown for folders and drives
+...
+
+== Conv: Patterns <">
+
+Patterns separated by spaces, in quotes if they have one. Enter applies, Esc cancels, Tab: next field
+Text
+Icon
+Tip
+Command
+Files
+shown for files
+Patterns
+unclosed quote
+Folders
+shown for folders and drives
+...
+
+== Conv: Patterns <"">
+
+Patterns separated by spaces, in quotes if they have one. Enter applies, Esc cancels, Tab: next field
+Text
+Icon
+Tip
+Command
+Files
+shown for files
+Patterns
+match: "": empty pattern
+Folders
+shown for folders and drives
+...
+
+== empty submenu
+
+6 entries are left out because of errors (Kind Error).
+Filter:
+Enter applies, Esc cancels, Tab: next field
+Text
+needs a text
+Icon
+Item text
+Item command
+Name | Kind | For | Command | Icon
+unknown field "future" | Error
+Git | Submenu | Folders
+menu | Submenu
+separator | Item
+Log | Item | Go UP
+All | Item | Files | Go UP
+Both | Item | Files, folders | Go UP
+Conv | Item | *.jpg "re:a b", folders | Go UP
+None | Item | Nothing | Go UP
+Separator
+separator | Error
+Re | Error | re:( | Go UP
+Blank | Error | "" | Go UP
+Go UP | Error | Files | Go UP
+Odd | Error
+...
+
+== context menu, separator
+
+A separator has no fields.
+
+== context menu, unknown field
+
+Fix it in contextmenu.json.
+
+== context menu, remove
+Context menu
+Remove menu "Git" and its 1 item?
+<Remove><*Cancel>
+== drop on the context menu
+
+Add entry
+
+== context menu, drop a missing file
+Context menu
+No entry for GONE:
+WHY
+<*OK>
+== notice
+
+The filter of "Conv" was dropped.
+
+== context menu, comments
+
+6 entries are left out because of errors (Kind Error).
+contextmenu.json has comments or trailing commas; they are lost when something is changed here.
+CONFIG\contextmenu.json
+
+== context menu, one error
+
+1 entry is left out because of an error (Kind Error).
+contextmenu.json has comments or trailing commas; they are lost when something is changed here.
+CONFIG\contextmenu.json
+
+== context menu, unreadable
+
+contextmenu.json cannot be read: why. No own entries are shown.
+
+CONFIG\contextmenu.json
+
+== context menu, kept
+
+contextmenu.json cannot be read: why. The own entries stay as they were.
+
+CONFIG\contextmenu.json
+
+== context menu, read only
+
+contextmenu.json cannot be read; editing is off.
+
+== context menu, no file
+
+6 entries are left out because of errors (Kind Error).
+
+CONFIG\contextmenu.json (not created yet)
+
+== favorites
+
+Filter:
+4 of 4 entries
+Name | beta
+Path | ROOT\beta
+Name | Path
+alpha | ROOT\alpha
+beta | ROOT\beta
+gone | ROOT\gone
+gamma | ROOT\gamma
+
+== favorites row 0 "alpha"
+
+Name | alpha
+Path | ROOT\alpha
+
+== favorites row 1 "beta"
+
+Name | beta
+Path | ROOT\beta
+
+== favorites row 2 "gone"
+
+Name | gone
+Path | ROOT\gone
+Error | Not found
+
+== favorites row 3 "gamma"
+
+Name | gamma
+Path | ROOT\gamma
+
+== favorites, menu of a row
+
+New | Ins
+> Favorite | 
+ | 
+Edit | F2
+Move up | Alt+Up
+Move down | Alt+Down
+Duplicate | 
+Remove | Del
+Open | 
+ | 
+Collapse | 
+Collapse all | 
+Expand all | 
+
+== favorites, free menu
+
+New | 
+> Favorite | 
+ | 
+Collapse all | 
+Expand all | 
+
+== fields of a favorite
+
+Name
+Path
+Folder not found; the favorite stays and shows red.
+Icon
+...
+Enter applies, Esc cancels, Tab: next field
+Enter applies, Esc cancels, Tab: next field
+Enter applies, Esc cancels, Tab: next field
+
+== beta: Path <>
+
+A full folder path. ↓ ↑ suggestions, Enter applies, Esc cancels, Tab: next field
+Name
+Path
+Enter a folder.
+Icon
+...
+
+== beta: Path <sub>
+
+A full folder path. ↓ ↑ suggestions, Enter applies, Esc cancels, Tab: next field
+Name
+Path
+Enter a full path.
+Icon
+...
+
+== beta: Path <ROOT\alpha>
+
+A full folder path. ↓ ↑ suggestions, Enter applies, Esc cancels, Tab: next field
+Name
+Path
+alpha is already a favorite.
+Icon
+...
+
+== beta: Icon <tabler:nope>
+
+Enter applies, Esc cancels, Ctrl+Space: icons, Tab: next field
+Name
+Path
+Icon
+Unknown icon nope; Ctrl+Space shows the icons.
+...
+
+== beta: Icon <x>
+
+Enter applies, Esc cancels, Ctrl+Space: icons, Tab: next field
+Name
+Path
+Icon
+Use tabler:<name> or <file>,<index>; Ctrl+Space shows the icons.
+...
+
+== empty favorite
+
+Filter:
+A full folder path. ↓ ↑ suggestions, Enter applies, Esc cancels, Tab: next field
+Path
+Enter a folder.
+Name
+Icon
+Name | Path
+alpha | ROOT\alpha
+beta | ROOT\beta
+(new)
+gone | ROOT\gone
+gamma | ROOT\gamma
+...
+
+== favorites, up
+
+Already at the top.
+
+== favorites, down
+
+Already at the bottom.
+
+== favorites, duplicate
+
+A folder can be a favorite only once.
+
+== favorites, submenu
+
+Favorites have no submenus.
+
+== icon panel without a favorite
+
+Select a favorite in the tree.
+
+== icon panel, folder icon
+
+Folder icon
+
+== icon, read only
+Favorites
+favorites.json cannot be read, so the icon is not changed:
+why
+<*OK>
+== favorites, kept
+
+favorites.json cannot be read: why. The favorites stay as they were.
+
+== favorites, unreadable
+
+favorites.json cannot be read: why. No favorites are shown.
+
+== favorites, read only
+
+favorites.json cannot be read; editing is off.
+

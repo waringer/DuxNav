@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
@@ -16,8 +17,12 @@ const ThisPC = ""
 // a virtual folder whose entries are named by their path in the bin.
 const RecycleBin = "::{645FF040-5081-101B-9F08-00AA002F954E}"
 
-// RecycleBinLabel is the name shown for RecycleBin.
-const RecycleBinLabel = "Recycle Bin"
+// RecycleBinLabel and ThisPCLabel are the names of RecycleBin and ThisPC in
+// English. The interface shows them translated and takes both as input.
+const (
+	RecycleBinLabel = "Recycle Bin"
+	ThisPCLabel     = "This PC"
+)
 
 // IsVirtual reports whether p is a virtual location given by a shell
 // parsing name (such as RecycleBin), not a folder of the file system.
@@ -34,7 +39,7 @@ func IsPseudo(p string) bool { return p == ThisPC || IsVirtual(p) }
 func VirtualName(p string) string {
 	switch {
 	case p == RecycleBin:
-		return RecycleBinLabel
+		return i18n.T(RecycleBinLabel)
 	case IsSearch(p):
 		return SearchLabel(p)
 	}
@@ -135,16 +140,17 @@ func TypedPath(p string) string {
 }
 
 // locationName returns the location that p names: ThisPC for "This PC" (any
-// case) and the empty string, or a virtual location. ok is false for a path.
+// case) and the empty string, or a virtual location. Names count in English
+// and in the language of the interface. ok is false for a path.
 func locationName(p string) (loc string, ok bool) {
 	if p == "" {
 		return ThisPC, true
 	}
 	p = strings.Trim(p, " \t\r\n")
 	switch {
-	case strings.EqualFold(p, "This PC"):
+	case strings.EqualFold(p, ThisPCLabel), strings.EqualFold(p, i18n.T(ThisPCLabel)):
 		return ThisPC, true
-	case strings.EqualFold(p, RecycleBin), strings.EqualFold(p, RecycleBinLabel), strings.EqualFold(p, "shell:RecycleBinFolder"):
+	case strings.EqualFold(p, RecycleBin), strings.EqualFold(p, RecycleBinLabel), strings.EqualFold(p, i18n.T(RecycleBinLabel)), strings.EqualFold(p, "shell:RecycleBinFolder"):
 		return RecycleBin, true
 	case IsVirtual(p):
 		return p, true // unknown shell location: kept as is (filepath.Clean would mangle it)

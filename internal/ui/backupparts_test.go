@@ -17,6 +17,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/backup"
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // allParts is a backup with something in every part.
@@ -24,6 +25,7 @@ func allParts() map[string]string {
 	files := map[string]string{
 		themesDir + "/my/theme.json":     `{}`,
 		themesDir + "/my/icons/copy.svg": `<svg/>`,
+		langDir + "/fr.po":               "",
 		sessionFile:                      `{"version": 2}`,
 	}
 	for name := range configWatches {
@@ -108,17 +110,21 @@ func TestRestoreParts(t *testing.T) {
 	d.key("A", key.ModAlt)
 	d.key("O", key.ModAlt)
 	d.key("H", key.ModAlt)
+	d.key("L", key.ModAlt)
 	d.key(key.NameReturn, 0) // the button is still selected
 	d.waitFor("the restart", func() bool { d.frame(); return closes.Load() == 1 })
-	want := []string{themesDir + "/my/icons/copy.svg", themesDir + "/my/theme.json", toolbarsFile}
+	want := []string{langDir + "/fr.po", themesDir + "/my/icons/copy.svg", themesDir + "/my/theme.json", toolbarsFile}
 	if got := slices.Sorted(maps.Keys(u.restore.files)); !slices.Equal(got, want) {
 		t.Errorf("files %v", got)
+	}
+	if got := u.restore.parts; !slices.Equal(got, []string{"toolbars", "themes", "languages"}) {
+		t.Errorf("the next start gets the parts %q, want their names", got)
 	}
 	out := u.restore.Apply()
 	u.dropRestart()
 	u.reportRestored(out)
-	d.dialogIs(restoreTitle)
-	if !strings.Contains(u.dlg.Text, "Only these parts: Toolbars, Own themes\n") {
+	d.dialogIs(i18n.T(restoreTitle))
+	if !strings.Contains(u.dlg.Text, "Only these parts: Toolbars, Own themes, Language files\n") {
 		t.Errorf("report %q", u.dlg.Text)
 	}
 }

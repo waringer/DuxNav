@@ -15,6 +15,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 )
 
@@ -120,8 +121,8 @@ func TestFavPageStructure(t *testing.T) {
 		t.Fatalf("Alt+Up Alt+Up: %v", got)
 	}
 	d.key(key.NameUpArrow, key.ModAlt)
-	if u.favPanel.note != errToolTop.Error() {
-		t.Fatalf("at the top: note %q", u.favPanel.note)
+	if errStr(u.favPanel.note) != errToolTop.Error() {
+		t.Fatalf("at the top: note %q", errStr(u.favPanel.note))
 	}
 	d.key(key.NameDeleteForward, 0)
 	if got := favNames(d); !slices.Equal(got, []string{"alpha", "gone", "gamma"}) || u.dlg.IsOpen() {
@@ -150,7 +151,7 @@ func (d *uiDriver) favEdit(name string) *toolField {
 	d.settleFocus()
 	ed := &d.u.favPanel.edit
 	if !ed.on || !ed.active {
-		d.t.Fatalf("Enter: editing %v, field focused %v (note %q)", ed.on, ed.active, d.u.favPanel.note)
+		d.t.Fatalf("Enter: editing %v, field focused %v (note %q)", ed.on, ed.active, errStr(d.u.favPanel.note))
 	}
 	for range len(ed.fields) {
 		if ed.fields[ed.cur].name == name {
@@ -215,8 +216,8 @@ func TestFavPageEditPath(t *testing.T) {
 	} {
 		d.setText(c.text)
 		d.favApply()
-		if !p.edit.on || f.err != c.err || u.favorites.Items[1].Path != dirs["beta"] {
-			t.Fatalf("%q: editing %v, err %q, path %q", c.text, p.edit.on, f.err, u.favorites.Items[1].Path)
+		if !p.edit.on || errStr(f.err) != c.err || u.favorites.Items[1].Path != dirs["beta"] {
+			t.Fatalf("%q: editing %v, err %q, path %q", c.text, p.edit.on, errStr(f.err), u.favorites.Items[1].Path)
 		}
 	}
 	// Suggestions: the folders starting with what is typed.
@@ -240,8 +241,8 @@ func TestFavPageEditPath(t *testing.T) {
 	d.setText(away)
 	d.key(key.NameTab, 0)
 	d.settleFocus()
-	if u.favorites.Items[1].Path != away || f.err != "" {
-		t.Fatalf("away: %+v, err %q", u.favorites.Items[1], f.err)
+	if u.favorites.Items[1].Path != away || errStr(f.err) != "" {
+		t.Fatalf("away: %+v, err %q", u.favorites.Items[1], errStr(f.err))
 	}
 	d.waitFor("away red", func() bool { return p.rows[1].err != nil })
 	if got := p.doc.(fieldInfoer).fieldInfo(p.edit.row, toolFieldDir); got != favMissingInfo {
@@ -269,7 +270,7 @@ func TestFavPageNew(t *testing.T) {
 	d.settleFocus()
 	ed := &p.edit
 	if u.menu.IsOpen() || !ed.on || !ed.active || ed.fields[ed.cur].name != toolFieldDir || len(ed.fields) != 3 {
-		t.Fatalf("Ins: menu %v, editing %v %v, note %q", u.menu.IsOpen(), ed.on, ed.active, p.note)
+		t.Fatalf("Ins: menu %v, editing %v %v, note %q", u.menu.IsOpen(), ed.on, ed.active, errStr(p.note))
 	}
 	if r, _ := p.cursorRow(); !r.draft || r.button != 2 || r.label() != "(new)" {
 		t.Fatalf("draft row %+v", r)
@@ -283,8 +284,8 @@ func TestFavPageNew(t *testing.T) {
 	d.key(key.NameTab, 0)
 	d.settleFocus()
 	d.favApply() // in Name, no folder yet: back to Path
-	if !ed.on || ed.fields[ed.cur] != f || f.err != string(app.ErrFavoriteNoPath) {
-		t.Fatalf("empty: editing %v, in %s, err %q", ed.on, ed.fields[ed.cur].name, f.err)
+	if !ed.on || ed.fields[ed.cur] != f || errStr(f.err) != app.ErrFavoriteNoPath.Error() {
+		t.Fatalf("empty: editing %v, in %s, err %q", ed.on, ed.fields[ed.cur].name, errStr(f.err))
 	}
 	for _, c := range []struct{ text, err string }{
 		{dirs["alpha"], "alpha is already a favorite."},
@@ -292,8 +293,8 @@ func TestFavPageNew(t *testing.T) {
 	} {
 		d.setText(c.text)
 		d.favApply()
-		if !ed.on || f.err != c.err {
-			t.Fatalf("%q: editing %v, err %q", c.text, ed.on, f.err)
+		if !ed.on || errStr(f.err) != c.err {
+			t.Fatalf("%q: editing %v, err %q", c.text, ed.on, errStr(f.err))
 		}
 	}
 	if !slices.Equal(u.favorites.Items, before) {
@@ -317,7 +318,7 @@ func TestFavPageNew(t *testing.T) {
 	d.favApply()
 	want := slices.Insert(slices.Clone(before), 2, app.Favorite{Name: "delta", Path: delta})
 	if ed.on || !slices.Equal(u.favorites.Items, want) || favCursor(d) != "delta" {
-		t.Fatalf("Enter: editing %v, %v, cursor %q (err %q)", ed.on, favNames(d), favCursor(d), f.err)
+		t.Fatalf("Enter: editing %v, %v, cursor %q (err %q)", ed.on, favNames(d), favCursor(d), errStr(f.err))
 	}
 
 	// New of the free area: at the end, with a name and a folder not found.
@@ -355,8 +356,8 @@ func TestFavPageEditIcon(t *testing.T) {
 	f := d.favEdit(toolFieldIcon)
 	d.setText("tabler:nope")
 	d.favApply()
-	if !p.edit.on || !strings.HasPrefix(f.err, "Unknown icon nope") {
-		t.Fatalf("tabler:nope: editing %v, err %q", p.edit.on, f.err)
+	if !p.edit.on || !strings.HasPrefix(errStr(f.err), "Unknown icon nope") {
+		t.Fatalf("tabler:nope: editing %v, err %q", p.edit.on, errStr(f.err))
 	}
 	d.setText("tabler:" + uiicons.FavoriteIcons[0])
 	d.favApply()
@@ -434,5 +435,40 @@ func TestFavPageFollows(t *testing.T) {
 	d.frame()
 	if len(p.rows) != 5 || p.rows[4].label() != "delta" {
 		t.Fatalf("rows %d", len(p.rows))
+	}
+}
+
+// TestFavPageNewPlace: This PC and the Recycle Bin can be added on the page
+// by their names, each only once.
+func TestFavPageNewPlace(t *testing.T) {
+	for _, tag := range []string{i18n.English, "de"} {
+		for _, c := range []struct {
+			label i18n.Msg
+			path  string
+		}{{app.ThisPCLabel, app.ThisPC}, {app.RecycleBinLabel, app.RecycleBin}} {
+			d, _ := favPageDriver(t)
+			u, p := d.u, &d.u.favPanel
+			a := newPageAsker(t, d, p, tag)
+			a.cursor("beta")
+			name := i18n.T(c.label)
+			n := len(u.favorites.Items)
+			add := func() bool {
+				u.toolNewAction(d.gtx(), p, toolNewItem)
+				a.put(toolFieldDir, name)
+				return u.leaveToolEdit(p)
+			}
+			if !add() {
+				t.Errorf("%s: %s is refused: %q", tag, name, a.below())
+				continue
+			}
+			i := u.favorites.Index(c.path)
+			if len(u.favorites.Items) != n+1 || i != 2 || u.favorites.Items[i].Name != name {
+				t.Errorf("%s: %s: %+v", tag, name, u.favorites.Items)
+			}
+			if add() || len(u.favorites.Items) != n+1 {
+				t.Errorf("%s: %s is added twice", tag, name)
+			}
+			u.cancelToolEdit(d.gtx(), p)
+		}
 	}
 }

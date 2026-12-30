@@ -12,6 +12,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -37,9 +38,18 @@ const (
 )
 
 var (
-	setPageNames = [...]string{"Lister", "Tabs", "Tree", "Jobs", "Appearance", "Diagnostics", "Updates", "System", "Backup", "Keyboard", "Mouse", "Toolbars", "Context menu", "Favorites"}
+	setPageNames = [...]i18n.Msg{"Lister", "Tabs", "Tree", "Jobs", "Appearance", "Diagnostics", "Updates", "System", "Backup", "Keyboard", "Mouse", "Toolbars", "Context menu", "Favorites"}
 	setPageArgs  = [...]string{"lister", "tabs", "tree", "jobs", "appearance", "diagnostics", "updates", "system", "backup", "keyboard", "mouse", "toolbars", "contextmenu", "favorites"}
 )
+
+// setPageLabels are the names of the pages as the window shows them.
+func setPageLabels() []string {
+	out := make([]string, len(setPageNames))
+	for i, m := range setPageNames {
+		out[i] = i18n.T(m)
+	}
+	return out
+}
 
 // isKeySetPage reports whether page of the panel "Settings" is a page of
 // the key panel.
@@ -154,7 +164,7 @@ func (u *Window) openSettingsPanel() {
 		p.form.Axis = layout.Vertical
 	}
 	if !p.search.Open() {
-		p.search.Label, p.search.Framed = "Search:", true
+		p.search.Framed = true
 		p.search.Set("") // open: it is a stop of Tab
 	}
 	if !p.show && isKeySetPage(p.pages.Value) {

@@ -1,11 +1,12 @@
 package app
 
 import (
-	"fmt"
 	"regexp"
 	"strings"
 	"unicode/utf8"
 
+	"github.com/waringer/DuxNav/internal/i18n"
+	"github.com/waringer/DuxNav/internal/rename"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -171,12 +172,12 @@ func ParsePattern(s string) (Pattern, error) {
 	if rest, ok := strings.CutPrefix(s, "re:"); ok {
 		re, err := regexp.Compile("(?i)" + rest)
 		if err != nil {
-			return Pattern{}, fmt.Errorf("invalid regular expression: %w", err)
+			return Pattern{}, i18n.Errorf("invalid regular expression: %w", rename.RegexError(err))
 		}
 		return Pattern{re: re}, nil
 	}
 	if s == "" {
-		return Pattern{}, fmt.Errorf("empty pattern")
+		return Pattern{}, i18n.Errorf("empty pattern")
 	}
 	return Pattern{m: newMatcher(s, true)}, nil
 }

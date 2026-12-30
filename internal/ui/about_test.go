@@ -14,6 +14,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/version"
 )
@@ -32,7 +33,7 @@ func (d *uiDriver) clickAbout() {
 // About dialog.
 func (d *uiDriver) closeAbout(left int) {
 	d.t.Helper()
-	d.dialogIs(aboutTip)
+	d.dialogIs(i18n.T(aboutTip))
 	for range left {
 		d.key(key.NameLeftArrow, 0)
 	}
@@ -77,7 +78,7 @@ func TestAbout(t *testing.T) {
 	u := d.u
 
 	d.key(key.NameF1, 0)
-	d.dialogIs(aboutTip)
+	d.dialogIs(i18n.T(aboutTip))
 	if u.dlg.Body == nil {
 		t.Fatal("no body")
 	}
@@ -117,7 +118,7 @@ func TestAbout(t *testing.T) {
 	d.key(key.NameF1, 0)
 	d.closeAbout(0) // OK
 	d.key(key.NameF1, 0)
-	d.dialogIs(aboutTip)
+	d.dialogIs(i18n.T(aboutTip))
 	d.key(key.NameEscape, 0)
 	d.frame()
 	d.settle()
@@ -159,12 +160,12 @@ func TestAboutTip(t *testing.T) {
 	}
 	d.skew += 600 * time.Millisecond
 	d.frame()
-	if got := tip.Drawn(); got != aboutTip {
+	if got := tip.Drawn(); got != i18n.T(aboutTip) {
 		t.Fatalf("tip %q", got)
 	}
 	// Drawn in the coordinates of the button, at most its own width
 	// right of it (the ×).
-	w := u.th.TextWidth(layout.Context{Ops: new(op.Ops), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}}, aboutTip) + 2*int(u.th.Pad)
+	w := u.th.TextWidth(layout.Context{Ops: new(op.Ops), Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}}, i18n.T(aboutTip)) + 2*int(u.th.Pad)
 	if x := tip.DrawnX(); x+w > 2*int(rowH) {
 		t.Fatalf("tip at %d, width %d: past the panel", x, w)
 	}
@@ -177,7 +178,7 @@ func TestAboutLink(t *testing.T) {
 	d := newFileDriver(t, "a.txt")
 	u := d.u
 	d.key(key.NameF1, 0)
-	d.dialogIs(aboutTip)
+	d.dialogIs(i18n.T(aboutTip))
 	r := u.about.linkAt.Add(u.dlg.BodyOrigin())
 	if r.Dx() < 50 || r.Dy() < 5 {
 		t.Fatalf("link at %v", r)

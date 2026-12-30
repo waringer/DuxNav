@@ -9,6 +9,7 @@ import (
 
 	"golang.org/x/text/unicode/norm"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -38,7 +39,8 @@ func Groupable(k SortKey) bool {
 // First on. A collapsed one shows none of its N entries; First is the row
 // below it.
 type Group struct {
-	Label     string
+	Key       string // tells the groups of a listing apart, the same in all languages
+	Label     string // the title shown
 	First, N  int
 	Collapsed bool
 }
@@ -106,6 +108,9 @@ func (l *Lister) Groups() []Group {
 	return l.groups.of
 }
 
+// LanguageChanged makes the titles of the groups anew.
+func (l *Lister) LanguageChanged() { l.groups = groupCache{} }
+
 // groupCache holds the groups found for a content and sort of the view.
 type groupCache struct {
 	content uint64
@@ -133,8 +138,8 @@ func (l *Lister) findGroups() []Group {
 				out = mid
 			}
 		}
-		label := groupLabel(e, l.by)
-		gs = append(gs, Group{Label: label, First: first, N: out - first, Collapsed: l.shut[foldKey(label)]})
+		key, label := groupTitle(e, l.by)
+		gs = append(gs, Group{Key: key, Label: label, First: first, N: out - first, Collapsed: l.shut[foldKey(key)]})
 		first = out
 	}
 	return gs
@@ -174,7 +179,7 @@ func compareGroup(a, b *vfs.Entry, s SortSpec) int {
 		}
 	case ByType:
 		if isDrive(a) || isDrive(b) {
-			c = compareLabels(DriveKind(a), DriveKind(b))
+			c = compareLabels(string(DriveKind(a)), string(DriveKind(b)))
 			break
 		}
 		c = compareLabels(Extension(a), Extension(b))
@@ -191,37 +196,45 @@ func compareGroup(a, b *vfs.Entry, s SortSpec) int {
 	return c
 }
 
-// groupLabel is the title of the group of e in a listing sorted by s.
-func groupLabel(e *vfs.Entry, s SortSpec) string {
+// groupTitle is the key of the group of e in a listing sorted by s and the
+// title shown. The key is the English title.
+func groupTitle(e *vfs.Entry, s SortSpec) (key, label string) {
+	text := func(m i18n.Msg) (key, label string) {
+		_, key = i18n.Split(m)
+		return key, i18n.T(m)
+	}
 	k, _ := s.Group.Column()
 	if (k == ByType || k == ByExt || k == BySize) && inFolders(e) {
-		return "Folders"
+		return text("Folders")
 	}
-	or := func(s, empty string) string {
-		if s == "" {
-			return empty
+	or := func(name string, empty i18n.Msg) (key, label string) {
+		if name == "" {
+			return text(empty)
 		}
-		return s
+		return name, name
 	}
 	switch k {
 	case ByName:
 		switch r := initialOf(e); r {
 		case initialOther:
-			return "Other"
+			return text("Other")
 		case initialDigit:
-			return "0–9"
+			return "0–9", "0–9"
 		default:
-			return string(r)
+			return string(r), string(r)
 		}
 	case BySize:
-		return sizeSteps[sizeStep(e.Size)].label
+		return text(sizeSteps[sizeStep(e.Size)].label)
 	case ByModified, ByCreated, ByDeleted:
-		return dateLabels[s.dates.of(dateOf(e, k))]
+		return text(dateLabels[s.dates.of(dateOf(e, k))])
 	case ByType:
 		if isDrive(e) {
-			return e.Ext.Kind
+			return text(e.Ext.Kind)
 		}
-		return TypeName(e)
+		if m := plainType(e); m != "" {
+			return text(m)
+		}
+		return "." + Extension(e), TypeName(e)
 	case ByExt:
 		return or(strings.ToLower(Extension(e)), "No extension")
 	case ByOrigin:
@@ -231,7 +244,7 @@ func groupLabel(e *vfs.Entry, s SortSpec) string {
 	case ByFS:
 		return or(DriveFS(e), "Not ready")
 	}
-	return ""
+	return "", ""
 }
 
 func isDrive(e *vfs.Entry) bool { return e.Ext != nil && e.Ext.Kind != "" }
@@ -289,7 +302,7 @@ func initialOf(e *vfs.Entry) rune {
 // none before.
 var sizeSteps = []struct {
 	max   int64
-	label string
+	label i18n.Msg
 }{
 	{0, "Empty"},
 	{16 << 10, "Up to 16 KB"},

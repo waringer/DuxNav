@@ -87,12 +87,12 @@ func TestAdminViewer(t *testing.T) {
 	d.viewOn("a.txt")
 	d.waitFor("the text", func() bool { return v.shown.path != "" && v.name == "a.txt" })
 	if v.text == nil || v.text.Lines[0] != "from the helper" {
-		t.Fatalf("text %+v, note %q", v.text, v.note)
+		t.Fatalf("text %+v, note %q", v.text, v.shownNote())
 	}
 	d.viewOn("p.png")
 	d.waitFor("the picture", func() bool { return v.name == "p.png" })
 	if !v.has || v.full != image.Pt(30, 20) {
-		t.Fatalf("picture %v, note %q", v.full, v.note)
+		t.Fatalf("picture %v, note %q", v.full, v.shownNote())
 	}
 	d.viewOn("z.bin")
 	d.waitFor("the hex view", func() bool { return v.name == "z.bin" && v.hex != nil && len(v.hex.blocks) == 1 })
@@ -105,8 +105,8 @@ func TestAdminViewer(t *testing.T) {
 	fs.mu.Unlock()
 	d.viewOn("a.txt")
 	d.waitFor("the note", func() bool { return v.name == "a.txt" })
-	if v.text != nil || !strings.Contains(v.note, "cannot be read") || !strings.Contains(v.note, app.ErrAdminEnded.Error()) {
-		t.Errorf("helper ended: note %q", v.note)
+	if v.text != nil || !strings.Contains(v.shownNote(), "cannot be read") || !strings.Contains(v.shownNote(), app.ErrAdminEnded.Error()) {
+		t.Errorf("helper ended: note %q", v.shownNote())
 	}
 	if d.u.dlg.IsOpen() {
 		t.Error("a dialog is open")
@@ -123,7 +123,7 @@ func TestAdminViewer(t *testing.T) {
 	fs.mu.Lock()
 	defer fs.mu.Unlock()
 	if v.text == nil || !strings.HasPrefix(v.text.Lines[0], "direct") || *fs.reads != n {
-		t.Errorf("plain folder: text %+v, note %q, %d reads through the helper", v.text, v.note, *fs.reads-n)
+		t.Errorf("plain folder: text %+v, note %q, %d reads through the helper", v.text, v.shownNote(), *fs.reads-n)
 	}
 }
 

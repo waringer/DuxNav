@@ -70,8 +70,8 @@ func TestToolIconPanel(t *testing.T) {
 	d.key(key.NameReturn, 0)
 	d.frame()
 	want := "tabler:" + uiicons.FavoriteIcons[c]
-	if want == "tabler:copy" || f.editor.Text() != want || f.err != "" {
-		t.Fatalf("choice: field %q (%s), want %q", f.editor.Text(), f.err, want)
+	if want == "tabler:copy" || f.editor.Text() != want || errStr(f.err) != "" {
+		t.Fatalf("choice: field %q (%s), want %q", f.editor.Text(), errStr(f.err), want)
 	}
 	if b, _ := barButton(u, "Copy"); b.Icon != want {
 		t.Fatalf("toolbar icon %q", b.Icon)
@@ -159,8 +159,8 @@ func TestToolIconDefault(t *testing.T) {
 	d.settleFocus()
 	ip.defaultBtn.Click()
 	d.frame()
-	if f.err == "" || f.editor.Text() != "" {
-		t.Fatalf("default accepted: field %q err %q", f.editor.Text(), f.err)
+	if errStr(f.err) == "" || f.editor.Text() != "" {
+		t.Fatalf("default accepted: field %q err %q", f.editor.Text(), errStr(f.err))
 	}
 	if b, _ := barButton(u, "Copy it"); b.Icon != "tabler:copy" {
 		t.Fatalf("toolbar changed: %q", b.Icon)
@@ -170,8 +170,8 @@ func TestToolIconDefault(t *testing.T) {
 	}
 	ip.undoBtn.Click()
 	d.frame()
-	if f.err != "" || f.editor.Text() != "tabler:copy" {
-		t.Fatalf("undo: field %q err %q", f.editor.Text(), f.err)
+	if errStr(f.err) != "" || f.editor.Text() != "tabler:copy" {
+		t.Fatalf("undo: field %q err %q", f.editor.Text(), errStr(f.err))
 	}
 }
 

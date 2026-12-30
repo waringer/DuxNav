@@ -172,7 +172,7 @@ func ctxMenuOf(t *testing.T, es ...any) string {
 
 // ctxMenuProblems returns what DuxNav reports when it reads data as
 // contextmenu.json.
-func ctxMenuProblems(t *testing.T, data string) []string {
+func ctxMenuProblems(t *testing.T, data string) []error {
 	t.Helper()
 	useContextMenuFile(t, data)
 	_, _, ps := loadContextMenu()

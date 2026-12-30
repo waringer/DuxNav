@@ -1,0 +1,339 @@
+== off
+
+Checks for updates are off
+Update
+
+== not checked
+
+Not checked yet
+Update
+
+== question
+
+Checks for updates are off
+Update
+
+== question: line
+
+Should DuxNav check GitHub for new versions once a day? You can change this on the page Updates of the settings. | Yes | No
+
+== up to date
+
+Up to date (checked Dec 30, 14:03)
+Update
+
+== available
+
+Alpha-2026-12-20.01 is available (checked Dec 30, 14:03)
+Update
+
+== available: line
+
+DuxNav Alpha-2026-12-20.01 is available (this is Alpha-2026-12-09.01). | Update | What's new
+
+== checking
+
+Checking for updates…
+Update
+
+== check failed
+
+Check failed at Dec 30, 14:03: why
+Update
+
+== download failed
+
+Download failed at Dec 30, 14:03: why
+Update
+
+== download failed: line
+
+DuxNav Alpha-2026-12-20.01 is available (this is Alpha-2026-12-09.01). | Update | What's new
+
+== download starts
+
+Downloading DuxNav Alpha-2026-12-20.01…
+Update
+
+== download starts: line
+
+Downloading DuxNav Alpha-2026-12-20.01… | Cancel
+
+== download
+
+Downloading DuxNav Alpha-2026-12-20.01… 42%
+Update
+
+== download: line
+
+Downloading DuxNav Alpha-2026-12-20.01… 42% | Cancel
+
+== ready
+
+Alpha-2026-12-20.01 is ready and will be installed at the next start
+Restart now
+
+== ready: line
+
+DuxNav Alpha-2026-12-20.01 is ready and will be installed at the next start. | Restart now | What's new
+
+== ready, as administrator
+
+Alpha-2026-12-20.01 is ready. Start DuxNav normally to install it
+Restart now
+
+== ready, as administrator: line
+
+DuxNav Alpha-2026-12-20.01 is ready. Start DuxNav normally to install it. | Restart now | What's new
+
+== installed
+
+Checks for updates are off
+Update
+
+== installed: line
+
+DuxNav Alpha-2026-12-09.01 was installed (was Alpha-2026-12-01.01). | What's new
+
+== about: body
+
+DuxNav
+Open-source file manager
+Version VERSION
+Alpha-2026-12-20.01 is available (checked Dec 30, 14:03)
+© 2026 Holger Wolff · BSD 3-Clause License
+Update | What's new | Check now
+github.com/waringer/DuxNav
+
+== about
+About DuxNav
+
+<Copy><GitHub><*OK>
+== cannot be downloaded
+Update
+DuxNav Alpha-2026-12-20.01 cannot be downloaded: why
+<*OK>
+== cannot be downloaded, damaged
+Update
+DuxNav Alpha-2026-12-20.01 cannot be downloaded: the download is damaged (SHA256 does not match)
+<*OK>
+== not verified
+Update
+DuxNav Alpha-2026-12-20.01 could not be verified:
+why
+
+It may not have been built by the release workflow of DuxNav. Install anyway?
+<Install anyway><*Cancel>
+== as administrator
+Update
+DuxNav runs as administrator and does not install updates then. Start it normally to update, or unpack the new version by hand if only administrators can change its folder.
+<*OK>
+== not installed
+Update
+DuxNav Alpha-2026-12-20.01 could not be installed: why
+<*OK>
+== not installed
+Update
+DuxNav Alpha-2026-12-20.01 could not be installed: the download is damaged (SHA256 does not match)
+<*OK>
+== Update INSTALL
+
+INSTALL: no newer version was found yet; Update CHECK looks for one
+
+== no release
+
+This build never checks for updates.
+This build (VERSION) is no release and never checks.
+
+== saved
+Backup
+Written to:
+CONFIG\backups\duxnav-backup-20261228-140307.zip
+<Show in folder><*OK>
+== question
+Restore settings
+DIR\x.zip
+Made on 2026-12-28 13:00:00 by DuxNav v1.
+
+What is checked is replaced and DuxNav restarts. All settings as they are now are backed up first.
+<Restore and restart><*Cancel>
+== question, no time
+
+x.zip
+Made by DuxNav v1.
+
+What is checked is replaced and DuxNav restarts. All settings as they are now are backed up first.
+
+== question, time
+
+x.zip
+Made on 2026-12-28 14:03:07 by DuxNav v1.
+
+What is checked is replaced and DuxNav restarts. All settings as they are now are backed up first.
+
+== notes
+
+Named by ONLY, but not in the backup: Presets, Rename presets
+Not in the backup, stays as it is: Favorites, own.json
+Did not exist then, will be removed: Toolbars
+Cannot be read by this version of DuxNav: Keys and mouse, Tabs and window layout (left out)
+Not known to this version, left out: later.json
+Folder in its settings that is not found here: C:\gone
+
+== notes, many
+
+Named by ONLY, but not in the backup: Presets, Rename presets
+Not in the backup, stays as it is: Favorites, own.json
+Cannot be read by this version of DuxNav: Tabs and window layout (left out)
+Not known to this version, left out: a, b, c, d, e, f, g, h, i, j and 2 more
+
+== all parts
+Restore settings
+x.zip
+Made on 2026-12-28 14:03:07 by DuxNav v1.
+
+What is checked is replaced and DuxNav restarts. All settings as they are now are backed up first.
+[ ] Everything in the backup
+<Restore and restart><*Cancel>
+== check boxes
+
+Everything in the backup
+Choose at least one part.
+Settings
+Keys and mouse
+Toolbars
+Context menu
+Presets
+Rename presets
+Filters
+Favorites
+Tab groups
+Own themes
+Language files
+Tabs and window layout
+
+== restored
+Restore settings
+Restored from:
+x.zip
+
+The settings before are in:
+s.zip
+<*OK>
+== restored, parts
+Restore settings
+Restored from:
+x.zip
+
+Only these parts: Settings, Keys and mouse
+
+The settings before are in:
+s.zip
+<*OK>
+== not restored
+Restore settings
+The backup was not restored:
+x.zip
+
+why
+
+The settings before the restore are in:
+s.zip
+<*OK>
+== bad: no format
+
+"DIR\bad.zip" cannot be restored: it is no backup of DuxNav: backup.json has no format
+
+== bad: newer
+
+"DIR\bad.zip" cannot be restored: it was made by a newer version of DuxNav (format 99, this version knows 1)
+
+== bad: not JSON
+
+"DIR\bad.zip" cannot be restored: backup.json in it cannot be read: invalid character 'x' looking for beginning of value
+
+== bad: nothing in it
+
+"DIR\bad.zip" cannot be restored: there is nothing in it to restore
+
+== bad: a name
+
+"DIR\bad.zip" cannot be restored: it has a name that is not allowed: "../x"
+
+== bad: lacks
+
+"DIR\bad.zip" cannot be restored: it does not have what ONLY names: Presets
+
+== bad: no.zip
+
+"DIR\no.zip" cannot be restored: it is no complete ZIP file: zip: not a valid zip file
+
+== bad: .
+
+"DIR" cannot be restored: it is not a file
+
+== TO=x.zip
+
+TO: "DIR\x.zip" exists already; a backup never replaces a file
+
+== TO=x.txt
+
+TO: "DIR\x.txt" is neither a folder nor a name ending with .zip
+
+== Backup SAVE FROM=x
+
+Backup: FROM needs RESTORE
+
+== Backup RESTORE TO=x
+
+Backup: TO needs SAVE
+
+== Backup SAVE ONLY=x
+
+Backup: ONLY needs RESTORE
+
+== Backup RESTORE FROM=x.zip ONLY=x
+
+ONLY: there is no part "x"; the parts are settings, keymap, toolbars, contextmenu, presets, rename-presets, filters, favorites, tabgroups, themes, languages, session
+
+== Backup RESTORE FROM=x.zip ONLY=,
+
+ONLY: name at least one of settings, keymap, toolbars, contextmenu, presets, rename-presets, filters, favorites, tabgroups, themes, languages, session
+
+== page
+
+2 backups, the newest first
+Restore a backup
+Puts back the settings of a backup in the folder above; DuxNav asks first and restarts.
+2 backups, the newest first
+Made | Note | Size
+2025-12-30 14:03:05 (2) | 1.0 MB
+2025-12-30 14:03:05 | Before a restore | 10 B
+Restore…
+
+== page, one
+
+1 backup
+Restore a backup
+Puts back the settings of a backup in the folder above; DuxNav asks first and restarts.
+1 backup
+Made | Note | Size
+2025-12-30 14:03:05 (2) | 1.0 MB
+Restore…
+
+== status: none
+
+No backups in this folder.
+
+== status: error
+
+The folder cannot be read: why
+
+== status: reading
+
+Reading…
+
+== status: slow
+
+The folder cannot be read: no answer after 30s
+

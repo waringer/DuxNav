@@ -187,7 +187,7 @@ func (c *ColumnList) layoutTitle(gtx layout.Context, th *theme.Theme, i, w, h in
 		f(cg)
 		st.Pop()
 	}
-	title := col.Title
+	title := col.title()
 	if id, sym, level, ok := c.sortMark(i); ok {
 		if !hasUIIcon(gtx, th, id) {
 			title += sym + level
@@ -278,7 +278,7 @@ const fitCandidates = 200
 // like a double click on a column border in Explorer.
 func (c *ColumnList) fit(gtx layout.Context, th *theme.Theme, rows Rows, j int) {
 	col := &c.Columns[j]
-	title := col.Title
+	title := col.title()
 	arrow := 0
 	if id, sym, level, ok := c.sortMark(j); ok {
 		if hasUIIcon(gtx, th, id) {

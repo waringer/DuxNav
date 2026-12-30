@@ -4,6 +4,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // TestUpdateAsAdmin: started as administrator, DuxNav installs nothing. The
@@ -47,7 +49,7 @@ func TestUpdateAsAdmin(t *testing.T) {
 				do()
 				d.waitFor("the dialog of the "+what, func() bool { return d.u.dlg.IsOpen() })
 				d.idle(50 * time.Millisecond)
-				if d.u.dlg.Text != adminUpdateText || closes.Load() != 0 || d.u.upd.inst.restart || s.zips.Load() != c.zips || (staged(dir) == testNewer) != ready {
+				if d.u.dlg.Text != i18n.T(adminUpdateText) || closes.Load() != 0 || d.u.upd.inst.restart || s.zips.Load() != c.zips || (staged(dir) == testNewer) != ready {
 					t.Fatalf("%s: dialog %q, %d closes, %d downloads, stage %q", what, d.u.dlg.Text, closes.Load(), s.zips.Load(), staged(dir))
 				}
 				d.u.dlg.Close()

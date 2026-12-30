@@ -16,6 +16,7 @@ import (
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -245,7 +246,7 @@ func (u *Window) reloadPresets(r presetsRead) {
 	case r.err != nil:
 		dlog.Errorf("presets: %v", r.err)
 		u.presetsErr = r.err
-		u.showConfigError(presetsFile, configErrRead, "Presets", fmt.Sprintf("%s cannot be read:\n%v\nThe presets stay as they were; saving, renaming and deleting are off until the file can be read again.", presetsFile, r.err))
+		u.showConfigError(presetsFile, configErrRead, i18n.T("Presets"), i18n.Tf("%s cannot be read:\n%v\nThe presets stay as they were; saving, renaming and deleting are off until the file can be read again.", presetsFile, r.err))
 	default:
 		u.presets, u.presetsErr, u.presetsOwn = r.ps, nil, nil
 		u.closeConfigError(presetsFile)
@@ -423,11 +424,11 @@ func (u *Window) presetsMenu(b *menuBuilder, x cmdTarget) {
 	kind := colKind(x.p.l.Path)
 	ps := slices.DeleteFunc(slices.Clone(u.presets), func(vp viewPreset) bool { return !presetFits(vp, kind) })
 	err := u.presetsErr
-	b.sub("Presets", uiicons.MenuPresets, func(sb *menuBuilder) {
-		u.cmdItem(sb, widget.MenuItem{Label: "Save as preset…", Icon: uiicons.MenuSave}, x, "Preset SAVE")
+	b.sub(i18n.T("Presets"), uiicons.MenuPresets, func(sb *menuBuilder) {
+		u.cmdItem(sb, widget.MenuItem{Label: i18n.T("Save as preset…"), Icon: uiicons.MenuSave}, x, "Preset SAVE")
 		if err != nil {
 			sb.sep()
-			sb.add(widget.MenuItem{Label: "Presets cannot be read", Disabled: true}, func(layout.Context) {})
+			sb.add(widget.MenuItem{Label: i18n.T("Presets cannot be read"), Disabled: true}, func(layout.Context) {})
 		}
 		if len(ps) == 0 {
 			return
@@ -440,12 +441,12 @@ func (u *Window) presetsMenu(b *menuBuilder, x cmdTarget) {
 			return
 		}
 		sb.sep()
-		sb.sub("Rename", uiicons.MenuRename, func(rb *menuBuilder) {
+		sb.sub(i18n.T("Rename"), uiicons.MenuRename, func(rb *menuBuilder) {
 			for _, p := range ps {
 				u.cmdItem(rb, widget.MenuItem{Label: p.Name}, x, "Preset RENAME="+command.Quote(p.Name))
 			}
 		})
-		sb.sub("Delete", uiicons.MenuDelete, func(db *menuBuilder) {
+		sb.sub(i18n.T("Delete"), uiicons.MenuDelete, func(db *menuBuilder) {
 			for _, p := range ps {
 				u.cmdItem(db, widget.MenuItem{Label: p.Name}, x, "Preset DELETE="+command.Quote(p.Name))
 			}
@@ -459,28 +460,29 @@ func (u *Window) savePresetDialog(p paneParts) {
 	vp := presetOf("", p)
 	name := u.lastPreset
 	u.askInit(widget.Dialog{
-		Title:   "Save as preset",
-		Text:    "Name of the preset and the parts of this tab it keeps.",
-		Buttons: []string{"Save", "Cancel"},
+		Title:   i18n.T("Save as preset"),
+		Text:    i18n.T("Name of the preset and the parts of this tab it keeps."),
+		Buttons: []string{i18n.T("Save"), i18n.T("Cancel")},
 		Cancel:  1,
+		// The keys are the same in every language (docs/presets.md).
 		Options: []widget.DialogOption{
-			{Label: "View", Key: "V", Checked: true},
-			{Label: "Columns", Key: "C", Checked: true},
-			{Label: "Sort", Key: "S", Checked: true},
-			{Label: "Group", Key: "G", Checked: true},
+			{Label: i18n.C("preset", "View"), Key: "V", Checked: true},
+			{Label: i18n.C("preset", "Columns"), Key: "C", Checked: true},
+			{Label: i18n.C("preset", "Sort"), Key: "S", Checked: true},
+			{Label: i18n.C("preset", "Group"), Key: "G", Checked: true},
 		},
 		Validate: func(d *widget.Dialog, r widget.DialogResult) string {
 			if !slices.Contains(r.Options, true) {
-				return "Choose at least one part."
+				return i18n.T("Choose at least one part.")
 			}
 			name := strings.TrimSpace(r.Text)
 			if name == "" {
-				return "Enter a name."
+				return i18n.T("Enter a name.")
 			}
 			// A preset of this name: warn first; saving again with the
 			// warning still shown (the text unchanged) replaces it.
 			if i := presetIndex(u.presets, name); i >= 0 && d.Error() == "" {
-				return fmt.Sprintf("A preset called \"%s\" exists already. Save again to replace it.", u.presets[i].Name)
+				return i18n.Tf("A preset called \"%s\" exists already. Save again to replace it.", u.presets[i].Name)
 			}
 			return ""
 		},
@@ -491,7 +493,7 @@ func (u *Window) savePresetDialog(p paneParts) {
 		}
 		vp = presetParts(vp, r.Options[0], r.Options[1], r.Options[2], r.Options[3])
 		if u.presetsErr != nil {
-			u.showError("Save as preset", "The presets cannot be read, so the preset is not saved:\n"+u.presetsErr.Error())
+			u.showError(i18n.T("Save as preset"), i18n.Tf("The presets cannot be read, so the preset is not saved:\n%v", u.presetsErr))
 			return
 		}
 		ps := slices.Clone(u.presets)
@@ -508,26 +510,26 @@ func (u *Window) savePresetDialog(p paneParts) {
 // presetMissing reports a preset that cannot be read or is gone.
 func (u *Window) presetMissing(title, name string) {
 	if u.presetsErr != nil {
-		u.showError(title, "The presets cannot be read:\n"+u.presetsErr.Error())
+		u.showError(title, i18n.Tf("The presets cannot be read:\n%v", u.presetsErr))
 		return
 	}
-	u.showError(title, fmt.Sprintf("The preset \"%s\" does not exist anymore.", name))
+	u.showError(title, i18n.Tf("The preset \"%s\" does not exist anymore.", name))
 }
 
 // renamePresetDialog asks for a new name of the preset called name.
 func (u *Window) renamePresetDialog(name string) {
 	u.askInit(widget.Dialog{
-		Title:   "Rename preset",
-		Text:    fmt.Sprintf("New name of \"%s\":", name),
-		Buttons: []string{"Rename", "Cancel"},
+		Title:   i18n.T("Rename preset"),
+		Text:    i18n.Tf("New name of \"%s\":", name),
+		Buttons: []string{i18n.T("Rename"), i18n.T("Cancel")},
 		Cancel:  1,
 		Validate: func(_ *widget.Dialog, r widget.DialogResult) string {
 			to := strings.TrimSpace(r.Text)
 			if to == "" {
-				return "Enter a name."
+				return i18n.T("Enter a name.")
 			}
 			if j := presetIndex(u.presets, to); j >= 0 && j != presetIndex(u.presets, name) {
-				return fmt.Sprintf("A preset called \"%s\" exists already.", u.presets[j].Name)
+				return i18n.Tf("A preset called \"%s\" exists already.", u.presets[j].Name)
 			}
 			return ""
 		},
@@ -541,12 +543,12 @@ func (u *Window) renamePresetDialog(name string) {
 			i = presetIndex(u.presets, name)
 		}
 		if i < 0 {
-			u.presetMissing("Rename preset", name)
+			u.presetMissing(i18n.T("Rename preset"), name)
 			return
 		}
 		ps := slices.Clone(u.presets)
 		if j := presetIndex(ps, to); j >= 0 && j != i {
-			u.showError("Rename preset", fmt.Sprintf("A preset called \"%s\" exists already.", ps[j].Name))
+			u.showError(i18n.T("Rename preset"), i18n.Tf("A preset called \"%s\" exists already.", ps[j].Name))
 			return
 		}
 		ps[i].Name = to
@@ -560,9 +562,9 @@ func (u *Window) renamePresetDialog(name string) {
 // deletePresetAsk deletes the preset called name after asking.
 func (u *Window) deletePresetAsk(name string) {
 	u.ask(widget.Dialog{
-		Title:   "Delete preset",
-		Text:    fmt.Sprintf("Delete the preset \"%s\"?\nThis cannot be undone.", name),
-		Buttons: []string{"Delete", "Cancel"},
+		Title:   i18n.T("Delete preset"),
+		Text:    i18n.Tf("Delete the preset \"%s\"?\nThis cannot be undone.", name),
+		Buttons: []string{i18n.T("Delete"), i18n.T("Cancel")},
 		Cancel:  1,
 	}, 1, func(r widget.DialogResult) {
 		if r.Button != 0 {
@@ -573,7 +575,7 @@ func (u *Window) deletePresetAsk(name string) {
 			i = presetIndex(u.presets, name)
 		}
 		if i < 0 {
-			u.presetMissing("Delete preset", name)
+			u.presetMissing(i18n.T("Delete preset"), name)
 			return
 		}
 		u.setPresets(slices.Delete(slices.Clone(u.presets), i, i+1))
@@ -608,10 +610,26 @@ func presetEnabled(c *cmdCtx, a command.Args) error {
 	case c.u.presetsErr != nil && what != "APPLY", what != "SAVE" && vp.Name == "":
 		return notHere("Preset " + what)
 	case what == "APPLY" && !presetFits(vp, colKind(c.p.l.Path)):
-		k, _ := presetKind(vp)
-		return fmt.Errorf("%s: %w: the preset \"%s\" is for %s", "Preset APPLY", command.ErrDisabled, vp.Name, presetLocationLabel(k))
+		return fmt.Errorf("%s: %w", "Preset APPLY", errPresetElsewhere(vp))
 	}
 	return nil
+}
+
+// errPresetElsewhere is why vp cannot be applied at another kind of
+// location than its own.
+func errPresetElsewhere(vp viewPreset) error {
+	var m i18n.Msg
+	switch k, _ := presetKind(vp); k {
+	case app.KindBin:
+		m = "%w: the preset \"%s\" is for the recycle bin"
+	case app.KindSearch:
+		m = "%w: the preset \"%s\" is for search results"
+	case app.KindDrives:
+		m = "%w: the preset \"%s\" is for This PC"
+	default:
+		m = "%w: the preset \"%s\" is for folders"
+	}
+	return i18n.Errorf(m, command.ErrDisabled, vp.Name)
 }
 
 func runPreset(c *cmdCtx, a command.Args) error {
@@ -622,10 +640,10 @@ func runPreset(c *cmdCtx, a command.Args) error {
 	name := strings.TrimSpace(a.String(what))
 	switch {
 	case c.u.presetsErr != nil && what != "APPLY":
-		c.u.presetMissing("Preset", name)
+		c.u.presetMissing(i18n.T("Preset"), name)
 		return nil
 	case what != "SAVE" && vp.Name == "":
-		c.u.showError("Preset", fmt.Sprintf("The preset \"%s\" does not exist.", name))
+		c.u.showError(i18n.T("Preset"), i18n.Tf("The preset \"%s\" does not exist.", name))
 		return nil
 	}
 	switch what {

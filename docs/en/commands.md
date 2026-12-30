@@ -99,6 +99,7 @@ Set VIEW=list HIDDEN=on
   - If one of several paths is invalid, nothing runs.
 - If a path in `Go`, `Favorite PATH=`, `Search FROM=`, the field “From” or the path bar begins with the lister's folder, that part is taken literally, even if it looks like a variable.
 - `Go … OTHER` takes a relative path from the lister the command runs in, not from the other one.
+- **Names of places:** “This PC” and “Recycle Bin” work in the path bar and in paths such as `Go PATH=`, ignoring case. In another [language](language.md) their names in that language work as well. A folder that has such a name itself needs `.\Recycle Bin` or the full path.
 - For a bare program name in `Run` see [Programs](#programs).
 
 ## When a command has nothing to do

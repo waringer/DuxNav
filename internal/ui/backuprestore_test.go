@@ -17,6 +17,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/backup"
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // writeZip writes a backup of files to path; a manifest is added unless
@@ -31,7 +32,8 @@ func writeZip(t *testing.T, path string, files map[string]string) {
 	z := zip.NewWriter(f)
 	files = maps.Clone(files)
 	if _, ok := files[backup.ManifestFile]; !ok {
-		files[backup.ManifestFile] = `{"format": 1, "version": "v1", "created": "2026-12-28T12:00:00Z"}`
+		made := time.Date(2026, 12, 28, 13, 0, 0, 0, time.Local) // shown in local time
+		files[backup.ManifestFile] = `{"format": 1, "version": "v1", "created": "` + made.Format(time.RFC3339) + `"}`
 	}
 	for name, data := range files {
 		w, err := z.Create(name)
@@ -63,7 +65,7 @@ func (d *uiDriver) askedRestore(line string) {
 	if err := d.u.runCommandOn(d.gtx(), d.u.toolbarTarget(), line, nil); !errors.Is(err, errPending) {
 		d.t.Fatalf("%s: %v", line, err)
 	}
-	d.dialogIs(restoreTitle)
+	d.dialogIs(i18n.T(restoreTitle))
 }
 
 // partsAsked are the check boxes of the parts in the question, * before
@@ -134,7 +136,7 @@ func TestRestore(t *testing.T) {
 	}
 	u.dropRestart()
 	u.reportRestored(out)
-	d.dialogIs(restoreTitle)
+	d.dialogIs(i18n.T(restoreTitle))
 	if s := u.dlg.Text; !strings.Contains(s, "Restored from:\n"+zipPath) || !strings.Contains(s, saved) || strings.Contains(s, "Only") {
 		t.Errorf("report %q", s)
 	}
@@ -247,7 +249,7 @@ func TestRestoreReportsError(t *testing.T) {
 	}
 	r := &Restore{from: "the.zip", saved: "before.zip", dir: dir, files: map[string][]byte{keymapFile: []byte("{}")}}
 	d.u.reportRestored(r.Apply())
-	d.dialogIs(restoreTitle)
+	d.dialogIs(i18n.T(restoreTitle))
 	if s := d.u.dlg.Text; !strings.Contains(s, "was not restored:\nthe.zip") || !strings.Contains(s, keymapFile+" cannot be read") || !strings.Contains(s, "before.zip") {
 		t.Errorf("report %q", s)
 	}

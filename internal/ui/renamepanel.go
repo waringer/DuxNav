@@ -3,7 +3,6 @@ package ui
 import (
 	"context"
 	"errors"
-	"fmt"
 	"image"
 	"path/filepath"
 	"slices"
@@ -19,6 +18,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/rename"
 	"github.com/waringer/DuxNav/internal/ui/theme"
@@ -27,7 +27,7 @@ import (
 
 // defaultRenamePattern is the pattern the rename panel starts with before
 // one was used: every name stays as it is.
-const defaultRenamePattern = "{name}{ext}"
+const defaultRenamePattern = "{name}{ext}" //i18n:skip a pattern
 
 // The columns of the preview of the rename panel.
 const (
@@ -89,7 +89,7 @@ type renamePanel struct {
 	// computations (a late result of an older one is dropped).
 	rows     []rename.Row
 	shownRev int
-	syntax   string
+	syntax   error
 	badStep  int
 	askedRev int
 	gen      int
@@ -97,7 +97,7 @@ type renamePanel struct {
 	changed  int // rows that get a new name
 	// reason is why the last rename failed and was rolled back, shown at
 	// the field until the steps are changed.
-	reason string
+	reason error
 
 	history   []string     // patterns used in this session, the newest last
 	lastSteps []renameStep // the steps of the last rename of this session
@@ -146,35 +146,36 @@ func (u *Window) renamePanelAgain(f jobFollow, e job.Error) {
 	if _, ok := u.paneOf(f.l); !ok {
 		return
 	}
-	reason := e.Message() + " – nothing was renamed"
+	reason := i18n.Errorf("%v – nothing was renamed", e.Reason())
 	if e.Path != "" && e.Path != f.dir {
-		reason = filepath.Base(e.Path) + ": " + reason
+		reason = i18n.Errorf("%s: %v – nothing was renamed", filepath.Base(e.Path), e.Reason())
 	}
 	u.openRenamePanel(f.l, ret.items, ret.steps, reason, ret.sub)
 }
 
 // openRenamePanel shows the rename panel for items of l with steps (the
 // last ones used if none), the first in the field, fully selected; reason,
-// if not empty, says why the last rename failed. sub checks "Include
+// if not nil, says why the last rename failed. sub checks "Include
 // subfolders" if there are folders among items.
-func (u *Window) openRenamePanel(l *app.Lister, items []rename.Item, steps []renameStep, reason string, sub bool) {
+func (u *Window) openRenamePanel(l *app.Lister, items []rename.Item, steps []renameStep, reason error, sub bool) {
 	r := &u.renamePanel
 	if u.setPanel.show {
 		u.takeSettingsEdits() // it does not wait for an input of Settings
 	}
 	if r.list == nil {
 		r.list = dwidget.NewColumnList([]dwidget.Column{
-			{Title: "Old name", Width: 280, MinWidth: 60},
-			{Title: "New name", Width: 280, MinWidth: 60},
-			{Title: "Status", Width: 260, MinWidth: 60},
+			{Width: 280, MinWidth: 60},
+			{Width: 280, MinWidth: 60},
+			{Width: 260, MinWidth: 60},
 		})
 		r.list.FixedCols = 3 // the cells go by position
 		r.stepList = dwidget.NewColumnList([]dwidget.Column{
 			{Title: "#", Width: 40, MinWidth: 30},
-			{Title: "Step", Width: 140, MinWidth: 60},
-			{Title: "Settings", Width: 600, MinWidth: 60},
+			{Width: 140, MinWidth: 60},
+			{Width: 600, MinWidth: 60},
 		})
 		r.stepList.FixedCols = 3
+		r.setTitles()
 	}
 	if len(steps) == 0 {
 		steps = r.lastSteps
@@ -193,7 +194,7 @@ func (u *Window) openRenamePanel(l *app.Lister, items []rename.Item, steps []ren
 	r.steps = slices.Clone(steps)
 	r.cursor = 0
 	r.list.EnsureVisible(0)
-	r.rows, r.syntax, r.badStep = nil, "", -1
+	r.rows, r.syntax, r.badStep = nil, nil, -1
 	r.rev++
 	r.shownRev, r.askedRev = r.rev-1, r.rev-1
 	r.reason, r.after = reason, nil
@@ -211,6 +212,19 @@ func (u *Window) openRenamePanel(l *app.Lister, items []rename.Item, steps []ren
 	}
 	u.previewRename()
 	u.invalidate()
+}
+
+// setTitles gives the lists of the panel their titles in the language of the
+// interface; all else is translated as it is drawn.
+func (r *renamePanel) setTitles() {
+	if r.list == nil {
+		return // not opened yet
+	}
+	r.list.Columns[renameColOld].Title = i18n.T("Old name")
+	r.list.Columns[renameColNew].Title = i18n.T("New name")
+	r.list.Columns[renameColStatus].Title = i18n.T("Status")
+	r.stepList.Columns[stepColKind].Title = i18n.C("rename", "Step")
+	r.stepList.Columns[stepColSettings].Title = i18n.T("Settings")
 }
 
 // hits reports whether the panel renames search hits.
@@ -363,7 +377,7 @@ func (u *Window) previewRename() {
 	p, bad, err := buildPipeline(r.steps)
 	r.badStep = bad
 	if err != nil {
-		r.rows, r.shownRev, r.syntax = nil, r.rev, fmt.Sprintf("Step %d: %v", bad+1, err)
+		r.rows, r.shownRev, r.syntax = nil, r.rev, i18n.Errorf("Step %d: %v", bad+1, err)
 		r.blocking, r.changed = 0, 0
 		return
 	}
@@ -388,7 +402,7 @@ func (u *Window) showRenamePreview(gen, rev int, rows []rename.Row) {
 	if !r.show || gen != r.gen {
 		return
 	}
-	r.rows, r.shownRev, r.syntax = rows, rev, ""
+	r.rows, r.shownRev, r.syntax = rows, rev, nil
 	r.blocking, r.changed = rename.Blocking(rows), 0
 	for _, row := range rows {
 		if row.Issue != rename.Unchanged {
@@ -400,7 +414,7 @@ func (u *Window) showRenamePreview(gen, rev int, rows []rename.Row) {
 // ready reports whether the rename can start: the preview is that of the
 // steps as they are, without a conflict, and renames something.
 func (r *renamePanel) ready() bool {
-	return r.show && !r.scanning && r.rows != nil && r.shownRev == r.rev && r.askedRev == r.rev && r.syntax == "" &&
+	return r.show && !r.scanning && r.rows != nil && r.shownRev == r.rev && r.askedRev == r.rev && r.syntax == nil &&
 		r.blocking == 0 && r.changed > 0 && app.SamePath(r.l.Path, r.dir)
 }
 
@@ -408,37 +422,30 @@ func (r *renamePanel) ready() bool {
 // cannot start, else how many names change.
 func (r *renamePanel) status() (line string, bad bool) {
 	switch {
-	case r.reason != "":
-		return r.reason, true
-	case r.syntax != "":
-		return r.syntax, true
+	case r.reason != nil:
+		return i18n.ErrText(r.reason), true
+	case r.syntax != nil:
+		return i18n.ErrText(r.syntax), true
 	case r.scanning && !r.sub.Checked:
-		return "Reading folders…", false
-	case r.scanning && r.scanned == 1:
-		return "Reading subfolders… 1 file", false
+		return i18n.T("Reading folders…"), false
 	case r.scanning:
-		return fmt.Sprintf("Reading subfolders… %d files", r.scanned), false
+		return i18n.N(r.scanned, "Reading subfolders… %d file", "Reading subfolders… %d files", r.scanned), false
 	case r.rows == nil:
 		return "", false
-	case r.blocking == 1:
-		return "1 name conflicts – Rename is blocked", true
-	case r.blocking > 1:
-		return fmt.Sprintf("%d names conflict – Rename is blocked", r.blocking), true
+	case r.blocking > 0:
+		return i18n.N(r.blocking, "%d name conflicts – Rename is blocked", "%d names conflict – Rename is blocked", r.blocking), true
 	}
-	return fmt.Sprintf("%d of %d will be renamed", r.changed, len(r.rows)), false
+	return i18n.N(r.changed, "%d of %d will be renamed", "%d of %d will be renamed", r.changed, len(r.rows)), false
 }
 
 // leftOut is the note beside "Include subfolders" on the folders that could
 // not be read; it does not block the rename (the preview shows what is
 // renamed).
 func (r *renamePanel) leftOut() string {
-	switch {
-	case r.unreadable == 0 || r.scanning:
+	if r.unreadable == 0 || r.scanning {
 		return ""
-	case r.unreadable == 1:
-		return "1 folder could not be read and is left out"
 	}
-	return fmt.Sprintf("%d folders could not be read and are left out", r.unreadable)
+	return i18n.N(r.unreadable, "%d folder could not be read and is left out", "%d folders could not be read and are left out", r.unreadable)
 }
 
 // runRenamePanel starts the bulk rename of the panel and closes it, if the
@@ -451,7 +458,7 @@ func (u *Window) runRenamePanel() {
 	steps := slices.Clone(r.steps)
 	ret := &renameReturn{steps: steps, items: r.flat, sub: r.sub.Checked}
 	if err := u.startBulkRename(r.l, r.rows, ret); err != nil {
-		r.reason = err.Error()
+		r.reason = err
 		return
 	}
 	for _, p := range renamePatterns(steps) {
@@ -667,7 +674,7 @@ func patternCompletions(text string, caret int) (from, to int, items []dwidget.C
 	prefix := strings.ToLower(text[open:caret])
 	for _, h := range rename.Hints {
 		if strings.HasPrefix(strings.ToLower(h.Text), prefix) {
-			items = append(items, dwidget.Completion{Text: h.Text, Label: h.Label})
+			items = append(items, dwidget.Completion{Text: h.Text, Label: i18n.T(h.Label)})
 		}
 	}
 	return open, to, items
@@ -701,12 +708,9 @@ func (r *renamePanel) cellOf(th *theme.Theme, i, j int) dwidget.Cell {
 	c, status := th.Fg, ""
 	switch {
 	case row.Issue.Blocks():
-		c, status = th.Error, row.Detail
-		if status == "" {
-			status = row.Issue.String()
-		}
+		c, status = th.Error, i18n.ErrText(row.Detail)
 	case row.Issue == rename.Unchanged:
-		c, status = th.FgDim, "unchanged"
+		c, status = th.FgDim, i18n.T("unchanged")
 	}
 	switch j {
 	case renameColOld: // with the folder below that of the lister
@@ -748,9 +752,10 @@ func (u *Window) layoutRenamePanel(gtx layout.Context) layout.Dimensions {
 		st.Pop()
 	}
 	// Title row: name, folder or search, ×.
-	titleW := th.TextWidth(gtx, "Rename") + 2*gap // bold is wider
+	title := i18n.T("Rename")
+	titleW := th.TextWidth(gtx, title) + 2*gap // bold is wider
 	at(0, 0, titleW, rowH, func(gtx layout.Context) {
-		th.TextWeight(gtx, "Rename", text.Start, th.Fg, font.Bold)
+		th.TextWeight(gtx, title, text.Start, th.Fg, font.Bold)
 	})
 	at(titleW, 0, w-rowH-titleW, rowH, func(gtx layout.Context) {
 		th.Text(gtx, r.place(), text.End, th.FgDim)
@@ -803,7 +808,7 @@ func (u *Window) layoutRenamePanel(gtx layout.Context) layout.Dimensions {
 	if nt > 1 {
 		r.rowGap = gap
 		for _, l := range form.texts {
-			lw = max(lw, th.TextWidth(gtx, l))
+			lw = max(lw, th.TextWidth(gtx, i18n.T(l)))
 		}
 	}
 	var submitted bool
@@ -825,7 +830,7 @@ func (u *Window) layoutRenamePanel(gtx layout.Context) layout.Dimensions {
 			}
 		}
 		at(0, fy, fieldsW, h, func(gtx layout.Context) {
-			_, ok := f.Layout(gtx, th, form.texts[j])
+			_, ok := f.Layout(gtx, th, i18n.T(form.texts[j]))
 			submitted = submitted || ok
 		})
 		// Check boxes of this field on its row, right of it.
@@ -865,7 +870,7 @@ func (u *Window) layoutRenamePanel(gtx layout.Context) layout.Dimensions {
 	}
 	y += formH + gap
 	// The button row at the bottom, the preview between.
-	btnW := max(th.TextWidth(gtx, "Rename")+2*pad, gtx.Dp(100))
+	btnW := max(th.TextWidth(gtx, title)+2*pad, gtx.Dp(100))
 	btnY := max(size.Y-2*pad-rowH, y)
 	at(0, y, w, btnY-gap-y, func(gtx layout.Context) {
 		theme.Fill(gtx, th.Bg, gtx.Constraints.Max)
@@ -885,7 +890,7 @@ func (u *Window) layoutRenamePanel(gtx layout.Context) layout.Dimensions {
 	at(0, btnY, w-btnW-gap, rowH, func(gtx layout.Context) {
 		g := gtx
 		g.Constraints.Min = image.Point{}
-		d := r.sub.Layout(g, th, "Include subfolders", !r.hasDirs())
+		d := r.sub.Layout(g, th, i18n.T("Include subfolders"), !r.hasDirs())
 		msg := r.leftOut()
 		if msg == "" {
 			return
@@ -896,7 +901,7 @@ func (u *Window) layoutRenamePanel(gtx layout.Context) layout.Dimensions {
 		th.Text(g, msg, text.Start, th.Error)
 	})
 	at(w-btnW, btnY, btnW, rowH, func(gtx layout.Context) {
-		focusButton(gtx, th, &r.btn, "Rename", r.ready())
+		focusButton(gtx, th, &r.btn, title, r.ready())
 	})
 	return layout.Dimensions{Size: size}
 }

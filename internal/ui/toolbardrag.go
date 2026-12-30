@@ -6,6 +6,7 @@ import (
 	"gioui.org/layout"
 	"gioui.org/op"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -116,7 +117,7 @@ func (u *Window) dropBarButton(bd barDrag) {
 	}
 	at, err := st.moveTo(from, to, true)
 	if err != nil {
-		u.showError("Toolbars", "The button cannot go there:\n"+err.Error())
+		u.showError(i18n.T("Toolbars"), i18n.Tf("The button cannot go there:\n%v", err))
 		return
 	}
 	u.toolStructChanged()

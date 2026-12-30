@@ -17,6 +17,7 @@ import (
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/rename"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
@@ -350,7 +351,9 @@ func readRenamePresetsFile() renamePresetsRead {
 			if step >= 0 {
 				where += fmt.Sprintf(", step %d", step+1)
 			}
-			r.err = fmt.Errorf("%s: %w", where, err)
+			// The text of err, not err: the reason is all English, as the
+			// other reasons about the file.
+			r.err = fmt.Errorf("%s: %s", where, err)
 			return r
 		}
 		ps = append(ps, p)
@@ -455,10 +458,10 @@ func (u *Window) renamePresetNamed(name string) (renamePreset, bool) {
 func (u *Window) renamePresetMissing(name string) {
 	name = strings.TrimSpace(name)
 	if err := u.renamePresetsErr; err != nil {
-		u.showError("Rename", fmt.Sprintf("The rename preset \"%s\" does not exist; %s cannot be read:\n%v", name, renamePresetsFile, err))
+		u.showError(i18n.T("Rename"), i18n.Tf("The rename preset \"%s\" does not exist; %s cannot be read:\n%v", name, renamePresetsFile, err))
 		return
 	}
-	u.showError("Rename", fmt.Sprintf("The rename preset \"%s\" does not exist.", name))
+	u.showError(i18n.T("Rename"), i18n.Tf("The rename preset \"%s\" does not exist.", name))
 }
 
 // reloadRenamePresets applies rename-presets.json as read after a change
@@ -474,7 +477,7 @@ func (u *Window) reloadRenamePresets(r renamePresetsRead) {
 	case r.err != nil:
 		dlog.Errorf("rename presets: %v", r.err)
 		u.renamePresetsErr = r.err
-		u.showConfigError(renamePresetsFile, configErrRead, "Rename presets", fmt.Sprintf("%s cannot be read:\n%v\nThe rename presets stay as they were; saving, renaming and deleting them are off until the file can be read again.", renamePresetsFile, r.err))
+		u.showConfigError(renamePresetsFile, configErrRead, i18n.T("Rename presets"), i18n.Tf("%s cannot be read:\n%v\nThe rename presets stay as they were; saving, renaming and deleting them are off until the file can be read again.", renamePresetsFile, r.err))
 	default:
 		u.renamePresets, u.renamePresetsErr, u.renamePresetsOwn = r.ps, nil, nil
 		u.closeConfigError(renamePresetsFile)
@@ -488,19 +491,19 @@ func (u *Window) saveRenamePresetDialog() {
 	steps := presetSteps(u.renamePanel.steps)
 	name := u.lastRenamePreset
 	u.askInit(dwidget.Dialog{
-		Title:   "Save as preset",
-		Text:    "Name of the rename preset with the steps of the panel:",
-		Buttons: []string{"Save", "Cancel"},
+		Title:   i18n.T("Save as preset"),
+		Text:    i18n.T("Name of the rename preset with the steps of the panel:"),
+		Buttons: []string{i18n.T("Save"), i18n.T("Cancel")},
 		Cancel:  1,
 		Validate: func(d *dwidget.Dialog, r dwidget.DialogResult) string {
 			name := strings.TrimSpace(r.Text)
 			if name == "" {
-				return "Enter a name."
+				return i18n.T("Enter a name.")
 			}
 			// A preset of this name: warn first; saving again with the
 			// warning still shown (the text unchanged) replaces it.
 			if i := renamePresetIndex(u.renamePresets, name); i >= 0 && d.Error() == "" {
-				return fmt.Sprintf("A rename preset called \"%s\" exists already. Save again to replace it.", u.renamePresets[i].name)
+				return i18n.Tf("A rename preset called \"%s\" exists already. Save again to replace it.", u.renamePresets[i].name)
 			}
 			return ""
 		},
@@ -510,7 +513,7 @@ func (u *Window) saveRenamePresetDialog() {
 			return
 		}
 		if u.renamePresetsErr != nil {
-			u.showError("Save as preset", "The rename presets cannot be read, so the preset is not saved:\n"+u.renamePresetsErr.Error())
+			u.showError(i18n.T("Save as preset"), i18n.Tf("The rename presets cannot be read, so the preset is not saved:\n%v", u.renamePresetsErr))
 			return
 		}
 		ps := slices.Clone(u.renamePresets)
@@ -528,27 +531,27 @@ func (u *Window) saveRenamePresetDialog() {
 // file cannot be read or the preset is gone.
 func (u *Window) renamePresetGone(title, name string) {
 	if u.renamePresetsErr != nil {
-		u.showError(title, "The rename presets cannot be read:\n"+u.renamePresetsErr.Error())
+		u.showError(title, i18n.Tf("The rename presets cannot be read:\n%v", u.renamePresetsErr))
 		return
 	}
-	u.showError(title, fmt.Sprintf("The rename preset \"%s\" does not exist anymore.", name))
+	u.showError(title, i18n.Tf("The rename preset \"%s\" does not exist anymore.", name))
 }
 
 // renameRenamePresetDialog asks for a new name of the rename preset
 // called name.
 func (u *Window) renameRenamePresetDialog(name string) {
 	u.askInit(dwidget.Dialog{
-		Title:   "Rename preset",
-		Text:    fmt.Sprintf("New name of the rename preset \"%s\":", name),
-		Buttons: []string{"Rename", "Cancel"},
+		Title:   i18n.T("Rename preset"),
+		Text:    i18n.Tf("New name of the rename preset \"%s\":", name),
+		Buttons: []string{i18n.T("Rename"), i18n.T("Cancel")},
 		Cancel:  1,
 		Validate: func(_ *dwidget.Dialog, r dwidget.DialogResult) string {
 			to := strings.TrimSpace(r.Text)
 			if to == "" {
-				return "Enter a name."
+				return i18n.T("Enter a name.")
 			}
 			if j := renamePresetIndex(u.renamePresets, to); j >= 0 && j != renamePresetIndex(u.renamePresets, name) {
-				return fmt.Sprintf("A rename preset called \"%s\" exists already.", u.renamePresets[j].name)
+				return i18n.Tf("A rename preset called \"%s\" exists already.", u.renamePresets[j].name)
 			}
 			return ""
 		},
@@ -562,12 +565,12 @@ func (u *Window) renameRenamePresetDialog(name string) {
 			i = renamePresetIndex(u.renamePresets, name)
 		}
 		if i < 0 {
-			u.renamePresetGone("Rename preset", name)
+			u.renamePresetGone(i18n.T("Rename preset"), name)
 			return
 		}
 		ps := slices.Clone(u.renamePresets)
 		if j := renamePresetIndex(ps, to); j >= 0 && j != i {
-			u.showError("Rename preset", fmt.Sprintf("A rename preset called \"%s\" exists already.", ps[j].name))
+			u.showError(i18n.T("Rename preset"), i18n.Tf("A rename preset called \"%s\" exists already.", ps[j].name))
 			return
 		}
 		ps[i].name = to
@@ -582,9 +585,9 @@ func (u *Window) renameRenamePresetDialog(name string) {
 // asking.
 func (u *Window) deleteRenamePresetAsk(name string) {
 	u.ask(dwidget.Dialog{
-		Title:   "Delete preset",
-		Text:    fmt.Sprintf("Delete the rename preset \"%s\"?\nThis cannot be undone.", name),
-		Buttons: []string{"Delete", "Cancel"},
+		Title:   i18n.T("Delete preset"),
+		Text:    i18n.Tf("Delete the rename preset \"%s\"?\nThis cannot be undone.", name),
+		Buttons: []string{i18n.T("Delete"), i18n.T("Cancel")},
 		Cancel:  1,
 	}, 1, func(r dwidget.DialogResult) {
 		if r.Button != 0 {
@@ -595,7 +598,7 @@ func (u *Window) deleteRenamePresetAsk(name string) {
 			i = renamePresetIndex(u.renamePresets, name)
 		}
 		if i < 0 {
-			u.renamePresetGone("Delete preset", name)
+			u.renamePresetGone(i18n.T("Delete preset"), name)
 			return
 		}
 		u.setRenamePresets(slices.Delete(slices.Clone(u.renamePresets), i, i+1))
@@ -623,23 +626,23 @@ func renamePresetEnabled(c *cmdCtx, a command.Args) error {
 	if err != nil {
 		return nil // Run reports it
 	}
-	if c.u.renamePresetsErr != nil || what == "SAVE" && c.u.renamePanelSaveProblem() != "" || what != "SAVE" && !ok {
+	if c.u.renamePresetsErr != nil || what == "SAVE" && c.u.renamePanelSaveProblem() != nil || what != "SAVE" && !ok {
 		return notHere("RenamePreset " + what)
 	}
 	return nil
 }
 
 // renamePanelSaveProblem says why the steps of the rename panel cannot be
-// saved as a preset, "" if they can.
-func (u *Window) renamePanelSaveProblem() string {
+// saved as a preset, nil if they can.
+func (u *Window) renamePanelSaveProblem() error {
 	r := &u.renamePanel
 	if !r.show {
-		return "The rename panel is not open."
+		return i18n.Errorf("The rename panel is not open.")
 	}
 	if _, bad, err := buildPipeline(r.steps); err != nil {
-		return fmt.Sprintf("Step %d cannot be used: %v", bad+1, err)
+		return i18n.Errorf("Step %d cannot be used: %v", bad+1, err)
 	}
-	return ""
+	return nil
 }
 
 func runRenamePreset(c *cmdCtx, a command.Args) error {
@@ -650,15 +653,15 @@ func runRenamePreset(c *cmdCtx, a command.Args) error {
 	name := strings.TrimSpace(a.String(what))
 	switch {
 	case c.u.renamePresetsErr != nil:
-		c.u.renamePresetGone("Rename preset", name)
+		c.u.renamePresetGone(i18n.T("Rename preset"), name)
 	case what == "SAVE":
-		if why := c.u.renamePanelSaveProblem(); why != "" {
-			c.u.showError("Save as preset", why)
+		if why := c.u.renamePanelSaveProblem(); why != nil {
+			c.u.showError(i18n.T("Save as preset"), i18n.ErrText(why))
 			return nil
 		}
 		c.u.saveRenamePresetDialog()
 	case !ok:
-		c.u.showError("Rename preset", fmt.Sprintf("The rename preset \"%s\" does not exist.", name))
+		c.u.showError(i18n.T("Rename preset"), i18n.Tf("The rename preset \"%s\" does not exist.", name))
 	case what == "RENAME":
 		c.u.renameRenamePresetDialog(p.name)
 	case what == "DELETE":
@@ -688,13 +691,13 @@ func (u *Window) renamePresetsMenu(back event.Tag) {
 	var b menuBuilder
 	x := cmdTarget{p: u.pane(u.ws.Active)}
 	none := func(layout.Context) {}
-	u.cmdItem(&b, dwidget.MenuItem{Label: "Save as preset…", Icon: uiicons.MenuSave}, x, "RenamePreset SAVE")
+	u.cmdItem(&b, dwidget.MenuItem{Label: i18n.T("Save as preset…"), Icon: uiicons.MenuSave}, x, "RenamePreset SAVE")
 	b.sep()
 	if u.renamePresetsErr != nil {
-		b.add(dwidget.MenuItem{Label: "Presets cannot be read", Disabled: true}, none)
+		b.add(dwidget.MenuItem{Label: i18n.T("Presets cannot be read"), Disabled: true}, none)
 		b.sep()
 	} else if len(u.renamePresets) == 0 {
-		b.add(dwidget.MenuItem{Label: "No presets", Disabled: true}, none)
+		b.add(dwidget.MenuItem{Label: i18n.T("No presets"), Disabled: true}, none)
 	}
 	for _, p := range u.renamePresets {
 		if b.pre == 0 {
@@ -704,12 +707,12 @@ func (u *Window) renamePresetsMenu(back event.Tag) {
 	}
 	if u.renamePresetsErr == nil && len(u.renamePresets) > 0 {
 		b.sep()
-		b.sub("Rename", uiicons.MenuRename, func(rb *menuBuilder) {
+		b.sub(i18n.T("Rename"), uiicons.MenuRename, func(rb *menuBuilder) {
 			for _, p := range u.renamePresets {
 				u.cmdItem(rb, dwidget.MenuItem{Label: p.name}, x, "RenamePreset RENAME="+command.Quote(p.name))
 			}
 		})
-		b.sub("Delete", uiicons.MenuDelete, func(db *menuBuilder) {
+		b.sub(i18n.T("Delete"), uiicons.MenuDelete, func(db *menuBuilder) {
 			for _, p := range u.renamePresets {
 				u.cmdItem(db, dwidget.MenuItem{Label: p.name}, x, "RenamePreset DELETE="+command.Quote(p.name))
 			}

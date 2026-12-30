@@ -1,8 +1,11 @@
 package command
 
 import (
+	"errors"
 	"strings"
 	"testing"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // TestComplete: names in the first word, flags and KEY= of the arguments
@@ -177,7 +180,9 @@ func TestCompleteRaw(t *testing.T) {
 	r.Register(Spec[*fakeCtx]{
 		Name: "Ren",
 		Args: []ArgSpec{
-			{Name: "PATTERN", Kind: String, Raw: true, Placeholders: []Candidate{{Text: "{name}"}, {Text: "{counter}"}, {Text: "{counter:"}}},
+			{Name: "PATTERN", Kind: String, Raw: true, Placeholders: func() []Candidate {
+				return []Candidate{{Text: "{name}"}, {Text: "{counter}"}, {Text: "{counter:"}}
+			}},
 			{Name: "BARE", Kind: Path, Raw: true},
 		},
 	})
@@ -265,6 +270,55 @@ func TestCompleteSuggest(t *testing.T) {
 			t.Errorf("%q: values %+v", tc.line, c.Values)
 		case tc.want != nil && (c.Values == nil || *c.Values != *tc.want || c.From != tc.from || c.To != tc.to):
 			t.Errorf("%q: [%d,%d) %+v, want %+v", tc.line, c.From, c.To, c.Values, tc.want)
+		}
+	}
+}
+
+// TestCompletePlaceholdersTranslated: the list explains the placeholders in
+// the language of the interface and puts in the same ones.
+func TestCompletePlaceholdersTranslated(t *testing.T) {
+	r := testRegistry()
+	en := r.Complete("Go PATH={", len("Go PATH={"))
+	c, _, err := i18n.Load("de", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i18n.Use(c)
+	defer i18n.Use(nil)
+	de := r.Complete("Go PATH={", len("Go PATH={"))
+	if len(de.Items) == 0 || len(de.Items) != len(en.Items) {
+		t.Fatalf("%d items, %d in English", len(de.Items), len(en.Items))
+	}
+	for i, it := range de.Items {
+		if it.Text != en.Items[i].Text || it.Label == en.Items[i].Label {
+			t.Errorf("%+v, in English %+v", it, en.Items[i])
+		}
+	}
+	if it := de.Items[0]; it.Label != "{source} – Ordner des aktiven Listers" {
+		t.Errorf("%+v", it)
+	}
+}
+
+// TestErrorTranslated: what does not hold where a line runs is translated
+// with its position, a mistake in the line is not, not even in parts.
+func TestErrorTranslated(t *testing.T) {
+	c, _, err := i18n.Load("de", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i18n.Use(c)
+	defer i18n.Use(nil)
+	for _, tc := range []struct {
+		err  *Error
+		want string
+	}{
+		{atPos("Run {file}", 4, i18n.Errorf("no file for {%s}", "file")), "keine Datei für {file} (Position 5)"},
+		{&Error{Err: i18n.Errorf("no folder for {source}")}, "kein Ordner für {source}"},
+		{errAt("Foo", 0, "unknown command %q", "Foo"), `unknown command "Foo" at 1`},
+		{&Error{Err: errors.New("empty command")}, "empty command"},
+	} {
+		if got := i18n.ErrText(tc.err); got != tc.want {
+			t.Errorf("%q, want %q", got, tc.want)
 		}
 	}
 }

@@ -15,6 +15,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/vfs"
 	"github.com/waringer/DuxNav/internal/vfs/local"
 )
@@ -201,6 +202,18 @@ func (u *Window) showConfigError(file, kind, title, text string) {
 	u.showError(title, text)
 }
 
+// notSaved is the text about file that could not be written.
+func notSaved(file string, err error) string { return i18n.Tf("%s could not be saved:\n%v", file, err) }
+
+// problemsText returns the texts of ps for a dialog.
+func problemsText(ps []error) string {
+	ts := make([]string, len(ps))
+	for i, p := range ps {
+		ts[i] = i18n.ErrText(p)
+	}
+	return strings.Join(ts, "\n\n")
+}
+
 // noteConfigError records an error of kind in file reported elsewhere
 // (at the start), so that reloading does not report it again.
 func (u *Window) noteConfigError(file, kind string) {
@@ -261,7 +274,7 @@ func (u *Window) reloadSettings(r settingsRead) {
 				dlog.Errorf("settings: %v", err)
 				return
 			}
-			u.settingsDoc, u.settingsLocked = doc, ""
+			u.settingsDoc, u.settingsLocked = doc, nil
 			u.closeConfigError(app.SettingsFile)
 		}
 		app.SetSchemaRef(u.settingsDoc)
@@ -271,15 +284,15 @@ func (u *Window) reloadSettings(r settingsRead) {
 	case r.err != nil:
 		dlog.Errorf("settings: %v", r.err)
 		u.settingsDoc = nil
-		u.settingsLocked = fmt.Sprintf("%s cannot be read: %v. The settings stay as they were; editing is off until the file can be read again.", app.SettingsFile, r.err)
-		u.showConfigError(app.SettingsFile, configErrRead, "Settings", fmt.Sprintf("%s cannot be read:\n%v\nThe settings stay as they were; editing in Settings is off until the file can be read again.", app.SettingsFile, r.err))
+		u.settingsLocked = i18n.Errorf("%s cannot be read: %v. The settings stay as they were; editing is off until the file can be read again.", app.SettingsFile, r.err)
+		u.showConfigError(app.SettingsFile, configErrRead, i18n.T("Settings"), i18n.Tf("%s cannot be read:\n%v\nThe settings stay as they were; editing in Settings is off until the file can be read again.", app.SettingsFile, r.err))
 	default:
-		if u.settingsLocked == "" && u.settingsOwn.Read(app.DocKey(r.doc), u.settingsSaver.idle()) {
+		if u.settingsLocked == nil && u.settingsOwn.Read(app.DocKey(r.doc), u.settingsSaver.idle()) {
 			return
 		}
 		u.settingsOwn = nil
 		old := u.settings
-		u.settings, u.settingsDoc, u.settingsLocked = r.s, r.doc, ""
+		u.settings, u.settingsDoc, u.settingsLocked = r.s, r.doc, nil
 		u.closeConfigError(app.SettingsFile)
 		for _, d := range settingDefs {
 			if d.apply != nil && settingValue(d, &old) != settingValue(d, &u.settings) {
@@ -288,7 +301,8 @@ func (u *Window) reloadSettings(r settingsRead) {
 		}
 		// A font size outside the limits shows as the default: report it
 		// (or take its dialog away) also when the size used stays.
-		if fontSizeProblem(&u.settings) != fontSizeProblem(&old) {
+		n, bad := badFontSize(&u.settings)
+		if oldN, oldBad := badFontSize(&old); n != oldN || bad != oldBad {
 			applyFontSize(u)
 		}
 		if !slices.Equal(old.Tree.Groups, u.settings.Tree.Groups) {
@@ -317,7 +331,7 @@ func settingValue(d settingDef, s *app.Settings) string {
 type keymapRead struct {
 	km       keymap
 	st       keymapState
-	problems []string
+	problems []error
 }
 
 // readKeymap reads keymap.json (not on the UI goroutine).
@@ -338,7 +352,7 @@ func (u *Window) keyEditing() bool {
 // waits for that to end (applyPendingKeymap). Entries that are skipped
 // show a dialog once, until the file is without errors.
 func (u *Window) reloadKeymap(r keymapRead) {
-	if r.st.exists && r.st.readErr == nil && u.keymapState.locked == "" && u.keymapOwn.Read(r.st.key, u.keymapSaver.idle()) {
+	if r.st.exists && r.st.readErr == nil && u.keymapState.locked == nil && u.keymapOwn.Read(r.st.key, u.keymapSaver.idle()) {
 		u.keymapPending = nil // the file has what this window wrote again
 		return
 	}
@@ -367,7 +381,7 @@ func (u *Window) applyKeymapRead(r keymapRead) {
 			return // there was none (a report of everything after an overflow)
 		}
 		if st.readErr != nil {
-			st.readErr, st.locked = nil, ""
+			st.readErr, st.locked = nil, nil
 			u.closeConfigError(keymapFile)
 		}
 		st.exists, st.plain = true, true
@@ -377,15 +391,15 @@ func (u *Window) applyKeymapRead(r keymapRead) {
 	case r.st.readErr != nil:
 		dlog.Errorf("keymap: %v", r.st.readErr)
 		st.readErr = r.st.readErr
-		st.locked = fmt.Sprintf("%s cannot be read: %v. The keys stay as they were; editing is off until the file can be read again.", keymapFile, r.st.readErr)
-		u.showConfigError(keymapFile, configErrRead, "Keys", fmt.Sprintf("%s cannot be read:\n%v\nThe keys stay as they were; editing in Settings is off until the file can be read again.", keymapFile, r.st.readErr))
+		st.locked = i18n.Errorf("%s cannot be read: %v. The keys stay as they were; editing is off until the file can be read again.", keymapFile, r.st.readErr)
+		u.showConfigError(keymapFile, configErrRead, i18n.T("Keys"), i18n.Tf("%s cannot be read:\n%v\nThe keys stay as they were; editing in Settings is off until the file can be read again.", keymapFile, r.st.readErr))
 	default:
 		u.keys, u.keymapState, u.keymapOwn = r.km, r.st, nil
 		if len(r.problems) > 0 {
 			for _, p := range r.problems {
 				dlog.Printf("keymap: %s", p)
 			}
-			u.showConfigError(keymapFile, configErrEntries, "Keys", strings.Join(r.problems, "\n\n"))
+			u.showConfigError(keymapFile, configErrEntries, i18n.T("Keys"), problemsText(r.problems))
 		} else {
 			u.closeConfigError(keymapFile)
 		}
@@ -401,7 +415,7 @@ func (u *Window) applyKeymapRead(r keymapRead) {
 type toolbarsRead struct {
 	tbs      []toolbarDef
 	st       toolbarsState
-	problems []string
+	problems []error
 }
 
 // readToolbars reads toolbars.json (not on the UI goroutine).
@@ -459,7 +473,7 @@ func (u *Window) takePendingToolbars() {
 		u.applyToolbarsRead(*r)
 	default:
 		dlog.Printf("toolbars: changed outside while changed here; replaced")
-		u.showError("Toolbars", fmt.Sprintf("%s was changed outside DuxNav while the toolbars were changed here.\nThe change made here replaces it.", toolbarsFile))
+		u.showError(i18n.T("Toolbars"), i18n.Tf("%s was changed outside DuxNav while the toolbars were changed here.\nThe change made here replaces it.", toolbarsFile))
 	}
 }
 
@@ -489,7 +503,7 @@ func (u *Window) applyToolbarsRead(r toolbarsRead) {
 			st.kept = true // else as it was: kept, or the default toolbar
 		}
 		st.readErr = r.st.readErr
-		u.showConfigError(toolbarsFile, configErrRead, "Toolbars", fmt.Sprintf("%s cannot be read:\n%v\nThe toolbars stay as they were; editing in Settings is off until the file can be read again.", toolbarsFile, r.st.readErr))
+		u.showConfigError(toolbarsFile, configErrRead, i18n.T("Toolbars"), i18n.Tf("%s cannot be read:\n%v\nThe toolbars stay as they were; editing in Settings is off until the file can be read again.", toolbarsFile, r.st.readErr))
 	default:
 		u.toolbarsState, u.toolbarsOwn = r.st, nil
 		u.setToolbars(r.tbs)
@@ -497,7 +511,7 @@ func (u *Window) applyToolbarsRead(r toolbarsRead) {
 			for _, p := range r.problems {
 				dlog.Printf("toolbars: %s", p)
 			}
-			u.showConfigError(toolbarsFile, configErrEntries, "Toolbars", strings.Join(r.problems, "\n\n"))
+			u.showConfigError(toolbarsFile, configErrEntries, i18n.T("Toolbars"), problemsText(r.problems))
 		} else {
 			u.closeConfigError(toolbarsFile)
 		}

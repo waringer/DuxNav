@@ -359,3 +359,11 @@ func TestToolPanelDefault(t *testing.T) {
 		t.Errorf("rows %q", got)
 	}
 }
+
+// errStr is the text of err in English, "" for nil.
+func errStr(err error) string {
+	if err == nil {
+		return ""
+	}
+	return err.Error()
+}

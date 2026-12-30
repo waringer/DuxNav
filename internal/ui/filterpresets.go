@@ -16,6 +16,7 @@ import (
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -91,7 +92,7 @@ func readFilterPresetsFile() filterPresetsRead {
 			if p.name != "" {
 				where = "filter " + quoteName(p.name)
 			}
-			r.err = fmt.Errorf("%s: %w", where, err)
+			r.err = fmt.Errorf("%s: %s", where, err) // as text: the reason stays English
 			return r
 		}
 		ps = append(ps, p)
@@ -200,10 +201,10 @@ func (u *Window) filterPresetOf(f app.AdvFilter) string {
 func (u *Window) filterPresetMissing(name string) {
 	name = strings.TrimSpace(name)
 	if err := u.filterPresetsErr; err != nil {
-		u.showError("Filter", fmt.Sprintf("The filter \"%s\" does not exist; %s cannot be read:\n%v", name, filterPresetsFile, err))
+		u.showError(i18n.T("Filter"), i18n.Tf("The filter \"%s\" does not exist; %s cannot be read:\n%v", name, filterPresetsFile, err))
 		return
 	}
-	u.showError("Filter", fmt.Sprintf("The filter \"%s\" does not exist.", name))
+	u.showError(i18n.T("Filter"), i18n.Tf("The filter \"%s\" does not exist.", name))
 }
 
 // reloadFilterPresets applies filters.json as read after a change of the
@@ -219,7 +220,7 @@ func (u *Window) reloadFilterPresets(r filterPresetsRead) {
 	case r.err != nil:
 		dlog.Errorf("filters: %v", r.err)
 		u.filterPresetsErr = r.err
-		u.showConfigError(filterPresetsFile, configErrRead, "Filters", fmt.Sprintf("%s cannot be read:\n%v\nThe named filters stay as they were; saving, renaming and deleting them are off until the file can be read again.", filterPresetsFile, r.err))
+		u.showConfigError(filterPresetsFile, configErrRead, i18n.T("Filters"), i18n.Tf("%s cannot be read:\n%v\nThe named filters stay as they were; saving, renaming and deleting them are off until the file can be read again.", filterPresetsFile, r.err))
 	default:
 		u.filterPresets, u.filterPresetsErr, u.filterPresetsOwn = r.ps, nil, nil
 		u.closeConfigError(filterPresetsFile)
@@ -232,19 +233,19 @@ func (u *Window) reloadFilterPresets(r filterPresetsRead) {
 func (u *Window) saveFilterPresetDialog(f app.AdvFilter) {
 	name := u.lastFilterPreset
 	u.askInit(dwidget.Dialog{
-		Title:   "Save as named filter",
-		Text:    "Name of the named filter with the filter of the tab:",
-		Buttons: []string{"Save", "Cancel"},
+		Title:   i18n.T("Save as named filter"),
+		Text:    i18n.T("Name of the named filter with the filter of the tab:"),
+		Buttons: []string{i18n.T("Save"), i18n.T("Cancel")},
 		Cancel:  1,
 		Validate: func(d *dwidget.Dialog, r dwidget.DialogResult) string {
 			name := strings.TrimSpace(r.Text)
 			if name == "" {
-				return "Enter a name."
+				return i18n.T("Enter a name.")
 			}
 			// A filter of this name: warn first; saving again with the
 			// warning still shown (the text unchanged) replaces it.
 			if i := filterPresetIndex(u.filterPresets, name); i >= 0 && d.Error() == "" {
-				return fmt.Sprintf("A named filter called \"%s\" exists already. Save again to replace it.", u.filterPresets[i].name)
+				return i18n.Tf("A named filter called \"%s\" exists already. Save again to replace it.", u.filterPresets[i].name)
 			}
 			return ""
 		},
@@ -254,7 +255,7 @@ func (u *Window) saveFilterPresetDialog(f app.AdvFilter) {
 			return
 		}
 		if u.filterPresetsErr != nil {
-			u.showError("Save as named filter", "The named filters cannot be read, so the filter is not saved:\n"+u.filterPresetsErr.Error())
+			u.showError(i18n.T("Save as named filter"), i18n.Tf("The named filters cannot be read, so the filter is not saved:\n%v", u.filterPresetsErr))
 			return
 		}
 		ps := slices.Clone(u.filterPresets)
@@ -272,27 +273,27 @@ func (u *Window) saveFilterPresetDialog(f app.AdvFilter) {
 // cannot be read or the filter is gone.
 func (u *Window) filterPresetGone(title, name string) {
 	if u.filterPresetsErr != nil {
-		u.showError(title, "The named filters cannot be read:\n"+u.filterPresetsErr.Error())
+		u.showError(title, i18n.Tf("The named filters cannot be read:\n%v", u.filterPresetsErr))
 		return
 	}
-	u.showError(title, fmt.Sprintf("The named filter \"%s\" does not exist anymore.", name))
+	u.showError(title, i18n.Tf("The named filter \"%s\" does not exist anymore.", name))
 }
 
 // renameFilterPresetDialog asks for a new name of the named filter called
 // name.
 func (u *Window) renameFilterPresetDialog(name string) {
 	u.askInit(dwidget.Dialog{
-		Title:   "Rename named filter",
-		Text:    fmt.Sprintf("New name of the named filter \"%s\":", name),
-		Buttons: []string{"Rename", "Cancel"},
+		Title:   i18n.T("Rename named filter"),
+		Text:    i18n.Tf("New name of the named filter \"%s\":", name),
+		Buttons: []string{i18n.T("Rename"), i18n.T("Cancel")},
 		Cancel:  1,
 		Validate: func(_ *dwidget.Dialog, r dwidget.DialogResult) string {
 			to := strings.TrimSpace(r.Text)
 			if to == "" {
-				return "Enter a name."
+				return i18n.T("Enter a name.")
 			}
 			if j := filterPresetIndex(u.filterPresets, to); j >= 0 && j != filterPresetIndex(u.filterPresets, name) {
-				return fmt.Sprintf("A named filter called \"%s\" exists already.", u.filterPresets[j].name)
+				return i18n.Tf("A named filter called \"%s\" exists already.", u.filterPresets[j].name)
 			}
 			return ""
 		},
@@ -306,12 +307,12 @@ func (u *Window) renameFilterPresetDialog(name string) {
 			i = filterPresetIndex(u.filterPresets, name)
 		}
 		if i < 0 {
-			u.filterPresetGone("Rename named filter", name)
+			u.filterPresetGone(i18n.T("Rename named filter"), name)
 			return
 		}
 		ps := slices.Clone(u.filterPresets)
 		if j := filterPresetIndex(ps, to); j >= 0 && j != i {
-			u.showError("Rename named filter", fmt.Sprintf("A named filter called \"%s\" exists already.", ps[j].name))
+			u.showError(i18n.T("Rename named filter"), i18n.Tf("A named filter called \"%s\" exists already.", ps[j].name))
 			return
 		}
 		ps[i].name = to
@@ -325,9 +326,9 @@ func (u *Window) renameFilterPresetDialog(name string) {
 // deleteFilterPresetAsk deletes the named filter called name after asking.
 func (u *Window) deleteFilterPresetAsk(name string) {
 	u.ask(dwidget.Dialog{
-		Title:   "Delete named filter",
-		Text:    fmt.Sprintf("Delete the named filter \"%s\"?\nThis cannot be undone.", name),
-		Buttons: []string{"Delete", "Cancel"},
+		Title:   i18n.T("Delete named filter"),
+		Text:    i18n.Tf("Delete the named filter \"%s\"?\nThis cannot be undone.", name),
+		Buttons: []string{i18n.T("Delete"), i18n.T("Cancel")},
 		Cancel:  1,
 	}, 1, func(r dwidget.DialogResult) {
 		if r.Button != 0 {
@@ -338,7 +339,7 @@ func (u *Window) deleteFilterPresetAsk(name string) {
 			i = filterPresetIndex(u.filterPresets, name)
 		}
 		if i < 0 {
-			u.filterPresetGone("Delete named filter", name)
+			u.filterPresetGone(i18n.T("Delete named filter"), name)
 			return
 		}
 		u.setFilterPresets(slices.Delete(slices.Clone(u.filterPresets), i, i+1))
@@ -380,16 +381,16 @@ func runFilterPreset(c *cmdCtx, a command.Args) error {
 	name := strings.TrimSpace(a.String(what))
 	switch {
 	case c.u.filterPresetsErr != nil:
-		c.u.filterPresetGone("Named filter", name)
+		c.u.filterPresetGone(i18n.T("Named filter"), name)
 	case what == "SAVE":
 		f := c.p.l.AdvFilter()
 		if f.Empty() {
-			c.u.showError("Save as named filter", "The tab has no filter.")
+			c.u.showError(i18n.T("Save as named filter"), i18n.T("The tab has no filter."))
 			return nil
 		}
 		c.u.saveFilterPresetDialog(f)
 	case !ok:
-		c.u.showError("Named filter", fmt.Sprintf("The named filter \"%s\" does not exist.", name))
+		c.u.showError(i18n.T("Named filter"), i18n.Tf("The named filter \"%s\" does not exist.", name))
 	case what == "RENAME":
 		c.u.renameFilterPresetDialog(p.name)
 	case what == "DELETE":
@@ -416,12 +417,12 @@ func (u *Window) filterPresetManageItems(b *menuBuilder, x cmdTarget) {
 	if u.filterPresetsErr != nil || len(u.filterPresets) == 0 {
 		return
 	}
-	b.sub("Rename", uiicons.MenuRename, func(rb *menuBuilder) {
+	b.sub(i18n.T("Rename"), uiicons.MenuRename, func(rb *menuBuilder) {
 		for _, p := range u.filterPresets {
 			u.cmdItem(rb, dwidget.MenuItem{Label: p.name}, x, "FilterPreset RENAME="+command.Quote(p.name))
 		}
 	})
-	b.sub("Delete", uiicons.MenuDelete, func(db *menuBuilder) {
+	b.sub(i18n.T("Delete"), uiicons.MenuDelete, func(db *menuBuilder) {
 		for _, p := range u.filterPresets {
 			u.cmdItem(db, dwidget.MenuItem{Label: p.name}, x, "FilterPreset DELETE="+command.Quote(p.name))
 		}
@@ -435,9 +436,9 @@ func (u *Window) filterPresetManageItems(b *menuBuilder, x cmdTarget) {
 func (u *Window) filterPresetItems(b *menuBuilder, x cmdTarget, notes bool) {
 	none := func(layout.Context) {}
 	if u.filterPresetsErr != nil {
-		b.add(dwidget.MenuItem{Label: "Filters cannot be read", Disabled: true}, none)
+		b.add(dwidget.MenuItem{Label: i18n.T("Filters cannot be read"), Disabled: true}, none)
 	} else if len(u.filterPresets) == 0 && notes {
-		b.add(dwidget.MenuItem{Label: "No named filters", Disabled: true}, none)
+		b.add(dwidget.MenuItem{Label: i18n.T("No named filters"), Disabled: true}, none)
 	}
 	cur := x.p.l.AdvFilter()
 	for _, p := range u.filterPresets {

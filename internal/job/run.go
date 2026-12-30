@@ -3,7 +3,6 @@ package job
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io/fs"
 	"path/filepath"
 	"runtime/debug"
@@ -12,6 +11,7 @@ import (
 	"sync"
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/stage"
@@ -23,23 +23,23 @@ import (
 const bigFile = 1 << 20
 
 var (
-	errIntoItself      = errors.New("cannot copy or move a folder into itself")
-	errDriveRoot       = errors.New("cannot copy, move or delete a whole drive")
-	errUnsupported     = errors.New("not supported on this system")
-	errTypeClash       = errors.New("a file and a folder of the same name")
-	errNotInBin        = errors.New("no longer in the recycle bin")
-	errHardLinkDir     = errors.New("cannot create a hard link to a folder")
-	errHardLinkVol     = errors.New("hard links only work within one drive")
-	errJunctionFile    = errors.New("junctions only point to folders")
-	errJunctionNet     = errors.New("junctions cannot point to a network folder")
-	errSameFile        = errors.New("source and target are the same file")
-	errSameFolder      = errors.New("source and target are the same folder")
-	errSourceChanged   = errors.New("source changed since the copy started; it was kept")
-	errSourceUnchecked = errors.New("cannot tell whether the source changed since the copy started; it was kept")
-	errChangedSince    = errors.New("changed since the job")
-	errOriginChanged   = errors.New("changed since the drop; it was kept")
-	errOriginAdded     = errors.New("added since the drop; it was kept")
-	errOriginUnchecked = errors.New("cannot tell whether it changed since the drop; it was kept")
+	errIntoItself      = i18n.Errorf("cannot copy or move a folder into itself")
+	errDriveRoot       = i18n.Errorf("cannot copy, move or delete a whole drive")
+	errUnsupported     = i18n.Errorf("not supported on this system")
+	errTypeClash       = i18n.Errorf("a file and a folder of the same name")
+	errNotInBin        = i18n.Errorf("no longer in the recycle bin")
+	errHardLinkDir     = i18n.Errorf("cannot create a hard link to a folder")
+	errHardLinkVol     = i18n.Errorf("hard links only work within one drive")
+	errJunctionFile    = i18n.Errorf("junctions only point to folders")
+	errJunctionNet     = i18n.Errorf("junctions cannot point to a network folder")
+	errSameFile        = i18n.Errorf("source and target are the same file")
+	errSameFolder      = i18n.Errorf("source and target are the same folder")
+	errSourceChanged   = i18n.Errorf("source changed since the copy started; it was kept")
+	errSourceUnchecked = i18n.Errorf("cannot tell whether the source changed since the copy started; it was kept")
+	errChangedSince    = i18n.Errorf("changed since the job")
+	errOriginChanged   = i18n.Errorf("changed since the drop; it was kept")
+	errOriginAdded     = i18n.Errorf("added since the drop; it was kept")
+	errOriginUnchecked = i18n.Errorf("cannot tell whether it changed since the drop; it was kept")
 )
 
 // item is one entry of a scanned source tree.
@@ -107,7 +107,8 @@ type keptError struct {
 	err  error
 }
 
-func (e *keptError) Error() string { return e.path + ": " + e.err.Error() }
+func (e *keptError) Error() string   { return e.path + ": " + e.err.Error() }
+func (e *keptError) ErrText() string { return e.path + ": " + i18n.ErrText(e.err) }
 
 // checkOrigin tells whether path is still the entry its mark was read of: nil,
 // a keptError, or an error that says it is gone. known: there is a mark.
@@ -125,7 +126,7 @@ func (j *job) checkOrigin(path string, mark platform.FileStamp, known bool) erro
 	case missing(err):
 		return err
 	case err != nil:
-		return &keptError{path, fmt.Errorf("%w: %v", errOriginUnchecked, err)}
+		return &keptError{path, i18n.Errorf("%w: %v", errOriginUnchecked, err)}
 	case !platform.SameEntry(mark, now):
 		return &keptError{path, errOriginChanged}
 	}
@@ -248,7 +249,7 @@ func (j *job) guarded(path string, f func()) {
 	defer func() {
 		if r := recover(); r != nil {
 			dlog.Errorf("job %d: panic at %s: %v\n%s", j.id, path, r, debug.Stack())
-			j.addError(Error{Path: path, Err: fmt.Errorf("internal error: %v", r)})
+			j.addError(Error{Path: path, Err: i18n.Errorf("internal error: %v", r)})
 			j.cancel()
 		}
 	}()

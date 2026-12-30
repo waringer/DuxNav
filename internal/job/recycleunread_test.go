@@ -120,9 +120,9 @@ func recycleUnreadable(t *testing.T, down error) {
 			if !errors.Is(fl.Err, down) || !fl.CanRetry {
 				t.Fatalf("failure %+v", fl)
 			}
-			why := Error{Path: p, Err: down}.Message() + " (recycle bin: shell)"
-			if fl.Message() != why || !strings.Contains(fl.Error.Error(), why) || strings.Count(fl.Error.Error(), p) != 1 {
-				t.Errorf("message %q, error %q", fl.Message(), fl.Error.Error())
+			why := Error{Path: p, Err: down}.Reason().Error() + " (recycle bin: shell)"
+			if fl.Reason().Error() != why || !strings.Contains(fl.Error.Error(), why) || strings.Count(fl.Error.Error(), p) != 1 {
+				t.Errorf("message %q, error %q", fl.Reason().Error(), fl.Error.Error())
 			}
 			f.broken.Store(a != Retry)
 			q.Answer(id, a)
@@ -185,8 +185,8 @@ func TestRestoreUnreadable(t *testing.T) {
 				id := q.Add(s)
 				if c.ask {
 					fl := failure(t, q, id)
-					why := Error{Err: down}.Message() + " (in the recycle bin)"
-					if !errors.Is(fl.Err, down) || !fl.CanRetry || fl.Path != items[0].Dst || fl.Message() != why {
+					why := Error{Err: down}.Reason().Error() + " (in the recycle bin)"
+					if !errors.Is(fl.Err, down) || !fl.CanRetry || fl.Path != items[0].Dst || fl.Reason().Error() != why {
 						t.Fatalf("%v: failure %+v", kind, fl)
 					}
 					f.broken.Store(c.a != Retry)

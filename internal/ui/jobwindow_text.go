@@ -9,79 +9,78 @@ import (
 
 	"gioui.org/layout"
 
-	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 )
 
 // jobTitle is the window title for job i, e.g. "PAUSED: (2%) Copying".
-func jobTitle(i job.Info) string { return jobSummary(i) + " – DuxNav" }
+func jobTitle(i job.Info) string {
+	//i18n:skip the name of the program
+	return jobSummary(i) + " – DuxNav"
+}
 
 // jobSummary says what job i does and how far it is, e.g. "PAUSED: (2%) Copying".
 func jobSummary(i job.Info) string {
-	prefix := ""
+	what, percent := jobGerund(i), int(100*i.Progress())
 	switch {
 	case failed(i):
-		return "ERRORS: " + jobGerund(i)
+		return i18n.Tf("ERRORS: %s", what)
 	case i.Cancelling:
-		prefix = "CANCELLING: "
+		return i18n.Tf("CANCELLING: (%d%%) %s", percent, what)
 	case i.Conflict != nil || i.Failure != nil:
-		prefix = "QUESTION: "
+		return i18n.Tf("QUESTION: (%d%%) %s", percent, what)
 	case i.Paused:
-		prefix = "PAUSED: "
+		return i18n.Tf("PAUSED: (%d%%) %s", percent, what)
 	case i.State == job.Waiting:
-		prefix = "QUEUED: "
+		return i18n.Tf("QUEUED: (%d%%) %s", percent, what)
 	}
-	return fmt.Sprintf("%s(%d%%) %s", prefix, int(100*i.Progress()), jobGerund(i))
+	return i18n.Tf("percent\x04(%d%%) %s", percent, what) // some languages have a space before %
 }
 
 // jobGerund names what job i does, marked if it runs elevated.
 func jobGerund(i job.Info) string {
 	if i.Elevated {
-		return kindGerund(i.Spec.Kind) + " (admin)"
+		return i18n.Tf("%s (admin)", specGerund(i.Spec))
 	}
-	return kindGerund(i.Spec.Kind)
+	return specGerund(i.Spec)
 }
 
-func kindGerund(k job.Kind) string {
-	switch k {
+// specGerund names what a job s does while it does it, or what it creates
+// (jobKindName).
+func specGerund(s job.Spec) string {
+	switch s.Kind {
 	case job.Copy:
-		return "Copying"
+		return i18n.T("Copying")
 	case job.Move:
-		return "Moving"
+		return i18n.T("Moving")
 	case job.Delete:
-		return "Deleting"
+		return i18n.T("Deleting")
 	case job.Recycle:
-		return "Recycling"
+		return i18n.T("Recycling")
 	case job.Undo:
-		return "Undoing"
+		return i18n.T("Undoing")
 	case job.Restore:
-		return "Restoring"
+		return i18n.T("Restoring")
 	case job.BulkRename:
-		return "Renaming"
+		return i18n.T("Renaming")
 	case job.Grant:
-		return "Granting access"
+		return i18n.T("Granting access")
 	}
-	return k.String()
+	return jobKindName(s)
 }
 
 // jobFromTo describes the sources and the target of s; to is empty for
 // jobs without a target.
 func jobFromTo(s job.Spec) (from, to string) {
-	switch len(s.Sources) {
-	case 0:
-	case 1:
-		if s.Bin { // the $R names mean nothing to the user
-			from = "1 item in " + app.RecycleBinLabel
-		} else {
-			from = s.Sources[0]
-		}
+	switch n := len(s.Sources); {
+	case n == 0:
+	case s.Bin: // the $R names mean nothing to the user
+		from = i18n.N(n, "%d item in Recycle Bin", "%d items in Recycle Bin", n)
+	case n == 1:
+		from = s.Sources[0]
 	default:
-		if s.Bin {
-			from = fmt.Sprintf("%d items in %s", len(s.Sources), app.RecycleBinLabel)
-		} else {
-			from = fmt.Sprintf("%d items in %s", len(s.Sources), filepath.Dir(s.Sources[0]))
-		}
+		from = i18n.N(n, "%d item in %s", "%d items in %s", n, filepath.Dir(s.Sources[0]))
 	}
 	if changesAccess(s) {
 		return from, "" // the folder itself
@@ -92,20 +91,18 @@ func jobFromTo(s job.Spec) (from, to string) {
 // jobCount is the size of a queued job, e.g. "1 file (name)", "3 items";
 // without the $R name of a recycle bin item.
 func jobCount(s job.Spec) string {
-	switch {
-	case len(s.Sources) == 1 && s.Bin:
-		return "1 item"
-	case len(s.Sources) == 1:
-		return "1 item (" + filepath.Base(s.Sources[0]) + ")"
+	n := len(s.Sources)
+	if n == 1 && !s.Bin {
+		return i18n.Tf("1 item (%s)", filepath.Base(s.Sources[0]))
 	}
-	return fmt.Sprintf("%d items", len(s.Sources))
+	return i18n.N(n, "%d item", "%d items", n)
 }
 
 // queueCount is jobCount for a row of the Queue page, which also says that
 // the job is paused.
 func queueCount(i job.Info) string {
 	if i.Paused {
-		return jobCount(i.Spec) + " · Paused"
+		return i18n.Tf("%s · Paused", jobCount(i.Spec))
 	}
 	return jobCount(i.Spec)
 }
@@ -113,9 +110,9 @@ func queueCount(i job.Info) string {
 // jobItems is the counter left of the overall bar, e.g. "3 / 40 items".
 func jobItems(i job.Info) string {
 	if i.Scanning {
-		return fmt.Sprintf("%d / %d items…", i.FilesDone, i.Files)
+		return i18n.N(int(i.Files), "%d / %d item…", "%d / %d items…", i.FilesDone, i.Files)
 	}
-	return fmt.Sprintf("%d / %d items", i.FilesDone, i.Files)
+	return i18n.N(int(i.Files), "%d / %d item", "%d / %d items", i.FilesDone, i.Files)
 }
 
 // jobTimes is "00:31 elapsed   05:56 remaining" (parts left out while
@@ -123,10 +120,10 @@ func jobItems(i job.Info) string {
 func jobTimes(i job.Info, now time.Time) string {
 	var parts []string
 	if !i.Running.IsZero() {
-		parts = append(parts, formatClock(jobEnd(i, now).Sub(i.Running))+" elapsed")
+		parts = append(parts, i18n.Tf("%s elapsed", formatClock(jobEnd(i, now).Sub(i.Running))))
 	}
 	if d, ok := jobETA(i); ok && !i.Scanning && !i.DriveBusy && !i.Cancelling {
-		parts = append(parts, formatClock(d)+" remaining")
+		parts = append(parts, i18n.Tf("%s remaining", formatClock(d)))
 	}
 	return strings.Join(parts, "     ")
 }
@@ -141,34 +138,32 @@ func jobEnd(i job.Info, now time.Time) time.Time {
 
 // jobStateLine says what the job waits for, if anything, or how it ended.
 func jobStateLine(i job.Info) string {
+	errs := len(i.Errors)
 	switch {
-	case i.State.Finished() && len(i.Errors) == 0:
-		return strings.ToUpper(i.State.String()[:1]) + i.State.String()[1:]
+	case i.State == job.Cancelled && errs == 0:
+		return i18n.T("Cancelled")
+	case i.State == job.Cancelled:
+		return i18n.N(errs, "Cancelled · %d error", "Cancelled · %d errors", errs)
+	case i.State.Finished() && errs == 0:
+		return i18n.T("Done")
 	case i.State.Finished():
-		errs := "1 error"
-		if len(i.Errors) != 1 {
-			errs = fmt.Sprintf("%d errors", len(i.Errors))
-		}
-		if i.State == job.Cancelled {
-			return "Cancelled · " + errs
-		}
-		return "Finished with " + errs
+		return i18n.N(errs, "Finished with %d error", "Finished with %d errors", errs)
 	case i.Cancelling:
-		return "Cancelling…"
+		return i18n.T("Cancelling…")
 	case i.Conflict != nil || i.Failure != nil:
-		return "Waiting for your answer"
+		return i18n.T("Waiting for your answer")
 	case i.Paused:
-		return "Paused"
+		return i18n.T("Paused")
 	case i.State == job.Waiting && i.Lane != "":
-		return "Queued behind another job on the target drive"
+		return i18n.T("Queued behind another job on the target drive")
 	case i.State == job.Waiting:
-		return "Queued"
+		return i18n.T("Queued")
 	case i.Scanning:
-		return "Counting files…"
+		return i18n.T("Counting files…")
 	case i.DriveBusy:
-		return "Waiting for a drive another job is using"
+		return i18n.T("Waiting for a drive another job is using")
 	case i.SystemBusy:
-		return "Waiting for Windows…"
+		return i18n.T("Waiting for Windows…")
 	}
 	return "" // the rate is in the graph
 }
@@ -182,9 +177,14 @@ func formatClock(d time.Duration) string {
 	return fmt.Sprintf("%02d:%02d", s/60, s%60)
 }
 
-// jobLabelWidth is the width of the label column ("From:", "Recycle:").
-func jobLabelWidth(gtx layout.Context, th *theme.Theme) int {
-	return th.TextWidth(gtx, "Recycle:")
+// textsWidth is the width of the widest of texts, e.g. of the labels in one
+// column.
+func textsWidth(gtx layout.Context, th *theme.Theme, texts ...string) int {
+	w := 0
+	for _, s := range texts {
+		w = max(w, th.TextWidth(gtx, s))
+	}
+	return w
 }
 
 // canSkip reports whether Skip applies to job i: a copy or move with a
@@ -200,18 +200,19 @@ func canRetry(i job.Info) bool {
 	return i.State.Finished() && slices.ContainsFunc(i.Errors, func(e job.Error) bool { return e.Redo != nil })
 }
 
+// errorLine is the message of e in the error list.
+func errorLine(e job.Error) string { return i18n.ErrText(e.Reason()) + errorNote(e) }
+
 // errorNote is the addition to the message of e in the error list: whether
 // it was skipped after asking and whether Retry failed leaves it out.
 func errorNote(e job.Error) string {
-	var notes []string
-	if e.Asked {
-		notes = append(notes, "skipped")
+	switch {
+	case e.Asked && e.Redo == nil:
+		return " " + i18n.T("(skipped, cannot retry)")
+	case e.Asked:
+		return " " + i18n.T("(skipped)")
+	case e.Redo == nil:
+		return " " + i18n.T("(cannot retry)")
 	}
-	if e.Redo == nil {
-		notes = append(notes, "cannot retry")
-	}
-	if len(notes) == 0 {
-		return ""
-	}
-	return " (" + strings.Join(notes, ", ") + ")"
+	return ""
 }

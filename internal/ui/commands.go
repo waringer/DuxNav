@@ -14,6 +14,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -120,6 +121,10 @@ type errNoAnswer time.Duration
 
 func (e errNoAnswer) Error() string {
 	return fmt.Sprintf("no answer after %v", time.Duration(e).Round(time.Second))
+}
+
+func (e errNoAnswer) ErrText() string {
+	return i18n.Tf("no answer after %v", time.Duration(e).Round(time.Second))
 }
 
 // later runs check off the UI thread, which never touches the file system
@@ -295,7 +300,7 @@ func (u *Window) commandDisabled(x cmdTarget, line string) bool {
 }
 
 // errNoOther is returned by commands that need both listers.
-var errNoOther = errors.New("no other lister")
+var errNoOther = i18n.Errorf("no other lister")
 
 // one returns the single one of names that a has, or an error naming them
 // all if a has none or several.

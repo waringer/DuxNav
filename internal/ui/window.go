@@ -22,6 +22,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/diag/startup"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/icons"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/autostart"
@@ -227,7 +228,7 @@ type Window struct {
 	// could not be read, settingsLocked says so then. settingsPath is the
 	// file, "" if the directory is unknown.
 	settingsDoc    map[string]any
-	settingsLocked string
+	settingsLocked error
 	settingsPath   string
 	setPanel       setPanel
 	renamePanel    renamePanel
@@ -326,35 +327,35 @@ func New(invalidate func(), setTitle func(string)) *Window {
 	u.saver.file = sessionFile
 	u.groupsSaver.file = tabGroupsFile
 	u.groupsSaver.failed = func(err error) {
-		u.post(func() { u.showError("Tab groups", "The tab groups could not be saved:\n"+err.Error()) })
+		u.post(func() { u.showError(i18n.T("Tab groups"), i18n.Tf("The tab groups could not be saved:\n%v", err)) })
 	}
 	u.presetsSaver.file = presetsFile
 	u.presetsSaver.failed = func(err error) {
-		u.post(func() { u.showError("Presets", presetsFile+" could not be saved:\n"+err.Error()) })
+		u.post(func() { u.showError(i18n.T("Presets"), notSaved(presetsFile, err)) })
 	}
 	u.renamePresetsSaver.file = renamePresetsFile
 	u.renamePresetsSaver.failed = func(err error) {
-		u.post(func() { u.showError("Rename presets", renamePresetsFile+" could not be saved:\n"+err.Error()) })
+		u.post(func() { u.showError(i18n.T("Rename presets"), notSaved(renamePresetsFile, err)) })
 	}
 	u.filterPresetsSaver.file = filterPresetsFile
 	u.filterPresetsSaver.failed = func(err error) {
-		u.post(func() { u.showError("Filters", filterPresetsFile+" could not be saved:\n"+err.Error()) })
+		u.post(func() { u.showError(i18n.T("Filters"), notSaved(filterPresetsFile, err)) })
 	}
 	u.keymapSaver.file = keymapFile
 	u.keymapSaver.failed = func(err error) {
-		u.post(func() { u.showError("Keys", keymapFile+" could not be saved:\n"+err.Error()) })
+		u.post(func() { u.showError(i18n.T("Keys"), notSaved(keymapFile, err)) })
 	}
 	u.toolbarsSaver.file = toolbarsFile
 	u.toolbarsSaver.failed = func(err error) {
-		u.post(func() { u.showError("Toolbars", toolbarsFile+" could not be saved:\n"+err.Error()) })
+		u.post(func() { u.showError(i18n.T("Toolbars"), notSaved(toolbarsFile, err)) })
 	}
 	u.ctxMenuSaver.file = contextMenuFile
 	u.ctxMenuSaver.failed = func(err error) {
-		u.post(func() { u.showError("Context menu", contextMenuFile+" could not be saved:\n"+err.Error()) })
+		u.post(func() { u.showError(i18n.T("Context menu"), notSaved(contextMenuFile, err)) })
 	}
 	u.settingsSaver.file = app.SettingsFile
 	u.settingsSaver.failed = func(err error) {
-		u.post(func() { u.showError("Settings", app.SettingsFile+" could not be saved:\n"+err.Error()) })
+		u.post(func() { u.showError(i18n.T("Settings"), notSaved(app.SettingsFile, err)) })
 	}
 	u.initTree()
 	u.iconPanel.init()
@@ -435,6 +436,7 @@ func Run(w *gioapp.Window, paths []string, home string, since Since, remote <-ch
 	u.Start(paths, home)
 	u.reportRestored(since.Restored)
 	go writeSchemas() // for editors of the configuration (schema.go)
+	go writeLangTemplate()
 	if remote != nil {
 		go func() {
 			for paths := range remote {
@@ -470,6 +472,7 @@ func Run(w *gioapp.Window, paths []string, home string, since Since, remote <-ch
 	defer u.watchSystemTheme()()
 	defer u.watchBin()()
 	defer u.watchThemes()()
+	defer u.watchLang()()
 	defer func() { u.tree.model.Close() }()
 	defer u.saveSession()
 	defer u.upd.close()
@@ -703,12 +706,14 @@ func (u *Window) trackPointer(gtx layout.Context) {
 }
 
 func (u *Window) updateTitle() {
-	t := "DuxNav – " + widget.RootLabel
+	//i18n:skip the name of the program
+	const name = "DuxNav – "
+	t := name + i18n.T(widget.RootLabel)
 	switch p := u.lister().Path; {
 	case app.IsSearch(p):
-		t = "DuxNav – " + app.SearchTitle(p)
+		t = name + app.SearchTitle(p)
 	case p != app.ThisPC:
-		t = "DuxNav – " + tabLabelFull(p)
+		t = name + tabLabelFull(p)
 	}
 	if t != u.title {
 		u.title = t

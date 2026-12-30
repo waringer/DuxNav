@@ -36,20 +36,20 @@ func (f *fakeVolumes) drives() []platform.Drive {
 	}
 }
 
+// read takes the answer together with the count: a value set after count has
+// seen the read belongs to the next one.
 func (f *fakeVolumes) read(root string) (uint64, uint64, error) {
 	f.mu.Lock()
 	f.reads[root]++
-	hang := f.hang[root]
+	free, fail, hang := f.free[root], f.fail[root], f.hang[root]
 	f.mu.Unlock()
 	if hang != nil {
 		<-hang
 	}
-	f.mu.Lock()
-	defer f.mu.Unlock()
-	if f.fail[root] {
+	if fail {
 		return 0, 0, errors.New("no answer")
 	}
-	return f.free[root], 5000, nil
+	return free, 5000, nil
 }
 
 func (f *fakeVolumes) set(root string, free uint64) {

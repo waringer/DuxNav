@@ -126,7 +126,8 @@ func (g *RadioGroup) Update(gtx layout.Context, n int, off bool) bool {
 
 // Layout draws the options, one per row (side by side if Horizontal), as
 // wide as the constraints; the chosen one is framed while the group has
-// the focus.
+// the focus. The mark and the label of an option take clicks, not the space
+// right of them.
 func (g *RadioGroup) Layout(gtx layout.Context, th *theme.Theme, labels []string, off bool) layout.Dimensions {
 	rowH := gtx.Dp(th.RowHeight)
 	w := gtx.Constraints.Max.X
@@ -135,11 +136,14 @@ func (g *RadioGroup) Layout(gtx layout.Context, th *theme.Theme, labels []string
 	if off {
 		fg = th.FgOff
 	}
-	x := 0
+	x := 0      // the right end of the last option, if Horizontal
+	widest := 0 // of the options, if not
 	for i, l := range labels {
-		r := image.Rect(0, i*rowH, w, (i+1)*rowH)
+		tw := th.TextWidth(gtx, l)
+		r := image.Rect(0, i*rowH, min(rowH+tw+2*gtx.Dp(th.Pad), w), (i+1)*rowH)
+		widest = max(widest, r.Dx())
 		if g.Horizontal {
-			lw := rowH + th.TextWidth(gtx, l) + 3*gtx.Dp(th.Pad)
+			lw := rowH + tw + 3*gtx.Dp(th.Pad)
 			r = image.Rect(x, 0, x+lw, rowH)
 			x += lw
 		}
@@ -152,19 +156,29 @@ func (g *RadioGroup) Layout(gtx layout.Context, th *theme.Theme, labels []string
 		th.Text(lg, l, text.Start, fg)
 		lo.Pop()
 		if i == g.Value && g.focused {
-			lw := min(th.TextWidth(gtx, l)+2*gtx.Dp(th.Pad), max(r.Dx()-rowH, 0))
+			lw := min(tw+2*gtx.Dp(th.Pad), max(r.Dx()-rowH, 0))
 			fo := op.Offset(image.Pt(rowH, 0)).Push(gtx.Ops)
 			theme.Frame(gtx, th.Cursor, image.Pt(lw, rowH), gtx.Dp(1))
 			fo.Pop()
 		}
 		st.Pop()
 	}
-	size := image.Pt(w, len(labels)*rowH)
 	if g.Horizontal {
-		size = image.Pt(min(x, w), rowH)
+		size := image.Pt(min(x, w), rowH)
+		g.area(gtx, size, off)
+		return layout.Dimensions{Size: size}
 	}
-	g.area(gtx, size, off)
-	return layout.Dimensions{Size: size}
+	h := len(labels) * rowH
+	defer clip.Rect{Max: image.Pt(widest, h)}.Push(gtx.Ops).Pop()
+	event.Op(gtx.Ops, &g.choice)
+	if !off {
+		for _, r := range g.rows { // no hand right of a shorter option
+			st := clip.Rect(r).Push(gtx.Ops)
+			pointer.CursorPointer.Add(gtx.Ops)
+			st.Pop()
+		}
+	}
+	return layout.Dimensions{Size: image.Pt(w, h)}
 }
 
 // PageList is the list of the pages of a panel, one chosen (Value). While

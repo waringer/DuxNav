@@ -7,7 +7,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -20,6 +19,7 @@ import (
 	"time"
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // DownloadTimeout bounds one download of a release.
@@ -51,10 +51,10 @@ var AllowHTTP bool
 
 // ErrNoDownload is returned for a release without a ZIP for this system or
 // without SumsName.
-var ErrNoDownload = errors.New("this release has no download for this system")
+var ErrNoDownload = i18n.Errorf("this release has no download for this system")
 
 // ErrDamaged is returned when a file does not match its SHA256.
-var ErrDamaged = errors.New("the download is damaged (SHA256 does not match)")
+var ErrDamaged = i18n.Errorf("the download is damaged (SHA256 does not match)")
 
 // AssetName is the name of the ZIP of release tag for this system.
 func AssetName(tag string) string {
@@ -65,7 +65,7 @@ func AssetName(tag string) string {
 // another host).
 var client = &http.Client{CheckRedirect: func(req *http.Request, via []*http.Request) error {
 	if len(via) >= 10 {
-		return errors.New("too many redirects")
+		return i18n.Errorf("too many redirects")
 	}
 	return checkURL(req.URL)
 }}
@@ -75,7 +75,7 @@ func checkURL(u *url.URL) error {
 	if u.Scheme == "https" || AllowHTTP && u.Scheme == "http" {
 		return nil
 	}
-	return fmt.Errorf("refused to load %s: not https", u.Redacted())
+	return i18n.Errorf("refused to load %s: not https", u.Redacted())
 }
 
 // open starts the download of raw; the caller closes the body.
@@ -94,11 +94,11 @@ func open(ctx context.Context, raw, agent string) (*http.Response, error) {
 	req.Header.Set("User-Agent", "DuxNav/"+agent)
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, err
+		return nil, failed(raw, err)
 	}
 	if resp.StatusCode != http.StatusOK {
 		resp.Body.Close()
-		return nil, fmt.Errorf("GitHub answered %s", resp.Status)
+		return nil, i18n.Errorf("GitHub answered %s", resp.Status)
 	}
 	return resp, nil
 }
@@ -114,7 +114,7 @@ func sumFor(list []byte, name string) (string, error) {
 			}
 		}
 	}
-	return "", fmt.Errorf("%s has no line for %s", SumsName, name)
+	return "", i18n.Errorf("%s has no line for %s", SumsName, name)
 }
 
 // Download loads the ZIP of r for this system into dir, checks it against
@@ -141,10 +141,10 @@ func Download(ctx context.Context, r Release, dir, exe, from string, unverified 
 	list, err := io.ReadAll(io.LimitReader(resp.Body, maxSums+1))
 	resp.Body.Close()
 	if err != nil {
-		return Stage{}, err
+		return Stage{}, failed(sumsURL, err)
 	}
 	if int64(len(list)) > maxSums {
-		return Stage{}, fmt.Errorf("%s is too large", SumsName)
+		return Stage{}, i18n.Errorf("%s is too large", SumsName)
 	}
 	want, err := sumFor(list, name)
 	if err != nil {
@@ -204,7 +204,7 @@ func fetch(ctx context.Context, raw, agent, path, want string, progress func(don
 	}
 	defer resp.Body.Close()
 	if resp.ContentLength > maxZip {
-		return fmt.Errorf("the download is too large (%d bytes)", resp.ContentLength)
+		return i18n.Errorf("the download is too large (%d bytes)", resp.ContentLength)
 	}
 	f, err := os.Create(path)
 	if err != nil {
@@ -213,6 +213,7 @@ func fetch(ctx context.Context, raw, agent, path, want string, progress func(don
 	h := sha256.New()
 	pw := &progressWriter{total: resp.ContentLength, report: progress}
 	n, err := io.Copy(io.MultiWriter(f, h, pw), io.LimitReader(resp.Body, maxZip+1))
+	err = failed(raw, err) // an error of the file has its own text
 	if cerr := f.Close(); err == nil {
 		err = cerr
 	}
@@ -220,7 +221,7 @@ func fetch(ctx context.Context, raw, agent, path, want string, progress func(don
 		return err
 	}
 	if n > maxZip {
-		return fmt.Errorf("the download is larger than %d MB", maxZip>>20)
+		return i18n.Errorf("the download is larger than %d MB", maxZip>>20)
 	}
 	if hex.EncodeToString(h.Sum(nil)) != want {
 		return ErrDamaged
@@ -248,7 +249,7 @@ func (w *progressWriter) Write(p []byte) (int, error) {
 func unpack(path, dir string) (sum string, names []string, err error) {
 	z, err := zip.OpenReader(path)
 	if err != nil {
-		return "", nil, fmt.Errorf("the download cannot be unpacked: %w", err)
+		return "", nil, i18n.Errorf("the download cannot be unpacked: %w", err)
 	}
 	defer z.Close()
 	known := knownFiles()
@@ -272,7 +273,7 @@ func unpack(path, dir string) (sum string, names []string, err error) {
 		names = append(names, name)
 	}
 	if sum == "" {
-		return "", nil, fmt.Errorf("the download has no %s", ExeName)
+		return "", nil, i18n.Errorf("the download has no %s", ExeName)
 	}
 	return sum, names, nil
 }
@@ -280,7 +281,7 @@ func unpack(path, dir string) (sum string, names []string, err error) {
 // unpackFile writes f to path and returns its SHA256.
 func unpackFile(f *zip.File, path string) (string, error) {
 	if f.UncompressedSize64 > uint64(maxEntry) {
-		return "", fmt.Errorf("%s in the download is too large", f.Name)
+		return "", i18n.Errorf("%s in the download is too large", f.Name)
 	}
 	rc, err := f.Open()
 	if err != nil {
@@ -297,7 +298,7 @@ func unpackFile(f *zip.File, path string) (string, error) {
 		err = cerr
 	}
 	if err == nil && n > maxEntry {
-		err = fmt.Errorf("%s in the download is too large", f.Name)
+		err = i18n.Errorf("%s in the download is too large", f.Name)
 	}
 	if err != nil {
 		return "", err

@@ -1,0 +1,403 @@
+== page Tree
+
+Einstellungen
+DIR\settings.json
+Suchen:
+Lister
+Tabs
+Baum
+Jobs
+Darstellung
+Diagnose
+Updates
+System
+Backup
+Tastatur
+Maus
+Toolbars
+Kontextmenü
+Favoriten
+Dem Lister folgen
+Der Baum klappt den Weg zum Ordner des aktiven Listers auf und setzt seinen Cursor dorthin.
+Versteckte Ordner anzeigen
+Ordner mit dem Attribut „Versteckt“. „Systemordner anzeigen“ richtet sich danach, bis du es selbst umschaltest.
+Systemordner anzeigen
+Ordner mit dem Attribut „System“.
+Papierkorb
+Wo der Papierkorb im Ordnerbaum steht. Go RECYCLEBIN und das Pfadfeld öffnen ihn in jedem Fall.
+Unter „Benutzerordner“
+Unter „Dieser PC“, nach den Laufwerken
+Nicht angezeigt
+Gruppen
+Reihenfolge und Sichtbarkeit der Gruppen im Baum. Alt+↑ ↓ verschieben die aktuelle.
+Favoriten
+Benutzerordner
+Dieser PC
+Netzwerk
+Benutzerordner
+Reihenfolge und Sichtbarkeit der Benutzerordner. Alt+↑ ↓ verschieben den aktuellen.
+Desktop
+Dokumente
+Downloads
+Bilder
+Musik
+Videos
+Persönlicher Ordner
+Nach oben
+Nach unten
+Nach oben
+Nach unten
+
+== title of a page of keys
+
+DIR\keymap.json (noch nicht angelegt)
+
+== no hit
+
+Einstellungen
+DIR\settings.json
+Suchen:
+0
+Lister
+Tabs
+Baum
+Jobs
+Darstellung
+Diagnose
+Updates
+System
+Backup
+Tastatur
+Maus
+Toolbars
+Kontextmenü
+Favoriten
+Keine Einstellung passt.
+
+== warning
+
+Sicherheitsrisiko
+
+== links
+
+Seite öffnen
+1 Taste anzeigen
+2 Tasten anzeigen
+30 Tasten anzeigen
+Seite öffnen
+1 Mausaktion anzeigen
+2 Mausaktionen anzeigen
+30 Mausaktionen anzeigen
+Seite öffnen
+1 Toolbar-Eintrag anzeigen
+2 Toolbar-Einträge anzeigen
+30 Toolbar-Einträge anzeigen
+Seite öffnen
+1 Kontextmenü-Eintrag anzeigen
+2 Kontextmenü-Einträge anzeigen
+30 Kontextmenü-Einträge anzeigen
+Seite öffnen
+1 Favorit anzeigen
+2 Favoriten anzeigen
+30 Favoriten anzeigen
+
+== themes
+
+System
+Dunkel
+Hell
+My theme (themes/mine/theme.json)
+gone (settings.json, fehlt)
+
+== fonts
+
+Systemstandard (SYSTEMFONT)
+Go (eingebaut)
+Consolas
+NoSuchFont (nicht installiert)
+
+== languages
+
+Systemsprache (SYSTEM)
+Neutral (Unicode-Reihenfolge) (und)
+Afar (aa)
+Afrikaans (af)
+Albanisch (sq)
+Amerikanisches Englisch (en-US)
+Amerikanisches Englisch, POSIX (en-US-u-va-posix)
+Arabisch (ar)
+Armenisch (hy)
+Aserbaidschanisch (az)
+Assamesisch (as)
+Bengalisch (bn)
+Birmanisch (my)
+Bosnisch (bs)
+Bosnisch (Kyrillisch) (bs-Cyrl)
+Bulgarisch (bg)
+Chinesisch (traditionell) (zh-Hant)
+Chinesisch (traditionell), Pinyin (zh-Hant-u-co-pinyin)
+Chinesisch (zh)
+Chinesisch, Strichfolge (zh-u-co-stroke)
+Dänisch (da)
+Deutsch (de)
+Deutsch, Telefonbuch (de-u-co-phonebk)
+Dzongkha (dz)
+Englisch (en)
+Esperanto (eo)
+Estnisch (et)
+Ewe (ee)
+Färöisch (fo)
+Filipino (fil)
+Finnisch (fi)
+Finnisch, Standard (fi-u-co-standard)
+Französisch (fr)
+Griechisch (el)
+Grönländisch (kl)
+Gujarati (gu)
+Haussa (ha)
+Hawaiisch (haw)
+Hebräisch (he)
+Hindi (hi)
+Igbo (ig)
+Isländisch (is)
+Japanisch (ja)
+Kanadisches Französisch (fr-CA)
+Kannada (kn)
+Kasachisch (kk)
+Katalanisch (ca)
+Khmer (km)
+Konkani (kok)
+Koreanisch (ko)
+Kroatisch (hr)
+Lettisch (lv)
+Lingala (ln)
+Lingala, phonetisch (ln-u-co-phonetic)
+Litauisch (lt)
+Malayalam (ml)
+Maltesisch (mt)
+Marathi (mr)
+Mazedonisch (mk)
+Nord-Sotho (nso)
+Nordsamisch (se)
+Norwegisch Bokmål (nb)
+Norwegisch Nynorsk (nn)
+Oriya (or)
+Oromo (om)
+Paschtu (ps)
+Persisch (Afghanistan) (fa-AF)
+Persisch (fa)
+Polnisch (pl)
+Punjabi (pa)
+Rumänisch (ro)
+Russisch (ru)
+Saho (ssy)
+Schwedisch (sv)
+Schwedisch, Standard (sv-u-co-standard)
+Serbisch (sr)
+Serbo-Kroatisch (sr-Latn)
+Singhalesisch (si)
+Slowakisch (sk)
+Slowenisch (sl)
+Spanisch (es)
+Tamil (ta)
+Telugu (te)
+Thailändisch (th)
+Tongaisch (to)
+Tschechisch (cs)
+Tswana (tn)
+Türkisch (tr)
+Ukrainisch (uk)
+Ungarisch (hu)
+Urdu (ur)
+Vietnamesisch (vi)
+Walisisch (cy)
+Walliserdeutsch (wae)
+Weißrussisch (be)
+Yoruba (yo)
+sv-FI (settings.json)
+
+== no language
+
+zz-nothing (settings.json, unbekannt: Die Systemsprache wird verwendet)
+
+== server of the environment
+
+DUXNAV_PPROF=127.0.0.1:1 ist gesetzt und hat Vorrang vor diesen Einstellungen.
+false
+
+== no server
+
+Läuft nicht.
+false
+
+== server
+
+Läuft unter http://127.0.0.1:1/debug/pprof/
+false
+
+== server failed
+
+Läuft nicht: why
+true
+
+== cache
+
+In Verwendung: DIR\cache\thumbs
+false
+
+== usage
+
+0 B von 512,0 MB belegt.
+false
+
+== cache opening
+
+Cache wird geöffnet…
+false
+
+== cache clearing
+
+Wird geleert…
+false
+
+== cache failed
+
+Nicht auf dem Datenträger gespeichert: why
+true
+
+== no cache
+
+Kein Cache auf dem Datenträger.
+false
+
+== autostart unread
+
+Registrierung wird gelesen…
+false
+
+== autostart unreadable
+
+Registrierung kann nicht gelesen werden: why
+true
+
+== autostart disabled
+
+Im Task-Manager deaktiviert (C:\in\a.exe); zum Aktivieren wieder einschalten.
+true
+
+== autostart on
+
+Startet C:\in\a.exe.
+false
+
+== autostart off
+
+
+false
+
+== explorer unread
+
+Registrierung wird gelesen…
+false
+
+== explorer unreadable
+
+Registrierung kann nicht gelesen werden: why
+true
+
+== explorer partly
+
+Nur teilweise registriert; zum Reparieren einschalten.
+true
+
+== explorer partly with a program
+
+Nur teilweise registriert (C:\in\a.exe); zum Reparieren einschalten.
+true
+
+== explorer hooked
+
+Registriert für C:\in\a.exe. Ein anderes Programm klinkt sich in den Explorer ein und behält womöglich Win+E: C:\a, C:\in.
+true
+
+== explorer on
+
+Registriert für C:\in\a.exe.
+false
+
+== explorer off
+
+
+false
+
+== folder for backups
+
+In Verwendung: DIR\backups
+false
+
+== backup
+
+Nicht verschlüsselt: Pfade, Favoriten und offene Tabs sind darin lesbar.
+false
+
+== autostart fails true
+DuxNav kann nicht mit Windows gestartet werden
+why
+<*OK>
+== explorer fails true
+Der Explorer kann nicht ersetzt werden
+why
+<*OK>
+== autostart fails false
+Der Start mit Windows kann nicht ausgeschaltet werden
+why
+<*OK>
+== explorer fails false
+Ordner können nicht an den Explorer zurückgegeben werden
+why
+<*OK>
+== start check both
+Ersatz für den Explorer
+Ordner und Win+E öffnen sich in C:\in\a.exe, und Windows startet dieses Programm bei der Anmeldung.
+Stattdessen diese Kopie (OWN) verwenden?
+<*Diese Kopie verwenden><Beibehalten>
+== start check both differ
+Ersatz für den Explorer
+Ordner und Win+E öffnen sich in C:\in\a.exe.
+Windows startet C:\a bei der Anmeldung.
+Stattdessen diese Kopie (OWN) verwenden?
+<*Diese Kopie verwenden><Beibehalten>
+== start check explorer
+Ersatz für den Explorer
+Ordner und Win+E öffnen sich in C:\in\a.exe.
+Stattdessen diese Kopie (OWN) verwenden?
+<*Diese Kopie verwenden><Beibehalten>
+== start check autostart
+Mit Windows starten
+Windows startet C:\a bei der Anmeldung.
+Stattdessen diese Kopie (OWN) verwenden?
+<*Diese Kopie verwenden><Beibehalten>
+== cache not kept
+Cache der Miniaturansichten
+Die Miniaturansichten können nicht auf dem Datenträger gespeichert werden:
+why
+
+Sie werden jedes Mal neu erzeugt, bis in den Einstellungen auf der Seite „Lister“ ein anderer Ordner gewählt ist.
+<*OK>
+== cache not cleared
+Cache der Miniaturansichten
+Der Cache konnte nicht geleert werden:
+why
+<*OK>
+== server cannot listen
+Profiling-Server
+Der Profiling-Server kann 127.0.0.1:1 nicht verwenden:
+why
+
+Wähle in den Einstellungen auf der Seite „Diagnose“ einen anderen Port.
+<*OK>
+== dump
+Goroutine-Dump
+Geschrieben nach:
+DIR\DUMP
+<Im Ordner anzeigen><*OK>

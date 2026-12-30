@@ -1,0 +1,237 @@
+== start, unreadable
+Configuration
+The theme "none" chosen in settings.json has no file themes/none/theme.json.
+The colors of the system's light or dark mode are used.
+
+settings.json: appearance.fontSize: 99 is not between 8 and 32.
+The text has the size 13.
+
+settings.json: appearance.font: "NoSuchFont" is not installed.
+The text uses Segoe UI.
+
+favorites.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+No favorites are shown, and none can be added until it can be read again; the file is left as it is.
+
+tabgroups.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+Saved tab groups cannot be used until it can be read again; the file is left as it is.
+
+presets.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+View presets cannot be used until it can be read again; the file is left as it is.
+
+rename-presets.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+Rename presets cannot be used until it can be read again; the file is left as it is.
+
+filters.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+Named filters cannot be used until it can be read again.
+
+keymap.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+The default keys are used; the file is left as it is.
+
+toolbars.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+The default toolbars are used; the file is left as it is.
+
+contextmenu.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+No own entries are shown; the file is left as it is.
+
+session.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+It was kept as session.json.bad. DuxNav starts with a new session.
+! keymap.json cannot be read: parse: hujson: line 1, column 2: parsing value: unexpected EOF. The default keys are used; editing is off.
+<*OK>
+== start, entries
+Configuration
+keymap.json has errors; these entries are skipped:
+unknown section "nope" (list, tree, keys, menus, mouse)
+tree: json: cannot unmarshal number into Go value of type map[string]*string
+list "Foo+X": unknown modifier "Foo"
+
+toolbars.json has errors; these entries are skipped:
+toolbar "T", button 1 (separator): no command or menu
+unknown field "nope"
+
+contextmenu.json has errors; these entries are skipped:
+entry 1 (separator): a separator has no other fields
+unknown field "nope"
+! Section "tree" of keymap.json is not a list of keys; editing is off.
+<*OK>
+== start, sort language
+Configuration
+settings.json: lister.sortLanguage: language: tag is not well-formed
+Names are sorted by the language of the system.
+<*OK>
+== start, theme file
+Configuration
+themes/mine/theme.json: these entries are left out, the colors of the base theme "dark" and the built-in icons are used instead:
+
+colors.nope: there is no such color
+<*OK>
+== start, theme unreadable
+Configuration
+themes/mine/theme.json cannot be used:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+The colors of the system's light or dark mode are used.
+<*OK>
+== settings.json, unreadable
+Settings
+settings.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+The settings stay as they were; editing in Settings is off until the file can be read again.
+! settings.json cannot be read: parse: hujson: line 1, column 2: parsing value: unexpected EOF. The settings stay as they were; editing is off until the file can be read again.
+<*OK>
+== favorites.json, unreadable
+Favorites
+favorites.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+The favorites stay as they were; changing them is off until the file can be read again.
+<*OK>
+== tabgroups.json, unreadable
+Tab groups
+tabgroups.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+The tab groups stay as they were; saving, renaming and deleting are off until the file can be read again.
+<*OK>
+== presets.json, unreadable
+Presets
+presets.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+The presets stay as they were; saving, renaming and deleting are off until the file can be read again.
+<*OK>
+== rename-presets.json, unreadable
+Rename presets
+rename-presets.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+The rename presets stay as they were; saving, renaming and deleting them are off until the file can be read again.
+<*OK>
+== filters.json, unreadable
+Filters
+filters.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+The named filters stay as they were; saving, renaming and deleting them are off until the file can be read again.
+<*OK>
+== keymap.json, entries
+Keys
+keymap.json has errors; these entries are skipped:
+unknown section "nope" (list, tree, keys, menus, mouse)
+tree: json: cannot unmarshal number into Go value of type map[string]*string
+list "Foo+X": unknown modifier "Foo"
+<*OK>
+== keymap.json, unreadable
+Keys
+keymap.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+The keys stay as they were; editing in Settings is off until the file can be read again.
+! keymap.json cannot be read: parse: hujson: line 1, column 2: parsing value: unexpected EOF. The keys stay as they were; editing is off until the file can be read again.
+<*OK>
+== toolbars.json, entries
+Toolbars
+toolbars.json has errors; these entries are skipped:
+toolbar "T", button 1 (separator): no command or menu
+unknown field "nope"
+<*OK>
+== toolbars.json, unreadable
+Toolbars
+toolbars.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+The toolbars stay as they were; editing in Settings is off until the file can be read again.
+<*OK>
+== contextmenu.json, entries
+Context menu
+contextmenu.json has errors; these entries are skipped:
+entry 1 (separator): a separator has no other fields
+unknown field "nope"
+<*OK>
+== contextmenu.json, unreadable
+Context menu
+contextmenu.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+The own entries stay as they were until the file can be read again.
+<*OK>
+== theme gone
+Theme
+The theme "none" chosen in settings.json has no file themes/none/theme.json.
+The colors stay as they were.
+<*OK>
+== font gone
+Settings
+settings.json: appearance.font: "NoSuchFont" is not installed.
+The text uses Segoe UI.
+<*OK>
+== font size
+Settings
+settings.json: appearance.fontSize: 99 is not between 8 and 32.
+The text has the size 13.
+<*OK>
+== context menu waited
+Context menu
+contextmenu.json cannot be read:
+parse: hujson: line 1, column 2: parsing value: unexpected EOF
+The own entries stay as they were until the file can be read again.
+<*OK>
+== toolbars changed
+Toolbars
+toolbars.json was changed outside DuxNav while the toolbars were changed here.
+The change made here replaces it.
+<*OK>
+== context menu changed
+Context menu
+contextmenu.json was changed outside DuxNav while the context menu was changed here.
+The change made here replaces it.
+<*OK>
+== favorites changed
+Favorites
+favorites.json was changed outside DuxNav while the favorites were changed here.
+The change made here replaces it.
+<*OK>
+== not saved 19
+Tab groups
+The tab groups could not be saved:
+why
+<*OK>
+== not saved 20
+Presets
+presets.json could not be saved:
+why
+<*OK>
+== not saved 21
+Rename presets
+rename-presets.json could not be saved:
+why
+<*OK>
+== not saved 22
+Filters
+filters.json could not be saved:
+why
+<*OK>
+== not saved 23
+Keys
+keymap.json could not be saved:
+why
+<*OK>
+== not saved 24
+Toolbars
+toolbars.json could not be saved:
+why
+<*OK>
+== not saved 25
+Context menu
+contextmenu.json could not be saved:
+why
+<*OK>
+== not saved 26
+Settings
+settings.json could not be saved:
+why
+<*OK>
+== not saved 27
+Favorites
+favorites.json could not be saved:
+why
+<*OK>

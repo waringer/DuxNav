@@ -274,11 +274,11 @@ func Decode(data []byte, v any, migrations []Migration) error {
 func decode(data []byte, v any, migrations []Migration) (from int, err error) {
 	std, err := hujson.Standardize(data)
 	if err != nil {
-		return -1, fmt.Errorf("parse: %w", err)
+		return -1, &ParseError{err}
 	}
 	var m map[string]any
 	if err := json.Unmarshal(std, &m); err != nil {
-		return -1, fmt.Errorf("parse: %w", err)
+		return -1, &ParseError{err}
 	}
 	if m == nil { // null
 		return -1, errNotObject
@@ -415,3 +415,12 @@ func Quarantine(name string) (string, error) {
 
 // maxQuarantined is the most copies Quarantine keeps of one file.
 const maxQuarantined = 99
+
+// ParseError is why the JSON of a file cannot be read. It is shown in
+// English in every language, as a whole: the parsers know no other, and
+// translating the end of it alone would mix the two.
+type ParseError struct{ Err error }
+
+func (e *ParseError) Error() string   { return "parse: " + e.Err.Error() }
+func (e *ParseError) ErrText() string { return e.Error() }
+func (e *ParseError) Unwrap() error   { return e.Err }

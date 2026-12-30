@@ -15,6 +15,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/icons"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
@@ -34,7 +35,7 @@ type iconBrowser struct {
 	entries  []app.Folder // ".." first unless dir is This PC
 	cursor   int
 	loading  bool
-	err      string
+	err      error
 	gen      int // listing generation; older results are dropped
 	list     *dwidget.ColumnList
 	focused  bool
@@ -46,7 +47,7 @@ type iconBrowser struct {
 }
 
 func (b *iconBrowser) init() {
-	b.list = dwidget.NewColumnList([]dwidget.Column{{Title: "Name", Width: 200}})
+	b.list = dwidget.NewColumnList([]dwidget.Column{{Width: 200}}) // the title is the folder
 	b.cursor = -1
 }
 
@@ -82,7 +83,7 @@ func (u *Window) toggleIconBrowser() {
 func (u *Window) browseIcons(dir, sel string, follow bool) {
 	p := &u.iconPanel
 	b := &p.browse
-	b.open, b.dir, b.loading, b.err = true, dir, true, ""
+	b.open, b.dir, b.loading, b.err = true, dir, true, nil
 	b.entries, b.cursor = nil, -1
 	b.focusReq = true
 	if follow {
@@ -97,10 +98,7 @@ func (u *Window) browseIcons(dir, sel string, follow bool) {
 			if gen != b.gen {
 				return
 			}
-			b.loading = false
-			if err != nil {
-				b.err = err.Error()
-			}
+			b.loading, b.err = false, err
 			if dir != app.ThisPC {
 				fs = append([]app.Folder{{Name: "..", Path: app.Parent(dir)}}, fs...)
 			}
@@ -281,9 +279,9 @@ func (u *Window) layoutIconBrowse(gtx layout.Context) layout.Dimensions {
 		gtx.Execute(op.InvalidateCmd{})
 	}
 	theme.Frame(gtx, th.Border, size, gtx.Dp(1))
-	msg := b.err
+	msg := i18n.ErrText(b.err)
 	if b.loading {
-		msg = "Loading…"
+		msg = i18n.T("Loading…")
 	}
 	if msg != "" {
 		pad := gtx.Dp(th.Pad)

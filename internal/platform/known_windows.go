@@ -2,14 +2,19 @@
 
 package platform
 
-import "golang.org/x/sys/windows"
+import (
+	"golang.org/x/sys/windows"
+
+	"github.com/waringer/DuxNav/internal/i18n"
+)
 
 // KnownFolders returns the user's standard folders that exist (Desktop,
 // Documents, …) in a fixed order.
 func KnownFolders() []KnownFolder {
 	ids := []struct {
-		key, name string
-		id        *windows.KNOWNFOLDERID
+		key  string
+		name i18n.Msg
+		id   *windows.KNOWNFOLDERID
 	}{
 		{"desktop", "Desktop", windows.FOLDERID_Desktop},
 		{"documents", "Documents", windows.FOLDERID_Documents},
@@ -17,7 +22,7 @@ func KnownFolders() []KnownFolder {
 		{"pictures", "Pictures", windows.FOLDERID_Pictures},
 		{"music", "Music", windows.FOLDERID_Music},
 		{"videos", "Videos", windows.FOLDERID_Videos},
-		{"home", "Home", windows.FOLDERID_Profile},
+		{"home", "place\x04Home", windows.FOLDERID_Profile},
 	}
 	var out []KnownFolder
 	for _, k := range ids {

@@ -48,7 +48,7 @@ func TestDateSteps(t *testing.T) {
 		{"2026-03-31 12:00:00", "2026-02-28 12:00:00", "Last month"},
 		{"2026-03-31 12:00:00", "2026-01-31 12:00:00", "Earlier this year"},
 	} {
-		if got := dateLabels[newDateSteps(at(c.now)).of(at(c.date).Unix())]; got != c.want {
+		if got := dateLabels[newDateSteps(at(c.now)).of(at(c.date).Unix())]; string(got) != c.want {
 			t.Errorf("%s on %s: %s, want %s", c.date, c.now, got, c.want)
 		}
 	}

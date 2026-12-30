@@ -2,12 +2,12 @@ package elevate
 
 import (
 	"errors"
-	"fmt"
 	"io/fs"
 	"path/filepath"
 	"slices"
 	"strings"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
@@ -45,7 +45,7 @@ func newFolders(roots []string, final resolver) *folders {
 func (f *folders) opened(path string) func(real string) error {
 	return func(real string) error {
 		if n, ok := normalize(real); !ok || !inRoots(n, f.real) {
-			return fmt.Errorf("%w: %s leads to %s", ErrOutsideJob, path, real)
+			return i18n.Errorf("%w: %s leads to %s", ErrOutsideJob, path, real)
 		}
 		return nil
 	}
@@ -69,17 +69,17 @@ func (final resolver) real(p string, follow bool) (string, error) {
 			break
 		}
 		if platform.IsForeignJunction(err) {
-			return "", fmt.Errorf("%w: %s", ErrForeignLink, p)
+			return "", i18n.Errorf("%w: %s", ErrForeignLink, p)
 		}
 		if !errors.Is(err, fs.ErrNotExist) {
-			return "", fmt.Errorf("cannot tell where %s leads: %w", p, err)
+			return "", i18n.Errorf("cannot tell where %s leads: %w", p, err)
 		}
 		parent := filepath.Dir(p)
 		if parent == p {
 			break // no such drive here; the call itself will say so
 		}
 		if _, err := winpath.Lstat(p); err == nil {
-			return "", fmt.Errorf("%w: %s is a link to something missing", ErrOutsideJob, p)
+			return "", i18n.Errorf("%w: %s is a link to something missing", ErrOutsideJob, p)
 		}
 		rest = append(rest, filepath.Base(p))
 		p = parent

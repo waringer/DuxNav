@@ -15,6 +15,7 @@ import (
 	"github.com/waringer/DuxNav/internal/backup"
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 	"github.com/waringer/DuxNav/internal/version"
@@ -44,7 +45,7 @@ var backupDirSetting = settingDef{
 	field:     true,
 	column:    "Folder:",
 	dir:       true,
-	fieldHint: "Enter a folder without control characters, or nothing for the default.",
+	fieldHint: errFolderField,
 	options: func(s *app.Settings) (values, labels []string) {
 		return []string{s.Backup.Dir}, []string{s.Backup.Dir}
 	},
@@ -56,7 +57,7 @@ var backupDirSetting = settingDef{
 		if u.settingsPath == "" {
 			return "", false
 		}
-		return "In use: " + backupDirOf(u.settings.Backup.Dir, filepath.Dir(u.settingsPath)), false
+		return i18n.Tf("In use: %s", backupDirOf(u.settings.Backup.Dir, filepath.Dir(u.settingsPath))), false
 	},
 }
 
@@ -67,7 +68,7 @@ var backupAction = setAction{
 	button: "Back up now", icon: uiicons.MenuSave,
 	line: backupCmd + " SAVE",
 	note: func(*Window) (string, bool) {
-		return "Not encrypted: paths, favorites and open tabs can be read in it.", false
+		return i18n.T("Not encrypted: paths, favorites and open tabs can be read in it."), false
 	},
 }
 
@@ -140,11 +141,11 @@ func runBackup(c *cmdCtx, a command.Args) error {
 		}
 		return func() error {
 			u.readBackups()
-			d := dwidget.Dialog{Title: "Backup", Text: "Written to:\n" + path,
-				Buttons: []string{"Show in folder", "OK"}, Cancel: dumpOK}
+			d := dwidget.Dialog{Title: i18n.T("Backup"), Text: i18n.Tf("Written to:\n%s", path),
+				Buttons: []string{i18n.T("Show in folder"), i18n.T("OK")}, Cancel: dumpOK}
 			u.ask(d, dumpOK, func(r dwidget.DialogResult) {
 				if r.Button == dumpShow {
-					u.showConfigFile(c, path)
+					u.showConfigFile(c.p, path)
 				}
 			})
 			return nil
@@ -163,11 +164,11 @@ func saveBackupTo(base, to string, data []byte, now time.Time) (string, error) {
 		return backup.SaveIn(path, now, "", data)
 	}
 	if !strings.EqualFold(filepath.Ext(path), backup.Ext) {
-		return "", errors.New("TO: " + quoteName(path) + " is neither a folder nor a name ending with " + backup.Ext)
+		return "", i18n.Errorf("TO: %s is neither a folder nor a name ending with %s", quoteName(path), backup.Ext)
 	}
 	err = backup.SaveAs(path, data)
 	if errors.Is(err, fs.ErrExist) {
-		return "", errors.New("TO: " + quoteName(path) + " exists already; a backup never replaces a file")
+		return "", i18n.Errorf("TO: %s exists already; a backup never replaces a file", quoteName(path))
 	}
 	return path, err
 }
@@ -178,7 +179,7 @@ func saveBackupTo(base, to string, data []byte, now time.Time) (string, error) {
 func writeBackup(session Session, saved func() bool, noteAbsent bool, save func(data []byte, dir string, now time.Time) (string, error)) (string, error) {
 	for end := time.Now().Add(backupSaveWait); !saved(); time.Sleep(10 * time.Millisecond) {
 		if time.Now().After(end) {
-			return "", errors.New("the last changes are still being saved; try again later")
+			return "", i18n.Errorf("the last changes are still being saved; try again later")
 		}
 	}
 	dir, err := config.Dir()
@@ -194,6 +195,7 @@ func writeBackup(session Session, saved func() bool, noteAbsent bool, save func(
 		Dir:    dir,
 		Files:  slices.Sorted(maps.Keys(configWatches)),
 		Themes: themesDir,
+		Langs:  langDir,
 		Extra:  map[string][]byte{sessionFile: append(sess, '\n')},
 
 		NoteAbsent: noteAbsent,

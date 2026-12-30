@@ -1,0 +1,775 @@
+== kind 0
+Kopieren nicht möglich
+: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== kind 1
+Verschieben nicht möglich
+: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== kind 2
+Löschen nicht möglich
+: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== kind 3
+Verschieben in den Papierkorb nicht möglich
+: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== kind 4
+Ordner kann nicht erstellt werden
+: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== kind 5
+Umbenennen nicht möglich
+: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== kind 6
+Datei kann nicht erstellt werden
+: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== kind 7
+Verknüpfung kann nicht erstellt werden
+: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== kind 8
+Rückgängig machen nicht möglich
+: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== kind 9
+Umbenennen nicht möglich
+: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== kind 10
+Wiederherstellen nicht möglich
+: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== kind 11
+Zugriff kann nicht gewährt werden
+: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== link 0
+Verknüpfung kann nicht erstellt werden
+: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== link 1
+Hardlink kann nicht erstellt werden
+: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== link 2
+Symbolischer Link kann nicht erstellt werden
+: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== link 3
+Junction kann nicht erstellt werden
+: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== failure
+Löschen nicht möglich
+C:\a: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip
+Löschen nicht möglich
+C:\a: why
+<*Zurücknehmen>
+== failure elevate
+Löschen nicht möglich
+C:\a: why
+<*Als Admin wiederholen><Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip elevate
+Löschen nicht möglich
+C:\a: why
+<*Als Admin wiederholen><Zurücknehmen>
+== failure retry
+Löschen nicht möglich
+C:\a: why
+<*Wiederholen><Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip retry
+Löschen nicht möglich
+C:\a: why
+<*Wiederholen><Zurücknehmen>
+== failure elevate retry
+Löschen nicht möglich
+C:\a: why
+<Wiederholen><*Als Admin wiederholen><Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip elevate retry
+Löschen nicht möglich
+C:\a: why
+<Wiederholen><*Als Admin wiederholen><Zurücknehmen>
+== failure force
+Löschen nicht möglich
+C:\a: why
+<Trotzdem rückgängig machen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip force
+Löschen nicht möglich
+C:\a: why
+<Trotzdem rückgängig machen><*Zurücknehmen>
+== failure elevate force
+Löschen nicht möglich
+C:\a: why
+<Trotzdem rückgängig machen><Als Admin wiederholen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip elevate force
+Löschen nicht möglich
+C:\a: why
+<Trotzdem rückgängig machen><Als Admin wiederholen><*Zurücknehmen>
+== failure retry force
+Löschen nicht möglich
+C:\a: why
+<Trotzdem rückgängig machen><Wiederholen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip retry force
+Löschen nicht möglich
+C:\a: why
+<Trotzdem rückgängig machen><Wiederholen><*Zurücknehmen>
+== failure elevate retry force
+Löschen nicht möglich
+C:\a: why
+<Trotzdem rückgängig machen><Wiederholen><Als Admin wiederholen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip elevate retry force
+Löschen nicht möglich
+C:\a: why
+<Trotzdem rückgängig machen><Wiederholen><Als Admin wiederholen><*Zurücknehmen>
+== failure delete
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip delete
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><*Zurücknehmen>
+== failure elevate delete
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><*Als Admin wiederholen><Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip elevate delete
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><*Als Admin wiederholen><Zurücknehmen>
+== failure retry delete
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><*Wiederholen><Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip retry delete
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><*Wiederholen><Zurücknehmen>
+== failure elevate retry delete
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Wiederholen><*Als Admin wiederholen><Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip elevate retry delete
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Wiederholen><*Als Admin wiederholen><Zurücknehmen>
+== failure force delete
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Trotzdem rückgängig machen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip force delete
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Trotzdem rückgängig machen><*Zurücknehmen>
+== failure elevate force delete
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Trotzdem rückgängig machen><Als Admin wiederholen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip elevate force delete
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Trotzdem rückgängig machen><Als Admin wiederholen><*Zurücknehmen>
+== failure retry force delete
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Trotzdem rückgängig machen><Wiederholen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip retry force delete
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Trotzdem rückgängig machen><Wiederholen><*Zurücknehmen>
+== failure elevate retry force delete
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Trotzdem rückgängig machen><Wiederholen><Als Admin wiederholen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip elevate retry force delete
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Trotzdem rückgängig machen><Wiederholen><Als Admin wiederholen><*Zurücknehmen>
+== failure all
+Löschen nicht möglich
+C:\a: why
+<*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip all
+Löschen nicht möglich
+C:\a: why
+<*Zurücknehmen>
+== failure elevate all
+Löschen nicht möglich
+C:\a: why
+<*Als Admin wiederholen><Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip elevate all
+Löschen nicht möglich
+C:\a: why
+<*Als Admin wiederholen><Zurücknehmen>
+== failure retry all
+Löschen nicht möglich
+C:\a: why
+<*Wiederholen><Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip retry all
+Löschen nicht möglich
+C:\a: why
+<*Wiederholen><Zurücknehmen>
+== failure elevate retry all
+Löschen nicht möglich
+C:\a: why
+<Wiederholen><*Als Admin wiederholen><Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip elevate retry all
+Löschen nicht möglich
+C:\a: why
+<Wiederholen><*Als Admin wiederholen><Zurücknehmen>
+== failure force all
+Löschen nicht möglich
+C:\a: why
+<Trotzdem rückgängig machen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip force all
+Löschen nicht möglich
+C:\a: why
+<Trotzdem rückgängig machen><*Zurücknehmen>
+== failure elevate force all
+Löschen nicht möglich
+C:\a: why
+<Trotzdem rückgängig machen><Als Admin wiederholen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip elevate force all
+Löschen nicht möglich
+C:\a: why
+<Trotzdem rückgängig machen><Als Admin wiederholen><*Zurücknehmen>
+== failure retry force all
+Löschen nicht möglich
+C:\a: why
+<Trotzdem rückgängig machen><Wiederholen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip retry force all
+Löschen nicht möglich
+C:\a: why
+<Trotzdem rückgängig machen><Wiederholen><*Zurücknehmen>
+== failure elevate retry force all
+Löschen nicht möglich
+C:\a: why
+<Trotzdem rückgängig machen><Wiederholen><Als Admin wiederholen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip elevate retry force all
+Löschen nicht möglich
+C:\a: why
+<Trotzdem rückgängig machen><Wiederholen><Als Admin wiederholen><*Zurücknehmen>
+== failure delete all
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Alle endgültig löschen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip delete all
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Alle endgültig löschen><*Zurücknehmen>
+== failure elevate delete all
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Alle endgültig löschen><*Als Admin wiederholen><Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip elevate delete all
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Alle endgültig löschen><*Als Admin wiederholen><Zurücknehmen>
+== failure retry delete all
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Alle endgültig löschen><*Wiederholen><Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip retry delete all
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Alle endgültig löschen><*Wiederholen><Zurücknehmen>
+== failure elevate retry delete all
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Alle endgültig löschen><Wiederholen><*Als Admin wiederholen><Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip elevate retry delete all
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Alle endgültig löschen><Wiederholen><*Als Admin wiederholen><Zurücknehmen>
+== failure force delete all
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Alle endgültig löschen><Trotzdem rückgängig machen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip force delete all
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Alle endgültig löschen><Trotzdem rückgängig machen><*Zurücknehmen>
+== failure elevate force delete all
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Alle endgültig löschen><Trotzdem rückgängig machen><Als Admin wiederholen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip elevate force delete all
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Alle endgültig löschen><Trotzdem rückgängig machen><Als Admin wiederholen><*Zurücknehmen>
+== failure retry force delete all
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Alle endgültig löschen><Trotzdem rückgängig machen><Wiederholen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip retry force delete all
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Alle endgültig löschen><Trotzdem rückgängig machen><Wiederholen><*Zurücknehmen>
+== failure elevate retry force delete all
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Alle endgültig löschen><Trotzdem rückgängig machen><Wiederholen><Als Admin wiederholen><*Überspringen><Alle überspringen><Job abbrechen>
+== failure noskip elevate retry force delete all
+Löschen nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><Alle endgültig löschen><Trotzdem rückgängig machen><Wiederholen><Als Admin wiederholen><*Zurücknehmen>
+== maybe same
+Verschieben in den Papierkorb nicht möglich
+C:\a: es lässt sich nicht feststellen, ob Quelle und Ziel dieselbe Datei sind
+
+Wenn es dieselbe Datei ist, geht sie beim Ersetzen verloren.
+<Trotzdem ersetzen><*Überspringen><Alle überspringen><Job abbrechen>
+== no bin
+Verschieben in den Papierkorb nicht möglich
+C:\a
+
+Windows hat für diesen Eintrag keinen Papierkorb. Er kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><*Überspringen><Alle überspringen><Job abbrechen>
+== inexact
+Verschieben in den Papierkorb nicht möglich
+C:\a.
+
+Der Name endet mit einem Punkt oder Leerzeichen. Windows kann solche Einträge nicht in den Papierkorb verschieben. Der Eintrag kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><*Überspringen><Alle überspringen><Job abbrechen>
+== inside
+Verschieben in den Papierkorb nicht möglich
+C:\a
+
+Der Ordner enthält „x\b “. Windows kann Einträge, deren Name mit einem Punkt oder Leerzeichen endet, nicht in den Papierkorb verschieben. Der Ordner kann nur endgültig gelöscht werden. Das lässt sich nicht rückgängig machen.
+<Endgültig löschen><*Überspringen><Alle überspringen><Job abbrechen>
+== not elevated
+Verschieben in den Papierkorb nicht möglich
+Zugriff verweigert: C:\a
+
+Das Ausführen als Administrator ist fehlgeschlagen: reason.
+<*Überspringen><Alle überspringen><Job abbrechen>
+== conflict same
+Datei ist schon vorhanden
+a.txt ist in dir schon vorhanden.
+
+Vorhanden: 1,5 KB, 02.01.2026 03:04
+Neu: 1,5 KB, 02.01.2026 03:04
+[ ] Für alle weiteren Konflikte dieses Jobs (Umschalt+Klick oder Strg+Eingabe)
+<Überschreiben><Wenn neuer><Wenn größer><*Überspringen><Beide behalten><Job abbrechen>
+== conflict newer
+Datei ist schon vorhanden
+a.txt ist in dir schon vorhanden.
+
+Vorhanden: 1,5 KB, 02.01.2026 03:04
+Neu: 1,5 KB, 03.01.2026 03:04 (neuer)
+[ ] Für alle weiteren Konflikte dieses Jobs (Umschalt+Klick oder Strg+Eingabe)
+<Überschreiben><Wenn neuer><Wenn größer><*Überspringen><Beide behalten><Job abbrechen>
+== conflict larger
+Datei ist schon vorhanden
+a.txt ist in dir schon vorhanden.
+
+Vorhanden: 1,5 KB, 02.01.2026 03:04
+Neu: 2,4 KB, 02.01.2026 03:04 (größer)
+[ ] Für alle weiteren Konflikte dieses Jobs (Umschalt+Klick oder Strg+Eingabe)
+<Überschreiben><Wenn neuer><Wenn größer><*Überspringen><Beide behalten><Job abbrechen>
+== conflict both
+Datei ist schon vorhanden
+a.txt ist in dir schon vorhanden.
+
+Vorhanden: 1,5 KB, 02.01.2026 03:04
+Neu: 2,4 KB, 03.01.2026 03:04 (neuer, größer)
+[ ] Für alle weiteren Konflikte dieses Jobs (Umschalt+Klick oder Strg+Eingabe)
+<Überschreiben><Wenn neuer><Wenn größer><*Überspringen><Beide behalten><Job abbrechen>
+== conflict mixed
+Datei ist schon vorhanden
+a.txt ist in dir schon vorhanden.
+
+Vorhanden: 1,5 KB, 03.01.2026 03:04 (neuer)
+Neu: 2,4 KB, 02.01.2026 03:04 (größer)
+[ ] Für alle weiteren Konflikte dieses Jobs (Umschalt+Klick oder Strg+Eingabe)
+<Überschreiben><Wenn neuer><Wenn größer><*Überspringen><Beide behalten><Job abbrechen>
+== recycle one
+In den Papierkorb verschieben
+„a.txt“ in den Papierkorb verschieben?
+<Verschieben><*Abbrechen>
+== delete one
+Endgültig löschen
+„a.txt“ endgültig löschen?
+Das lässt sich nicht rückgängig machen.
+<*Löschen><Abbrechen>
+== bin one
+Endgültig löschen
+„a.txt“ endgültig löschen?
+Das lässt sich nicht rückgängig machen.
+<*Löschen><Abbrechen>
+== recycle two
+In den Papierkorb verschieben
+2 Einträge in den Papierkorb verschieben?
+<Verschieben><*Abbrechen>
+== delete two
+Endgültig löschen
+2 Einträge endgültig löschen?
+Das lässt sich nicht rückgängig machen.
+<*Löschen><Abbrechen>
+== bin two
+Endgültig löschen
+2 Einträge endgültig löschen?
+Das lässt sich nicht rückgängig machen.
+<*Löschen><Abbrechen>
+== empty bin of 0
+Papierkorb leeren
+Der Papierkorb ist schon leer.
+<*OK>
+== empty bin of 1
+Papierkorb leeren
+Den Eintrag im Papierkorb endgültig löschen?
+Das lässt sich nicht rückgängig machen.
+<Löschen><*Abbrechen>
+== empty bin of 2
+Papierkorb leeren
+Alle 2 Einträge im Papierkorb endgültig löschen?
+Das lässt sich nicht rückgängig machen.
+<Löschen><*Abbrechen>
+== new folder
+Neue Ordner
+Ein Name wie a\b erstellt verschachtelte Ordner.
+Strg+Eingabe erstellt den Ordner und öffnet ihn.
+[ ] Mehrere Ordner, einer pro Zeile
+<*Erstellen><Abbrechen>
+== new folders
+Neue Ordner
+Ein Name pro Zeile; ein Name wie a\b erstellt verschachtelte Ordner.
+Umschalt+Eingabe erstellt sie, Strg+Eingabe öffnet auch den ersten.
+[ ] Mehrere Ordner, einer pro Zeile
+<*Erstellen><Abbrechen>
+== new folder again
+Neue Ordner
+Ein Name wie a\b erstellt verschachtelte Ordner.
+Strg+Eingabe erstellt den Ordner und öffnet ihn.
+[ ] Mehrere Ordner, einer pro Zeile
+! reason
+<*Erstellen><Abbrechen>
+== quit 1
+Jobs laufen noch
+Ein Job läuft noch. Abbrechen und beenden?
+<Jobs abbrechen und beenden><*Weiterlaufen lassen>
+== quit 2
+Jobs laufen noch
+2 Jobs laufen noch. Abbrechen und beenden?
+<Jobs abbrechen und beenden><*Weiterlaufen lassen>
+== quit 5
+Jobs laufen noch
+5 Jobs laufen noch. Abbrechen und beenden?
+<Jobs abbrechen und beenden><*Weiterlaufen lassen>
+== program
+a.exe öffnen?
+C:\in\a.exe
+
+Dieses Programm lässt sich mit deinen Rechten nicht starten. Als Administrator kann es alles auf diesem Computer ändern.
+
+Windows fragt nach DuxNav, das dann das Programm startet.
+<Als Administrator öffnen><*Abbrechen>
+== program elsewhere
+a.exe öffnen?
+C:\in\a.exe
+
+Es liegt in Wirklichkeit hier:
+D:\b.exe
+
+Dieses Programm lässt sich mit deinen Rechten nicht starten. Als Administrator kann es alles auf diesem Computer ändern.
+
+Windows fragt nach DuxNav, das dann das Programm startet.
+<Als Administrator öffnen><*Abbrechen>
+== program internet
+a.exe öffnen?
+C:\in\a.exe
+
+Dieses Programm wurde aus dem Internet heruntergeladen. Windows prüft es hier vor dem Start nicht, öffne es also nur, wenn du seiner Herkunft vertraust.
+
+Dieses Programm lässt sich mit deinen Rechten nicht starten. Als Administrator kann es alles auf diesem Computer ändern.
+
+Windows fragt nach DuxNav, das dann das Programm startet.
+<Als Administrator öffnen><*Abbrechen>
+== program unknown
+a.exe öffnen?
+C:\in\a.exe
+
+DuxNav konnte nicht feststellen, ob dieses Programm aus dem Internet heruntergeladen wurde. Windows prüft das hier vor dem Start nicht.
+
+Dieses Programm lässt sich mit deinen Rechten nicht starten. Als Administrator kann es alles auf diesem Computer ändern.
+
+Windows fragt nach DuxNav, das dann das Programm startet.
+<Als Administrator öffnen><*Abbrechen>
+== program no id
+a.exe kann nicht geöffnet werden
+Dieses Programm lässt sich mit deinen Rechten nicht starten, und DuxNav kann es nicht als Administrator starten: das Dateisystem kann dieses Programm nicht von einem anderen an derselben Stelle unterscheiden.
+<*OK>
+== shortcut
+a.exe öffnen?
+Diese Verknüpfung startet als Administrator:
+C:\in\t.exe
+
+Als Administrator kann das Programm alles auf diesem Computer ändern. Auch Windows fragt nach, zeigt aber nicht all das.
+<Als Administrator öffnen><*Abbrechen>
+== shortcut args
+a.exe öffnen?
+Diese Verknüpfung startet als Administrator:
+C:\in\t.exe
+
+Mit diesen Parametern:
+-x
+
+Als Administrator kann das Programm alles auf diesem Computer ändern. Auch Windows fragt nach, zeigt aber nicht all das.
+<Als Administrator öffnen><*Abbrechen>
+== shortcut folder
+a.exe öffnen?
+Diese Verknüpfung startet als Administrator:
+C:\in\t.exe
+
+In diesem Arbeitsordner:
+D:\work
+
+Als Administrator kann das Programm alles auf diesem Computer ändern. Auch Windows fragt nach, zeigt aber nicht all das.
+<Als Administrator öffnen><*Abbrechen>
+== shortcut long
+a.exe kann nicht geöffnet werden
+Diese Verknüpfung startet ein Programm als Administrator, übergibt aber mehr Parameter, als diese Frage zeigen kann.
+<*OK>
+== file, copies false
+a.exe öffnen?
+Deine Rechte reichen nicht aus, um diese Datei zu öffnen.
+
+Als Administrator öffnen, mit diesem Programm:
+C:\e.exe
+Es kann dann die Datei und alles andere auf diesem Computer ändern.
+
+Um stattdessen eine Kopie zu öffnen, schalte in den Einstellungen auf der Seite „Lister“ die Option „Kopien von als Admin geöffneten Dateien anbieten“ ein.
+<Als Administrator öffnen><*Abbrechen>
+== file params, copies false
+a.exe öffnen?
+Deine Rechte reichen nicht aus, um diese Datei zu öffnen.
+
+Als Administrator öffnen, mit diesem Programm:
+C:\e.exe
+Ihr Dateityp übergibt diese Parameter:
+-p a.exe
+Es kann dann die Datei und alles andere auf diesem Computer ändern.
+
+Um stattdessen eine Kopie zu öffnen, schalte in den Einstellungen auf der Seite „Lister“ die Option „Kopien von als Admin geöffneten Dateien anbieten“ ein.
+<Als Administrator öffnen><*Abbrechen>
+== file runs, copies false
+a.exe öffnen?
+Deine Rechte reichen nicht aus, um diese Datei zu öffnen.
+
+Als Administrator öffnen, mit diesem Programm:
+C:\e.exe
+Es führt die Datei aus, die dann alles auf diesem Computer ändern kann.
+
+Um stattdessen eine Kopie zu öffnen, schalte in den Einstellungen auf der Seite „Lister“ die Option „Kopien von als Admin geöffneten Dateien anbieten“ ein.
+<Als Administrator öffnen><*Abbrechen>
+== file runs internet, copies false
+a.exe öffnen?
+Deine Rechte reichen nicht aus, um diese Datei zu öffnen.
+
+Als Administrator öffnen, mit diesem Programm:
+C:\e.exe
+Es führt die Datei aus, die dann alles auf diesem Computer ändern kann.
+
+Diese Datei wurde aus dem Internet heruntergeladen. Sie läuft möglicherweise ohne weitere Warnung, öffne sie also nur, wenn du ihrer Herkunft vertraust.
+
+Um stattdessen eine Kopie zu öffnen, schalte in den Einstellungen auf der Seite „Lister“ die Option „Kopien von als Admin geöffneten Dateien anbieten“ ein.
+<Als Administrator öffnen><*Abbrechen>
+== file runs unknown, copies false
+a.exe öffnen?
+Deine Rechte reichen nicht aus, um diese Datei zu öffnen.
+
+Als Administrator öffnen, mit diesem Programm:
+C:\e.exe
+Es führt die Datei aus, die dann alles auf diesem Computer ändern kann.
+
+DuxNav konnte nicht feststellen, ob diese Datei aus dem Internet heruntergeladen wurde. Sie läuft möglicherweise ohne weitere Warnung.
+
+Um stattdessen eine Kopie zu öffnen, schalte in den Einstellungen auf der Seite „Lister“ die Option „Kopien von als Admin geöffneten Dateien anbieten“ ein.
+<Als Administrator öffnen><*Abbrechen>
+== file none, copies false
+a.exe kann nicht geöffnet werden
+Programme können diese Datei mit deinen Rechten nicht lesen, und sie lässt sich nicht als Administrator öffnen: sein Dateityp übergibt mehr Parameter, als diese Frage zeigen kann.
+
+Um stattdessen eine Kopie zu öffnen, schalte in den Einstellungen auf der Seite „Lister“ die Option „Kopien von als Admin geöffneten Dateien anbieten“ ein.
+<*OK>
+== file, copies true
+a.exe öffnen?
+Deine Rechte reichen nicht aus, um diese Datei zu öffnen.
+
+Kopie öffnen (1,5 KB):
+Die Kopie ist schreibgeschützt, das Original bleibt, wie es ist. Alle deine Programme können die Kopie lesen, bis DuxNav beendet wird.
+
+Als Administrator öffnen, mit diesem Programm:
+C:\e.exe
+Es kann dann die Datei und alles andere auf diesem Computer ändern.
+<*Kopie öffnen><Als Administrator öffnen><Abbrechen>
+== file params, copies true
+a.exe öffnen?
+Deine Rechte reichen nicht aus, um diese Datei zu öffnen.
+
+Kopie öffnen (1,5 KB):
+Die Kopie ist schreibgeschützt, das Original bleibt, wie es ist. Alle deine Programme können die Kopie lesen, bis DuxNav beendet wird.
+
+Als Administrator öffnen, mit diesem Programm:
+C:\e.exe
+Ihr Dateityp übergibt diese Parameter:
+-p a.exe
+Es kann dann die Datei und alles andere auf diesem Computer ändern.
+<*Kopie öffnen><Als Administrator öffnen><Abbrechen>
+== file runs, copies true
+a.exe öffnen?
+Deine Rechte reichen nicht aus, um diese Datei zu öffnen.
+
+Kopie öffnen (1,5 KB):
+Die Kopie ist schreibgeschützt, das Original bleibt, wie es ist. Alle deine Programme können die Kopie lesen, bis DuxNav beendet wird. Beim Öffnen wird die Kopie mit deinen Rechten ausgeführt.
+
+Als Administrator öffnen, mit diesem Programm:
+C:\e.exe
+Es führt die Datei aus, die dann alles auf diesem Computer ändern kann.
+<*Kopie öffnen><Als Administrator öffnen><Abbrechen>
+== file runs internet, copies true
+a.exe öffnen?
+Deine Rechte reichen nicht aus, um diese Datei zu öffnen.
+
+Kopie öffnen (1,5 KB):
+Die Kopie ist schreibgeschützt, das Original bleibt, wie es ist. Alle deine Programme können die Kopie lesen, bis DuxNav beendet wird. Beim Öffnen wird die Kopie mit deinen Rechten ausgeführt.
+
+Als Administrator öffnen, mit diesem Programm:
+C:\e.exe
+Es führt die Datei aus, die dann alles auf diesem Computer ändern kann.
+
+Diese Datei wurde aus dem Internet heruntergeladen. Sie läuft möglicherweise ohne weitere Warnung, öffne sie also nur, wenn du ihrer Herkunft vertraust.
+<*Kopie öffnen><Als Administrator öffnen><Abbrechen>
+== file runs unknown, copies true
+a.exe öffnen?
+Deine Rechte reichen nicht aus, um diese Datei zu öffnen.
+
+Kopie öffnen (1,5 KB):
+Die Kopie ist schreibgeschützt, das Original bleibt, wie es ist. Alle deine Programme können die Kopie lesen, bis DuxNav beendet wird. Beim Öffnen wird die Kopie mit deinen Rechten ausgeführt.
+
+Als Administrator öffnen, mit diesem Programm:
+C:\e.exe
+Es führt die Datei aus, die dann alles auf diesem Computer ändern kann.
+
+DuxNav konnte nicht feststellen, ob diese Datei aus dem Internet heruntergeladen wurde. Sie läuft möglicherweise ohne weitere Warnung.
+<*Kopie öffnen><Als Administrator öffnen><Abbrechen>
+== file none, copies true
+a.exe öffnen?
+Deine Rechte reichen nicht aus, um diese Datei zu öffnen.
+
+Kopie öffnen (1,5 KB):
+Die Kopie ist schreibgeschützt, das Original bleibt, wie es ist. Alle deine Programme können die Kopie lesen, bis DuxNav beendet wird.
+
+Die Datei lässt sich nicht als Administrator öffnen: sein Dateityp übergibt mehr Parameter, als diese Frage zeigen kann.
+<*Kopie öffnen><Abbrechen>
+== grant folder
+Dauerhaften Zugriff gewähren?
+C:\in
+
+Dein Konto erhält dauerhaft das Recht, diesen Ordner und alles, was seine Zugriffsrechte erbt, zu lesen und dort Programme auszuführen. Alle Programme, die du ausführst, erhalten es ebenfalls.
+
+Für Ordner des Systems ist „Als Admin öffnen“ die bessere Wahl: Dabei ändern sich keine Rechte. Rückgängig nimmt das Recht zurück, solange DuxNav läuft und dies zu den letzten 20 Jobs gehört, später geht es über die Seite „Sicherheit“ der Windows-Eigenschaften.
+<Zugriff gewähren><*Abbrechen>
+== grant folder elsewhere
+Dauerhaften Zugriff gewähren?
+C:\in
+
+Der Ordner liegt in Wirklichkeit hier, und dort ändern sich seine Zugriffsrechte:
+D:\in
+
+Dein Konto erhält dauerhaft das Recht, diesen Ordner und alles, was seine Zugriffsrechte erbt, zu lesen und dort Programme auszuführen. Alle Programme, die du ausführst, erhalten es ebenfalls.
+
+Für Ordner des Systems ist „Als Admin öffnen“ die bessere Wahl: Dabei ändern sich keine Rechte. Rückgängig nimmt das Recht zurück, solange DuxNav läuft und dies zu den letzten 20 Jobs gehört, später geht es über die Seite „Sicherheit“ der Windows-Eigenschaften.
+<Zugriff gewähren><*Abbrechen>
+== grant drive
+Dauerhaften Zugriff gewähren?
+C:\
+
+Das ist kein einzelner Ordner: Das Recht gilt für das ganze Laufwerk oder die ganze Freigabe, überall, wo es geerbt wird.
+
+Dein Konto erhält dauerhaft das Recht, dieses ganze Laufwerk oder diese ganze Freigabe und alles, was die Zugriffsrechte erbt, zu lesen und dort Programme auszuführen. Alle Programme, die du ausführst, erhalten es ebenfalls.
+
+Für Ordner des Systems ist „Als Admin öffnen“ die bessere Wahl: Dabei ändern sich keine Rechte. Rückgängig nimmt das Recht zurück, solange DuxNav läuft und dies zu den letzten 20 Jobs gehört, später geht es über die Seite „Sicherheit“ der Windows-Eigenschaften.
+<Zugriff gewähren><*Abbrechen>
+== grant drive elsewhere
+Dauerhaften Zugriff gewähren?
+C:\in
+
+Der Ordner liegt in Wirklichkeit hier, und dort ändern sich seine Zugriffsrechte:
+D:\
+
+Das ist kein einzelner Ordner: Das Recht gilt für das ganze Laufwerk oder die ganze Freigabe, überall, wo es geerbt wird.
+
+Dein Konto erhält dauerhaft das Recht, dieses ganze Laufwerk oder diese ganze Freigabe und alles, was die Zugriffsrechte erbt, zu lesen und dort Programme auszuführen. Alle Programme, die du ausführst, erhalten es ebenfalls.
+
+Für Ordner des Systems ist „Als Admin öffnen“ die bessere Wahl: Dabei ändern sich keine Rechte. Rückgängig nimmt das Recht zurück, solange DuxNav läuft und dies zu den letzten 20 Jobs gehört, später geht es über die Seite „Sicherheit“ der Windows-Eigenschaften.
+<Zugriff gewähren><*Abbrechen>

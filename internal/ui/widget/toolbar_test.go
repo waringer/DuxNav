@@ -13,6 +13,7 @@ import (
 	"gioui.org/op"
 	"gioui.org/unit"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 )
 
@@ -299,5 +300,26 @@ func TestToolbarGap(t *testing.T) {
 	}
 	if last := d.b.Rect(d.b.Hidden() - 1); last.Max.X > d.b.MoreRect().Min.X {
 		t.Fatalf("overflow end: last shown %v under the more button %v", last, d.b.MoreRect())
+	}
+}
+
+// TestToolbarMoreTip: the tip of the more button follows the language.
+func TestToolbarMoreTip(t *testing.T) {
+	c, _, err := i18n.Load("de", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	i18n.Use(c)
+	t.Cleanup(func() { i18n.Use(nil) })
+	d := newToolbarDriver()
+	d.frame(800)
+	w := d.b.Rect(2).Max.X + d.b.Height(layout.Context{Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1}}, d.th)
+	d.frame(w)
+	d.router.Queue(pointer.Event{Kind: pointer.Move, Source: pointer.Mouse, Position: centre(d.b.MoreRect())})
+	d.frame(w)
+	d.now = d.now.Add(tipDelay)
+	d.frame(w)
+	if got := d.b.TipShown(); got != "Weitere Knöpfe" {
+		t.Errorf("tip %q", got)
 	}
 }

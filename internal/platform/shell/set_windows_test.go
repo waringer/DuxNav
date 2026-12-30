@@ -598,7 +598,27 @@ func TestANSI(t *testing.T) {
 	}
 }
 
-// The parts of a real menu have the entries of the menu of the shell.
+// stuck reports whether the worker of the extension id is held up in a call:
+// a job behind it does not run.
+func stuck(s *Set, id string) bool {
+	s.mu.Lock()
+	x := s.exts[id]
+	s.mu.Unlock()
+	if x == nil || x.w == nil {
+		return false
+	}
+	free := make(chan struct{})
+	x.w.do(func() { close(free) })
+	select {
+	case <-free:
+		return false
+	case <-time.After(time.Second):
+		return true
+	}
+}
+
+// The parts of a real menu have the entries of the menu of the shell. An
+// extension of this machine that hangs is left out of both.
 func TestShellMenuSplit(t *testing.T) {
 	dir := t.TempDir()
 	file := filepath.Join(dir, "a.txt")
@@ -606,17 +626,6 @@ func TestShellMenuSplit(t *testing.T) {
 		t.Fatal(err)
 	}
 	reqs := []Request{{Paths: []string{file}}, {Folder: dir}, {Paths: []string{dir}}}
-	var want [][]string
-	w, err := NewWorker()
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, r := range reqs {
-		m, items := query(t, w, r)
-		want = append(want, labels(items))
-		m.Close()
-	}
-	w.Close()
 
 	s, err := NewSet()
 	if err != nil {
@@ -629,21 +638,47 @@ func TestShellMenuSplit(t *testing.T) {
 		t.Fatal("no list of the extensions")
 	}
 	t.Logf("%d extensions", len(s.list))
+	var hung []Extension
+	hangs := func(e Extension) bool { return slices.Contains(hung, e) }
+	giveUp := func(e Extension, what string) {
+		if !stuck(s, e.ID) {
+			t.Fatalf("%s: no %s, but its worker is free", e.Name, what)
+		}
+		t.Logf("%s (%s) hangs, left out", e.Name, e.DLL)
+		hung = append(hung, e)
+	}
+	bases := make([][]string, len(reqs))
+	exts := make([]map[Extension][]string, len(reqs)) // the entries of each
 	for i, r := range reqs {
-		base, exts, parts := ask(t, s, context.Background(), r)
+		base, asked, parts := ask(t, s, context.Background(), r)
 		if base.err != nil {
 			t.Fatal(base.err)
 		}
-		got := labels(base.items)
-		for range exts {
-			p := next(t, parts)
+		bases[i], exts[i] = labels(base.items), map[Extension][]string{}
+		waiting := slices.DeleteFunc(slices.Clone(asked), hangs)
+		deadline := time.After(testWait)
+		for len(waiting) > 0 {
+			var p part
+			select {
+			case p = <-parts:
+			case <-deadline:
+				for _, e := range waiting {
+					giveUp(e, "part")
+				}
+				waiting = nil
+				continue
+			}
+			if hangs(p.ext) { // came back after all
+				continue
+			}
 			if p.err != nil {
 				t.Fatal(p.err)
 			}
+			waiting = slices.DeleteFunc(waiting, func(e Extension) bool { return e == p.ext })
 			t.Logf("%s: %q", p.ext.Name, labels(p.items))
-			got = append(got, labels(p.items)...)
+			exts[i][p.ext] = labels(p.items)
 			for _, it := range p.items {
-				if it.Sub == 0 {
+				if it.Sub == 0 || hangs(p.ext) {
 					continue
 				}
 				sub := make(chan []Item, 1)
@@ -653,18 +688,36 @@ func TestShellMenuSplit(t *testing.T) {
 					if len(items) == 0 {
 						t.Errorf("%s: submenu %q is empty", p.ext.Name, it.Label)
 					}
-				case <-time.After(20 * time.Second):
-					t.Fatal("no submenu")
+				case <-time.After(testWait):
+					giveUp(p.ext, "submenu")
 				}
 			}
 			if p.m != nil {
 				p.m.Close()
 			}
 		}
+	}
+	s.Close()
+
+	w, err := NewWorker()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer w.Close()
+	refuseOn(t, w, hung)
+	for i, r := range reqs {
+		m, items := query(t, w, r)
+		want, got := labels(items), bases[i]
+		m.Close()
+		for e, l := range exts[i] {
+			if !hangs(e) {
+				got = append(got, l...)
+			}
+		}
 		slices.Sort(got)
-		slices.Sort(want[i])
-		if !slices.Equal(got, want[i]) {
-			t.Errorf("request %d:\n got %q\nwant %q", i, got, want[i])
+		slices.Sort(want)
+		if !slices.Equal(got, want) {
+			t.Errorf("request %d:\n got %q\nwant %q", i, got, want)
 		}
 	}
 }

@@ -10,6 +10,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/ui/widget"
@@ -71,7 +72,7 @@ func runRun(c *cmdCtx, a command.Args) error {
 				case errors.Is(err, platform.ErrDeclined):
 					return func() error { return nil }, nil
 				case err != nil && each:
-					return nil, fmt.Errorf("%w (%d of %d started)", s.failed(err), i, len(starts))
+					return nil, i18n.Errorf("%w (%d of %d started)", s.failed(err), i, len(starts))
 				case err != nil:
 					return nil, s.failed(err)
 				}
@@ -85,9 +86,9 @@ func runRun(c *cmdCtx, a command.Args) error {
 	}
 	u, seq := c.u, c.owner
 	u.askTab(l, widget.Dialog{
-		Title:   "Run",
-		Text:    fmt.Sprintf("Start %s for %d files?", filepath.Base(starts[0].path), len(starts)),
-		Buttons: []string{"Start", "Cancel"},
+		Title:   i18n.T("Run"),
+		Text:    i18n.N(len(starts), "Start %s for %d file?", "Start %s for %d files?", filepath.Base(starts[0].path), len(starts)),
+		Buttons: []string{i18n.T("Start"), i18n.T("Cancel")},
 		Cancel:  1,
 	}, 0, func(r widget.DialogResult) {
 		if r.Button != 0 {

@@ -6,6 +6,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -13,13 +14,14 @@ import (
 func FormatSize(n int64) string {
 	const unit = 1024
 	if n < unit {
-		return fmt.Sprintf("%d B", n)
+		return fmt.Sprintf("%d B", n) //i18n:skip a unit
 	}
 	f := float64(n)
+	//i18n:skip units
 	for _, u := range []string{"KB", "MB", "GB", "TB"} {
 		f /= unit
 		if f < unit || u == "TB" {
-			return fmt.Sprintf("%.1f %s", f, u)
+			return i18n.Decimal(fmt.Sprintf("%.1f", f)) + " " + u
 		}
 	}
 	panic("unreachable")
@@ -45,9 +47,9 @@ func FormatTimeAt(unix int64, now time.Time, relative bool) string {
 	if relative && !t.After(now) {
 		day := startOfDay(t)
 		today := startOfDay(now)
-		for i, word := range []string{"Today", "Yesterday", "2 days ago"} {
+		for i, word := range []i18n.Msg{"Today %s", "Yesterday %s", "2 days ago %s"} {
 			if day.Equal(today.AddDate(0, 0, -i)) {
-				return word + " " + t.Format("15:04")
+				return i18n.Tf(word, t.Format("15:04"))
 			}
 		}
 	}
@@ -66,17 +68,24 @@ func startOfDay(t time.Time) time.Time {
 
 // TypeName returns a short type description derived from the name.
 func TypeName(e *vfs.Entry) string {
-	if e.IsDir() {
-		if e.Has(vfs.AttrLink) {
-			return "Folder Link"
-		}
-		return "File Folder"
+	if m := plainType(e); m != "" {
+		return i18n.T(m)
 	}
-	ext := Extension(e)
-	if ext == "" {
+	return i18n.Tf("%s File", strings.ToUpper(Extension(e)))
+}
+
+// plainType is the type of an entry without an extension to name, "" for
+// others.
+func plainType(e *vfs.Entry) i18n.Msg {
+	switch {
+	case e.IsDir() && e.Has(vfs.AttrLink):
+		return "Folder Link"
+	case e.IsDir():
+		return "File Folder"
+	case Extension(e) == "":
 		return "File"
 	}
-	return strings.ToUpper(ext) + " File"
+	return ""
 }
 
 // Extension returns the extension of a file without the dot; empty for

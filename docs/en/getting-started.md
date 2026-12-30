@@ -33,6 +33,8 @@ Because the check is per configuration folder, a [portable copy](#portable-mode)
 | Ctrl+, | The panel “[Settings](settings.md)”, including keys, mouse, toolbars, context menu and favorites |
 | F1 | The dialog “About DuxNav” with the version |
 
+The interface has the language of Windows if DuxNav knows it, otherwise English. You can change it in the Settings panel on the page “Appearance”, see [Language](language.md).
+
 The operation follows Explorer and Directory Opus: double click or Enter opens, Backspace or Alt+↑ goes up, Alt+← and Alt+→ go back and forward, F5 reloads, Ctrl+T opens a copy of the current tab.
 
 ## Portable mode

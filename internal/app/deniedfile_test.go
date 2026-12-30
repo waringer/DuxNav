@@ -138,8 +138,8 @@ func TestDeniedFileFolderNotGiven(t *testing.T) {
 	h.l.RetryAsAdmin()
 	h.settle(t)
 	wantMissing(t, h.l, sub)
-	if !h.l.Denied || h.l.AdminError != "no pipe" || !h.l.CanRetryAsAdmin() || h.l.grant != nil {
-		t.Fatalf("denied %v, error %q, retry %v, grant %v", h.l.Denied, h.l.AdminError, h.l.CanRetryAsAdmin(), h.l.grant)
+	if !h.l.Denied || h.l.AdminError == nil || h.l.AdminError.Error() != "no pipe" || !h.l.CanRetryAsAdmin() || h.l.grant != nil {
+		t.Fatalf("denied %v, error %v, retry %v, grant %v", h.l.Denied, h.l.AdminError, h.l.CanRetryAsAdmin(), h.l.grant)
 	}
 	a.want(t, "file", 1, 1)
 	h.l.OpenAdmin = a.open

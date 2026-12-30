@@ -1,9 +1,9 @@
 package ui
 
 import (
+	"errors"
 	"image"
 	"slices"
-	"strings"
 
 	"gioui.org/io/event"
 	"gioui.org/io/key"
@@ -13,23 +13,72 @@ import (
 	"gioui.org/unit"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
 
-// advFields are the criteria of the panel "Filter" with a text field, in
-// the order of the fields: row by row, left then right.
-var advFields = [...]struct{ key, label, help string }{
-	{"NAME", "Name", "report, *.txt, report*, re:^a.*z$"},
-	{"EXT", "Extensions", "jpg,png, jp*, *.htm?"},
-	{"SIZE", "Size", ">1MB, <=500KB, 1MB..10MB"},
-	{"ATTR", "Attributes", "+r -h +s +a"},
-	{"MODIFIED", "Modified", "<7d, >30d, >=2026-01-01, 30d..7d"},
-	{"CREATED", "Created", "<7d, >30d, >=2026-01-01, 30d..7d"},
+// panelField is a text field of the panel "Filter" or "Search": the
+// argument it is for, its label and what can be typed: examples, the same in
+// every language, or help.
+type panelField struct {
+	key      string
+	label    i18n.Msg
+	examples string
+	help     i18n.Msg
 }
 
-// advShow are the choices of SHOW, by the value of its RadioGroup.
-var advShow = []struct{ label, value string }{{"All", ""}, {"Files", "files"}, {"Folders", "folders"}}
+// helpLine is the line below the fields while f has the focus.
+func (f panelField) helpLine() string {
+	if f.examples != "" {
+		return i18n.T(f.label) + ": " + f.examples
+	}
+	return i18n.T(f.label) + ": " + i18n.T(f.help)
+}
+
+// shown is text, the criterion f as filters have it, as the field shows it:
+// a size with the decimals as the language writes them.
+func (f panelField) shown(text string) string {
+	if f.key == app.FilterKeys[app.FilterSize] {
+		return i18n.Decimals(text)
+	}
+	return text
+}
+
+// typed is the text of the field as filters have it, the opposite of shown;
+// a size may also be typed as filters have it.
+func (f panelField) typed(text string) string {
+	if f.key == app.FilterKeys[app.FilterSize] {
+		return i18n.ParseDecimals(text)
+	}
+	return text
+}
+
+// advFields are the criteria of the panel "Filter" with a text field, in
+// the order of the fields: row by row, left then right.
+//
+//i18n:skip the examples are the same in every language
+var advFields = [...]panelField{
+	{key: "NAME", label: "Name", examples: "report, *.txt, report*, re:^a.*z$"},
+	{key: "EXT", label: "Extensions", examples: "jpg,png, jp*, *.htm?"},
+	{key: "SIZE", label: "Size", examples: ">1MB, <=500KB, 1MB..10MB"},
+	{key: "ATTR", label: "Attributes", examples: "+r -h +s +a"},
+	{key: "MODIFIED", label: "Modified", examples: "<7d, >30d, >=2026-01-01, 30d..7d"},
+	{key: "CREATED", label: "Created", examples: "<7d, >30d, >=2026-01-01, 30d..7d"},
+}
+
+// advShow are the values of SHOW by that of its RadioGroup, advShowLabels
+// their labels.
+var (
+	advShow       = []string{"", "files", "folders"} //i18n:skip as typed
+	advShowLabels = []i18n.Msg{"show\x04All", "show\x04Files", "show\x04Folders"}
+)
+
+// The labels both panels have.
+const (
+	panelShow  i18n.Msg = "panel\x04Show"
+	panelClear i18n.Msg = "panel\x04Clear"
+)
 
 // advMinColumn is the least width of a column of the panel; a narrower pane
 // shows the fields in one column.
@@ -57,7 +106,8 @@ type advPanel struct {
 	// a menu) and is loaded.
 	applied app.AdvFilter
 	texts   [len(advFields)]string // the texts of the fields last seen
-	bad     [len(advFields)]string // why the text of a field is not valid
+	raw     [len(advFields)]string // these as filters have them (panelField.typed)
+	bad     [len(advFields)]error  // why the text of a field is not valid
 	focused [len(advFields)]bool   // the field had the focus in the last frame
 	// wantFocus counts down the frames after opening in which the panel
 	// keeps the focus meant for the list (a menu that closes gives it back
@@ -97,33 +147,63 @@ func (u *Window) closeAdvPanel(p paneParts) {
 func (a *advPanel) load(f app.AdvFilter, all bool) {
 	a.applied = f
 	for j, fd := range advFields {
-		if !all && a.bad[j] != "" && a.focused[j] {
+		if !all && a.bad[j] != nil && a.focused[j] {
 			continue
 		}
-		t := f.Get(fd.key)
+		a.raw[j] = f.Get(fd.key)
+		t := fd.shown(a.raw[j])
 		a.fields[j].Stay, a.fields[j].Boxed = true, true
 		a.fields[j].Set(t)
-		a.texts[j], a.bad[j] = t, ""
+		a.texts[j], a.bad[j] = t, nil
 	}
 	a.show.Horizontal = true
 	a.show.Value = 0
-	for i, s := range advShow {
-		if s.value == f.Get("SHOW") {
-			a.show.Value = i
+	a.show.Value = max(slices.Index(advShow, f.Get("SHOW")), 0)
+}
+
+// languageChanged shows the sizes and the reasons in the fields in another
+// language; l is the lister of the panel. A closed one loads its fields when
+// it opens.
+func (a *advPanel) languageChanged(l *app.Lister) {
+	if !a.open {
+		return
+	}
+	for j, fd := range advFields {
+		f := &a.fields[j]
+		hint := f.Hint != ""
+		if t := fd.shown(a.raw[j]); t != f.Text() {
+			f.Set(t)
+			a.texts[j] = t
+		}
+		if a.bad[j] != nil { // a comma may be valid now
+			a.raw[j] = fd.typed(f.Text())
+			a.bad[j] = a.set(l, fd.key, a.raw[j])
+		}
+		if hint {
+			f.Hint = i18n.ErrText(a.bad[j])
 		}
 	}
 }
 
+// filterReason is err (AdvFilter.Set) for the field of the criterion, which
+// shows its name already.
+func filterReason(err error) error {
+	if fe, ok := errors.AsType[app.FilterError](err); ok {
+		return fe.Reason
+	}
+	return err
+}
+
 // set applies criterion key with text to the filter of l; it returns why
-// the text is not valid ("" if it is), the filter is unchanged then.
-func (a *advPanel) set(l *app.Lister, key, text string) string {
+// the text is not valid (nil if it is), the filter is unchanged then.
+func (a *advPanel) set(l *app.Lister, key, text string) error {
 	f := l.AdvFilter()
 	if err := f.Set(key, text); err != nil {
-		return strings.TrimPrefix(err.Error(), key+": ")
+		return filterReason(err)
 	}
 	l.SetAdvFilter(f)
 	a.applied = f
-	return ""
+	return nil
 }
 
 // advStops are the tags Tab goes through in the panel.
@@ -158,7 +238,7 @@ func (u *Window) layoutAdvPanel(gtx layout.Context, p paneParts) layout.Dimensio
 		return layout.Dimensions{} // closed
 	}
 	if a.show.Update(gtx, len(advShow), false) {
-		a.set(l, "SHOW", advShow[a.show.Value].value)
+		a.set(l, "SHOW", advShow[a.show.Value])
 	}
 	if a.clear.Clicked(gtx) {
 		u.runReported(gtx, cmdTarget{p: p, via: viaButton}, "Filter CLEAR")
@@ -187,7 +267,7 @@ func (u *Window) layoutAdvPanel(gtx layout.Context, p paneParts) layout.Dimensio
 	colW := (w - (cols-1)*pad) / cols
 	lw := 0
 	for _, f := range advFields {
-		lw = max(lw, th.TextWidth(gtx, f.label)+pad)
+		lw = max(lw, th.TextWidth(gtx, i18n.T(f.label))+pad)
 	}
 	// The rows, each as high as its highest field (one with a hint is
 	// twice as high).
@@ -215,14 +295,14 @@ func (u *Window) layoutAdvPanel(gtx layout.Context, p paneParts) layout.Dimensio
 		st := op.Offset(image.Pt(x, y)).Push(gtx.Ops)
 		fg := gtx
 		fg.Constraints = layout.Exact(image.Pt(colW, f.Height(gtx, th)))
-		_, submitted := f.Layout(fg, th, advFields[j].label)
+		_, submitted := f.Layout(fg, th, i18n.T(advFields[j].label))
 		st.Pop()
 		a.rects[j] = image.Rect(x, y, x+colW, y+f.Height(gtx, th))
 		if u.advFieldEvents(gtx, p, j, submitted) {
 			return layout.Dimensions{} // closed
 		}
 		if a.focused[j] {
-			help = advFields[j].label + ": " + advFields[j].help
+			help = advFields[j].helpLine()
 		}
 	}
 	if a.wantFocus > 0 {
@@ -240,20 +320,16 @@ func (u *Window) layoutAdvPanel(gtx layout.Context, p paneParts) layout.Dimensio
 		f(g)
 		st.Pop()
 	}
-	at(pad, lw, func(gtx layout.Context) { th.Text(gtx, "Show", text.Start, th.FgDim) })
+	at(pad, lw, func(gtx layout.Context) { th.Text(gtx, i18n.T(panelShow), text.Start, th.FgDim) })
 	rowH := gtx.Dp(th.RowHeight)
 	showW := 0
 	at(pad+lw, w-lw-pad, func(gtx layout.Context) {
 		defer op.Offset(image.Pt(0, (barH-rowH)/2)).Push(gtx.Ops).Pop()
-		labels := make([]string, len(advShow))
-		for i, s := range advShow {
-			labels[i] = s.label
-		}
-		showW = a.show.Layout(gtx, th, labels, false).Size.X
+		showW = a.show.Layout(gtx, th, texts(advShowLabels), false).Size.X
 	})
-	clearW := th.TextWidth(gtx, "Clear") + 4*pad
+	clearLabel, presetsLabel := i18n.T(panelClear), i18n.T("Filters ▾")
+	clearW := th.TextWidth(gtx, clearLabel) + 4*pad
 	right := w - barH - pad - clearW
-	const presetsLabel = "Filters ▾"
 	presetsW := th.TextWidth(gtx, presetsLabel) + 4*pad
 	presetsX := right - pad - presetsW
 	at(pad+lw+showW+pad, presetsX-pad-(pad+lw+showW+pad), func(gtx layout.Context) {
@@ -269,7 +345,7 @@ func (u *Window) layoutAdvPanel(gtx layout.Context, p paneParts) layout.Dimensio
 	at(right, clearW, func(gtx layout.Context) {
 		g := gtx
 		g.Constraints = layout.Exact(image.Pt(clearW, barH-2))
-		focusButton(g, th, &a.clear, "Clear", true)
+		focusButton(g, th, &a.clear, clearLabel, true)
 	})
 	at(w-barH, barH, func(gtx layout.Context) {
 		closeButton(gtx, th, &a.close, gtx.Focused(&a.close.Clickable))
@@ -284,8 +360,8 @@ func (u *Window) advFieldEvents(gtx layout.Context, p paneParts, j int, submitte
 	a := &p.tv.adv
 	f := &a.fields[j]
 	if t := f.Text(); t != a.texts[j] {
-		a.texts[j] = t
-		a.bad[j] = a.set(p.l, advFields[j].key, t)
+		a.texts[j], a.raw[j] = t, advFields[j].typed(t)
+		a.bad[j] = a.set(p.l, advFields[j].key, a.raw[j])
 	}
 	focused := gtx.Focused(f.Tag())
 	left := f.Left()
@@ -293,8 +369,8 @@ func (u *Window) advFieldEvents(gtx layout.Context, p paneParts, j int, submitte
 		u.closeAdvPanel(p)
 		return true
 	}
-	if (submitted || left != dwidget.LeaveNone || (a.focused[j] && !focused)) && f.Hint != a.bad[j] {
-		f.Hint = a.bad[j]
+	if why := i18n.ErrText(a.bad[j]); (submitted || left != dwidget.LeaveNone || (a.focused[j] && !focused)) && f.Hint != why {
+		f.Hint = why
 		gtx.Execute(op.InvalidateCmd{})
 	}
 	a.focused[j] = focused
@@ -303,7 +379,7 @@ func (u *Window) advFieldEvents(gtx layout.Context, p paneParts, j int, submitte
 		a.focusStop(gtx, f.Tag(), 1)
 	case left == dwidget.LeavePrevious:
 		a.focusStop(gtx, f.Tag(), -1)
-	case submitted && a.bad[j] == "":
+	case submitted && a.bad[j] == nil:
 		u.focusList = true
 		gtx.Execute(op.InvalidateCmd{})
 	}

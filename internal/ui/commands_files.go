@@ -14,6 +14,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
@@ -282,7 +283,7 @@ func registerFileCommands(r *command.Registry[*cmdCtx]) {
 		// panel opens with "Include subfolders" checked. PANEL CLOSE closes the
 		// panel.
 		Args: []command.ArgSpec{
-			{Name: "PATTERN", Kind: command.String, Raw: true, Placeholders: renameHints()},
+			{Name: "PATTERN", Kind: command.String, Raw: true, Placeholders: renameHints},
 			{Name: "PRESET", Kind: command.String, Suggest: suggestRename},
 			{Name: "PANEL", Kind: command.Flag},
 			{Name: "RECURSIVE", Kind: command.Flag},
@@ -326,7 +327,7 @@ func registerFileCommands(r *command.Registry[*cmdCtx]) {
 				case a.Has("PRESET"):
 					steps = preset.steps
 				}
-				c.u.openRenamePanel(c.p.l, renameItems(c.p.l), steps, "", a.Has("RECURSIVE"))
+				c.u.openRenamePanel(c.p.l, renameItems(c.p.l), steps, nil, a.Has("RECURSIVE"))
 				c.gtx.Execute(op.InvalidateCmd{})
 				return nil
 			}
@@ -568,7 +569,7 @@ var errRenameRecursive = errors.New("RECURSIVE (Rename) needs PATTERN, PRESET or
 
 var errRenameClose = errors.New("CLOSE (Rename) goes with PANEL alone")
 
-var errOpenNeedsFolder = errors.New("Open: NEWTAB and OTHER need a folder")
+var errOpenNeedsFolder = fmt.Errorf("Open: %w", i18n.Errorf("NEWTAB and OTHER need a folder"))
 
 var (
 	errContainingLinkTarget = errors.New("Open: CONTAINING and LINKTARGET exclude each other")
@@ -784,24 +785,24 @@ func resolveTo(base, raw string, one bool) (path string, into bool, err error) {
 	case err == nil && one && !folder:
 		return path, false, nil
 	case err == nil:
-		return "", false, errors.New("TO: " + quoteName(path) + " is not a folder")
+		return "", false, fmt.Errorf("TO: %w", i18n.Errorf("\"%s\" is not a folder", path))
 	case platform.IsNetworkError(err): // before ErrNotExist, which some of them are too
-		return "", false, errors.New("TO: " + app.UnreachableText(path, err))
+		return "", false, fmt.Errorf("TO: %w", app.UnreachableError(path, err))
 	case !errors.Is(err, fs.ErrNotExist):
 		return "", false, fmt.Errorf("TO: %w", err)
 	case !one || folder:
-		return "", false, errors.New("TO: folder " + quoteName(filepath.Clean(path)) + " not found")
+		return "", false, fmt.Errorf("TO: %w", i18n.Errorf("folder \"%s\" not found", filepath.Clean(path)))
 	}
 	// A new name in an existing folder.
 	dir := filepath.Dir(path)
 	switch fi, err := statPath(dir); {
 	case platform.IsNetworkError(err):
-		return "", false, errors.New("TO: " + app.UnreachableText(dir, err))
+		return "", false, fmt.Errorf("TO: %w", app.UnreachableError(dir, err))
 	case err != nil || !fi.IsDir():
-		return "", false, errors.New("TO: folder " + quoteName(dir) + " not found")
+		return "", false, fmt.Errorf("TO: %w", i18n.Errorf("folder \"%s\" not found", dir))
 	}
 	if err := job.ValidName(filepath.Base(path)); err != nil {
-		return "", false, errors.New("TO: " + quoteName(filepath.Base(path)) + ": " + strings.TrimPrefix(err.Error(), "invalid name: "))
+		return "", false, fmt.Errorf("TO: %w", badName(filepath.Base(path), err))
 	}
 	return filepath.Join(dir, filepath.Base(path)), false, nil
 }
@@ -816,7 +817,7 @@ func runCreateFolder(c *cmdCtx, a command.Args) error {
 	}
 	name := a.String("NAME")
 	if err := folderNameError(name); err != nil {
-		return errors.New(quoteName(name) + ": " + strings.TrimPrefix(err.Error(), "invalid name: "))
+		return badName(name, err)
 	}
 	names := []string{name}
 	c.u.addJob(job.Spec{Kind: job.Mkdir, Dest: l.Path, Names: names},
@@ -873,7 +874,7 @@ func openLinkTarget(c *cmdCtx, a command.Args, path string) error {
 			fi, err = winpath.Stat(target)
 		}
 		if err != nil {
-			return nil, fmt.Errorf("Open: cannot go to the target of %s: %w", path, err)
+			return nil, fmt.Errorf("Open: %w", i18n.Errorf("cannot go to the target of %s: %w", path, err))
 		}
 		return func() error {
 			if a.Has("OTHER") && c.other() == nil {

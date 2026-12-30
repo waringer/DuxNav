@@ -3,7 +3,6 @@ package app
 import (
 	"context"
 	"errors"
-	"fmt"
 	"io"
 	"io/fs"
 	"path/filepath"
@@ -11,6 +10,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -22,9 +22,7 @@ import (
 var openPatience = 10 * time.Second
 
 // ErrNotResponding: the steps before opening took longer than openPatience.
-//
-//lint:ignore ST1005 Windows is a name
-var ErrNotResponding = errors.New("Windows is not responding")
+var ErrNotResponding = i18n.Errorf("Windows is not responding")
 
 // openCall is something the system was asked to open, not answered yet.
 type openCall struct {
@@ -163,7 +161,7 @@ func (l *Lister) open(name, full string, link bool, gen uint64) {
 	}
 }
 
-func cannotOpen(name string, err error) string { return fmt.Sprintf("Cannot open %s: %v", name, err) }
+func cannotOpen(name string, err error) error { return i18n.Errorf("Cannot open %s: %v", name, err) }
 
 // AdminFile is a file of a folder shown as admin.
 type AdminFile struct {
@@ -277,7 +275,7 @@ func resolveShortcut(f AdminFile) (dir string, link platform.Link, err error) {
 			return "", err
 		}
 		if r.Size() > maxShortcut {
-			return "", errors.New("the file is too large for a shortcut")
+			return "", i18n.Errorf("the file is too large for a shortcut")
 		}
 		b := make([]byte, r.Size())
 		if _, err := r.ReadAt(b, 0); err != nil && err != io.EOF {
@@ -287,7 +285,7 @@ func resolveShortcut(f AdminFile) (dir string, link platform.Link, err error) {
 			return "", err
 		}
 		if found.Target == "" {
-			return "", errors.New("the shortcut does not point to a file or folder")
+			return "", i18n.Errorf("the shortcut does not point to a file or folder")
 		}
 		dir, err := linkedFolder(found.Target)
 		if err != nil || dir != "" {
@@ -297,7 +295,7 @@ func resolveShortcut(f AdminFile) (dir string, link platform.Link, err error) {
 		// here.
 		zone, err := zones.ReadZone(f.Path)
 		if err == nil && len(zone.Data) > 0 {
-			err = errors.New("the shortcut was downloaded from the internet; it is not followed from a folder opened as admin")
+			err = i18n.Errorf("the shortcut was downloaded from the internet; it is not followed from a folder opened as admin")
 		}
 		return "", err
 	})
@@ -393,11 +391,11 @@ func linkTargetMissing(p string) error {
 	t, rerr := winpath.Readlink(p)
 	switch {
 	case rerr != nil:
-		return fmt.Errorf("the link target cannot be reached: %w", err)
+		return i18n.Errorf("the link target cannot be reached: %w", err)
 	case errors.Is(err, fs.ErrNotExist):
-		return fmt.Errorf("the link target %s does not exist", t)
+		return i18n.Errorf("the link target %s does not exist", t)
 	}
-	return fmt.Errorf("the link target %s cannot be reached: %w", t, err)
+	return i18n.Errorf("the link target %s cannot be reached: %w", t, err)
 }
 
 // linkTargetOf is platform.LinkTarget (a variable for tests: a shortcut to a
@@ -426,9 +424,9 @@ func linkedFolder(t string) (string, error) {
 	case err == nil || !winpath.Inexact(t):
 		return "", nil
 	case errors.Is(err, fs.ErrNotExist) && !platform.IsNetworkError(err):
-		return "", fmt.Errorf("the shortcut target %s does not exist", t)
+		return "", i18n.Errorf("the shortcut target %s does not exist", t)
 	}
-	return "", fmt.Errorf("the shortcut target cannot be reached: %w", err)
+	return "", i18n.Errorf("the shortcut target cannot be reached: %w", err)
 }
 
 // IsProgram reports whether path is a program by its extension (.exe,

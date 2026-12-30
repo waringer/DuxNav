@@ -110,11 +110,11 @@ func TestWinEKeepsForeign(t *testing.T) {
 	c := testClasses(t)
 	foreignWinE(t, c)
 	before := dump(t, c.key(winE))
-	must(t, c.Enable(ownExe))
+	must(t, c.Enable(ownExe, "Open in DuxNav"))
 	if st, exe := status(t, c); st != On || exe != ownExe {
 		t.Fatalf("enabled: %v %q", st, exe)
 	}
-	must(t, c.Enable(`D:\new\duxnav.exe`)) // another copy
+	must(t, c.Enable(`D:\new\duxnav.exe`, "Open in DuxNav")) // another copy
 	must(t, c.Disable())
 	same(t, "after", dump(t, c.key(winE)), before)
 }
@@ -123,8 +123,8 @@ func TestWinEKeepsForeign(t *testing.T) {
 // repair or in switching off, the failure is reported and the command of
 // the other program comes back when the user switches off, or on and off.
 func TestWinEInterrupted(t *testing.T) {
-	enable := func(c Classes) error { return c.Enable(ownExe) }
-	repair := func(c Classes) error { return c.Enable(`D:\new\duxnav.exe`) }
+	enable := func(c Classes) error { return c.Enable(ownExe, "Open in DuxNav") }
+	repair := func(c Classes) error { return c.Enable(`D:\new\duxnav.exe`, "Open in DuxNav") }
 	disable := func(c Classes) error { return c.Disable() }
 	for _, foreign := range []bool{true, false} {
 		for _, x := range []struct {
@@ -150,7 +150,7 @@ func TestWinEInterrupted(t *testing.T) {
 						}
 						before := dump(t, c.Root)
 						if x.on {
-							must(t, c.Enable(ownExe))
+							must(t, c.Enable(ownExe, "Open in DuxNav"))
 						}
 						if x.legacy {
 							must(t, c.del(c.winEVerb(), ownCommand))
@@ -168,7 +168,7 @@ func TestWinEInterrupted(t *testing.T) {
 							t.Fatalf("step %d: error %v", n, err)
 						}
 						if again {
-							must(t, c.Enable(ownExe))
+							must(t, c.Enable(ownExe, "Open in DuxNav"))
 							if st, exe := status(t, c); st != On || exe != ownExe {
 								t.Fatalf("step %d: repaired: %v %q", n, st, exe)
 							}
@@ -199,7 +199,7 @@ func TestWinETakenOver(t *testing.T) {
 	c := testClasses(t)
 	must(t, setString(c.winEVerb()+`\command`, "", `"C:\Old\old.exe"`))
 	must(t, setString(c.winEVerb()+`\command`, "DelegateExecute", foreignDel))
-	must(t, c.Enable(ownExe))
+	must(t, c.Enable(ownExe, "Open in DuxNav"))
 	cmd := c.winEVerb() + `\command`
 	setExpand(t, cmd, "", foreignCmd)
 	must(t, c.del(cmd, "DelegateExecute"))
@@ -211,14 +211,14 @@ func TestWinETakenOver(t *testing.T) {
 		want[k] = v
 	}
 
-	must(t, c.Enable(ownExe))
+	must(t, c.Enable(ownExe, "Open in DuxNav"))
 	if st, _ := status(t, c); st != On {
 		t.Fatalf("enabled again: %v", st)
 	}
 	must(t, c.Disable())
 	same(t, "on and off", dump(t, cmd), want)
 
-	must(t, c.Enable(ownExe))
+	must(t, c.Enable(ownExe, "Open in DuxNav"))
 	setExpand(t, cmd, "", foreignCmd)
 	must(t, c.del(cmd, "DelegateExecute"))
 	must(t, c.Disable())
@@ -238,7 +238,7 @@ func TestWinEUnreadable(t *testing.T) {
 	must(t, k.SetBinaryValue("", []byte{1, 2, 3}))
 	k.Close()
 	before := dump(t, c.key(winE))
-	if err := c.Enable(ownExe); err == nil {
+	if err := c.Enable(ownExe, "Open in DuxNav"); err == nil {
 		t.Fatal("no error")
 	}
 	same(t, "after", dump(t, c.key(winE)), before)
@@ -264,12 +264,12 @@ func TestStatusBroken(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			c := testClasses(t)
-			must(t, c.Enable(ownExe))
+			must(t, c.Enable(ownExe, "Open in DuxNav"))
 			change(t, c)
 			if st, exe := status(t, c); st != Partial || exe != ownExe {
 				t.Fatalf("%v %q, want Partial", st, exe)
 			}
-			must(t, c.Enable(ownExe))
+			must(t, c.Enable(ownExe, "Open in DuxNav"))
 			if st, _ := status(t, c); st != On {
 				t.Fatalf("repaired: %v", st)
 			}
@@ -277,7 +277,7 @@ func TestStatusBroken(t *testing.T) {
 	}
 	t.Run("all commands empty", func(t *testing.T) {
 		c := testClasses(t)
-		must(t, c.Enable(ownExe))
+		must(t, c.Enable(ownExe, "Open in DuxNav"))
 		for _, s := range shells {
 			must(t, setString(c.key(s+`\duxnav\command`), "", ""))
 		}
@@ -289,7 +289,7 @@ func TestStatusBroken(t *testing.T) {
 	})
 	t.Run("case", func(t *testing.T) {
 		c := testClasses(t)
-		must(t, c.Enable(ownExe))
+		must(t, c.Enable(ownExe, "Open in DuxNav"))
 		must(t, setString(c.key(`Drive\shell\duxnav\command`), "", `"c:\tools\DUXNAV.exe" "%V"`))
 		if st, _ := status(t, c); st != On {
 			t.Fatalf("%v, want On", st)
@@ -298,7 +298,7 @@ func TestStatusBroken(t *testing.T) {
 	for _, path := range []string{`Drive\shell`, `Drive\shell\duxnav\command`, winE + `\shell\opennewwindow\command`} {
 		t.Run("unreadable "+path, func(t *testing.T) {
 			c := testClasses(t)
-			must(t, c.Enable(ownExe))
+			must(t, c.Enable(ownExe, "Open in DuxNav"))
 			k, err := registry.OpenKey(registry.CURRENT_USER, c.key(path), registry.SET_VALUE)
 			must(t, err)
 			must(t, k.SetBinaryValue("", []byte{1}))
@@ -317,7 +317,7 @@ func TestVerbUnreadable(t *testing.T) {
 	must(t, err)
 	must(t, k.SetBinaryValue("", []byte{1}))
 	k.Close()
-	if err := c.Enable(ownExe); err == nil {
+	if err := c.Enable(ownExe, "Open in DuxNav"); err == nil {
 		t.Fatal("no error")
 	}
 	if v := dump(t, c.key(`Directory\shell`))["|"]; v != "3:01" {

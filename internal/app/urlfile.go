@@ -1,12 +1,12 @@
 package app
 
 import (
-	"errors"
 	"fmt"
 	"net/url"
 	"strings"
 	"unicode"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 )
 
@@ -16,7 +16,7 @@ const maxShortcutName = 100
 
 // ErrBadURL: a dropped link that is no web address DuxNav makes a shortcut
 // of (empty, several lines, javascript: or data:).
-var ErrBadURL = errors.New("not a link to a web page")
+var ErrBadURL = i18n.Errorf("not a link to a web page")
 
 // InternetShortcut returns the file name and content of an internet
 // shortcut (.url, as Explorer makes them) to rawURL: named after title,
@@ -36,6 +36,7 @@ func InternetShortcut(rawURL, title string) (name string, data []byte, err error
 		return "", nil, ErrBadURL
 	}
 	addr := asciiURL(u.String())
+	//i18n:skip the name of a file
 	for _, n := range []string{title, u.Hostname(), "Link"} {
 		if n = shortcutName(n); n != "" {
 			name = n + ".url"

@@ -1,0 +1,443 @@
+== filter NAME
+
+Name
+Extensions
+Size
+Attributes
+Modified
+Created
+Show | All | Files | Folders | Name: report, *.txt, report*, re:^a.*z$
+Filters ▾ | Clear
+
+== filter EXT
+
+Name
+Extensions
+Size
+Attributes
+Modified
+Created
+Show | All | Files | Folders | Extensions: jpg,png, jp*, *.htm?
+Filters ▾ | Clear
+
+== filter SIZE
+
+Name
+Extensions
+Size
+Attributes
+Modified
+Created
+Show | All | Files | Folders | Size: >1MB, <=500KB, 1MB..10MB
+Filters ▾ | Clear
+
+== filter ATTR
+
+Name
+Extensions
+Size
+Attributes
+Modified
+Created
+Show | All | Files | Folders | Attributes: +r -h +s +a
+Filters ▾ | Clear
+
+== filter MODIFIED
+
+Name
+Extensions
+Size
+Attributes
+Modified
+Created
+Show | All | Files | Folders | Modified: <7d, >30d, >=2026-01-01, 30d..7d
+Filters ▾ | Clear
+
+== filter CREATED
+
+Name
+Extensions
+Size
+Attributes
+Modified
+Created
+Show | All | Files | Folders | Created: <7d, >30d, >=2026-01-01, 30d..7d
+Filters ▾ | Clear
+
+== bad NAME re:(
+
+invalid regular expression: error parsing regexp: missing closing ): `(?i)(`
+
+== bad NAME re:[b-a]
+
+invalid regular expression: error parsing regexp: invalid character class range: `b-a`
+
+== bad NAME re:a**
+
+invalid regular expression: error parsing regexp: invalid nested repetition operator: `**`
+
+== bad EXT a:b
+
+invalid extension "a:b"
+
+== bad SIZE abc
+
+invalid size "abc"
+
+== bad SIZE <0
+
+no size is less than 0
+
+== bad SIZE ..
+
+expected a size or a range such as 1MB..10MB
+
+== bad SIZE 2MB..1MB
+
+2MB is more than 1MB
+
+== bad SIZE >
+
+invalid size ""
+
+== bad SIZE -1
+
+invalid size "-1"
+
+== bad ATTR r
+
+expected +x or -x with x one of r, h, s, a, not "r"
+
+== bad ATTR +x
+
+unknown attribute "x" (r, h, s, a)
+
+== bad MODIFIED abc
+
+invalid date or age "abc" (YYYY-MM-DD or 12h, 7d, 2w, 3m, 1y)
+
+== bad MODIFIED ..
+
+expected a date, an age or a range such as 30d..7d
+
+== bad MODIFIED 7d
+
+an age needs a range or a comparison: <7d or 7d.. (newer), >7d or ..7d (older)
+
+== bad MODIFIED 7d..30d
+
+7d is not before 30d (the older bound comes first, e.g. 30d..7d)
+
+== bad MODIFIED >
+
+expected a date or an age after >
+
+== bad MODIFIED =7d
+
+an age needs a range or a comparison: <7d or 7d.. (newer), >7d or ..7d (older)
+
+== status bar
+
+Filter: SIZE=>1MB EXT=png SHOW=files ▾
+
+== menu of the status bar
+
+Edit filter… | Ctrl+Shift+F
+ | 
+Photos | 
+This week | 
+Save filter as… | 
+ | 
+Remove SIZE=>1MB | 
+Remove EXT=png | 
+Remove SHOW=files | 
+ | 
+Clear filter | 
+
+== menu Filters
+
+Save as named filter… | 
+ | 
+Photos | 
+This week | 
+ | 
+Rename | 
+> Photos | 
+> This week | 
+Delete | 
+> Photos | 
+> This week | 
+
+== status bar, named
+
+Filter: Photos ▾
+
+== save
+Save as named filter
+Name of the named filter with the filter of the tab:
+<*Save><Cancel>
+== save: hints
+
+Enter a name.
+A named filter called "Photos" exists already. Save again to replace it.
+
+
+== rename
+Rename named filter
+New name of the named filter "Photos":
+<*Rename><Cancel>
+== rename: hints
+
+Enter a name.
+A named filter called "This week" exists already.
+
+
+== delete
+Delete named filter
+Delete the named filter "Photos"?
+This cannot be undone.
+<Delete><*Cancel>
+== rename a missing one
+Named filter
+The named filter "Nope" does not exist.
+<*OK>
+== missing
+Filter
+The filter "Nope" does not exist.
+<*OK>
+== save without a filter
+Save as named filter
+The tab has no filter.
+<*OK>
+== menu Filters, none
+
+Save as named filter… | 
+ | 
+No named filters | 
+
+== menu Filters, broken
+
+Save as named filter… | 
+ | 
+Filters cannot be read | 
+Photos | 
+This week | 
+
+== missing, broken
+Filter
+The filter "Nope" does not exist; filters.json cannot be read:
+why
+<*OK>
+== change, broken
+Named filter
+The named filters cannot be read:
+why
+<*OK>
+== search FROM
+
+From
+Containing
+Name
+Extensions
+Size
+Attributes
+Modified
+Created
+Match case
+Show | All | Files | Folders | From: empty = this folder, sub\dir, D:\x; ↓ ↑ suggestions
+Search | Clear
+
+== search CONTAINS
+
+From
+Containing
+Name
+Extensions
+Size
+Attributes
+Modified
+Created
+Match case
+Show | All | Files | Folders | Containing: text in the files; Match case tells upper and lower case apart
+Search | Clear
+
+== search NAME
+
+From
+Containing
+Name
+Extensions
+Size
+Attributes
+Modified
+Created
+Match case
+Show | All | Files | Folders | Name: report, *.txt, report*, re:^a.*z$
+Search | Clear
+
+== search EXT
+
+From
+Containing
+Name
+Extensions
+Size
+Attributes
+Modified
+Created
+Match case
+Show | All | Files | Folders | Extensions: jpg,png, jp*, *.htm?
+Search | Clear
+
+== search SIZE
+
+From
+Containing
+Name
+Extensions
+Size
+Attributes
+Modified
+Created
+Match case
+Show | All | Files | Folders | Size: >1MB, <=500KB, 1MB..10MB
+Search | Clear
+
+== search ATTR
+
+From
+Containing
+Name
+Extensions
+Size
+Attributes
+Modified
+Created
+Match case
+Show | All | Files | Folders | Attributes: +r -h +s +a
+Search | Clear
+
+== search MODIFIED
+
+From
+Containing
+Name
+Extensions
+Size
+Attributes
+Modified
+Created
+Match case
+Show | All | Files | Folders | Modified: <7d, >30d, >=2026-01-01, 30d..7d
+Search | Clear
+
+== search CREATED
+
+From
+Containing
+Name
+Extensions
+Size
+Attributes
+Modified
+Created
+Match case
+Show | All | Files | Folders | Created: <7d, >30d, >=2026-01-01, 30d..7d
+Search | Clear
+
+== search CASE
+
+From
+Containing
+Name
+Extensions
+Size
+Attributes
+Modified
+Created
+Match case
+Show | All | Files | Folders | Match case: Space switches it, Enter searches
+Search | Clear
+
+== from not full
+
+Not a full path
+
+== from not a folder
+
+Not a folder
+
+== from missing
+
+Not found
+
+== from pseudo
+
+Not a full path
+
+== name of Search *.txt
+
+Search: *.txt
+Search *.txt in DIR
+DuxNav – Search *.txt in DIR
+
+== name of Search *.txt CONTAINS=foo
+
+Search: *.txt containing "foo"
+Search *.txt containing "foo" in DIR
+DuxNav – Search *.txt containing "foo" in DIR
+
+== name of Search CONTAINS=foo
+
+Search: containing "foo"
+Search containing "foo" in DIR
+DuxNav – Search containing "foo" in DIR
+
+== name of Search SIZE=>1MB EXT=png
+
+Search: SIZE=>1MB EXT=png
+Search SIZE=>1MB EXT=png in DIR
+DuxNav – Search SIZE=>1MB EXT=png in DIR
+
+== name of Search
+
+Search: *
+Search * in DIR
+DuxNav – Search * in DIR
+
+== name of a bad search
+
+Search
+Search
+
+== banner
+
+Filter active: EXT=png | Clear filter | Edit filter…
+Name | Size | Type | Modified | Attr
+sub | File Folder
+Filter active: EXT=png
+
+== from none
+
+No folder to search in here; give one
+
+== skipped
+
+1 folder skipped
+
+== skipped
+
+2 folders skipped
+
+== skipped
+
+1 skipped
+
+== skipped
+
+3 skipped
+
+== skipped
+
+3 skipped
+

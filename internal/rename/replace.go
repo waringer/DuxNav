@@ -2,10 +2,11 @@ package rename
 
 import (
 	"errors"
-	"fmt"
 	"regexp"
 	"regexp/syntax"
 	"strconv"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // Scope is the part of a name a step works on.
@@ -51,15 +52,67 @@ func NewReplace(find, repl string, o ReplaceOptions) (*Replace, error) {
 	if err != nil {
 		var se *syntax.Error
 		if errors.As(err, &se) {
-			return nil, fmt.Errorf("regex: %s: `%s`", se.Code, se.Expr)
+			return nil, i18n.Errorf("regex: %v: `%s`", regexMistake(se.Code), se.Expr)
 		}
-		return nil, fmt.Errorf("regex: %w", err)
+		return nil, i18n.Errorf("regex: %w", err)
 	}
 	r.re = re
 	if o.Regex {
 		r.repl = braceGroupNumbers(repl, re.NumSubexp())
 	}
 	return r, nil
+}
+
+// regexMistake is what is wrong with a regular expression.
+type regexMistake syntax.ErrorCode
+
+func (m regexMistake) Error() string { return string(m) }
+
+// ErrText is the mistake in the language of the interface (i18n.ErrText).
+func (m regexMistake) ErrText() string {
+	if t, ok := regexMistakes[syntax.ErrorCode(m)]; ok {
+		return i18n.T(t)
+	}
+	return string(m)
+}
+
+// regexError is an error of package regexp with a translation.
+type regexError struct{ err *syntax.Error }
+
+func (e regexError) Error() string { return e.err.Error() }
+func (e regexError) Unwrap() error { return e.err }
+
+// ErrText is the error in the language of the interface (i18n.ErrText).
+func (e regexError) ErrText() string {
+	return regexMistake(e.err.Code).ErrText() + ": `" + e.err.Expr + "`"
+}
+
+// RegexError is err of regexp.Compile as an error that can be shown in the
+// language of the interface; its Error stays the same.
+func RegexError(err error) error {
+	if se, ok := errors.AsType[*syntax.Error](err); ok {
+		return regexError{se}
+	}
+	return err
+}
+
+// regexMistakes are the mistakes package regexp/syntax knows, in its words.
+var regexMistakes = map[syntax.ErrorCode]i18n.Msg{
+	syntax.ErrInvalidCharClass:      "invalid character class",
+	syntax.ErrInvalidCharRange:      "invalid character class range",
+	syntax.ErrInvalidEscape:         "invalid escape sequence",
+	syntax.ErrInvalidNamedCapture:   "invalid named capture",
+	syntax.ErrInvalidPerlOp:         "invalid or unsupported Perl syntax",
+	syntax.ErrInvalidRepeatOp:       "invalid nested repetition operator",
+	syntax.ErrInvalidRepeatSize:     "invalid repeat count",
+	syntax.ErrInvalidUTF8:           "invalid UTF-8",
+	syntax.ErrMissingBracket:        "missing closing ]",
+	syntax.ErrMissingParen:          "missing closing )",
+	syntax.ErrMissingRepeatArgument: "missing argument to repetition operator",
+	syntax.ErrTrailingBackslash:     "trailing backslash at end of expression",
+	syntax.ErrUnexpectedParen:       "unexpected )",
+	syntax.ErrNestingDepth:          "expression nests too deeply",
+	syntax.ErrLarge:                 "expression too large",
 }
 
 // braceGroupNumbers turns $12 into ${12}, ${1}2 or similar so that a group

@@ -188,6 +188,13 @@ func TestHardLinkMenu(t *testing.T) {
 		t.Fatalf("long submenu: %d items, last %+v (%v)", n, other.Sub.Items[n-1], labels)
 	}
 	d.closeCtxMenu()
+	useLanguage(t, "de")
+	d.ctxMenuOn("d.txt")
+	if items := d.menuItem(0, "Andere Hardlinks").Sub.Items; items[len(items)-1].Label != "… 5 weitere" {
+		t.Errorf("in German: %+v", items[len(items)-1])
+	}
+	d.closeCtxMenu()
+	useLanguage(t, "en")
 	for _, sel := range [][]string{{"c.txt"}, {"a.txt", "c.txt"}} {
 		if labels := d.ctxMenuOn(sel...); slices.Contains(labels, "Other hard links") || slices.Contains(labels, "Go to link target") {
 			t.Errorf("menu of %v: %v", sel, labels)

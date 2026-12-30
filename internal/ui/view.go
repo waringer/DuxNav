@@ -4,6 +4,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -57,18 +58,19 @@ func listMode(v app.ViewMode) widget.Mode {
 func (u *Window) viewMenu(b *menuBuilder, x cmdTarget) {
 	l := x.p.l
 	for _, v := range []struct {
-		label, arg string
-		view       app.ViewMode
+		label i18n.Msg
+		arg   string
+		view  app.ViewMode
 	}{
 		{"Details", "details", app.ViewDetails},
 		{"Power", "power", app.ViewPower},
-		{"List", "list", app.ViewList},
+		{"view\x04List", "list", app.ViewList},
 		{"Medium icons", "medium", app.ViewIcons},
 		{"Large icons", "large", app.ViewLargeIcons},
 		{"Extra large icons", "xlarge", app.ViewXLargeIcons},
 		{"Huge icons", "huge", app.ViewHugeIcons},
 	} {
-		u.cmdItem(b, widget.MenuItem{Label: v.label, Checked: l.View == v.view}, x, "Set VIEW="+v.arg)
+		u.cmdItem(b, widget.MenuItem{Label: i18n.T(v.label), Checked: l.View == v.view}, x, "Set VIEW="+v.arg)
 	}
 }
 
@@ -81,11 +83,11 @@ func (u *Window) sortMenu(b *menuBuilder, x cmdTarget) {
 		if !d.in(kind) || d.NoSort {
 			continue
 		}
-		u.cmdItem(b, widget.MenuItem{Label: d.Label, Checked: l.Sort.Key == d.Sort}, x, "Set SORT="+sortNames[d.Sort])
+		u.cmdItem(b, widget.MenuItem{Label: i18n.T(d.Label), Checked: l.Sort.Key == d.Sort}, x, "Set SORT="+sortNames[d.Sort])
 	}
 	b.sep()
-	u.cmdItem(b, widget.MenuItem{Label: "Ascending", Checked: !l.Sort.Desc}, x, "Set SORTORDER=asc")
-	u.cmdItem(b, widget.MenuItem{Label: "Descending", Checked: l.Sort.Desc}, x, "Set SORTORDER=desc")
+	u.cmdItem(b, widget.MenuItem{Label: i18n.T("Ascending"), Checked: !l.Sort.Desc}, x, "Set SORTORDER=asc")
+	u.cmdItem(b, widget.MenuItem{Label: i18n.T("Descending"), Checked: l.Sort.Desc}, x, "Set SORTORDER=desc")
 }
 
 // sub adds a submenu labelled label with icon (a uiicons ID) whose items
@@ -113,16 +115,17 @@ func (b *menuBuilder) trimSep() {
 // lockMenu adds the submenu of the lock modes of the tab of x to b.
 func (u *Window) lockMenu(b *menuBuilder, x cmdTarget) {
 	l := x.p.l
-	b.sub("Lock", uiicons.MenuTabLock, func(sb *menuBuilder) {
+	b.sub(i18n.T("Lock"), uiicons.MenuTabLock, func(sb *menuBuilder) {
 		for _, m := range []struct {
-			label, arg string
-			mode       app.LockMode
+			label i18n.Msg
+			arg   string
+			mode  app.LockMode
 		}{
-			{"Off", "off", app.LockOff},
+			{"lock\x04Off", "off", app.LockOff},
 			{"Locked", "locked", app.LockHard},
 			{"Locked, changes allowed", "changes", app.LockSoft},
 		} {
-			u.cmdItem(sb, widget.MenuItem{Label: m.label, Checked: l.Lock == m.mode}, x, "Tab LOCK="+m.arg)
+			u.cmdItem(sb, widget.MenuItem{Label: i18n.T(m.label), Checked: l.Lock == m.mode}, x, "Tab LOCK="+m.arg)
 		}
 	})
 }

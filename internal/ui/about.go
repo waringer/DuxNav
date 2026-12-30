@@ -19,6 +19,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
@@ -34,7 +35,7 @@ const (
 
 // aboutTip is the title of the About dialog and the tooltip of the About
 // button of the panel "Settings".
-const aboutTip = "About DuxNav"
+const aboutTip = i18n.Msg("About DuxNav")
 
 // aboutView is the state of the body of the About dialog.
 type aboutView struct {
@@ -66,10 +67,10 @@ var aboutLink = strings.TrimPrefix(version.Repo, "https://")
 // version, build, link and copyright.
 func aboutLines() []string {
 	return []string{
-		"Version " + version.Version(),
+		i18n.Tf("Version %s", version.Version()),
 		version.GoVersion() + " · " + version.Target(),
 		aboutLink,
-		version.Copyright + " · " + version.License,
+		version.Copyright + " · " + version.License, //i18n:skip names
 	}
 }
 
@@ -77,8 +78,8 @@ func aboutLines() []string {
 // on the clipboard, GitHub and the link open the repository in the
 // browser.
 func (u *Window) showAbout() {
-	d := dwidget.Dialog{Title: aboutTip, Body: u.aboutBody,
-		Buttons: []string{"Copy", "GitHub", "OK"}, Cancel: aboutOK}
+	d := dwidget.Dialog{Title: i18n.T(aboutTip), Body: u.aboutBody,
+		Buttons: []string{i18n.T("Copy"), "GitHub", i18n.T("OK")}, Cancel: aboutOK} //i18n:skip a name
 	u.ask(d, aboutOK, func(r dwidget.DialogResult) {
 		switch r.Button {
 		case aboutCopy:
@@ -91,9 +92,10 @@ func (u *Window) showAbout() {
 
 // closeAbout closes the About dialog if it is open, for a dialog that
 // follows from its link Update or Restart now: that one would wait unseen
-// until About is closed. Not while the dialog is drawn.
+// until About is closed. Not while the dialog is drawn. No other dialog has a
+// body; its title may be in the language before.
 func (u *Window) closeAbout() {
-	if u.dlg.IsOpen() && u.dlg.Title == aboutTip {
+	if u.dlg.IsOpen() && u.dlg.Body != nil {
 		u.dlg.Close()
 		u.dlgDone = nil
 	}
@@ -104,7 +106,7 @@ func (u *Window) closeAbout() {
 func (u *Window) openRepo() {
 	go func() {
 		if err := app.OpenURL(version.Repo); err != nil {
-			u.post(func() { u.showError("GitHub", err.Error()) })
+			u.post(func() { u.showError("GitHub", i18n.ErrText(err)) }) //i18n:skip a name
 		}
 	}()
 }
@@ -156,8 +158,8 @@ func (u *Window) aboutBody(gtx layout.Context, th *theme.Theme) layout.Dimension
 	logo := gtx.Dp(64)
 	at(image.Pt(logo, logo), func(gtx layout.Context) { drawLogo(gtx.Ops, logo) })
 	gap(10)
-	label("DuxNav", th.TextSize*1.8, th.Fg, font.Bold)
-	label(version.Tagline, th.TextSize, th.FgDim, font.Normal)
+	label("DuxNav", th.TextSize*1.8, th.Fg, font.Bold) //i18n:skip a name
+	label(i18n.T(version.Tagline), th.TextSize, th.FgDim, font.Normal)
 	gap(16)
 	label(lines[0], th.TextSize, th.Fg, font.Normal)
 	label(lines[1], th.TextSize, th.FgDim, font.Normal)
@@ -176,10 +178,10 @@ func (u *Window) aboutBody(gtx layout.Context, th *theme.Theme) layout.Dimension
 		links = append(links, aboutLinkItem{s, &v.install})
 	}
 	if news {
-		links = append(links, aboutLinkItem{"What's new", &v.news})
+		links = append(links, aboutLinkItem{i18n.T(whatsNew), &v.news})
 	}
 	if canCheck {
-		links = append(links, aboutLinkItem{"Check now", &v.check})
+		links = append(links, aboutLinkItem{i18n.T("Check now"), &v.check})
 	}
 	v.newsAt, v.checkAt, v.installAt = image.Rectangle{}, image.Rectangle{}, image.Rectangle{}
 	if len(links) > 0 {
@@ -330,7 +332,7 @@ func aboutButton(gtx layout.Context, th *theme.Theme, c *dwidget.Button, tip *dw
 		hot, pressed := c.Look(true)
 		theme.ButtonFill(gtx, th, hot, pressed, sz)
 		if !dwidget.UIIcon(gtx, th, uiicons.About, th.Fg, gtx.Dp(th.UIIcon)) {
-			th.Text(gtx, "i", text.Middle, th.Fg)
+			th.Text(gtx, "i", text.Middle, th.Fg) //i18n:skip in place of an icon
 		}
 		return layout.Dimensions{Size: sz}
 	})
@@ -339,6 +341,6 @@ func aboutButton(gtx layout.Context, th *theme.Theme, c *dwidget.Button, tip *dw
 		key = 1
 	}
 	tip.Room = room
-	tip.Layout(gtx, th, key, aboutTip, image.Rectangle{Max: sz})
+	tip.Layout(gtx, th, key, i18n.T(aboutTip), image.Rectangle{Max: sz})
 	return layout.Dimensions{Size: sz}
 }

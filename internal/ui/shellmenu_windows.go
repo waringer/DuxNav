@@ -18,6 +18,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform/com"
 	"github.com/waringer/DuxNav/internal/platform/shell"
@@ -112,7 +113,8 @@ func (u *Window) shellInvoking(ext string) bool {
 	return s != nil && s.Invoking(ext)
 }
 
-// What stands in a menu while the shell has not answered yet.
+// What stands in a menu while the shell has not answered yet, as i18n.Msg:
+// they say what is waited for and are translated when shown.
 const (
 	shellLoading = "Loading…"
 	shellSilent  = "Shell extensions are not responding…"
@@ -128,26 +130,27 @@ var (
 	shellGather = 300 * time.Millisecond
 )
 
-// extHint is hint for a part of the extension e; the base menu has no name.
-func extHint(e shell.Extension, hint string) string {
+// extHint is the text of hint for a part of the extension e; the base menu
+// has no name.
+func extHint(e shell.Extension, hint i18n.Msg) string {
 	if e.ID == "" {
-		return hint
+		return i18n.T(hint)
 	}
 	switch hint {
 	case shellSilent:
-		return e.Name + " is not responding…"
+		return i18n.Tf("%s is not responding…", e.Name)
 	case shellBusy:
-		return "Waiting for a command of " + e.Name + "…"
+		return i18n.Tf("Waiting for a command of %s…", e.Name)
 	}
-	return hint
+	return i18n.T(hint)
 }
 
 // watchShell keeps the hint of the menu gen current until the extension ext
 // (empty: the base menu) answers: set shows it and reports whether the menu
 // is still waiting (UI thread). Once a command ended, the shell has
 // shellWait again.
-func (u *Window) watchShell(gen int, ext string, set func(hint string) bool) {
-	shown := shellLoading // UI thread
+func (u *Window) watchShell(gen int, ext string, set func(hint i18n.Msg) bool) {
+	var shown i18n.Msg = shellLoading // UI thread
 	var look func()
 	look = func() {
 		busy := u.shellInvoking(ext)
@@ -255,7 +258,7 @@ func (u *Window) addShellMenu(m *widget.Menu, l *app.Lister, paths []string, dir
 			u.post(func() { p.gotPart(e, sm, items, err) })
 		})
 	}()
-	u.watchShell(p.gen, "", func(hint string) bool {
+	u.watchShell(p.gen, "", func(hint i18n.Msg) bool {
 		if p.waiting {
 			p.hint = hint
 			p.render()
@@ -296,7 +299,7 @@ type shellPart struct {
 
 	own     []widget.MenuItem // the entries above the shell part
 	waiting bool              // for the base menu
-	hint    string            // meanwhile
+	hint    i18n.Msg          // meanwhile
 	base    shellMenu
 	items   []shell.Item // of the base menu
 	exts    []*extPart   // in the order of the shell
@@ -309,7 +312,7 @@ type shellPart struct {
 type extPart struct {
 	e       shell.Extension
 	waiting bool
-	hint    string // while waiting
+	hint    i18n.Msg // while waiting
 	menu    shellMenu
 	items   []shell.Item
 }
@@ -407,7 +410,7 @@ func (p *shellPart) show() {
 		if !x.waiting {
 			continue
 		}
-		p.u.watchShell(p.gen, x.e.ID, func(hint string) bool {
+		p.u.watchShell(p.gen, x.e.ID, func(hint i18n.Msg) bool {
 			if x.waiting && x.hint != hint {
 				x.hint = hint
 				p.m.Stay = true
@@ -426,7 +429,7 @@ func (p *shellPart) render() {
 		hints = append(hints, widget.MenuItem{Label: label, Disabled: true, ID: -1})
 	}
 	if !p.shown {
-		add(p.hint)
+		add(i18n.T(p.hint))
 	}
 	loading := false
 	for _, x := range p.exts {
@@ -439,7 +442,7 @@ func (p *shellPart) render() {
 		}
 	}
 	if loading {
-		add(shellLoading)
+		add(i18n.T(shellLoading))
 	}
 	p.m.Items = joinGroups(p.own, p.fixed, p.late, hints)
 }
@@ -498,7 +501,7 @@ func (p *shellPart) convert(sm shellMenu, e shell.Extension, items []shell.Item)
 						wm.Loading = false
 					})
 				})
-				u.watchShell(gen, e.ID, func(hint string) bool {
+				u.watchShell(gen, e.ID, func(hint i18n.Msg) bool {
 					wm.Wait = extHint(e, hint)
 					return wm.Loading
 				})
@@ -520,7 +523,7 @@ func (p *shellPart) convert(sm shellMenu, e shell.Extension, items []shell.Item)
 					if err == nil || errors.As(err, &ce) && uint32(ce.HR) == 0x800704C7 { // cancelled
 						return
 					}
-					u.post(func() { u.tabError(l, it.Label, err.Error()) })
+					u.post(func() { u.tabError(l, it.Label, i18n.ErrText(err)) })
 				})
 			})
 		default:

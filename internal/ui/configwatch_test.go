@@ -123,7 +123,7 @@ func TestReloadSettingsBroken(t *testing.T) {
 	u := d.u
 	writeSettings(t, file, `{"version": 1, "lister": {`)
 	u.reloadSettings(readSettings())
-	if u.settingsLocked == "" || u.settingsDoc != nil || u.settings.Lister.TypeAhead != app.TypeAheadJump {
+	if u.settingsLocked == nil || u.settingsDoc != nil || u.settings.Lister.TypeAhead != app.TypeAheadJump {
 		t.Fatalf("locked %q, doc %v, typeAhead %q", u.settingsLocked, u.settingsDoc, u.settings.Lister.TypeAhead)
 	}
 	if !u.dlg.IsOpen() || !strings.Contains(u.dlg.Text, "cannot be read") {
@@ -135,12 +135,12 @@ func TestReloadSettingsBroken(t *testing.T) {
 	}
 	writeSettings(t, file, `{"version": 99}`)
 	u.reloadSettings(readSettings())
-	if len(u.dlgQueue) != 0 || !strings.Contains(u.settingsLocked, "newer") {
+	if len(u.dlgQueue) != 0 || !strings.Contains(errText(u.settingsLocked), "newer") {
 		t.Fatalf("second error: %d dialogs queued, locked %q", len(u.dlgQueue), u.settingsLocked)
 	}
 	writeSettings(t, file, `{"version": 1, "lister": {"rowRightClick": "name"}}`)
 	u.reloadSettings(readSettings())
-	if u.settingsLocked != "" || u.settingsDoc == nil || u.settings.Lister.RowRightClick != app.RightClickName {
+	if u.settingsLocked != nil || u.settingsDoc == nil || u.settings.Lister.RowRightClick != app.RightClickName {
 		t.Fatalf("readable: locked %q, %+v", u.settingsLocked, u.settings.Lister)
 	}
 	// The dialog went with the error.
@@ -188,7 +188,7 @@ func TestReloadSettingsGoneClosesError(t *testing.T) {
 	}
 	u.reloadSettings(readSettings())
 	u.settingsSaver.wait()
-	if u.dlg.IsOpen() || u.settingsLocked != "" {
+	if u.dlg.IsOpen() || u.settingsLocked != nil {
 		t.Fatalf("open %v, locked %q", u.dlg.IsOpen(), u.settingsLocked)
 	}
 }
@@ -198,12 +198,12 @@ func TestReloadSettingsGoneClosesError(t *testing.T) {
 func TestReloadSettingsLockedAtStart(t *testing.T) {
 	d, file := setPanelDriver(t, `{"version": 1, "lister": 5}`)
 	u := d.u
-	if u.settingsLocked == "" {
+	if u.settingsLocked == nil {
 		t.Fatal("not locked at the start")
 	}
 	writeSettings(t, file, `{"version": 1, "lister": {"typeAhead": "jump"}}`)
 	u.reloadSettings(readSettings())
-	if u.settingsLocked != "" || u.settings.Lister.TypeAhead != app.TypeAheadJump {
+	if u.settingsLocked != nil || u.settings.Lister.TypeAhead != app.TypeAheadJump {
 		t.Fatalf("locked %q, typeAhead %q", u.settingsLocked, u.settings.Lister.TypeAhead)
 	}
 }
@@ -232,12 +232,12 @@ func TestReloadSettingsGone(t *testing.T) {
 	u.reloadSettings(r) // its own write: nothing
 	writeSettings(t, file, `{`)
 	u.reloadSettings(readSettings())
-	if u.settingsLocked == "" {
+	if u.settingsLocked == nil {
 		t.Fatal("not locked")
 	}
 	gone()
 	r = readSettings()
-	if u.settingsLocked != "" || r.err != nil || r.s.Lister.TypeAhead != app.TypeAheadJump {
+	if u.settingsLocked != nil || r.err != nil || r.s.Lister.TypeAhead != app.TypeAheadJump {
 		t.Fatalf("from the lock: locked %q, %v, %+v", u.settingsLocked, r.err, r.s.Lister)
 	}
 }
@@ -254,7 +254,7 @@ func TestWatchSettings(t *testing.T) {
 	u.settingsSaver.wait()
 	time.Sleep(300 * time.Millisecond)
 	d.frame()
-	if u.settings.Lister.TypeAhead != app.TypeAheadFilter || u.settingsLocked != "" || u.dlg.IsOpen() {
+	if u.settings.Lister.TypeAhead != app.TypeAheadFilter || u.settingsLocked != nil || u.dlg.IsOpen() {
 		t.Fatalf("own write: typeAhead %q, locked %q, dialog %v", u.settings.Lister.TypeAhead, u.settingsLocked, u.dlg.IsOpen())
 	}
 }

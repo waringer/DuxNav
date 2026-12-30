@@ -16,13 +16,20 @@ type treeList struct {
 	cancel context.CancelFunc
 }
 
+// noFolders reports whether nothing is listed below n: a virtual location
+// (the recycle bin), or This PC as a favorite, which only leads there; its
+// drives are in the group This PC.
+func (n *Node) noFolders() bool {
+	return IsVirtual(n.Path) || n.Kind == NodeFavorite && n.Path == ThisPC
+}
+
 // load lists the children of n in the background. One listing of a place
 // runs at a time: a drive that does not answer cannot be interrupted, so
 // each further one would hang as well. The running one ends as soon as it
 // can, and Update lists again.
 func (t *Tree) load(n *Node) {
-	if IsVirtual(n.Path) {
-		return // no folders below (the recycle bin)
+	if n.noFolders() {
+		return
 	}
 	n.gen++
 	n.Loading = true
@@ -75,7 +82,7 @@ func (t *Tree) startLoad(n *Node) {
 			var fs []Folder
 			fs, r.err = ListFolders(ctx, p, path, vis)
 			if r.err != nil && ctx.Err() == nil {
-				r.errMsg = describeError(path, r.err) // reads the disk: here, not in applyList
+				r.errMsg = describeError(path, r.err).Error() // reads the disk: here, not in applyList
 			}
 			for _, f := range fs {
 				r.items = append(r.items, treeItem{label: f.Name, path: f.Path, kind: child, sub: sub, attr: f.Attr, mod: f.Mod})
@@ -117,7 +124,7 @@ func (t *Tree) probeNodes(ns []*Node, again bool) {
 	}
 	byVolume := map[string][]*treeProbe{}
 	for _, n := range ns {
-		if n.Loaded || (!again && n.Sub != SubUnknown) || IsVirtual(n.Path) {
+		if n.Loaded || (!again && n.Sub != SubUnknown) || n.noFolders() {
 			continue
 		}
 		if again {

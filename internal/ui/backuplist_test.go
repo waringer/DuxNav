@@ -19,6 +19,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/backup"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/testtemp"
 )
 
@@ -77,7 +78,7 @@ func (d *uiDriver) backupRow(i int) f32.Point {
 // cancelRestore waits for the question about the backup path and cancels it.
 func (d *uiDriver) cancelRestore(path string) {
 	d.t.Helper()
-	d.dialogIs(restoreTitle)
+	d.dialogIs(i18n.T(restoreTitle))
 	if !strings.HasPrefix(d.u.dlg.Text, path+"\n") {
 		d.t.Fatalf("question %q, want %s", d.u.dlg.Text, path)
 	}
@@ -141,7 +142,7 @@ func TestBackupList(t *testing.T) {
 	u.closeWindow = func() {}
 	d.settleFocus()
 	d.key(key.NameReturn, 0)
-	d.dialogIs(restoreTitle)
+	d.dialogIs(i18n.T(restoreTitle))
 	d.goRestore()
 	d.waitFor("the backup before", func() bool { return len(b.items) == 16 && b.items[15].Mark == backup.BeforeRestore })
 }

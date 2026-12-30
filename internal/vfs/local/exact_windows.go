@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/binary"
 	"errors"
-	"fmt"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -14,6 +13,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -259,7 +259,7 @@ func (Exact) Symlink(target, dst string, dir bool) error {
 
 // Junction creates the folder dst as junction to the absolute folder target.
 func (Exact) Junction(target, dst string) error {
-	err := errors.New("the target is not an absolute path")
+	err := errTargetNotAbs
 	if filepath.IsAbs(target) {
 		err = makeLink(dst, true, mountPointData(target), 0)
 	}
@@ -268,6 +268,8 @@ func (Exact) Junction(target, dst string) error {
 	}
 	return nil
 }
+
+var errTargetNotAbs = i18n.Errorf("the target is not an absolute path")
 
 // withoutAdmin is platform.WithoutAdmin; tests replace it.
 var withoutAdmin = platform.WithoutAdmin
@@ -326,7 +328,7 @@ func symlinkTo(target string) ([]byte, error) {
 			}
 		}
 	case filepath.VolumeName(target) != "":
-		return nil, fmt.Errorf("the target %q names a drive without a folder", target)
+		return nil, i18n.Errorf("the target %q names a drive without a folder", target)
 	}
 	s, p := windows.StringToUTF16(sub), windows.StringToUTF16(prt)
 	s, p = s[:len(s)-1], p[:len(p)-1]

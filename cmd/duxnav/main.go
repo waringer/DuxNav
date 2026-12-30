@@ -103,7 +103,7 @@ func main() {
 	case errors.Is(err, instance.ErrUnreachable):
 		// A second instance would overwrite the session and favorites of
 		// the first one.
-		instance.Alert("DuxNav is already running but does not respond.")
+		instance.Alert("DuxNav is already running but does not respond.") //i18n:skip the settings with the language are not loaded yet
 		os.Exit(1)
 	case err != nil:
 		log.Printf("instance: %v (running without single-instance check)", err)
@@ -133,7 +133,7 @@ func main() {
 	go func() {
 		w := new(gioapp.Window)
 		w.Option(
-			gioapp.Title("DuxNav"),
+			gioapp.Title("DuxNav"), //i18n:skip the name of the program
 			gioapp.Size(unit.Dp(1200), unit.Dp(800)),
 			gioapp.MinSize(unit.Dp(ui.MinWindowWidth), unit.Dp(ui.MinWindowHeight)),
 		)

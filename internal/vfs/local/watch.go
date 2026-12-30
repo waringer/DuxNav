@@ -58,7 +58,7 @@ func (FS) Watch(ctx context.Context, dir string, out func(vfs.Changes)) error {
 }
 
 // errEarly wraps a watch error that arrived before any event.
-var errEarly = errors.New("watch failed before the first event")
+var errEarly = errors.New("watch failed before the first event") //i18n:skip only tells errors apart, the text is that of the error in earlyError
 
 type earlyError struct{ err error }
 

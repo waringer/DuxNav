@@ -7,6 +7,8 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // Kind is the type of an argument value.
@@ -30,8 +32,9 @@ type ArgSpec struct {
 	// the line (e.g. a rename pattern with placeholders of its own).
 	Raw bool
 	// Placeholders are what Complete suggests after an open { in a Raw
-	// value, instead of the placeholders of the line.
-	Placeholders []Candidate
+	// value, instead of the placeholders of the line. It is called each
+	// time, as their labels have the language of the interface.
+	Placeholders func() []Candidate
 	// Suggest names values the owner of the registry knows (e.g. the names
 	// of its presets): Complete asks for them through Completion.Values
 	// after KEY=. They are not checked; any value is taken.
@@ -111,7 +114,7 @@ func (a Args) Int(name string) int {
 }
 
 // ErrDisabled is returned when a command cannot run in its context.
-var ErrDisabled = errors.New("not available here")
+var ErrDisabled = i18n.Errorf("not available here")
 
 // Registry holds the commands that run in contexts of type C.
 type Registry[C Context] struct {
@@ -335,7 +338,7 @@ type validateCtx struct{}
 func (validateCtx) Source() string                     { return filepath.FromSlash("/source") }
 func (validateCtx) Dest() (string, bool)               { return filepath.FromSlash("/dest"), true }
 func (validateCtx) Items() []string                    { return []string{filepath.FromSlash("/source/item.txt")} }
-func (validateCtx) Answer(label string) (string, bool) { return "answer", true }
+func (validateCtx) Answer(label string) (string, bool) { return "answer", true } //i18n:skip an example, never shown
 
 // hasPlaceholder reports whether v contains a placeholder ("{{" is none).
 func hasPlaceholder(v string) bool {

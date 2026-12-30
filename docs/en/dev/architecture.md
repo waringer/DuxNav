@@ -16,6 +16,7 @@ An overview for people who work on the code: how the packages fit together, whic
 ```
 cmd/duxnav/          program start; also runs as the elevated helper process
 cmd/genicon/         draws the application icon (ICO, PNG, Windows resource with icon and version information)
+cmd/genpo/           finds the texts of the interface in the code and keeps the translations up to date
 internal/ui/         main window, listers, tree, menus, panels, job windows, commands
 internal/ui/widget/  own widgets
 internal/ui/theme/   colors, fonts, theme files
@@ -44,6 +45,8 @@ internal/platform/   platform code (drives, known folders, links, rights), Windo
 internal/samefile/   whether replacing one entry with another would lose the file (job queue and helper)
 internal/stage/      holding area for dropped files that their source deletes at once
 internal/fontlist/   installed font families
+internal/i18n/       texts of the interface in the chosen language, translatable errors, own language files; lang/de.po
+internal/i18n/po/    reads PO files, plural rules
 internal/diag/       dlog (log with levels), pprofsrv (pprof server), dump (goroutine dump)
 internal/version/    version from Go's build information, platform, repository, license
 internal/update/     update check on GitHub, download, checksum, stage and swap of the EXE (no UI)
@@ -141,6 +144,17 @@ The commands themselves are registered in `internal/ui` (`commands_*.go`), becau
 - Tests set the folder with `config.SetDir` and never touch the real configuration.
 
 The user's side of this is in [Configuration](../configuration.md).
+
+## Language
+
+The text in the code is English and serves as the key of its translation (`internal/i18n`): `T` translates a text, `Tf` one with placeholders, `N` one with a plural, `C` one with a context for equal English words of different meaning. German is built in as `internal/i18n/lang/de.po`; the UI reads and watches users' own files in the folder `lang` of the configuration folder.
+
+- **Errors** users can see are created with `i18n.Errorf` and shown with `i18n.ErrText(err)`. The log gets `err.Error()`, which is always English.
+- **No logic on the text of errors:** they carry their details as fields and are checked with `errors.Is` and `errors.As`.
+- **Not translated** are commands and their syntax errors, the log, and the technical reasons for configuration files.
+- **Default toolbars** stay English in memory and in the file; they are translated when they are drawn.
+
+How to add texts is in [Translations](building.md#translations).
 
 ## Diagnostics
 

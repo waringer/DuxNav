@@ -25,7 +25,7 @@ func panelRows(u *Window) []keyRow {
 	return out
 }
 
-func hasRow(rows []keyRow, area, key, line, source string) bool {
+func hasRow(rows []keyRow, area, key, line string, source keySource) bool {
 	return slices.ContainsFunc(rows, func(r keyRow) bool {
 		return r.area == area && r.key == key && r.line == line && r.source == source
 	})
@@ -68,7 +68,7 @@ func TestKeymapRows(t *testing.T) {
 		}
 	}
 	for _, r := range rows {
-		if r.source == keySrcError && r.err == "" {
+		if r.source == keySrcError && r.err == nil {
 			t.Errorf("error row without message: %+v", r)
 		}
 		if r.area == "List" && (r.key == "F8" || r.key == "F5") && r.source == keySrcDefault {

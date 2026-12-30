@@ -2,7 +2,6 @@ package ui
 
 import (
 	"container/list"
-	"fmt"
 	"image"
 	"path/filepath"
 
@@ -10,6 +9,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/thumbs"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
@@ -206,7 +206,7 @@ func applyThumbCache(u *Window) {
 				go old.Close()
 			}
 			if err != nil {
-				u.showError("Thumbnail cache", fmt.Sprintf("The thumbnails cannot be kept on disk:\n%v\n\nThey are made each time until another folder is chosen on the page Lister of the settings.", err))
+				u.showError(i18n.T("Thumbnail cache"), i18n.Tf("The thumbnails cannot be kept on disk:\n%v\n\nThey are made each time until another folder is chosen on the page %s of the settings.", err, i18n.T(setPageNames[setPageLister])))
 			}
 			u.invalidate()
 		})
@@ -232,11 +232,11 @@ func thumbDirNote(u *Window) (string, bool) {
 	t := &u.thumbView
 	switch {
 	case t.opening:
-		return "Opening the cache…", false
+		return i18n.T("Opening the cache…"), false
 	case t.err != nil:
-		return "Not kept on disk: " + t.err.Error(), true
+		return i18n.Tf("Not kept on disk: %v", t.err), true
 	case t.cache != nil && t.cache.Dir() != "":
-		return "In use: " + filepath.Dir(t.cache.Dir()), false
+		return i18n.Tf("In use: %s", filepath.Dir(t.cache.Dir())), false
 	}
 	return "", false
 }
@@ -246,11 +246,11 @@ func thumbUsageNote(u *Window) (string, bool) {
 	t := &u.thumbView
 	switch {
 	case t.clearing:
-		return "Clearing…", false
+		return i18n.T("Clearing…"), false
 	case t.cache == nil || t.cache.Dir() == "":
-		return "No cache on disk.", false
+		return i18n.T("No cache on disk."), false
 	}
-	return fmt.Sprintf("%s of %s used.", app.FormatSize(t.cache.Usage()), app.FormatSize(int64(u.settings.Thumbnails.CacheSizeOf())<<20)), false
+	return i18n.Tf("%s of %s used.", app.FormatSize(t.cache.Usage()), app.FormatSize(int64(u.settings.Thumbnails.CacheSizeOf())<<20)), false
 }
 
 // clearThumbs removes the thumbnails from memory and, in the background,
@@ -271,12 +271,18 @@ func (u *Window) clearThumbs() {
 		u.post(func() {
 			t.clearing = false
 			if err != nil {
-				u.showError("Thumbnail cache", fmt.Sprintf("The cache could not be cleared:\n%v", err))
+				u.thumbsNotCleared(err)
 			}
 			u.invalidate()
 		})
 	}()
 	u.invalidate()
+}
+
+// thumbsNotCleared shows the dialog about a cache that clearThumbs could
+// not empty.
+func (u *Window) thumbsNotCleared(err error) {
+	u.showError(i18n.T("Thumbnail cache"), i18n.Tf("The cache could not be cleared:\n%v", err))
 }
 
 // thumbLRU keeps the thumbnails drawn most recently, up to a number of

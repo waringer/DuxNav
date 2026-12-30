@@ -6,6 +6,8 @@ import (
 	"io/fs"
 	"sync"
 	"time"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // ReadFile is a file open for reading.
@@ -20,7 +22,7 @@ var rangeBlock = 1 << 20
 
 // ErrChanged is returned by a RangeFile if the file is another version than
 // at the start.
-var ErrChanged = errors.New("the file changed while it was read")
+var ErrChanged = i18n.Errorf("the file changed while it was read")
 
 // RangeFile reads a file of a RangeReader as an io.ReaderAt. It keeps the
 // last block read, for readers that go on in small steps. Its errors besides

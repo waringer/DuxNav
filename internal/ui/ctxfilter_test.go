@@ -206,7 +206,7 @@ func TestCtxEditPatterns(t *testing.T) {
 	d.key(key.NameReturn, 0)
 	d.settleFocus()
 	if p.edit.on {
-		t.Fatalf("Enter: still editing, error %q", d.ctxField().err)
+		t.Fatalf("Enter: still editing, error %q", errStr(d.ctxField().err))
 	}
 	_, es := savedCtxEntries(t, u)
 	if m, _ := es[0]["match"].([]any); !slices.Equal(m, []any{"*.jpg", "a b.txt"}) {
@@ -232,8 +232,8 @@ func TestCtxEditPatterns(t *testing.T) {
 	if !p.edit.on {
 		t.Fatal("re:(: applied, editing ended")
 	}
-	if f := d.ctxField(); f.name != toolFieldPatterns || f.err == "" {
-		t.Fatalf("re:(: field %s, error %q", f.name, f.err)
+	if f := d.ctxField(); f.name != toolFieldPatterns || errStr(f.err) == "" {
+		t.Fatalf("re:(: field %s, error %q", f.name, errStr(f.err))
 	}
 	ctxFileUnchanged(t, u, string(before))
 

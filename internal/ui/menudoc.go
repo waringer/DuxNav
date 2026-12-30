@@ -1,10 +1,10 @@
 package ui
 
 import (
-	"errors"
 	"slices"
 	"strings"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -14,10 +14,10 @@ import (
 // rules. Rows address entries as in toolbars.json: bar is the top entry
 // (a toolbar), button an entry in it, item the path in its menu.
 type menuDoc interface {
-	title() string  // of the page: dialogs and commands ("Toolbars")
-	file() string   // the file, for the notes ("Fix it in …")
-	locked() error  // why nothing can be edited (the file cannot be read); nil if it can
-	columns() []int // the columns of the table (toolCol*), in their order
+	title() i18n.Msg // of the page: dialogs, and commands in English ("Toolbars")
+	file() string    // the file, for the notes ("Fix it in …")
+	locked() error   // why nothing can be edited (the file cannot be read); nil if it can
+	columns() []int  // the columns of the table (toolCol*), in their order
 	rows() []toolRow
 	hint() string // what is wrong with the file, "" if nothing
 	note() string // that comments are lost by a change, "" if none
@@ -50,8 +50,8 @@ type menuDoc interface {
 	// only reports whether it can. It returns the new place.
 	addAt(b toolButton, to toolRow, apply bool) (toolRow, error)
 	// takeNotice returns, once, what the last change made with moveTo
-	// should tell beyond its effect ("" if nothing), for the status row.
-	takeNotice() string
+	// should tell beyond its effect (nil if nothing), for the status row.
+	takeNotice() error
 
 	// fieldNames returns the fields of row r; none for one that cannot be
 	// edited (a separator, an entry that cannot be read).
@@ -76,23 +76,21 @@ type menuDoc interface {
 }
 
 // errDocOutside is the note for an entry outside what the panel edits.
-func errDocOutside(d menuDoc) toolNote { return toolNote("Fix it in " + d.file() + ".") }
+func errDocOutside(d menuDoc) toolNote { return fixIn(d.file()) }
 
 // errDocReadOnly is the note while the file of the document cannot be read.
-func errDocReadOnly(d menuDoc) toolNote {
-	return toolNote(d.file() + " cannot be read; editing is off.")
-}
+func errDocReadOnly(d menuDoc) toolNote { return readOnly(d.file()) }
 
 // toolbarsDoc is toolbars.json as the panel "Toolbars" edits it.
 type toolbarsDoc struct{ u *Window }
 
 func (d toolbarsDoc) st() *toolbarsState { return &d.u.toolbarsState }
 
-func (d toolbarsDoc) title() string { return "Toolbars" }
-func (d toolbarsDoc) file() string  { return toolbarsFile }
-func (d toolbarsDoc) hint() string  { return d.u.toolPanelHint() }
-func (d toolbarsDoc) note() string  { return d.u.toolPanelNote() }
-func (d toolbarsDoc) path() string  { return d.u.toolPanelPath() }
+func (d toolbarsDoc) title() i18n.Msg { return "Toolbars" }
+func (d toolbarsDoc) file() string    { return toolbarsFile }
+func (d toolbarsDoc) hint() string    { return d.u.toolPanelHint() }
+func (d toolbarsDoc) note() string    { return d.u.toolPanelNote() }
+func (d toolbarsDoc) path() string    { return d.u.toolPanelPath() }
 
 func (d toolbarsDoc) locked() error {
 	if d.st().readErr != nil {
@@ -161,7 +159,7 @@ func (d toolbarsDoc) addAt(b toolButton, to toolRow, apply bool) (toolRow, error
 	return d.st().addAt(b, to, apply)
 }
 
-func (d toolbarsDoc) takeNotice() string { return "" }
+func (d toolbarsDoc) takeNotice() error { return nil }
 
 // fieldNames returns the fields of r; a new menu (the draft) comes with
 // those of its first item.
@@ -214,7 +212,7 @@ func setButtonField(b *toolButton, path []int, name, text string) error {
 	switch name {
 	case toolFieldText:
 		if len(path) > 0 && v == "" {
-			err = errors.New("a menu item needs a text")
+			err = i18n.Errorf("a menu item needs a text")
 		}
 		it.Text = v
 	case toolFieldIcon:
@@ -235,7 +233,7 @@ func setButtonField(b *toolButton, path []int, name, text string) error {
 func (d toolbarsDoc) rowMenu(b *menuBuilder) {
 	u := d.u
 	bar, err := u.toolCursorBar("SHOW")
-	u.pageItem(b, dwidget.MenuItem{Label: "Shown", Checked: err == nil && !u.toolbarsState.bars[bar].hidden},
+	u.pageItem(b, dwidget.MenuItem{Label: i18n.T("Shown"), Checked: err == nil && !u.toolbarsState.bars[bar].hidden},
 		u.keys.menus, "Toolbars SHOW")
 	u.toolbarLayoutMenu(b, bar, err != nil, func(b *menuBuilder, it dwidget.MenuItem, arg string, _ func(tb *toolbarState)) {
 		u.pageItem(b, it, u.keys.menus, "Toolbars "+arg)

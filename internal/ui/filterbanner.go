@@ -9,6 +9,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
@@ -60,7 +61,7 @@ func (u *Window) layoutFilterBanner(gtx layout.Context, p paneParts) layout.Dime
 	if !u.filterBannerShown(p.l) {
 		return layout.Dimensions{}
 	}
-	b.text = "Filter active: " + u.filterLabel(p.l.AdvFilter())
+	b.text = i18n.Tf("Filter active: %s", u.filterLabel(p.l.AdvFilter()))
 	w, h := gtx.Constraints.Max.X, gtx.Dp(th.BarHeight)
 	size := image.Pt(w, h+1)
 	theme.Fill(gtx, th.Bar, size)
@@ -85,9 +86,9 @@ func (u *Window) layoutFilterBanner(gtx layout.Context, p paneParts) layout.Dime
 		right = r.Min.X
 		return r
 	}
-	b.clearRect = button("Clear filter")
+	b.clearRect = button(i18n.T("Clear filter"))
 	if !b.clearRect.Empty() {
-		b.editRect = button("Edit filter…")
+		b.editRect = button(i18n.T("Edit filter…"))
 	}
 	at(image.Rect(0, 0, h, h), func(gtx layout.Context) {
 		if !widget.UIIcon(gtx, th, uiicons.ListFilter, th.Accent, gtx.Dp(th.UIIcon)) {
@@ -96,10 +97,10 @@ func (u *Window) layoutFilterBanner(gtx layout.Context, p paneParts) layout.Dime
 	})
 	at(image.Rect(left, 0, max(right-pad, left), h), func(gtx layout.Context) { th.Text(gtx, b.text, text.Start, th.Fg) })
 	if !b.clearRect.Empty() {
-		at(b.clearRect, func(gtx layout.Context) { focusButton(gtx, th, &b.clear, "Clear filter", true) })
+		at(b.clearRect, func(gtx layout.Context) { focusButton(gtx, th, &b.clear, i18n.T("Clear filter"), true) })
 	}
 	if !b.editRect.Empty() {
-		at(b.editRect, func(gtx layout.Context) { focusButton(gtx, th, &b.edit, "Edit filter…", true) })
+		at(b.editRect, func(gtx layout.Context) { focusButton(gtx, th, &b.edit, i18n.T("Edit filter…"), true) })
 	}
 	return layout.Dimensions{Size: size}
 }

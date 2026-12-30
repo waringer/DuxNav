@@ -312,7 +312,7 @@ func TestSearchRenamePanelReading(t *testing.T) {
 	d, l, _ := renameSearch(t, "Search *.txt", "a.txt", `sub\b.txt`)
 	r := &d.u.renamePanel
 	open := func() {
-		d.u.openRenamePanel(l, renameItems(l), []renameStep{patternStep("x{ext}")}, "", false)
+		d.u.openRenamePanel(l, renameItems(l), []renameStep{patternStep("x{ext}")}, nil, false)
 	}
 	open() // no frame: the result is not taken yet
 	if line, bad := r.status(); line != "Reading folders…" || bad || r.ready() || !r.scanning {
@@ -353,7 +353,7 @@ func TestSearchRenamePanelUnreadable(t *testing.T) {
 		t.Fatal(err)
 	}
 	r := &d.u.renamePanel
-	d.u.openRenamePanel(l, renameItems(l), []renameStep{patternStep("x{ext}")}, "", false)
+	d.u.openRenamePanel(l, renameItems(l), []renameStep{patternStep("x{ext}")}, nil, false)
 	r.cursor = 1
 	d.waitHits()
 	if got := oldCells(d); !slices.Equal(got, []string{"a.txt"}) || r.cursor != 0 {
@@ -385,7 +385,7 @@ func TestSearchRenamePanelReturns(t *testing.T) {
 	d.waitFor("question", func() bool { return d.tq().IsOpen() && d.tq().Title == "Cannot rename" })
 	d.key(key.NameEscape, 0) // Roll back
 	r := d.waitHits()
-	if got := oldCells(d); !slices.Equal(got, []string{"a.txt", `sub\b.txt`}) || !strings.HasPrefix(r.reason, "a.txt: ") {
+	if got := oldCells(d); !slices.Equal(got, []string{"a.txt", `sub\b.txt`}) || !strings.HasPrefix(errStr(r.reason), "a.txt: ") {
 		t.Errorf("items %q, reason %q", got, r.reason)
 	}
 	if !exists(filepath.Join(root, `sub\b.txt`)) {

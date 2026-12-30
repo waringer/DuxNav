@@ -2,13 +2,14 @@ package platform
 
 import (
 	"errors"
-	"fmt"
 	"path/filepath"
 	"runtime"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
 	"golang.org/x/sys/windows/registry"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 var procShellExecuteExW = windows.NewLazySystemDLL("shell32.dll").NewProc("ShellExecuteExW")
@@ -76,7 +77,7 @@ func ShellExecute(s ShellStart) (windows.Handle, error) {
 		if class := adminClass(s.File); class != "" {
 			k, err := registry.OpenKey(registry.LOCAL_MACHINE, machineClasses+class, registry.QUERY_VALUE|registry.ENUMERATE_SUB_KEYS)
 			if err != nil { // never by the user's file types instead
-				return 0, fmt.Errorf("the file type %s of Windows cannot be read: %w", class, err)
+				return 0, i18n.Errorf("the file type %s of Windows cannot be read: %w", class, err)
 			}
 			defer k.Close()
 			info.fMask |= seeMaskClassKey
@@ -126,6 +127,8 @@ var machineClasses = `SOFTWARE\Classes\`
 //
 // Only for full paths: with a class key the shell does not search for a bare
 // name. The user's account decides what that is anyway (PATH, App Paths).
+//
+//i18n:skip names of file types
 func adminClass(file string) string {
 	if !filepath.IsAbs(file) {
 		return ""

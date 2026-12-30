@@ -2,10 +2,10 @@ package job
 
 import (
 	"errors"
-	"fmt"
 	"io/fs"
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/samefile"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -14,7 +14,7 @@ import (
 // ErrMaybeSame is the error of a target that is not replaced because the job
 // cannot tell whether it is the source itself; with Force it is replaced
 // all the same.
-var ErrMaybeSame = errors.New("cannot tell whether source and target are the same file")
+var ErrMaybeSame = i18n.Errorf("cannot tell whether source and target are the same file")
 
 // sameFile reports whether replacing dst with src would lose dst
 // (samefile.Checker.Same); an error means that the job cannot tell. This
@@ -55,7 +55,7 @@ func (j *job) mayReplace(src, dst string, link bool) bool {
 		if err == nil || !link && j.lookDifferent(src, dst) {
 			return true
 		}
-		switch j.ask(dst, fmt.Errorf("%w: %w", ErrMaybeSame, err), true, true, redo) {
+		switch j.ask(dst, i18n.Errorf("%w: %w", ErrMaybeSame, err), true, true, redo) {
 		case Force:
 			return true
 		case Retry:
@@ -161,7 +161,7 @@ func (j *job) unchangedSince(path string, m sourceMark) error {
 	}
 	now, err := j.stat(path)
 	if err := errors.Join(m.err, err); err != nil {
-		return fmt.Errorf("%w: %v", errSourceUnchecked, err)
+		return i18n.Errorf("%w: %v", errSourceUnchecked, err)
 	}
 	if !sameLook(m.entry, now) {
 		return errSourceChanged

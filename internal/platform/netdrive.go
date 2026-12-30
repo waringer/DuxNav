@@ -9,6 +9,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -20,14 +21,14 @@ type remembered struct {
 }
 
 // TypeName is the text of the Type column in This PC, like Explorer's.
-func (d Drive) TypeName() string {
+func (d Drive) TypeName() i18n.Msg {
 	if d.Disconnected {
 		return "Disconnected Network Drive"
 	}
 	if d.Pending {
 		return "Not responding"
 	}
-	return d.Type.String()
+	return d.Type.name()
 }
 
 // mergeRemembered adds the remembered network drives that drives lacks as
@@ -80,16 +81,23 @@ type ReconnectError struct {
 	Err    error
 }
 
-func (e *ReconnectError) Error() string {
-	s := "Could not reconnect " + e.Drive
-	if e.Remote != "" {
-		s += " (" + e.Remote + ")"
+func (e *ReconnectError) Error() string { return e.text().Error() }
+
+// ErrText is the text of e in the language of the interface.
+func (e *ReconnectError) ErrText() string { return i18n.ErrText(e.text()) }
+
+// text is e as an error of i18n.
+func (e *ReconnectError) text() error {
+	signIn := needsSignIn(e.Err)
+	switch {
+	case signIn && e.Remote != "":
+		return i18n.Errorf("Could not reconnect %s (%s): %v. Sign-in needed: connect the drive once in Explorer and save the password.", e.Drive, e.Remote, e.Err)
+	case signIn:
+		return i18n.Errorf("Could not reconnect %s: %v. Sign-in needed: connect the drive once in Explorer and save the password.", e.Drive, e.Err)
+	case e.Remote != "":
+		return i18n.Errorf("Could not reconnect %s (%s): %v", e.Drive, e.Remote, e.Err)
 	}
-	s += ": " + e.Err.Error()
-	if needsSignIn(e.Err) {
-		s += ". Sign-in needed: connect the drive once in Explorer and save the password."
-	}
-	return s
+	return i18n.Errorf("Could not reconnect %s: %v", e.Drive, e.Err)
 }
 
 // The OS hooks of Reconnect; variables so tests can fake them.

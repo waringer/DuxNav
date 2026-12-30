@@ -3,6 +3,7 @@ package app
 import (
 	"slices"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 )
 
@@ -58,12 +59,13 @@ func (t *Tree) setKnownChildren(n *Node) {
 	for _, k := range t.shownKnown() {
 		c := old[samePathKey(k.Path)]
 		if c == nil {
-			c = &Node{Label: k.Name, Path: k.Path, Kind: NodeKnown, Parent: n, Depth: 1}
+			c = &Node{Path: k.Path, Kind: NodeKnown, Parent: n, Depth: 1}
 			if IsVirtual(k.Path) { // the recycle bin: no folders below
 				c.Loaded, c.Sub = true, SubNo
 			}
 			fresh = append(fresh, c)
 		}
+		c.Label = i18n.T(k.Name)
 		n.Children = append(n.Children, c)
 	}
 	t.probe(fresh)
@@ -87,7 +89,7 @@ func (t *Tree) binItem(group string) *treeItem {
 	if t.binGroup() != group {
 		return nil
 	}
-	return &treeItem{label: t.bin.Name, path: t.bin.Path, kind: NodeKnown, sub: SubNo}
+	return &treeItem{label: i18n.T(t.bin.Name), path: t.bin.Path, kind: NodeKnown, sub: SubNo}
 }
 
 // SetUserFolders shows the user folders as gs says (normalized as in

@@ -5,6 +5,7 @@ import (
 	"slices"
 	"sync"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
@@ -172,17 +173,26 @@ func NewTree(p vfs.Provider, invalidate func(), s TreeSettings, known []platform
 	return t
 }
 
-// GroupLabel returns the name of the tree group id as shown.
-func GroupLabel(id string) string {
+// GroupName returns the name of the tree group id, to be translated; "" if
+// there is no such group.
+func GroupName(id string) i18n.Msg {
 	switch id {
 	case GroupFavorites:
 		return "Favorites"
 	case GroupKnown:
 		return "User Folders"
 	case GroupThisPC:
-		return "This PC"
+		return ThisPCLabel
 	case GroupNetwork:
 		return "Network"
+	}
+	return ""
+}
+
+// GroupLabel returns the name of the tree group id as shown.
+func GroupLabel(id string) string {
+	if m := GroupName(id); m != "" {
+		return i18n.T(m)
 	}
 	return id
 }
@@ -245,6 +255,21 @@ func (t *Tree) setGroups(gs []GroupSetting) bool {
 	return true
 }
 
+// LanguageChanged names the groups and the standard folders anew. The nodes
+// stay; the drives are listed again, as some are named by their type.
+func (t *Tree) LanguageChanged() {
+	for _, g := range t.Groups {
+		g.Label = GroupLabel(g.Group)
+		switch g.Group {
+		case GroupKnown:
+			t.setKnownChildren(g)
+		case GroupThisPC:
+			t.load(g)
+		}
+	}
+	t.dirty = true
+}
+
 // refollow reveals the location of the active lister again, following
 // it, unless the cursor is there already.
 func (t *Tree) refollow() {
@@ -289,6 +314,9 @@ func (t *Tree) SetFavorites(items []Favorite) {
 			}
 			if n == nil {
 				n = &Node{Path: it.Path, Kind: NodeFavorite, Parent: g, Depth: 1}
+				if n.noFolders() {
+					n.Loaded, n.Sub = true, SubNo
+				}
 				fresh = append(fresh, n)
 			}
 			n.Label, n.Index, n.Icon = it.Name, i, it.Icon

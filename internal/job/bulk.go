@@ -10,12 +10,13 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
 // ErrRolledBack is the note added after a failed bulk rename whose other
 // names were all restored.
-var ErrRolledBack = errors.New("nothing was renamed: the other names were restored")
+var ErrRolledBack = i18n.Errorf("nothing was renamed: the other names were restored")
 
 // tempName returns a name a renamed entry takes for a moment to break a
 // ring (a→b, b→a). A variable for tests.
@@ -35,7 +36,7 @@ func nameKey(p string) string { return winpath.Key(p) }
 func (j *job) bulkPairs() []Item {
 	s := j.spec
 	if len(s.Sources) != len(s.Names) {
-		j.fail(s.Dest, errors.New("bulk rename: as many names as sources needed"), Item{})
+		j.fail(s.Dest, i18n.Errorf("bulk rename: as many names as sources needed"), Item{})
 		return nil
 	}
 	for _, n := range s.Names {
@@ -232,7 +233,7 @@ func (j *job) toTemp(p string) (string, bool) {
 			}
 		}
 	}
-	j.fail(p, fmt.Errorf("no free temporary name in %s", dir), Item{})
+	j.fail(p, i18n.Errorf("no free temporary name in %s", dir), Item{})
 	return "", false
 }
 
@@ -246,7 +247,7 @@ func (j *job) rollback(done []Item, note bool) {
 		d := done[k]
 		if err := j.fsys().Rename(d.Dst, d.Src); err != nil {
 			ok = false
-			j.addError(Error{Path: d.Dst, Err: fmt.Errorf("could not restore the name %s: %w", filepath.Base(d.Src), err)})
+			j.addError(Error{Path: d.Dst, Err: i18n.Errorf("could not restore the name %s: %w", filepath.Base(d.Src), err)})
 		}
 	}
 	if note && ok && len(done) > 0 {

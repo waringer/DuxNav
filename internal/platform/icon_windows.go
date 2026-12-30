@@ -80,7 +80,7 @@ func IconThread() (func(), error) {
 	}
 	// The first call sets up the system image list. Threads calling at the
 	// same time failed then, and kept failing.
-	iconInit.Do(func() { IconIndex("x", true, false) })
+	iconInit.Do(func() { IconIndex("x", true, false) }) //i18n:skip a file name
 	return func() {
 		done()
 		runtime.UnlockOSThread()
@@ -106,7 +106,7 @@ func IconIndex(path string, dir, real bool) (IconID, error) {
 			}
 			dir = fi.IsDir()
 		}
-		path, real = "x"+strings.TrimRight(filepath.Base(path), ". "), false
+		path, real = "x"+strings.TrimRight(filepath.Base(path), ". "), false //i18n:skip a file name
 	}
 	flags := uintptr(shgfiSysIconIndex | shgfiSmallIcon)
 	var attr uintptr

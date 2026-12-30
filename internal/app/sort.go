@@ -8,6 +8,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
@@ -154,7 +155,7 @@ func compareKey(a, b *vfs.Entry, ka, kb NameKey, k SortKey, desc bool) int {
 		c = cmp.Compare(a.Size, b.Size)
 	case ByType:
 		if a.Ext != nil && a.Ext.Kind != "" || b.Ext != nil && b.Ext.Kind != "" { // drives
-			c = NaturalCompare(DriveKind(a), DriveKind(b))
+			c = NaturalCompare(string(DriveKind(a)), string(DriveKind(b)))
 			break
 		}
 		c = NaturalCompare(filepath.Ext(a.DisplayName()), filepath.Ext(b.DisplayName()))
@@ -323,7 +324,7 @@ func DriveFS(e *vfs.Entry) string {
 }
 
 // DriveKind is the type name of a drive in ThisPC, "" for others.
-func DriveKind(e *vfs.Entry) string {
+func DriveKind(e *vfs.Entry) i18n.Msg {
 	if e.Ext == nil {
 		return ""
 	}

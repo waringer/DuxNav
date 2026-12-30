@@ -1,0 +1,56 @@
+== over a program
+
+Open with app.exe
+
+== from an archive over a program
+
+Extract first
+
+== menu on a program
+
+Open with app.exe | 
+ | 
+Copy here | 
+Move here | 
+Create links here | 
+> Shortcuts | 
+> Hard links | 
+> Symbolic links | 
+> Junctions | 
+ | 
+Cancel | 
+
+== menu
+
+Copy here | 
+Move here | 
+Create links here | 
+> Shortcuts | 
+> Hard links | 
+> Symbolic links | 
+> Junctions | 
+ | 
+Cancel | 
+
+== not staged
+Cannot drop
+The dropped items could not be secured before their source removes them. Nothing was copied or moved.
+
+permission denied
+<*OK>
+== no link
+Cannot drop
+The link javascript:alert(1) cannot become a shortcut: not a link to a web page.
+<*OK>
+== archive on a program
+Cannot open with app.exe
+Files from an archive cannot be passed to a program; extract them first.
+<*OK>
+== program fails
+Cannot open with app.exe
+permission denied
+<*OK>
+== icon panel
+
+Use icons
+

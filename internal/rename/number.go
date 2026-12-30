@@ -1,9 +1,10 @@
 package rename
 
 import (
-	"errors"
 	"fmt"
 	"unicode/utf8"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // NumberPos is where a Number step puts the number.
@@ -36,13 +37,13 @@ type Number struct{ o NumberOptions }
 func NewNumber(o NumberOptions) (*Number, error) {
 	switch {
 	case !validStart(o.Start):
-		return nil, errors.New(errStartMsg)
+		return nil, errStart
 	case !validStep(o.Step):
-		return nil, errors.New(errStepMsg)
+		return nil, errStep
 	case o.Width < 0 || o.Width > maxWidth:
-		return nil, fmt.Errorf("digits must be a number from 0 to %d", maxWidth)
+		return nil, i18n.Errorf("digits must be a number from 0 to %d", maxWidth)
 	case o.At < 0 || o.At > maxAt:
-		return nil, fmt.Errorf("position must be a number from 0 to %d", maxAt)
+		return nil, i18n.Errorf("position must be a number from 0 to %d", maxAt)
 	case o.Pos > NumReplace:
 		return nil, fmt.Errorf("unknown position %d", o.Pos)
 	}

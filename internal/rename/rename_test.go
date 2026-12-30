@@ -103,7 +103,7 @@ func TestHints(t *testing.T) {
 		if _, err := NewPattern(src); err != nil {
 			t.Errorf("hint %q: %v", h.Text, err)
 		}
-		if !strings.HasPrefix(h.Label, strings.TrimSuffix(h.Text, ":")) {
+		if !strings.HasPrefix(string(h.Label), strings.TrimSuffix(h.Text, ":")) {
 			t.Errorf("label %q does not start with %q", h.Label, h.Text)
 		}
 		name, _, _ := strings.Cut(strings.Trim(h.Text, "{}:"), ":")
@@ -145,8 +145,8 @@ func TestPatternErrors(t *testing.T) {
 			t.Errorf("NewPattern(%q) = %v, want a SyntaxError", tc.pattern, err)
 			continue
 		}
-		if se.Col != tc.col || !strings.Contains(se.Msg, tc.msg) {
-			t.Errorf("NewPattern(%q) = column %d %q, want column %d containing %q", tc.pattern, se.Col, se.Msg, tc.col, tc.msg)
+		if se.Col != tc.col || !strings.Contains(se.Err.Error(), tc.msg) {
+			t.Errorf("NewPattern(%q) = column %d %q, want column %d containing %q", tc.pattern, se.Col, se.Err, tc.col, tc.msg)
 		}
 	}
 }
@@ -234,7 +234,7 @@ func TestPreviewFolders(t *testing.T) {
 		{Old: "b.txt", New: "4_p04.txt", Folder: "sub", Issue: Exists},
 	} {
 		r := rows[i]
-		r.Detail = ""
+		r.Detail = nil
 		if r != want {
 			t.Errorf("row %d = %+v, want %+v", i, r, want)
 		}
@@ -347,7 +347,7 @@ func TestCheckWindowsNames(t *testing.T) {
 	if got := issues(rows); got != "invalid,invalid,ok,ok" {
 		t.Fatalf("issues = %s", got)
 	}
-	if !strings.Contains(rows[1].Detail, `':'`) {
+	if !strings.Contains(rows[1].Detail.Error(), `':'`) {
 		t.Errorf("detail %q does not name the character", rows[1].Detail)
 	}
 	// 255 UTF-16 units: a character outside the BMP counts twice
@@ -360,9 +360,9 @@ func TestCheckWindowsNames(t *testing.T) {
 func TestCheckDetail(t *testing.T) {
 	setCaseless(t, true)
 	rows := check([]rn{{"a", "n"}, {"b", "n"}, {"c", "x"}, {"d", "keep"}, {"keep", "keep"}}, "x", "keep")
-	for i, want := range []string{`"b" gets the same name`, `"a" gets the same name`, `"x" already exists`, `"keep" already exists and keeps its name`, ""} {
-		if rows[i].Detail != want {
-			t.Errorf("row %d detail = %q, want %q", i, rows[i].Detail, want)
+	for i, want := range []string{`"b" gets the same name`, `"a" gets the same name`, `"x" already exists`, `"keep" already exists and keeps its name`, "<nil>"} {
+		if got := fmt.Sprint(rows[i].Detail); got != want {
+			t.Errorf("row %d detail = %q, want %q", i, got, want)
 		}
 	}
 	if n := Blocking(rows); n != 4 {

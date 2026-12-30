@@ -7,7 +7,6 @@ package clip
 import (
 	"bytes"
 	"encoding/binary"
-	"errors"
 	"image"
 	"image/color"
 	"image/png"
@@ -17,6 +16,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/hdrop"
 )
 
@@ -60,10 +60,10 @@ func registerFormat(name string) uintptr {
 }
 
 // ErrBusy means another program holds the clipboard open.
-var ErrBusy = errors.New("clipboard is in use by another program")
+var ErrBusy = i18n.Errorf("clipboard is in use by another program")
 
 // ErrEmpty means the clipboard has no data of the requested kind.
-var ErrEmpty = errors.New("nothing suitable on the clipboard")
+var ErrEmpty = i18n.Errorf("nothing suitable on the clipboard")
 
 func open(owner uintptr) error {
 	for range 20 {
@@ -244,7 +244,7 @@ func decodeDIB(b []byte) (image.Image, error) {
 		h = -h
 	}
 	if w <= 0 || h <= 0 || w > 1<<15 || h > 1<<15 || (bpp != 24 && bpp != 32) || (comp != 0 && comp != 3) {
-		return nil, errors.New("unsupported image format on the clipboard")
+		return nil, i18n.Errorf("unsupported image format on the clipboard")
 	}
 	off := hdr + colors*4
 	if comp == 3 && hdr == 40 {
@@ -252,7 +252,7 @@ func decodeDIB(b []byte) (image.Image, error) {
 	}
 	stride := (w*bpp/8 + 3) &^ 3
 	if off+stride*h > len(b) {
-		return nil, errors.New("truncated image on the clipboard")
+		return nil, i18n.Errorf("truncated image on the clipboard")
 	}
 	img := image.NewNRGBA(image.Rect(0, 0, w, h))
 	alpha := false

@@ -210,7 +210,7 @@ func TestDropOnProgramArchive(t *testing.T) {
 	refused := func(what string) {
 		t.Helper()
 		d.tabDialogIs("Cannot open with app.exe")
-		if d.tq().Text != errVolatileOpen {
+		if d.tq().Text != string(errVolatileOpen) {
 			t.Fatalf("%s: text %q", what, d.tq().Text)
 		}
 		d.key(key.NameReturn, 0)

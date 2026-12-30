@@ -4,6 +4,7 @@ import (
 	"runtime"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/autostart"
 )
 
@@ -58,15 +59,15 @@ func autostartNote(u *Window) (string, bool) {
 	a := &u.autostart
 	switch {
 	case runtime.GOOS != "windows":
-		return "Only available on Windows.", false
+		return i18n.T("Only available on Windows."), false
 	case !a.known:
-		return "Reading what is registered…", false
+		return i18n.T("Reading what is registered…"), false
 	case a.err != nil:
-		return "Cannot read what is registered: " + a.err.Error(), true
+		return i18n.Tf("Cannot read what is registered: %v", a.err), true
 	case a.state == autostart.Disabled:
-		return "Disabled in the Task Manager (" + a.exe + "); switch on to enable it again.", true
+		return i18n.Tf("Disabled in the Task Manager (%s); switch on to enable it again.", a.exe), true
 	case a.state == autostart.On:
-		return "Starts " + a.exe + ".", false
+		return i18n.Tf("Starts %s.", a.exe), false
 	}
 	return "", false
 }
@@ -140,11 +141,11 @@ func (u *Window) switchAutostart(on bool) {
 			a.busy = false
 			a.set(r)
 			if err != nil {
-				title := "Cannot start DuxNav with Windows"
+				title := i18n.T("Cannot start DuxNav with Windows")
 				if !on {
-					title = "Cannot stop starting DuxNav with Windows"
+					title = i18n.T("Cannot stop starting DuxNav with Windows")
 				}
-				u.showError(title, err.Error())
+				u.showError(title, i18n.ErrText(err))
 			}
 			u.invalidate()
 		})

@@ -84,7 +84,7 @@ func TestKeyPanelComplete(t *testing.T) {
 	if got, _ := d.cellLabels(); !strings.Contains(got, "MOVE=") {
 		t.Fatalf("arguments after Tab: %q", got)
 	}
-	if s := u.keyPanelStatus("keys"); !strings.HasPrefix(s, "Favorite ") {
+	if s := u.keyPanelStatus(); !strings.HasPrefix(s, "Favorite ") {
 		t.Fatalf("footer while editing: %q", s)
 	}
 	d.key(key.NameEscape, 0)
@@ -96,7 +96,7 @@ func TestKeyPanelComplete(t *testing.T) {
 	if p.edit.on {
 		t.Fatal("second Esc: still editing")
 	}
-	if s := u.keyPanelStatus("keys"); !strings.Contains(s, " of ") {
+	if s := u.keyPanelStatus(); !strings.Contains(s, " of ") {
 		t.Fatalf("footer after editing: %q", s)
 	}
 

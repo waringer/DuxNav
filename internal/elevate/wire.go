@@ -5,9 +5,9 @@ import (
 	"errors"
 	"io/fs"
 	"os"
-	"strings"
 	"syscall"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
@@ -34,133 +34,184 @@ const (
 	kindNoPlace
 )
 
-// wireError is an error on the wire. The job queue tells errors apart
-// with errors.Is, so the identities are carried along, not only the text.
+// identities are the errors the main process tells apart with errors.Is. The
+// first one that an error matches is its kind.
+var identities = []struct {
+	kind errKind
+	err  error
+}{
+	{kindCanceled, context.Canceled},
+	{kindDeclined, ErrDeclined},
+	{kindNoBin, ErrNoBin},
+	{kindDevicePath, ErrDevicePath},
+	{kindOutsideJob, ErrOutsideJob},
+	{kindNotLeased, ErrNotLeased},
+	{kindReadOnly, ErrReadOnly},
+	{kindForeignLink, ErrForeignLink},
+	{kindNotThere, platform.ErrNotThere},
+	{kindOtherEntry, platform.ErrOtherEntry},
+	{kindNoPlace, platform.ErrNoPlace},
+	{kindCrossVolume, vfs.ErrCrossVolume},
+	{kindPermission, fs.ErrPermission},
+	{kindNotExist, fs.ErrNotExist},
+	{kindExist, fs.ErrExist},
+	{kindUnsupported, errors.ErrUnsupported},
+}
+
+func kindOf(err error) errKind {
+	for _, id := range identities {
+		if errors.Is(err, id.err) || id.kind == kindForeignLink && platform.IsForeignJunction(err) {
+			return id.kind
+		}
+	}
+	return kindOther
+}
+
+// identity returns the error k stands for, nil for kindOther.
+func (k errKind) identity() error {
+	for _, id := range identities {
+		if id.kind == k {
+			return id.err
+		}
+	}
+	return nil
+}
+
+// wireError is an error on the wire. What it is made of is carried along, not
+// only its text, so that the main process can tell it apart and show it in
+// the language of the interface.
 type wireError struct {
 	Kind  errKind
 	Errno uint32 // the system error, 0 if none
-	Op    string // of a PathError or LinkError
+	Msg   string // in English
+
+	// A PathError or LinkError.
+	Op    string
 	Path  string
-	Path2 string // the new path of a LinkError
-	Msg   string
+	Path2 string     // the new path of a LinkError
+	Err   *wireError // the reason
+
+	// An error of i18n.Errorf.
+	Format string
+	Args   []wireArg
 }
 
-func toWire(err error) *wireError {
+// wireArg is an argument of a format: Err, or Text if that is nil.
+type wireArg struct {
+	Text string
+	Err  *wireError
+}
+
+// maxWireDepth is how deep errors in errors are carried along; what lies
+// deeper has only its text or the system error.
+const maxWireDepth = 8
+
+func toWire(err error) *wireError { return wireAt(err, 0) }
+
+func wireAt(err error, depth int) *wireError {
 	if err == nil {
 		return nil
 	}
-	w := &wireError{Msg: err.Error()}
-	var pe *fs.PathError
-	var le *os.LinkError
-	switch {
-	case errors.As(err, &pe):
-		w.Op, w.Path = pe.Op, pe.Path
-	case errors.As(err, &le):
-		w.Op, w.Path, w.Path2 = le.Op, le.Old, le.New
-	}
+	w := &wireError{Kind: kindOf(err), Msg: err.Error()}
 	var en syscall.Errno
 	if errors.As(err, &en) {
 		w.Errno = uint32(en)
 	}
-	switch {
-	case errors.Is(err, context.Canceled):
-		w.Kind = kindCanceled
-	case errors.Is(err, ErrDeclined):
-		w.Kind = kindDeclined
-	case errors.Is(err, ErrNoBin):
-		w.Kind = kindNoBin
-	case errors.Is(err, ErrDevicePath):
-		w.Kind = kindDevicePath
-	case errors.Is(err, ErrOutsideJob):
-		w.Kind = kindOutsideJob
-	case errors.Is(err, ErrNotLeased):
-		w.Kind = kindNotLeased
-	case errors.Is(err, ErrReadOnly):
-		w.Kind = kindReadOnly
-	case errors.Is(err, ErrForeignLink), platform.IsForeignJunction(err):
-		w.Kind = kindForeignLink
-	case errors.Is(err, platform.ErrNotThere):
-		w.Kind = kindNotThere
-	case errors.Is(err, platform.ErrOtherEntry):
-		w.Kind = kindOtherEntry
-	case errors.Is(err, platform.ErrNoPlace):
-		w.Kind = kindNoPlace
-	case errors.Is(err, vfs.ErrCrossVolume):
-		w.Kind = kindCrossVolume
-	case errors.Is(err, fs.ErrPermission):
-		w.Kind = kindPermission
-	case errors.Is(err, fs.ErrNotExist):
-		w.Kind = kindNotExist
-	case errors.Is(err, fs.ErrExist):
-		w.Kind = kindExist
-	case errors.Is(err, errors.ErrUnsupported):
-		w.Kind = kindUnsupported
+	if depth == maxWireDepth {
+		return w
 	}
-	return w
+	switch e := err.(type) {
+	case *fs.PathError:
+		w.Op, w.Path, w.Err = e.Op, e.Path, wireAt(e.Err, depth+1)
+		return w
+	case *os.LinkError:
+		w.Op, w.Path, w.Path2, w.Err = e.Op, e.Old, e.New, wireAt(e.Err, depth+1)
+		return w
+	}
+	if format, args, ok := i18n.Parts(err); ok {
+		if a, ok := wireArgs(args, depth+1); ok {
+			w.Format, w.Args = string(format), a
+		}
+		return w
+	}
+	if w.Kind == kindOther && w.Errno == 0 {
+		return w
+	}
+	// Around a known error the paths matter more than the text of err.
+	var pe *fs.PathError
+	var le *os.LinkError
+	var inner *wireError
+	switch {
+	case errors.As(err, &pe):
+		inner = wireAt(pe, depth+1)
+	case errors.As(err, &le):
+		inner = wireAt(le, depth+1)
+	default:
+		return w
+	}
+	inner.Kind = w.Kind
+	return inner
 }
 
-// sentinelError is an error with a message of its own that matches a
-// sentinel.
-type sentinelError struct {
-	msg string
-	is  error
+// wireArgs returns false if one of args is neither a string nor an error.
+func wireArgs(args []any, depth int) ([]wireArg, bool) {
+	out := make([]wireArg, len(args))
+	for i, a := range args {
+		switch a := a.(type) {
+		case string:
+			out[i].Text = a
+		case error:
+			out[i].Err = wireAt(a, depth)
+		default:
+			return nil, false
+		}
+	}
+	return out, true
 }
 
-func (e *sentinelError) Error() string { return e.msg }
-func (e *sentinelError) Unwrap() error { return e.is }
+// identified is an error that also is another one, for errors.Is.
+type identified struct {
+	error
+	is error
+}
+
+func (e *identified) Unwrap() []error { return []error{e.error, e.is} }
+func (e *identified) ErrText() string { return i18n.ErrText(e.error) }
 
 func (w *wireError) err() error {
 	if w == nil {
 		return nil
 	}
+	is := w.Kind.identity()
 	switch w.Kind {
-	case kindCanceled:
-		return context.Canceled
-	case kindDeclined:
-		return ErrDeclined
-	case kindNoBin:
-		return ErrNoBin
-	case kindCrossVolume:
-		return &sentinelError{w.Msg, vfs.ErrCrossVolume}
-	case kindDevicePath:
-		return &sentinelError{w.Msg, ErrDevicePath}
-	case kindOutsideJob:
-		return &sentinelError{w.Msg, ErrOutsideJob}
-	case kindNotLeased:
-		return &sentinelError{w.Msg, ErrNotLeased}
-	case kindReadOnly:
-		return &sentinelError{w.Msg, ErrReadOnly}
-	case kindForeignLink:
-		return &sentinelError{w.Msg, ErrForeignLink}
+	case kindCanceled, kindDeclined, kindNoBin:
+		return is
 	}
-	var inner error
+	err := w.build()
+	if is != nil && !errors.Is(err, is) {
+		return &identified{err, is}
+	}
+	return err
+}
+
+// build puts the error together, without its kind.
+func (w *wireError) build() error {
 	switch {
+	case w.Format != "":
+		args := make([]any, len(w.Args))
+		for i, a := range w.Args {
+			args[i] = a.Text
+			if a.Err != nil {
+				args[i] = a.Err.err()
+			}
+		}
+		return i18n.Rebuild(w.Format, args...)
+	case w.Err != nil && w.Path2 != "":
+		return &os.LinkError{Op: w.Op, Old: w.Path, New: w.Path2, Err: w.Err.err()}
+	case w.Err != nil:
+		return &fs.PathError{Op: w.Op, Path: w.Path, Err: w.Err.err()}
 	case w.Errno != 0:
-		inner = syscall.Errno(w.Errno)
-	case w.Kind == kindPermission:
-		inner = fs.ErrPermission
-	case w.Kind == kindNotExist:
-		inner = fs.ErrNotExist
-	case w.Kind == kindExist:
-		inner = fs.ErrExist
-	case w.Kind == kindUnsupported:
-		inner = errors.ErrUnsupported
-	case w.Kind == kindNotThere:
-		inner = platform.ErrNotThere
-	case w.Kind == kindOtherEntry:
-		inner = platform.ErrOtherEntry
-	case w.Kind == kindNoPlace: // with what the system said
-		inner = &sentinelError{strings.TrimPrefix(w.Msg, w.Op+" "+w.Path+": "), platform.ErrNoPlace}
+		return syscall.Errno(w.Errno)
 	}
-	switch {
-	case inner == nil:
-		return errors.New(w.Msg)
-	case w.Op != "" && w.Path2 != "":
-		return &os.LinkError{Op: w.Op, Old: w.Path, New: w.Path2, Err: inner}
-	case w.Op != "":
-		return &fs.PathError{Op: w.Op, Path: w.Path, Err: inner}
-	case w.Errno == 0:
-		return &sentinelError{w.Msg, inner}
-	}
-	return inner
+	return errors.New(w.Msg) //i18n:skip a text of the helper, ErrText looks it up
 }

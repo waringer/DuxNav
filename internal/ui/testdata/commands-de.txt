@@ -1,0 +1,399 @@
+== syntax Foo
+Befehl fehlgeschlagen
+Foo
+unknown command "Foo" at 1
+<*OK>
+== syntax "Go"
+Befehl fehlgeschlagen
+"Go"
+invalid command name "Go" at 1
+<*OK>
+== syntax Go "
+Befehl fehlgeschlagen
+Go "
+unterminated quote at 4
+<*OK>
+== syntax Copy BAR=1
+Befehl fehlgeschlagen
+Copy BAR=1
+unknown argument BAR for Copy at 6
+<*OK>
+== syntax Copy BOTH=1
+Befehl fehlgeschlagen
+Copy BOTH=1
+unknown argument BOTH for Copy at 6
+<*OK>
+== syntax Go UP=1
+Befehl fehlgeschlagen
+Go UP=1
+UP takes no value at 4
+<*OK>
+== syntax Go COUNT=x BACK
+Befehl fehlgeschlagen
+Go COUNT=x BACK
+COUNT: "x" is not a number at 4
+<*OK>
+== syntax Go COUNT=0 BACK
+Befehl fehlgeschlagen
+Go COUNT=0 BACK
+COUNT must be at least 1
+<*OK>
+== syntax Go UP BACK
+Befehl fehlgeschlagen
+Go UP BACK
+Go: UP and BACK exclude each other
+<*OK>
+== syntax Go
+Befehl fehlgeschlagen
+Go
+Go needs one of UP, BACK, FORWARD, REFRESH, ADMIN, GRANT, PATH, THISPC or RECYCLEBIN
+<*OK>
+== syntax Go PATH=
+Befehl fehlgeschlagen
+Go PATH=
+PATH: empty path at 4
+<*OK>
+== syntax Go NEWTAB
+Befehl fehlgeschlagen
+Go NEWTAB
+Go needs one of UP, BACK, FORWARD, REFRESH, ADMIN, GRANT, PATH, THISPC or RECYCLEBIN
+<*OK>
+== syntax Go UP BACKGROUND
+Befehl fehlgeschlagen
+Go UP BACKGROUND
+BACKGROUND needs NEWTAB
+<*OK>
+== syntax Go UP COUNT=2
+Befehl fehlgeschlagen
+Go UP COUNT=2
+COUNT needs BACK or FORWARD
+<*OK>
+== syntax Go UP MENU
+Befehl fehlgeschlagen
+Go UP MENU
+MENU needs BACK or FORWARD
+<*OK>
+== syntax Go BACK MENU COUNT=2
+Befehl fehlgeschlagen
+Go BACK MENU COUNT=2
+MENU takes no COUNT
+<*OK>
+== syntax Set
+Befehl fehlgeschlagen
+Set
+Set needs one of VIEW, HIDDEN, SYSTEM, DUAL, HORIZONTAL, TREE, VIEWER, VIEWERMODE, TOOLBAR, SORT, THEN, SORTORDER, GROUP or FOLDERSIZES
+<*OK>
+== syntax Set SORT=foo
+Befehl fehlgeschlagen
+Set SORT=foo
+SORT: "foo" is not one of name, size, type, modified, attr, created, ext, origin, deleted, folder, free, used, fs at 5
+<*OK>
+== syntax Set SORT=name THEN=name
+Befehl fehlgeschlagen
+Set SORT=name THEN=name
+SORT and THEN need different columns
+<*OK>
+== syntax Select DESELECT ALL
+Befehl fehlgeschlagen
+Select DESELECT ALL
+DESELECT needs PATTERN or PROMPT
+<*OK>
+== syntax Cursor UP EXTEND KEEPSEL=1
+Befehl fehlgeschlagen
+Cursor UP EXTEND KEEPSEL=1
+KEEPSEL takes no value at 18
+<*OK>
+== syntax Run
+Befehl fehlgeschlagen
+Run
+Run: PATH= names the program
+<*OK>
+== syntax Run PATH=x.exe DIRECT ADMIN
+Befehl fehlgeschlagen
+Run PATH=x.exe DIRECT ADMIN
+Run: DIRECT cannot be combined with ADMIN
+<*OK>
+== syntax Run PATH=x.exe {foo}
+Befehl fehlgeschlagen
+Run PATH=x.exe {foo}
+unknown placeholder {foo} at 16
+<*OK>
+== syntax Run PATH=x.exe {file
+Befehl fehlgeschlagen
+Run PATH=x.exe {file
+unterminated placeholder at 16
+<*OK>
+== syntax Run PATH={sel}
+Befehl fehlgeschlagen
+Run PATH={sel}
+{sel} cannot be the value of PATH at 5
+<*OK>
+== syntax Run PATH=x.exe a{sel}
+Befehl fehlgeschlagen
+Run PATH=x.exe a{sel}
+{sel} must stand alone as an argument at 16
+<*OK>
+== syntax Run PATH=x.exe {prompt}
+Befehl fehlgeschlagen
+Run PATH=x.exe {prompt}
+prompt needs a label at 16
+<*OK>
+== syntax Run PATH=x.exe {prompt:{a}}
+Befehl fehlgeschlagen
+Run PATH=x.exe {prompt:{a}}
+prompt label cannot contain { or } at 16
+<*OK>
+== syntax Run PATH=x.exe {prompt:a|{prompt:b}}
+Befehl fehlgeschlagen
+Run PATH=x.exe {prompt:a|{prompt:b}}
+{prompt} cannot be nested at 16
+<*OK>
+== syntax Open CONTAINING LINKTARGET
+Befehl fehlgeschlagen
+Open CONTAINING LINKTARGET
+Open: CONTAINING and LINKTARGET exclude each other
+<*OK>
+== syntax Open LINKTARGET x
+Befehl fehlgeschlagen
+Open LINKTARGET x
+Open: LINKTARGET takes no PATH
+<*OK>
+== syntax Open BACKGROUND x
+Befehl fehlgeschlagen
+Open BACKGROUND x
+Open: BACKGROUND needs NEWTAB
+<*OK>
+== syntax Rename RECURSIVE
+Befehl fehlgeschlagen
+Rename RECURSIVE
+RECURSIVE (Rename) needs PATTERN, PRESET or PANEL
+<*OK>
+== syntax Rename CLOSE
+Befehl fehlgeschlagen
+Rename CLOSE
+CLOSE (Rename) goes with PANEL alone
+<*OK>
+== syntax Clipboard COPY TYPE=symbolic
+Befehl fehlgeschlagen
+Clipboard COPY TYPE=symbolic
+TYPE needs PASTELINK
+<*OK>
+== syntax Clipboard PASTELINK RELATIVE
+Befehl fehlgeschlagen
+Clipboard PASTELINK RELATIVE
+RELATIVE needs TYPE=symbolic
+<*OK>
+== syntax Clipboard COPY TO=x
+Befehl fehlgeschlagen
+Clipboard COPY TO=x
+TO needs PASTE or PASTELINK
+<*OK>
+== syntax Clipboard PASTE x
+Befehl fehlgeschlagen
+Clipboard PASTE x
+PASTE and PASTELINK take no files
+<*OK>
+== syntax Jobs SKIP
+Befehl fehlgeschlagen
+Jobs SKIP
+Jobs SKIP needs ID=<n>
+<*OK>
+== syntax Search CASE NAME=x
+Befehl fehlgeschlagen
+Search CASE NAME=x
+Search: CASE needs CONTAINS
+<*OK>
+== syntax Search CONTAINS=
+Befehl fehlgeschlagen
+Search CONTAINS=
+Search: CONTAINS needs a text
+<*OK>
+== syntax Search PANEL NAME=x
+Befehl fehlgeschlagen
+Search PANEL NAME=x
+Search: PANEL takes only CLOSE
+<*OK>
+== syntax Search CLOSE
+Befehl fehlgeschlagen
+Search CLOSE
+Search: CLOSE needs PANEL
+<*OK>
+== syntax Search STOP NAME=x
+Befehl fehlgeschlagen
+Search STOP NAME=x
+Search: STOP takes nothing else
+<*OK>
+== syntax Search NAME=x NEWTAB HERE
+Befehl fehlgeschlagen
+Search NAME=x NEWTAB HERE
+Search: NEWTAB and HERE exclude each other
+<*OK>
+== syntax Favorite MENU PATH=x
+Befehl fehlgeschlagen
+Favorite MENU PATH=x
+MENU takes no PATH
+<*OK>
+== syntax TabGroup LOAD=x BOTH
+Befehl fehlgeschlagen
+TabGroup LOAD=x BOTH
+BOTH needs SAVE
+<*OK>
+== syntax Tree REFRESH NEWTAB
+Befehl fehlgeschlagen
+Tree REFRESH NEWTAB
+NEWTAB and OTHER need OPEN
+<*OK>
+== syntax Tree OPEN NEWTAB OTHER
+Befehl fehlgeschlagen
+Tree OPEN NEWTAB OTHER
+NEWTAB and OTHER exclude each other
+<*OK>
+== syntax Tree OPEN BACKGROUND
+Befehl fehlgeschlagen
+Tree OPEN BACKGROUND
+BACKGROUND needs NEWTAB
+<*OK>
+== syntax Tree REFRESH PERMANENT
+Befehl fehlgeschlagen
+Tree REFRESH PERMANENT
+PERMANENT needs DELETE
+<*OK>
+== Copy TO=nowhere\
+Befehl fehlgeschlagen
+Copy TO=nowhere\
+TO: Ordner „R:\root\nowhere“ nicht gefunden
+<*OK>
+== Copy TO=nowhere\x
+Befehl fehlgeschlagen
+Copy TO=nowhere\x
+TO: Ordner „R:\root\nowhere“ nicht gefunden
+<*OK>
+== Copy TO=b.txt\
+Befehl fehlgeschlagen
+Copy TO=b.txt\
+TO: „R:\root\b.txt“ ist kein Ordner
+<*OK>
+== Copy TO=a?b
+Befehl fehlgeschlagen
+Copy TO=a?b
+TO: CreateFile R:\root\a?b: Systemfehler 123
+<*OK>
+== Jobs ABORT ID=99
+Befehl fehlgeschlagen
+Jobs ABORT ID=99
+kein Job 99
+<*OK>
+== Open NEWTAB b.txt
+Befehl fehlgeschlagen
+Open NEWTAB b.txt
+Open: NEWTAB und OTHER brauchen einen Ordner
+<*OK>
+== Undo
+Befehl fehlgeschlagen
+Undo
+Undo: hier nicht verfügbar
+<*OK>
+== Run PATH=nosuch.exe
+Befehl fehlgeschlagen
+Run PATH=nosuch.exe
+Run: nosuch.exe: why
+<*OK>
+== Run EACH PATH=nosuch.exe
+Befehl fehlgeschlagen
+Run EACH PATH=nosuch.exe
+Run: nosuch.exe: why (0 von 1 gestartet)
+<*OK>
+== link target
+Befehl fehlgeschlagen
+Open LINKTARGET
+Open LINKTARGET: hier nicht verfügbar
+<*OK>
+== target of no link
+Befehl fehlgeschlagen
+Open LINKTARGET
+Open: das Ziel von R:\root\gone lässt sich nicht öffnen: Das Ziel des Links R:\root\gone kann nicht gelesen werden: Systemfehler 2
+<*OK>
+== run each
+Ausführen
+nosuch.exe für 1 Datei starten?
+<*Starten><Abbrechen>
+== no answer
+Befehl fehlgeschlagen
+Open x
+keine Antwort nach 30s
+<*OK>
+== still running
+Befehl fehlgeschlagen
+Open x
+Open läuft noch
+<*OK>
+== preset for folders
+Befehl fehlgeschlagen
+Preset APPLY=P
+Preset APPLY: hier nicht verfügbar: Das Preset „P“ ist für Ordner
+<*OK>
+== preset for recycleBin
+Befehl fehlgeschlagen
+Preset APPLY=P
+Preset APPLY: hier nicht verfügbar: Das Preset „P“ ist für den Papierkorb
+<*OK>
+== preset for search
+Befehl fehlgeschlagen
+Preset APPLY=P
+Preset APPLY: hier nicht verfügbar: Das Preset „P“ ist für Suchergebnisse
+<*OK>
+== preset for thisPC
+Befehl fehlgeschlagen
+Preset APPLY=P
+Preset APPLY: hier nicht verfügbar: Das Preset „P“ ist für „Dieser PC“
+<*OK>
+== locked favorites
+Befehl fehlgeschlagen
+Favorite ADD
+Favorite ADD: hier nicht verfügbar: favorites.json kann nicht gelesen werden
+<*OK>
+== locked groups
+Befehl fehlgeschlagen
+TabGroup SAVE
+TabGroup SAVE: hier nicht verfügbar: tabgroups.json kann nicht gelesen werden
+<*OK>
+== This PC Run PATH=x.exe {sel}
+Befehl fehlgeschlagen
+Run PATH=x.exe {sel}
+keine Dateien für {sel} (Position 16)
+<*OK>
+== This PC Run PATH=x.exe {file}
+Befehl fehlgeschlagen
+Run PATH=x.exe {file}
+keine Datei für {file} (Position 16)
+<*OK>
+== This PC Run PATH=x.exe {source}
+Befehl fehlgeschlagen
+Run PATH=x.exe {source}
+kein Ordner für {source} (Position 16)
+<*OK>
+== This PC Search NAME=x
+Befehl fehlgeschlagen
+Search NAME=x
+Search: hier nicht verfügbar
+<*OK>
+== This PC Search NAME=x FROM=""
+Befehl fehlgeschlagen
+Search NAME=x FROM=""
+FROM: empty path at 15
+<*OK>
+== one lister Run PATH=x.exe {dest}
+Befehl fehlgeschlagen
+Run PATH=x.exe {dest}
+kein Ziel-Lister für {dest} (Position 16)
+<*OK>
+== one lister Copy
+Befehl fehlgeschlagen
+Copy
+kein anderer Lister
+<*OK>
+== one lister Focus OTHER
+Befehl fehlgeschlagen
+Focus OTHER
+kein anderer Lister
+<*OK>

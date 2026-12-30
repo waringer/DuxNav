@@ -8,6 +8,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/command"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
@@ -163,7 +164,7 @@ func (u *Window) jobsFor(what string, a command.Args) (is, snap []job.Info, err 
 		id := a.Int("ID")
 		k := slices.IndexFunc(snap, func(i job.Info) bool { return i.ID == id })
 		if k < 0 {
-			return nil, nil, fmt.Errorf("no job %d", id)
+			return nil, nil, i18n.Errorf("no job %d", id)
 		}
 		of = snap[k : k+1]
 	}
@@ -199,9 +200,9 @@ func runJobs(c *cmdCtx, a command.Args) error {
 	}
 	// Only the jobs counted here are aborted, not those started meanwhile.
 	c.u.ask(widget.Dialog{
-		Title:   fmt.Sprintf("Abort %d jobs?", len(is)),
-		Text:    "What they have done so far stays.",
-		Buttons: []string{"Abort jobs", "Keep running"},
+		Title:   i18n.N(len(is), "Abort %d job?", "Abort %d jobs?", len(is)),
+		Text:    i18n.T("What they have done so far stays."),
+		Buttons: []string{i18n.T("Abort jobs"), i18n.T("Keep running")},
 		Cancel:  1,
 	}, 1, func(r widget.DialogResult) {
 		if r.Button == 0 {

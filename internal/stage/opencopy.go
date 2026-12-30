@@ -12,6 +12,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
@@ -29,7 +30,7 @@ const zoneStream = ":Zone.Identifier"
 const copyBlock = 1 << 20
 
 // ErrNoSpace: the temp folder has not enough space for the copy.
-var ErrNoSpace = errors.New("not enough free space in the temp folder")
+var ErrNoSpace = i18n.Errorf("not enough free space in the temp folder")
 
 // randomName is the random part of the name of a folder (replaced in tests).
 var randomName = rand.Text

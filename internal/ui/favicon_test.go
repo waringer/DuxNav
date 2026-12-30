@@ -266,8 +266,8 @@ func TestIconPathField(t *testing.T) {
 	if p.path.Text() != x || !p.path.Focused() || u.dlg.IsOpen() {
 		t.Fatalf("file: text %q focused %v", p.path.Text(), p.path.Focused())
 	}
-	if runtime.GOOS == "windows" && (p.count < 1 || p.problem != "") {
-		t.Fatalf("x.ico: %d icons, %q", p.count, p.problem)
+	if runtime.GOOS == "windows" && (p.count < 1 || errStr(p.problem) != "") {
+		t.Fatalf("x.ico: %d icons, %q", p.count, errStr(p.problem))
 	}
 
 	// Enter on a typed folder opens it in the browser, which takes the

@@ -15,6 +15,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 )
 
@@ -265,7 +266,7 @@ func (c *copying) copyStreams() error {
 	}
 	for _, s := range c.streams {
 		if err := c.copyStream(s); err != nil {
-			return fmt.Errorf("data stream %s: %w", s.name, err)
+			return i18n.Errorf("data stream %s: %w", s.name, err)
 		}
 	}
 	return nil
@@ -297,13 +298,13 @@ func (c *copying) copyEAs() error {
 		return nil
 	}
 	if err != nil {
-		return fmt.Errorf("extended attributes: %w", ntErrno(err))
+		return i18n.Errorf("extended attributes: %w", ntErrno(err))
 	}
 	if buf = userEAs(buf); len(buf) == 0 {
 		return nil
 	}
 	if err := windows.NtSetEaFile(c.dst, &iosb, &buf[0], uint32(len(buf))); err != nil {
-		return fmt.Errorf("extended attributes: %w", ntErrno(err))
+		return i18n.Errorf("extended attributes: %w", ntErrno(err))
 	}
 	return nil
 }

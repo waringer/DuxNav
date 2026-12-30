@@ -15,20 +15,21 @@ Ein Open-Source-Dateimanager für Windows, gedacht als Ersatz für den Explorer 
 
 > **Stand:** Alpha. DuxNav ist im Alltag nutzbar und erscheint in diesem Repository als Alpha-Versionen (`Alpha-<Datum>.<Nummer>`, siehe [Änderungen](docs/de/changelog.md)); `duxnav.exe` gibt es unter [Releases](https://github.com/waringer/DuxNav/releases) zum Herunterladen (`windows-amd64` für übliche PCs, `windows-arm64` für Windows auf ARM), oder man baut es aus dem Quelltext (siehe [Bauen](#bauen)). Die Formate der Konfiguration können sich noch ändern; ältere Dateien werden automatisch umgestellt.
 
-Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Knöpfe deshalb mit ihren englischen Namen.
+Die Oberfläche gibt es auf Deutsch und Englisch, passend zur Sprache von Windows; weitere Sprachen lassen sich [selbst ergänzen](docs/de/language.md).
 
 ## Funktionen
 
 - **Zwei Lister** nebeneinander oder übereinander, jeder mit Tabs. Tabs lassen sich sperren, in den anderen Lister ziehen und als Tab-Gruppen speichern.
-- **Schnelle Dateilisten:** Einträge erscheinen, während ein Ordner noch gelesen wird; auch Hunderttausende Einträge scrollen flüssig. Ansichten Details, Power, List und vier Icon-Ansichten bis Huge icons, mit **Thumbnails** von Bildern (auf der Platte zwischengespeichert); Sortierung über bis zu drei Spalten; auf- und zuklappbare **Gruppen**, etwa nach Typ oder Datum; Live-Aktualisierung, auch auf Netzlaufwerken.
+- **Schnelle Dateilisten:** Einträge erscheinen, während ein Ordner noch gelesen wird; auch Hunderttausende Einträge scrollen flüssig. Ansichten Details, Power, Liste und vier Icon-Ansichten bis „Riesige Icons“, mit **Miniaturansichten** von Bildern (auf der Platte zwischengespeichert); Sortierung über bis zu drei Spalten; auf- und zuklappbare **Gruppen**, etwa nach Typ oder Datum; Live-Aktualisierung, auch auf Netzlaufwerken.
 - **Viewer** neben den Listen für Bilder, Text (mit Erkennung der Kodierung) und Hex, auch bei sehr großen Dateien.
-- **Ordnerbaum** mit Favoriten (die in DuxNav umbenannten oder verschobenen Ordnern folgen), Benutzerordnern, This PC und Netzwerk, der dem aktiven Lister folgt. Pfadleiste mit klickbaren Segmenten und Ordnermenüs sowie ein Pfadeditor mit Vervollständigung.
-- **Dateioperationen als Jobs im Hintergrund:** Kopieren, Verschieben, Löschen und Papierkorb laufen parallel, mit einem Job-Fenster je längerem Job (Fortschritt, Durchsatz-Graph, Pause, Überspringen, Warteschlange), Konfliktfragen, Wiederholen, **Rückgängig** für die letzten 20 Jobs und **Retry as admin** bei „Access denied“.
+- **Ordnerbaum** mit Favoriten (die in DuxNav umbenannten oder verschobenen Ordnern folgen), Benutzerordnern, „Dieser PC“ und Netzwerk, der dem aktiven Lister folgt. Pfadleiste mit klickbaren Segmenten und Ordnermenüs sowie ein Pfadeditor mit Vervollständigung.
+- **Dateioperationen als Jobs im Hintergrund:** Kopieren, Verschieben, Löschen und Papierkorb laufen parallel, mit einem Job-Fenster je längerem Job (Fortschritt, Durchsatz-Graph, Pause, Überspringen, Warteschlange), Konfliktfragen, Wiederholen, **Rückgängig** für die letzten 20 Jobs und **Als Admin wiederholen** bei „Zugriff verweigert“.
 - **Geschützte Ordner:** Einen Ordner ohne Zugriff im Tab als Administrator öffnen, ohne seine Rechte zu ändern, oder dem eigenen Konto das Leserecht geben.
 - **Drag & Drop und Zwischenablage** mit dem Explorer und anderen Programmen in beide Richtungen, dazu das echte Windows-Kontextmenü.
 - **Links:** Hardlinks werden markiert und gezählt; Verknüpfungen, Hardlinks, symbolische Links und Junctions anlegen, Hardlinks beim Kopieren erhalten.
 - **Befehle für alles:** eine Befehlszeile mit Vervollständigung von Befehlen, Werten und Namen, frei belegbare Tasten und Mausklicks, eigene Toolbars und Kontextmenü-Einträge, deren Buttons und Einträge ihren Zustand zeigen.
 - **Massen-Umbenennen** mit Mustern und Presets, **Filter**, **rekursive Suche** auch im Dateiinhalt, **Ansichts-Presets**, **Themes**.
+- **Deutsch und Englisch**, dazu eigene Übersetzungen als PO-Dateien.
 - **Auf Wunsch anstelle des Explorers:** Ordner und Laufwerke, die Windows oder andere Programme öffnen, und Win+E öffnen DuxNav; es kann mit Windows starten.
 - **Portable-Modus:** alle Einstellungen neben dem Programm.
 - **Backup:** alle Einstellungen in einer ZIP-Datei, ganz oder in Teilen wiederherstellbar.
@@ -37,7 +38,7 @@ Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Kn�
 ## Erste Schritte
 
 - [Erste Schritte](docs/de/getting-started.md): erster Start, Sitzung, Portable-Modus
-- [Die Oberfläche](docs/de/interface.md): Lister, Tabs, Ansichten, Thumbnails, Ordnerbaum, Pfadleiste
+- [Die Oberfläche](docs/de/interface.md): Lister, Tabs, Ansichten, Miniaturansichten, Ordnerbaum, Pfadleiste
 - [Viewer](docs/de/viewer.md): Bilder, Text und Hex neben den Listen
 - [Dateioperationen](docs/de/file-operations.md): Jobs, Rückgängig, Papierkorb, Drag & Drop
 - [Administratorrechte](docs/de/admin.md): einzelne Schritte als Administrator, wo `duxnav.exe` liegen sollte
@@ -46,6 +47,7 @@ Die Oberfläche von DuxNav ist englisch. Diese Doku nennt Menüs, Panels und Kn�
 - [Befehle](docs/de/commands.md): Befehlszeile und Befehlsreferenz
 - [Eigene Tasten und Klicks](docs/de/keymap.md)
 - [Einstellungen](docs/de/settings.md)
+- [Sprache](docs/de/language.md): Sprache der Oberfläche, eigene Übersetzungen
 - [Themes und Icons](docs/de/theme.md), [Toolbars](docs/de/toolbars.md), [Kontextmenü](docs/de/contextmenu.md), [Favoriten](docs/de/favorites.md)
 - [Umbenennen](docs/de/rename.md), [Filter](docs/de/filter.md), [Suche](docs/de/search.md), [Gruppieren](docs/de/grouping.md), [Ansichts-Presets](docs/de/presets.md)
 - [Explorer ersetzen](docs/de/explorer.md): Ordner, Laufwerke und Win+E in DuxNav

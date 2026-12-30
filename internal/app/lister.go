@@ -78,9 +78,9 @@ type Lister struct {
 	// (Up) and closing the tab.
 	Missing bool
 	// Unreachable: with Missing, Path failed with a network error (drive or
-	// server not reachable), not as not found; the reason. Up then opens
-	// ThisPC at once: no parent on the network is reachable either.
-	Unreachable string
+	// server not reachable), not as not found; the reason, else nil. Up then
+	// opens ThisPC at once: no parent on the network is reachable either.
+	Unreachable error
 	// BrokenLink: with Missing, Path is a link whose target does not exist;
 	// the target.
 	BrokenLink string
@@ -96,8 +96,8 @@ type Lister struct {
 	// enough either.
 	DeniedAdmin bool
 	// AdminError: with Denied, why RetryAsAdmin got no administrator rights,
-	// "" if it was not tried or the user declined.
-	AdminError string
+	// nil if it was not tried or the user declined.
+	AdminError error
 
 	// Totals over all live entries and over the selection.
 	Dirs, Files       int
@@ -474,7 +474,7 @@ func (l *Lister) Up() {
 	if l.redirect(parent) {
 		return
 	}
-	if l.Unreachable != "" {
+	if l.Unreachable != nil {
 		l.load(loadTarget{path: ThisPC})
 		return
 	}

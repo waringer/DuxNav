@@ -37,7 +37,7 @@ func (d *uiDriver) toolEdit() {
 	d.key(key.NameF2, 0)
 	d.settleFocus()
 	if ed := &d.u.toolPanel.edit; !ed.on || !ed.active {
-		d.t.Fatalf("F2: editing %v, field focused %v (note %q)", ed.on, ed.active, d.u.toolPanel.note)
+		d.t.Fatalf("F2: editing %v, field focused %v (note %q)", ed.on, ed.active, errStr(d.u.toolPanel.note))
 	}
 }
 
@@ -197,8 +197,8 @@ func TestToolEditCommand(t *testing.T) {
 	d.setText("Go UP\nFoo")
 	d.key(key.NameReturn, key.ModShortcut)
 	d.settleFocus()
-	if f := d.toolField(); !strings.HasPrefix(f.err, "line 2: ") || !p.edit.on {
-		t.Fatalf("bad line: editing %v, error %q", p.edit.on, f.err)
+	if f := d.toolField(); !strings.HasPrefix(errStr(f.err), "line 2: ") || !p.edit.on {
+		t.Fatalf("bad line: editing %v, error %q", p.edit.on, errStr(f.err))
 	}
 	if b, _ := barButton(u, "Split"); !slices.Equal(b.Command, cmdLines{"Go BACK", "Keymap"}) {
 		t.Fatalf("changed to %q", b.Command)
@@ -229,7 +229,7 @@ func TestToolEditItemTip(t *testing.T) {
 	d.key(key.NameReturn, 0)
 	d.settleFocus()
 	if p.edit.on {
-		t.Fatalf("Enter did not apply: %q", d.toolField().err)
+		t.Fatalf("Enter did not apply: %q", errStr(d.toolField().err))
 	}
 	if b, _ := barButton(u, "Go"); b.Menu[0].Tip != "Up one" {
 		t.Fatalf("Here %+v", b.Menu[0])
@@ -252,8 +252,8 @@ func TestToolEditReject(t *testing.T) {
 	d.key(key.NameDeleteBackward, 0)
 	d.key(key.NameReturn, 0)
 	d.settleFocus()
-	if f := d.toolField(); !p.edit.on || !strings.Contains(f.err, "needs a text or an icon") {
-		t.Fatalf("editing %v, error %q", p.edit.on, f.err)
+	if f := d.toolField(); !p.edit.on || !strings.Contains(errStr(f.err), "needs a text or an icon") {
+		t.Fatalf("editing %v, error %q", p.edit.on, errStr(f.err))
 	}
 	d.key(key.NameEscape, 0)
 	d.settleFocus()
@@ -294,7 +294,7 @@ func TestToolEditRepair(t *testing.T) {
 	d.key(key.NameReturn, key.ModShortcut)
 	d.settleFocus()
 	if p.edit.on {
-		t.Fatalf("not applied: %q", d.toolField().err)
+		t.Fatalf("not applied: %q", errStr(d.toolField().err))
 	}
 	if _, ok := barButton(u, "Bad"); !ok {
 		t.Fatal("Bad is not on the toolbar")
@@ -317,17 +317,17 @@ func TestToolEditReadOnly(t *testing.T) {
 	d.openToolPanel()
 	d.toolCursorTo("Odd")
 	d.key(key.NameF2, 0)
-	if p.edit.on || !strings.Contains(p.note, "cannot be read") {
-		t.Errorf("Odd: editing %v, note %q", p.edit.on, p.note)
+	if p.edit.on || !strings.Contains(errStr(p.note), "cannot be read") {
+		t.Errorf("Odd: editing %v, note %q", p.edit.on, errStr(p.note))
 	}
 	d.key(key.NameDownArrow, 0)
-	if p.note != "" {
-		t.Errorf("note stays: %q", p.note)
+	if errStr(p.note) != "" {
+		t.Errorf("note stays: %q", errStr(p.note))
 	}
 	d.toolCursorTo("") // the separator
 	d.key(key.NameF2, 0)
-	if p.edit.on || p.note != "A separator has no fields." {
-		t.Errorf("separator: editing %v, note %q", p.edit.on, p.note)
+	if p.edit.on || errStr(p.note) != "A separator has no fields." {
+		t.Errorf("separator: editing %v, note %q", p.edit.on, errStr(p.note))
 	}
 
 	d = toolPanelDriver(t, `{"version": 1,`)
@@ -335,8 +335,8 @@ func TestToolEditReadOnly(t *testing.T) {
 	d.openToolPanel()
 	d.toolCursorTo("Copy")
 	d.key(key.NameF2, 0)
-	if p.edit.on || !strings.Contains(p.note, "editing is off") {
-		t.Errorf("unreadable: editing %v, note %q", p.edit.on, p.note)
+	if p.edit.on || !strings.Contains(errStr(p.note), "editing is off") {
+		t.Errorf("unreadable: editing %v, note %q", p.edit.on, errStr(p.note))
 	}
 }
 
@@ -424,7 +424,7 @@ func TestToolEditMouse(t *testing.T) {
 	goRow := slices.IndexFunc(p.shown, func(i int) bool { return p.rows[i].label() == "Go" })
 	d.click(d.toolRowPoint(goRow))
 	d.settleFocus()
-	if !p.edit.on || p.edit.cur != 1 || d.toolField().err == "" {
+	if !p.edit.on || p.edit.cur != 1 || errStr(d.toolField().err) == "" {
 		t.Fatalf("bad icon: editing %v, field %d", p.edit.on, p.edit.cur)
 	}
 	if r, _ := p.cursorRow(); r.label() != "C3" {

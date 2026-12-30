@@ -14,6 +14,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
 	"github.com/waringer/DuxNav/internal/elevate"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/dnd"
@@ -316,7 +317,7 @@ func (u *Window) buildDropMap(gtx layout.Context) {
 		m.zones = append(m.zones, dropZone{
 			r:      image.Rectangle{Min: p.origin, Max: p.origin.Add(p.size)},
 			accept: func(paths []string, _ image.Point) { u.useIconPath(paths[0]) },
-			label:  "Use icons",
+			label:  i18n.T("Use icons"),
 		})
 	}
 	u.toolbarDropZones(m)
@@ -601,7 +602,8 @@ func (t *dropTarget) Drop(paths []string, k dnd.Keys, pt image.Point, e, allowed
 		// The originals may be gone in a moment: a job would only report
 		// them missing.
 		u.post(func() {
-			u.tabError(z.l, "Cannot drop", "The dropped items could not be secured before their source removes them. Nothing was copied or moved.\n\n"+d.err.Error())
+			u.tabError(z.l, i18n.T("Cannot drop"),
+				i18n.T("The dropped items could not be secured before their source removes them. Nothing was copied or moved.")+"\n\n"+i18n.ErrText(d.err))
 		})
 		return
 	}
@@ -700,7 +702,7 @@ func (u *Window) dropMenu(z dropZone, d dropped, def, allowed dnd.Effect, pos im
 	taken := false
 	var b menuBuilder
 	if z.program != nil && !z.onProgram(paths) {
-		b.add(widget.MenuItem{Label: "Open with " + z.program.name, Default: def == dnd.None}, func(layout.Context) {
+		b.add(widget.MenuItem{Label: i18n.Tf("Open with %s", z.program.name), Default: def == dnd.None}, func(layout.Context) {
 			u.dropOnProgram(z, paths) // the originals: a program does not take staged files
 		})
 		if z.dir != "" {
@@ -708,32 +710,32 @@ func (u *Window) dropMenu(z dropZone, d dropped, def, allowed dnd.Effect, pos im
 		}
 	}
 	for _, it := range []struct {
-		label string
+		label i18n.Msg
 		e     dnd.Effect
 	}{{"Copy here", dnd.Copy}, {"Move here", dnd.Move}} {
 		if z.dir == "" || it.e&allowed == 0 || it.e == dnd.Move && inOwnFolder(paths, z.dir) {
 			continue // moving into the own folder changes nothing
 		}
-		b.add(widget.MenuItem{Label: it.label, Default: it.e == def}, func(layout.Context) {
+		b.add(widget.MenuItem{Label: i18n.T(it.label), Default: it.e == def}, func(layout.Context) {
 			taken = true
 			u.dropFiles(z, d, it.e)
 		})
 	}
 	if z.dir != "" && allowed&dnd.Link != 0 {
-		b.subItem(widget.MenuItem{Label: "Create links here", Default: def == dnd.Link}, func(sb *menuBuilder) {
-			sb.add(widget.MenuItem{Label: "Shortcuts", Default: def == dnd.Link}, func(layout.Context) {
+		b.subItem(widget.MenuItem{Label: i18n.T("Create links here"), Default: def == dnd.Link}, func(sb *menuBuilder) {
+			sb.add(widget.MenuItem{Label: i18n.T("Shortcuts"), Default: def == dnd.Link}, func(layout.Context) {
 				taken = true
 				u.dropFiles(z, d, dnd.Link)
 			})
 			for _, it := range []struct {
-				label string
+				label i18n.Msg
 				on    bool
 				typ   job.LinkType
 			}{{"Hard links", d.links.hard, job.LinkHard}, {"Symbolic links", d.links.symbolic, job.LinkSymbolic}, {"Junctions", d.links.junction, job.LinkJunction}} {
 				if !it.on {
 					continue
 				}
-				sb.add(widget.MenuItem{Label: it.label}, func(layout.Context) {
+				sb.add(widget.MenuItem{Label: i18n.T(it.label)}, func(layout.Context) {
 					taken = true
 					u.addJob(job.Spec{Kind: job.Link, LinkType: it.typ, Sources: d.orig, Dest: z.dir}, jobFollow{l: z.l, dir: z.dir})
 					d.discard()
@@ -742,7 +744,7 @@ func (u *Window) dropMenu(z dropZone, d dropped, def, allowed dnd.Effect, pos im
 		})
 	}
 	b.sep()
-	b.add(widget.MenuItem{Label: "Cancel", Icon: uiicons.MenuRemove}, func(layout.Context) {})
+	b.add(widget.MenuItem{Label: i18n.T("Cancel"), Icon: uiicons.MenuRemove}, func(layout.Context) {})
 	u.openMenu(&b, pos)
 	u.menuClosed = func() {
 		if !taken {

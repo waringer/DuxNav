@@ -314,7 +314,7 @@ func TestThumbSection(t *testing.T) {
 		case i >= 0:
 			paths = append(paths, settingDefs[i].path)
 		case isActionItem(i):
-			paths = append(paths, setActions[actionOf(i)].button)
+			paths = append(paths, english(setActions[actionOf(i)].button))
 		}
 	}
 	want := []string{"thumbnails.show", "thumbnails.cacheDir", "thumbnails.cacheSize", "Clear cache", "viewer.position", "viewer.wrap", "viewer.textLimit"}

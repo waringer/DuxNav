@@ -13,6 +13,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/dnd"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
@@ -234,8 +235,15 @@ func TestIconSourceExact(t *testing.T) {
 		p.file = ""
 		u.useIconPath(filepath.Join(root, c.path))
 		d.waitFor(c.path, func() bool { return p.file != "" && p.count >= 0 })
-		if p.file != filepath.Join(root, c.file) || !strings.Contains(p.problem, c.problem) {
+		if p.file != filepath.Join(root, c.file) || !strings.Contains(errStr(p.problem), c.problem) {
 			t.Errorf("%q: %q, %q", c.path, p.file, p.problem)
+		}
+		if c.path == "bar." {
+			d.speak("de")
+			if s := i18n.ErrText(p.problem); !strings.HasPrefix(s, "Nicht möglich: ") {
+				t.Errorf("German: %q", s)
+			}
+			d.speak(i18n.English)
 		}
 	}
 }

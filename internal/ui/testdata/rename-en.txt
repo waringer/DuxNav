@@ -1,0 +1,603 @@
+== panel pattern
+
+Rename | DIR
+Remove | Up | Down
+Pattern:
+0 of 2 will be renamed
+Include subfolders
+Rename
+Copy | Move | Rename | New Folder | Delete | » | » | »
+# | Step | Settings
+1 | Pattern | {name}{ext}
+Add ▾ | Reset | Presets ▾
+Old name | New name | Status
+a.txt | a.txt | unchanged
+b.txt | b.txt | unchanged
+
+== panel replace
+
+Rename | DIR
+Remove | Up | Down
+Find:
+Replace:
+0 of 2 will be renamed
+Regex
+Match case
+First only
+Whole name
+Name only
+Extension only
+Include subfolders
+Rename
+Copy | Move | Rename | New Folder | Delete | » | » | »
+# | Step | Settings
+1 | Find/Replace | empty
+Add ▾ | Reset | Presets ▾
+Old name | New name | Status
+a.txt | a.txt | unchanged
+b.txt | b.txt | unchanged
+
+== panel number
+
+Rename | DIR
+Remove | Up | Down
+Start:
+Step:
+Digits:
+Separator:
+Position:
+2 of 2 will be renamed
+From end
+Before name
+After name
+At position
+Replace name
+Include subfolders
+Copy | Move | Rename | New Folder | Delete | » | » | »
+# | Step | Settings
+1 | Number | 1_name  (start 1, step 1)
+Add ▾ | Reset | Presets ▾
+Old name | New name | Status
+a.txt | 1_a.txt
+b.txt | 2_b.txt
+Rename
+
+== panel case
+
+Rename | DIR
+Remove | Up | Down
+Name:
+Keep
+lower
+UPPER
+Words
+Sentence
+Extension:
+Keep
+lower
+UPPER
+0 of 2 will be renamed
+Include subfolders
+Rename
+Copy | Move | Rename | New Folder | Delete | » | » | »
+# | Step | Settings
+1 | Case | ext: lower
+Add ▾ | Reset | Presets ▾
+Old name | New name | Status
+a.txt | a.txt | unchanged
+b.txt | b.txt | unchanged
+
+== panel remove
+
+Rename | DIR
+Remove | Up | Down
+Count:
+Position:
+2 names conflict – Rename is blocked
+From end
+Whole name
+Name only
+Extension only
+Include subfolders
+Rename
+Copy | Move | Rename | New Folder | Delete | » | » | »
+# | Step | Settings
+1 | Remove | 1 at 0
+Add ▾ | Reset | Presets ▾
+Old name | New name | Status
+a.txt | .txt | "b.txt" gets the same name
+b.txt | .txt | "a.txt" gets the same name
+
+== panel insert
+
+Rename | DIR
+Remove | Up | Down
+Text:
+Position:
+0 of 2 will be renamed
+From end
+Whole name
+Name only
+Extension only
+Include subfolders
+Rename
+Copy | Move | Rename | New Folder | Delete | » | » | »
+# | Step | Settings
+1 | Insert | empty
+Add ▾ | Reset | Presets ▾
+Old name | New name | Status
+a.txt | a.txt | unchanged
+b.txt | b.txt | unchanged
+
+== panel trim
+
+Rename | DIR
+Remove | Up | Down
+Also:
+0 of 2 will be renamed
+Start
+End
+Whole name
+Name only
+Extension only
+Include subfolders
+Rename
+Copy | Move | Rename | New Folder | Delete | » | » | »
+# | Step | Settings
+1 | Trim | start and end
+Add ▾ | Reset | Presets ▾
+Old name | New name | Status
+a.txt | a.txt | unchanged
+b.txt | b.txt | unchanged
+
+== summaries
+
+empty
+"a" → "b"
+1 at 0  (whole name)
+"x" at 0  (whole name)
+start and end, also "_"  (whole name)
+"a" → "b"  (name only)
+1 at 0
+"x" at 0
+start and end, also "_"
+"a" → "b"  (extension only)
+1 at 0  (extension only)
+"x" at 0  (extension only)
+start and end, also "_"  (extension only)
+"a" → ""  (regex, case, first)
+1_name  (start 1, step 1)
+name_1  (start 1, step 1)
+1name  (start 1, step 1)
+1  (start 1, step 1)
+ext: lower
+name: lower, ext: lower
+name: UPPER, ext: lower
+name: Words, ext: lower
+name: Sentence, ext: lower
+no change
+ext: lower
+ext: UPPER
+nothing
+1 at 0  (from end)
+empty
+"x" at 0  (from end, whole name)
+start and end
+start
+end
+no change
+
+== bad pattern {
+
+Step 2: column 1: unterminated placeholder
+Step 2: column 1: unterminated placeholder
+
+== bad pattern ab{foo}
+
+Step 2: column 3: unknown placeholder {foo}
+Step 2: column 3: unknown placeholder {foo}
+
+== bad pattern {name:1}
+
+Step 2: column 1: {name} takes no argument
+Step 2: column 1: {name} takes no argument
+
+== bad pattern {date:}
+
+Step 2: column 1: {date:}: the layout is empty
+Step 2: column 1: {date:}: the layout is empty
+
+== bad pattern {counter:1:2:3:4}
+
+Step 2: column 1: {counter:1:2:3:4}: at most digits:start:step
+Step 2: column 1: {counter:1:2:3:4}: at most digits:start:step
+
+== bad pattern {counter:0}
+
+Step 2: column 1: {counter:0}: digits must be a number from 1 to 20
+Step 2: column 1: {counter:0}: digits must be a number from 1 to 20
+
+== bad pattern {counter:x}
+
+Step 2: column 1: {counter:x}: digits must be a number from 1 to 20
+Step 2: column 1: {counter:x}: digits must be a number from 1 to 20
+
+== bad pattern {counter:1:x}
+
+Step 2: column 1: {counter:1:x}: start must be a number from -1000000000 to 1000000000
+Step 2: column 1: {counter:1:x}: start must be a number from -1000000000 to 1000000000
+
+== bad pattern {counter:1:1:0}
+
+Step 2: column 1: {counter:1:1:0}: step must be a number from -1000000000 to 1000000000 other than 0
+Step 2: column 1: {counter:1:1:0}: step must be a number from -1000000000 to 1000000000 other than 0
+
+== bad number x
+
+Step 2: start must be a number from -1000000000 to 1000000000
+Step 2: start must be a number from -1000000000 to 1000000000
+
+== bad number 1
+
+Step 2: step must be a number from -1000000000 to 1000000000 other than 0
+Step 2: step must be a number from -1000000000 to 1000000000 other than 0
+
+== bad number 1
+
+Step 2: digits must be a number from 0 to 20
+Step 2: digits must be a number from 0 to 20
+
+== bad number 1
+
+Step 2: position must be a number from 0 to 255
+Step 2: position must be a number from 0 to 255
+
+== bad remove x
+
+Step 2: count must be a number from 0 to 255
+Step 2: count must be a number from 0 to 255
+
+== bad remove 1
+
+Step 2: position must be a number from 0 to 255
+Step 2: position must be a number from 0 to 255
+
+== bad insert 
+
+Step 2: position must be a number from 0 to 255
+Step 2: position must be a number from 0 to 255
+
+== bad replace (
+
+Step 2: regex: missing closing ): `(?i)(`
+Step 2: regex: missing closing ): `(?i)(`
+
+== bad replace )
+
+Step 2: regex: unexpected ): `(?i))`
+Step 2: regex: unexpected ): `(?i))`
+
+== bad replace [a
+
+Step 2: regex: missing closing ]: `[a`
+Step 2: regex: missing closing ]: `[a`
+
+== bad replace [b-a]
+
+Step 2: regex: invalid character class range: `b-a`
+Step 2: regex: invalid character class range: `b-a`
+
+== bad replace [[:foo:]]
+
+Step 2: regex: invalid character class range: `[:foo:]`
+Step 2: regex: invalid character class range: `[:foo:]`
+
+== bad replace \y
+
+Step 2: regex: invalid escape sequence: `\y`
+Step 2: regex: invalid escape sequence: `\y`
+
+== bad replace (?P<n
+
+Step 2: regex: invalid named capture: `(?P<n`
+Step 2: regex: invalid named capture: `(?P<n`
+
+== bad replace (?z)
+
+Step 2: regex: invalid or unsupported Perl syntax: `(?z`
+Step 2: regex: invalid or unsupported Perl syntax: `(?z`
+
+== bad replace a**
+
+Step 2: regex: invalid nested repetition operator: `**`
+Step 2: regex: invalid nested repetition operator: `**`
+
+== bad replace *
+
+Step 2: regex: missing argument to repetition operator: `*`
+Step 2: regex: missing argument to repetition operator: `*`
+
+== bad replace a{2000}
+
+Step 2: regex: invalid repeat count: `{2000}`
+Step 2: regex: invalid repeat count: `{2000}`
+
+== bad replace a\
+
+Step 2: regex: trailing backslash at end of expression: ``
+Step 2: regex: trailing backslash at end of expression: ``
+
+== bad replace ?
+
+0 of 2 will be renamed
+"�" → ""  (regex)
+
+== bad replace ((((((((((((((((((((((((((((((
+
+Step 2: regex: expression nests too deeply: `(?i)()`
+Step 2: regex: expression nests too deeply: `(?i)()`
+
+== bad replace ((a{100}){100}){100}
+
+Step 2: regex: invalid repeat count: `{100}`
+Step 2: regex: invalid repeat count: `{100}`
+
+== preview x{ext}
+
+2 names conflict – Rename is blocked
+
+a.txt | x.txt | "b.txt" gets the same name
+b.txt | x.txt | "a.txt" gets the same name
+
+== preview b{ext}
+
+1 name conflicts – Rename is blocked
+
+a.txt | b.txt | "b.txt" already exists and keeps its name
+b.txt | b.txt | unchanged
+
+== preview keep{ext}
+
+2 names conflict – Rename is blocked
+
+a.txt | keep.txt | "keep.txt" already exists
+b.txt | keep.txt | "keep.txt" already exists
+
+== preview a:{counter
+
+2 names conflict – Rename is blocked
+
+a.txt | a:1 | invalid name: ':' is not allowed
+b.txt | a:2 | invalid name: ':' is not allowed
+
+== preview  
+
+2 names conflict – Rename is blocked
+
+a.txt |   | invalid name: must not be blank
+b.txt |   | invalid name: must not be blank
+
+== preview CON{ext}
+
+2 names conflict – Rename is blocked
+
+a.txt | CON.txt | invalid name: CON.txt is reserved by Windows
+b.txt | CON.txt | invalid name: CON.txt is reserved by Windows
+
+== preview nnnnnnnnnn
+
+2 names conflict – Rename is blocked
+
+a.txt | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn | the name is longer than 255 characters
+b.txt | nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn | the name is longer than 255 characters
+
+== preview {name}_{ex
+
+2 of 2 will be renamed
+
+a.txt | a_.txt | 
+b.txt | b_.txt | 
+
+== one folder left out
+
+2 of 2 will be renamed
+1 folder could not be read and is left out
+a.txt | a_.txt | 
+b.txt | b_.txt | 
+
+== two folders left out
+
+2 of 2 will be renamed
+2 folders could not be read and are left out
+a.txt | a_.txt | 
+b.txt | b_.txt | 
+
+== reading folders
+
+Reading folders…
+
+== reading subfolders
+
+Reading subfolders… 0 files
+
+== reading subfolders
+
+Reading subfolders… 1 file
+
+== reading subfolders
+
+Reading subfolders… 2 files
+
+== rolled back
+
+b.txt: Not found – nothing was renamed
+
+== rolled back
+
+Access denied – nothing was renamed
+
+== placeholders
+
+{name} | {name} – name without extension
+{ext} | {ext} – extension with its dot
+{counter} | {counter} – position in the list, from 1
+{counter: | {counter:digits:start:step} – e.g. {counter:3:10:5}, parts may be empty
+{date} | {date} – modification date (2006-01-02)
+{date: | {date:layout} – modification time in a Go layout
+{parent} | {parent} – name of the folder
+{size} | {size} – size in bytes, empty for folders
+
+== menu Add
+
+Pattern | 
+Find/Replace | 
+Number | 
+Case | 
+Remove | 
+Insert | 
+Trim | 
+
+== menu Presets
+
+Save as preset… | 
+ | 
+Alpha | 
+Beta | 
+ | 
+Rename | 
+> Alpha | 
+> Beta | 
+Delete | 
+> Alpha | 
+> Beta | 
+
+== save
+Save as preset
+Name of the rename preset with the steps of the panel:
+<*Save><Cancel>
+== save: hints
+
+Enter a name.
+A rename preset called "Alpha" exists already. Save again to replace it.
+
+
+== rename
+Rename preset
+New name of the rename preset "Alpha":
+<*Rename><Cancel>
+== rename: hints
+
+Enter a name.
+A rename preset called "Beta" exists already.
+
+
+== delete
+Delete preset
+Delete the rename preset "Alpha"?
+This cannot be undone.
+<Delete><*Cancel>
+== missing
+Rename
+The rename preset "Gamma" does not exist.
+<*OK>
+== gone
+Delete preset
+The rename preset "Gamma" does not exist anymore.
+<*OK>
+== rename a missing one
+Rename preset
+The rename preset "Gamma" does not exist.
+<*OK>
+== save a bad step
+Save as preset
+Step 1 cannot be used: column 1: unknown placeholder {foo}
+<*OK>
+== save without the panel
+Save as preset
+The rename panel is not open.
+<*OK>
+== menu Presets, none
+
+Save as preset… | 
+ | 
+No presets | 
+
+== menu Presets, broken
+
+Save as preset… | 
+ | 
+Presets cannot be read | 
+ | 
+Alpha | 
+Beta | 
+
+== missing, broken
+Rename
+The rename preset "Gamma" does not exist; rename-presets.json cannot be read:
+why
+<*OK>
+== gone, broken
+Delete preset
+The rename presets cannot be read:
+why
+<*OK>
+== conflicts
+
+1 name conflicts, nothing was renamed:
+a → :: invalid name: ':' is not allowed
+
+== unreadable
+
+1 folder could not be read, nothing was renamed:
+D
+
+== conflicts
+
+2 names conflict, nothing was renamed:
+a → :: invalid name: ':' is not allowed
+b → :: invalid name: ':' is not allowed
+
+== unreadable
+
+2 folders could not be read, nothing was renamed:
+D
+D
+
+== conflicts
+
+12 names conflict, nothing was renamed:
+a → :: invalid name: ':' is not allowed
+b → :: invalid name: ':' is not allowed
+c → :: invalid name: ':' is not allowed
+d → :: invalid name: ':' is not allowed
+e → :: invalid name: ':' is not allowed
+f → :: invalid name: ':' is not allowed
+g → :: invalid name: ':' is not allowed
+h → :: invalid name: ':' is not allowed
+i → :: invalid name: ':' is not allowed
+j → :: invalid name: ':' is not allowed
+… and 2 more
+
+== unreadable
+
+12 folders could not be read, nothing was renamed:
+D
+D
+D
+D
+D
+D
+D
+D
+D
+D
+… and 2 more
+
+== nothing to rename
+
+nothing to rename: every name stays as it is
+
+== pattern of a command
+
+pattern column 1: unknown placeholder {foo}
+

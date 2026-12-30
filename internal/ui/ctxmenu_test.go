@@ -112,7 +112,7 @@ func TestLoadContextMenu(t *testing.T) {
 	for _, bad := range []string{`{"version": 1, "entries": [`, `{"version": 1, "entries": {}}`, `{"version": 9, "entries": []}`, `{"version": 1}`} {
 		useContextMenuFile(t, bad)
 		es, st, ps := loadContextMenu()
-		if es != nil || st.readErr == nil || len(ps) != 1 || !strings.Contains(ps[0], "contextmenu.json cannot be read") {
+		if es != nil || st.readErr == nil || len(ps) != 1 || !strings.Contains(errText(ps[0]), "contextmenu.json cannot be read") {
 			t.Errorf("%s: %v %v %q", bad, es, st.readErr, ps)
 		}
 	}
@@ -144,7 +144,7 @@ func TestLoadContextMenu(t *testing.T) {
 		`entry 9 (Menus): json: unknown field "menus"`,
 		`unknown field "other"`,
 	} {
-		if len(ps) != 1 || !strings.Contains(ps[0], want) {
+		if len(ps) != 1 || !strings.Contains(errText(ps[0]), want) {
 			t.Errorf("message lacks %q:\n%s", want, ps)
 		}
 	}

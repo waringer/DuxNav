@@ -10,6 +10,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
@@ -26,6 +27,8 @@ type fileDrop struct {
 
 // fileDropProbe stands for the new button while the drag is on: what it
 // is becomes known only on the drop.
+//
+//i18n:skip never shown
 var fileDropProbe = toolButton{Text: "x", Tip: "x", Icon: iconShell + "x", Command: cmdLines{"Open PATH=x"}}
 
 // toolRowsRect returns the rows of the table of the menu page shown in the
@@ -99,23 +102,33 @@ func (u *Window) toolbarDropZones(m *dropMap) {
 	if u.toolbarsState.readErr == nil {
 		for j, r := range u.barRects {
 			if j < len(u.toolbars) {
-				add(r, "Add button", "Hold Alt to add a button")
+				add(r, i18n.T("Add button"), i18n.T("Hold Alt to add a button"))
 			}
 		}
 	}
 	if r, ok := u.toolRowsRect(); ok && u.menuPage.doc.locked() == nil {
-		_, noun := u.dropTarget(true)
-		add(r, "Add "+noun, "")
+		add(r, i18n.T(u.dropTexts(true).add), "")
 	}
 }
 
-// dropTarget returns the title of the dialogs of a file dropped on the
-// table of the menu page (panel) or a toolbar, and what it becomes there.
-func (u *Window) dropTarget(panel bool) (title, noun string) {
-	if panel && u.menuPage == &u.ctxPanel {
-		return u.ctxPanel.doc.title(), "entry"
+// dropTexts are the texts for a file dropped on the table of the menu page
+// or a toolbar.
+type dropTexts struct {
+	title  i18n.Msg // of the dialogs
+	add    i18n.Msg
+	none   i18n.Msg // the file cannot be read
+	refuse i18n.Msg // it cannot go there
+}
+
+// dropsEntry reports whether a file dropped on the table of the menu page
+// (panel) or a toolbar becomes an entry of the context menu, else a button.
+func (u *Window) dropsEntry(panel bool) bool { return panel && u.menuPage == &u.ctxPanel }
+
+func (u *Window) dropTexts(panel bool) dropTexts {
+	if u.dropsEntry(panel) {
+		return dropTexts{"Context menu", "Add entry", "No entry for %s:\n%v", "The entry cannot go there:\n%v"}
 	}
-	return "Toolbars", "button"
+	return dropTexts{"Toolbars", "Add button", "No button for %s:\n%v", "The button cannot go there:\n%v"}
 }
 
 // dropToolbarFile makes a button or entry of the file or folder paths[0]
@@ -127,20 +140,19 @@ func (u *Window) dropToolbarFile(paths []string, pt image.Point) {
 		return
 	}
 	path := paths[0]
-	title, noun := u.dropTarget(fd.panel)
-	prog := noun == "entry"
+	texts, prog := u.dropTexts(fd.panel), u.dropsEntry(fd.panel)
 	go func() {
 		fi, err := winpath.Stat(path)
 		u.post(func() {
 			if err != nil {
-				u.showError(title, "No "+noun+" for "+path+":\n"+err.Error())
+				u.showError(i18n.T(texts.title), i18n.Tf(texts.none, path, err))
 				return
 			}
 			if u.toolAddBlocked() != nil {
 				return
 			}
 			if err := u.addToolButtonAt(fileButton(path, fi.IsDir(), prog), fd.to, fd.panel); err != nil {
-				u.showError(title, "The "+noun+" cannot go there:\n"+err.Error())
+				u.showError(i18n.T(texts.title), i18n.Tf(texts.refuse, err))
 			}
 		})
 	}()

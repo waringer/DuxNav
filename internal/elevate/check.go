@@ -2,11 +2,11 @@ package elevate
 
 import (
 	"errors"
-	"fmt"
 	"runtime"
 	"slices"
 	"strings"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
@@ -36,7 +36,7 @@ func checkRequest(r request, dirs *folders, final resolver) error {
 	}
 	if r.Op == opStat {
 		if !plainName(r.Path2) {
-			return fmt.Errorf(`%w: "%s"`, ErrDevicePath, r.Path2)
+			return i18n.Errorf(`%w: "%s"`, ErrDevicePath, r.Path2)
 		}
 		if r.Path2 != "" {
 			r.Path = strings.TrimRight(r.Path, `\/`) + sepOf() + r.Path2
@@ -51,17 +51,17 @@ func checkRequest(r request, dirs *folders, final resolver) error {
 		p := *at
 		n, ok := normalize(p)
 		if !ok {
-			return fmt.Errorf(`%w: "%s"`, ErrDevicePath, p)
+			return i18n.Errorf(`%w: "%s"`, ErrDevicePath, p)
 		}
 		if !inRoots(n, dirs.roots) {
-			return fmt.Errorf(`%w: "%s"`, ErrOutsideJob, p)
+			return i18n.Errorf(`%w: "%s"`, ErrOutsideJob, p)
 		}
 		real, err := final.real(n, i >= len(entries))
 		if err != nil {
 			return err
 		}
 		if !inRoots(real, dirs.real) {
-			return fmt.Errorf("%w: %s leads to %s", ErrOutsideJob, p, real)
+			return i18n.Errorf("%w: %s leads to %s", ErrOutsideJob, p, real)
 		}
 	}
 	return nil
@@ -106,11 +106,11 @@ func above(p string, roots []string) bool {
 // form.
 func validRoots(roots []string) error {
 	if len(roots) == 0 {
-		return fmt.Errorf("%w: no folders", ErrOutsideJob)
+		return i18n.Errorf("%w: no folders", ErrOutsideJob)
 	}
 	for _, r := range roots {
 		if _, ok := normalize(r); !ok {
-			return fmt.Errorf(`%w: "%s"`, ErrDevicePath, r)
+			return i18n.Errorf(`%w: "%s"`, ErrDevicePath, r)
 		}
 	}
 	return nil

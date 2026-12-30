@@ -17,6 +17,7 @@ import (
 	"gioui.org/unit"
 	"gioui.org/widget"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 )
 
@@ -26,14 +27,23 @@ var DoubleClickTime = 500 * time.Millisecond
 
 // Column describes one column of a ColumnList.
 type Column struct {
-	ID       string // set by the owner to tell columns apart
-	Title    string
+	ID       string   // set by the owner to tell columns apart
+	Title    string   // a name shown as it is
+	Head     i18n.Msg // translated in place of Title
 	Width    unit.Dp
 	MinWidth unit.Dp
 	Align    text.Alignment
 	// Fill: the column takes what the columns leave of the list width and
 	// so grows and shrinks with it, never below Width (one column at most).
 	Fill bool
+}
+
+// title is the text of the header.
+func (c *Column) title() string {
+	if c.Head != "" {
+		return i18n.T(c.Head)
+	}
+	return c.Title
 }
 
 // ListEventKind is the kind of a ListEvent.

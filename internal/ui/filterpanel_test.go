@@ -290,7 +290,7 @@ func TestFilterPanelClearQuick(t *testing.T) {
 		d.settleFocus()
 		d.typeText("x")
 		d.settle()
-		if l.Filter != "b" || !d.tv().filter.Open() || a.bad[2] == "" {
+		if l.Filter != "b" || !d.tv().filter.Open() || a.bad[2] == nil {
 			t.Fatalf("%q: quick filter %q, open %v, size %q", line, l.Filter, d.tv().filter.Open(), a.bad[2])
 		}
 		d.tabTo(&a.clear.Clickable)
@@ -299,8 +299,8 @@ func TestFilterPanelClearQuick(t *testing.T) {
 		if l.Filter != "" || d.tv().filter.Open() || !l.AdvFilter().Empty() || l.Len() != all {
 			t.Errorf("%q: Clear: quick filter %q, open %v, filter %q, %v", line, l.Filter, d.tv().filter.Open(), filterText(l.AdvFilter()), listNames(l))
 		}
-		if !a.open || a.fields[2].Text() != "" || a.bad[2] != "" || !d.focusedOn(&a.clear.Clickable) {
-			t.Errorf("%q: Clear: panel open %v, size %q (%s), focused %v", line, a.open, a.fields[2].Text(), a.bad[2], d.focusedOn(&a.clear.Clickable))
+		if !a.open || a.fields[2].Text() != "" || a.bad[2] != nil || !d.focusedOn(&a.clear.Clickable) {
+			t.Errorf("%q: Clear: panel open %v, size %q (%v), focused %v", line, a.open, a.fields[2].Text(), a.bad[2], d.focusedOn(&a.clear.Clickable))
 		}
 	}
 }

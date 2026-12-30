@@ -13,6 +13,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // contextMenuFile holds the user's own entries of the context menu of
@@ -67,7 +68,7 @@ type ctxMenuState struct {
 	rawOther map[string]json.RawMessage // unknown fields, as written
 	entries  []ctxEntryState
 	draft    *toolRow // the new entry being edited (menuDoc.draft)
-	notice   string   // what the last move tells beyond its effect (menuDoc.takeNotice)
+	notice   error    // what the last move tells beyond its effect (menuDoc.takeNotice)
 }
 
 // ctxEntryState is an entry of contextmenu.json as read.
@@ -119,7 +120,7 @@ func (s *ctxMenuState) doc() map[string]any {
 // loadContextMenu reads contextmenu.json: its good entries, what was read
 // and the problems to report (nil if none). A missing file has no entries
 // and is no problem.
-func loadContextMenu() ([]ctxMenuEntry, ctxMenuState, []string) {
+func loadContextMenu() ([]ctxMenuEntry, ctxMenuState, []error) {
 	st := ctxMenuState{plain: true}
 	if dir, err := config.Dir(); err == nil {
 		st.path = filepath.Join(dir, contextMenuFile)
@@ -141,13 +142,14 @@ func loadContextMenu() ([]ctxMenuEntry, ctxMenuState, []string) {
 	}
 	if err != nil {
 		st.readErr = err
-		return nil, st, []string{fmt.Sprintf("%s cannot be read:\n%v\nNo own entries are shown; the file is left as it is.", contextMenuFile, err)}
+		return nil, st, []error{i18n.Errorf("%s cannot be read:\n%v\nNo own entries are shown; the file is left as it is.", contextMenuFile, err)}
 	}
 	st.key = canonKey(f)
 	var ps []string
 	st.entries, ps = parseContextMenu(raws)
 	for _, k := range slices.Sorted(maps.Keys(f)) {
 		if k != "version" && k != "entries" && k != "$schema" { // "$schema" is written by doc
+			//i18n:skip the reason, in English as in the log
 			ps = append(ps, fmt.Sprintf(`unknown field "%s"`, k))
 			if st.rawOther == nil {
 				st.rawOther = map[string]json.RawMessage{}
@@ -156,9 +158,9 @@ func loadContextMenu() ([]ctxMenuEntry, ctxMenuState, []string) {
 		}
 	}
 	if len(ps) > 0 {
-		ps = []string{fmt.Sprintf("%s has errors; these entries are skipped:\n%s", contextMenuFile, strings.Join(ps, "\n"))}
+		return st.good(), st, []error{i18n.Errorf("%s has errors; these entries are skipped:\n%s", contextMenuFile, strings.Join(ps, "\n"))}
 	}
-	return st.good(), st, ps
+	return st.good(), st, nil
 }
 
 // parseContextMenu decodes and checks the entries of contextmenu.json; it
@@ -174,6 +176,7 @@ func parseContextMenu(raws []json.RawMessage) ([]ctxEntryState, []string) {
 			e.err = checkCtxMenuEntry(&e.def)
 		}
 		if e.err != nil {
+			//i18n:skip the reason, in English as in the log
 			ps = append(ps, fmt.Sprintf("entry %d (%s): %v", i+1, e.def.label(), e.err))
 		}
 		es = append(es, e)
@@ -184,7 +187,7 @@ func parseContextMenu(raws []json.RawMessage) ([]ctxEntryState, []string) {
 // checkCtxMenuEntry reports why e cannot be used and parses its patterns.
 func checkCtxMenuEntry(e *ctxMenuEntry) error {
 	if e.Separator && (e.Match != nil || e.Folders) {
-		return errors.New("a separator has no other fields")
+		return i18n.Errorf("a separator has no other fields")
 	}
 	// The rules of a menu item in toolbars.json; the message names the
 	// entry already, not "item 1".
@@ -199,7 +202,7 @@ func checkCtxMenuEntry(e *ctxMenuEntry) error {
 		for _, s := range *e.Match {
 			p, err := app.ParsePattern(s)
 			if err != nil {
-				return fmt.Errorf(`match: "%s": %w`, s, err)
+				return i18n.Errorf(`match: "%s": %w`, s, err)
 			}
 			e.pats = append(e.pats, p)
 		}
@@ -212,7 +215,7 @@ func checkCtxMenuEntry(e *ctxMenuEntry) error {
 type ctxMenuRead struct {
 	es       []ctxMenuEntry
 	st       ctxMenuState
-	problems []string
+	problems []error
 }
 
 // readContextMenu reads contextmenu.json (not on the UI goroutine).
@@ -245,14 +248,14 @@ func (u *Window) reloadContextMenu(r ctxMenuRead) {
 	case r.st.readErr != nil:
 		dlog.Errorf("context menu: %v", r.st.readErr)
 		u.ctxMenuState.readErr = r.st.readErr
-		u.showConfigError(contextMenuFile, configErrRead, "Context menu", fmt.Sprintf("%s cannot be read:\n%v\nThe own entries stay as they were until the file can be read again.", contextMenuFile, r.st.readErr))
+		u.showConfigError(contextMenuFile, configErrRead, i18n.T("Context menu"), i18n.Tf("%s cannot be read:\n%v\nThe own entries stay as they were until the file can be read again.", contextMenuFile, r.st.readErr))
 	default:
 		u.ctxMenu, u.ctxMenuState, u.ctxMenuOwn = r.es, r.st, nil
 		if len(r.problems) > 0 {
 			for _, p := range r.problems {
 				dlog.Printf("context menu: %s", p)
 			}
-			u.showConfigError(contextMenuFile, configErrEntries, "Context menu", strings.Join(r.problems, "\n\n"))
+			u.showConfigError(contextMenuFile, configErrEntries, i18n.T("Context menu"), problemsText(r.problems))
 		} else {
 			u.closeConfigError(contextMenuFile)
 		}
@@ -291,10 +294,10 @@ func (u *Window) takePendingCtxMenu() {
 	case r.st.readErr != nil:
 		dlog.Errorf("context menu: %v", r.st.readErr)
 		u.ctxMenuState.readErr = r.st.readErr
-		u.showConfigError(contextMenuFile, configErrRead, "Context menu", fmt.Sprintf("%s cannot be read:\n%v\nThe own entries stay as they were until the file can be read again.", contextMenuFile, r.st.readErr))
+		u.showConfigError(contextMenuFile, configErrRead, i18n.T("Context menu"), i18n.Tf("%s cannot be read:\n%v\nThe own entries stay as they were until the file can be read again.", contextMenuFile, r.st.readErr))
 	default:
 		dlog.Printf("context menu: changed outside while changed here; replaced")
-		u.showError("Context menu", fmt.Sprintf("%s was changed outside DuxNav while the context menu was changed here.\nThe change made here replaces it.", contextMenuFile))
+		u.showError(i18n.T("Context menu"), i18n.Tf("%s was changed outside DuxNav while the context menu was changed here.\nThe change made here replaces it.", contextMenuFile))
 	}
 }
 
@@ -337,8 +340,8 @@ func (u *Window) addOwnEntries(b *menuBuilder, x cmdTarget, items []ctxItem) {
 				first = false
 			}
 			key := seqKey{bar: ctxMenuBar, button: e.index}
-			it := toolMenuItem(e.Text, u.toolIcon(e.Icon))
-			it.Tip = e.Tip
+			it := toolMenuItem(shownText(e.toolButton), u.toolIcon(e.Icon))
+			it.Tip = shownTip(e.toolButton)
 			it.Checked = u.linesChecked(x, e.Command)
 			if e.Menu != nil {
 				b.subItem(it, func(sb *menuBuilder) { u.toolMenuItems(sb, x, key, e.Menu) })

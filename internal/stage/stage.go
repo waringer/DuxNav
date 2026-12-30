@@ -17,6 +17,7 @@ import (
 	"sync"
 	"sync/atomic"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/vfs/local"
@@ -115,7 +116,7 @@ func Stage(paths []string) (staged []string, marks []Marks, dir string, err erro
 		to := filepath.Join(sub, filepath.Base(p))
 		m := Marks{}
 		if err := put(p, to, "", m); err != nil {
-			return nil, nil, dir, fmt.Errorf("stage %s: %w", p, err)
+			return nil, nil, dir, i18n.Errorf("stage %s: %w", p, err)
 		}
 		staged, marks = append(staged, to), append(marks, m)
 	}

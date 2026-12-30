@@ -15,6 +15,7 @@ import (
 	"gioui.org/unit"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/thumbs"
 	"github.com/waringer/DuxNav/internal/ui/widget"
@@ -132,8 +133,9 @@ type viewerView struct {
 	imgSz   image.Point // size of img in px
 	full    image.Point // size of the whole picture
 	has     bool        // img is set
-	note    string
-	name    string // of the file shown
+	note    i18n.Msg    // why there is nothing to show
+	err     error       // why shown cannot be read or decoded
+	name    string      // of the file shown
 	bytes   int64
 	text    *viewerText     // the text of shown, if it is one
 	hex     *hexDoc         // the bytes of shown, if shown as hex
@@ -167,7 +169,7 @@ func (u *Window) setViewerShown(on bool) {
 		v.gen++
 		v.queued = nil
 		v.next, v.asked, v.shown = viewerKey{}, viewerKey{}, viewerKey{}
-		v.img, v.has, v.note = paint.ImageOp{}, false, ""
+		v.img, v.has, v.note, v.err = paint.ImageOp{}, false, "", nil
 		v.text, v.hex = nil, nil
 	}
 	u.syncViewerSolo()
@@ -188,7 +190,7 @@ func applyViewerPosition(u *Window) { u.syncViewerSolo() }
 // viewerSubject returns the file the viewer shows: the entry at the cursor
 // of the active lister with its path, or a note instead (empty: nothing).
 // It does not touch the disk.
-func (u *Window) viewerSubject() (string, *vfs.Entry, string) {
+func (u *Window) viewerSubject() (string, *vfs.Entry, i18n.Msg) {
 	l := u.lister()
 	if l.Path == app.ThisPC || app.VirtualKind(l.Path) != app.KindNone && !app.IsSearch(l.Path) {
 		return "", nil, "No preview here"
@@ -210,11 +212,11 @@ func (u *Window) viewerSubject() (string, *vfs.Entry, string) {
 func viewerErrNote(err error) string {
 	switch {
 	case errors.Is(err, thumbs.ErrTooLarge):
-		return "Too large for a preview (more than 256 MB or 100 megapixels)"
+		return i18n.T("Too large for a preview (more than 256 MB or 100 megapixels)")
 	case errors.Is(err, thumbs.ErrUnsupported):
-		return "The picture cannot be shown: " + err.Error()
+		return i18n.Tf("The picture cannot be shown: %v", err)
 	}
-	return "The file cannot be read: " + err.Error()
+	return i18n.Tf("The file cannot be read: %v", err)
 }
 
 // updateViewer decides what the panel loads for a picture box of box px;
@@ -228,7 +230,7 @@ func (u *Window) updateViewer(box image.Point) {
 		v.queued = nil
 		v.shown, v.has, v.img = viewerKey{}, false, paint.ImageOp{}
 		v.text, v.hex = nil, nil
-		v.note = note
+		v.note, v.err = note, nil
 		v.name = ""
 		if e != nil {
 			v.name, v.bytes = e.Name, e.Size
@@ -304,15 +306,15 @@ func (u *Window) runViewerJob(j viewerJob) {
 				v.shown = j.key
 				v.name, v.bytes = j.name, j.key.size
 				v.img, v.has, v.text, v.hex = paint.ImageOp{}, false, nil, nil
+				v.note, v.err = "", err
 				switch {
 				case err != nil:
-					v.note = viewerErrNote(err)
 				case j.key.hex, txt != nil && txt.Encoding == app.TextBinary:
-					v.hex, v.note = newHexDoc(file, j.key.size), "" // auto: binary files as hex
+					v.hex = newHexDoc(file, j.key.size) // auto: binary files as hex
 				case txt != nil:
-					v.text, v.note = txt, ""
+					v.text = txt
 				default:
-					v.img, v.has, v.note = paint.NewImageOp(img), true, ""
+					v.img, v.has = paint.NewImageOp(img), true
 					v.imgSz, v.full = img.Bounds().Size(), full
 				}
 			}
@@ -375,10 +377,16 @@ func (u *Window) layoutViewer(gtx layout.Context) layout.Dimensions {
 		at(pad, box.Y, u.layoutViewerHex)
 		info = hexInfo(v.name, v.hex)
 	} else if note := v.shownNote(); note != "" {
-		y := max((size.Y-2*row)/2, pad)
-		at(y, row, func(gtx layout.Context) { th.Text(gtx, note, text.Middle, th.FgDim) })
+		// Wrapped: the panel is narrow at the side.
+		m := op.Record(gtx.Ops)
+		h := layoutHelp(gtx, th, pad, 0, size.X-2*pad, note)
+		c := m.Stop()
+		y := max((size.Y-h-row)/2, pad)
+		st := op.Offset(image.Pt(0, y)).Push(gtx.Ops)
+		c.Add(gtx.Ops)
+		st.Pop()
 		if v.name != "" {
-			at(y+row, row, func(gtx layout.Context) { th.Text(gtx, v.name, text.Middle, th.FgDim) })
+			at(y+h, row, func(gtx layout.Context) { th.Text(gtx, v.name, text.Middle, th.FgDim) })
 		}
 	}
 	if v.shown.path != "" { // a file: its info and the modes
@@ -386,7 +394,7 @@ func (u *Window) layoutViewer(gtx layout.Context) layout.Dimensions {
 		at(v.infoAt.Y, row, func(gtx layout.Context) { u.layoutViewerInfo(gtx, info) })
 	}
 	if v.loading() {
-		at(pad, row, func(gtx layout.Context) { th.Text(gtx, "Loading…", text.Middle, th.FgDim) })
+		at(pad, row, func(gtx layout.Context) { th.Text(gtx, i18n.T("Loading…"), text.Middle, th.FgDim) })
 	}
 	return layout.Dimensions{Size: size}
 }
@@ -428,7 +436,7 @@ func (u *Window) layoutPanesWithViewer(gtx layout.Context) layout.Dimensions {
 // the panel and the menu of the toolbar button.
 var (
 	viewerPositions      = []string{app.ViewerBottom, app.ViewerBetween, app.ViewerRight, app.ViewerLeft, app.ViewerOther}
-	viewerPositionLabels = []string{"Below the lists", "Between the lists", "Right of the lists", "Left of the lists", "Instead of the other list"}
+	viewerPositionLabels = []i18n.Msg{"Below the lists", "Between the lists", "Right of the lists", "Left of the lists", "Instead of the other list"}
 )
 
 // viewerInPanes tells whether the viewer is drawn by layoutPanes: instead

@@ -3,7 +3,7 @@
 // Everything lives under HKCU\Software\Classes, without admin rights.
 package shellreg
 
-import "errors"
+import "github.com/waringer/DuxNav/internal/i18n"
 
 // State is how far the replacement is registered.
 type State int
@@ -15,7 +15,7 @@ const (
 )
 
 // ErrUnsupported is returned outside Windows.
-var ErrUnsupported = errors.New("replacing the file manager is only available on Windows")
+var ErrUnsupported = i18n.Errorf("replacing the file manager is only available on Windows")
 
 // Classes is where the entries go; Root is a key below HKCU.
 type Classes struct {
@@ -35,4 +35,4 @@ type Classes struct {
 var User = Classes{Root: `Software\Classes`, Notify: true, Software: `Software`, Machine: true}
 
 // Verb is the name of DuxNav's verb under Directory\shell and Drive\shell.
-const Verb = "duxnav"
+const Verb = "duxnav" //i18n:skip a name in the registry

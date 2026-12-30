@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/waringer/DuxNav/internal/elevate"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
@@ -107,7 +108,27 @@ func copyName(name string, dir bool, n int) string {
 	return numbered(base+" - Copy", ext, n)
 }
 
-var errBadName = errors.New("invalid name")
+// NameError is why ValidName refuses a name.
+type NameError struct {
+	Reason error // nil: nothing more to say
+}
+
+func (e NameError) Error() string {
+	if e.Reason == nil {
+		return "invalid name"
+	}
+	return "invalid name: " + e.Reason.Error()
+}
+
+// ErrText is the error in the language of the interface (i18n.ErrText).
+func (e NameError) ErrText() string {
+	if e.Reason == nil {
+		return i18n.T("invalid name")
+	}
+	return i18n.Tf("invalid name: %v", e.Reason)
+}
+
+func (e NameError) Unwrap() error { return e.Reason }
 
 // BlankName reports whether name is empty or only ASCII blanks, which counts
 // as no name. Other spaces are one: a folder may be named a no-break space
@@ -115,13 +136,14 @@ var errBadName = errors.New("invalid name")
 func BlankName(name string) bool { return strings.Trim(name, " \t\r\n") == "" }
 
 // ValidName checks a new name typed by the user. It may end with a dot or a
-// space: whether that is possible is up to the file system.
+// space: whether that is possible is up to the file system. Every error is a
+// NameError.
 func ValidName(name string) error {
 	if name == "" || name == "." || name == ".." {
-		return errBadName
+		return NameError{}
 	}
 	if BlankName(name) {
-		return fmt.Errorf("%w: must not be blank", errBadName)
+		return NameError{i18n.Errorf("must not be blank")}
 	}
 	bad := "/\x00"
 	if runtime.GOOS == "windows" {
@@ -130,13 +152,13 @@ func ValidName(name string) error {
 	for _, r := range name {
 		switch {
 		case r < 32: // cannot be seen: escaped
-			return fmt.Errorf("%w: %q is not allowed", errBadName, r)
+			return NameError{i18n.Errorf("%q is not allowed", r)}
 		case strings.ContainsRune(bad, r):
-			return fmt.Errorf("%w: '%c' is not allowed", errBadName, r)
+			return NameError{i18n.Errorf("'%c' is not allowed", r)}
 		}
 	}
 	if runtime.GOOS == "windows" && reservedName(name) {
-		return fmt.Errorf("%w: %s is reserved by Windows", errBadName, name)
+		return NameError{i18n.Errorf("%s is reserved by Windows", name)}
 	}
 	return nil
 }

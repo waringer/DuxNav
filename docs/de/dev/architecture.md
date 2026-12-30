@@ -16,6 +16,7 @@ Ein Überblick für alle, die am Code arbeiten: wie die Pakete zusammenhängen, 
 ```
 cmd/duxnav/          Programmstart; läuft auch als erhöhter Hilfsprozess
 cmd/genicon/         zeichnet das Programm-Icon (ICO, PNG, Windows-Ressource mit Icon und Versionsinformation)
+cmd/genpo/           findet die Texte der Oberfläche im Code und hält die Übersetzungen aktuell
 internal/ui/         Hauptfenster, Lister, Baum, Menüs, Panels, Job-Fenster, Befehle
 internal/ui/widget/  eigene Widgets
 internal/ui/theme/   Farben, Schriften, Theme-Dateien
@@ -44,6 +45,8 @@ internal/platform/   Plattformcode (Laufwerke, bekannte Ordner, Verknüpfungen, 
 internal/samefile/   ob beim Ersetzen eines Eintrags durch einen anderen die Datei verloren ginge (Job-Queue und Hilfsprozess)
 internal/stage/      Zwischenlager für gedroppte Dateien, die ihre Quelle sofort löscht
 internal/fontlist/   installierte Schriftfamilien
+internal/i18n/       Texte der Oberfläche in der gewählten Sprache, übersetzbare Fehler, eigene Sprachdateien; lang/de.po
+internal/i18n/po/    liest PO-Dateien, Pluralregeln
 internal/diag/       dlog (Log mit Stufen), pprofsrv (pprof-Server), dump (Goroutine-Dump)
 internal/version/    Version aus den Build-Informationen von Go, Plattform, Repository, Lizenz
 internal/update/     Update-Prüfung auf GitHub, Download, Prüfsumme, Stufe und Tausch der EXE (ohne UI)
@@ -68,8 +71,8 @@ Befehle, die die Platte brauchen, etwa um einen Zielordner zu prüfen, nutzen `c
 Daraus folgen weitere Regeln:
 - **Ordner lesen** läuft in einer Goroutine je Ladevorgang, ist abbrechbar und liefert die Einträge in Blöcken. Die Liste zeigt sie, während der Ordner noch gelesen wird.
 - **Icons** laden Worker-Pools in `internal/icons`, sichtbare Zeilen zuerst. Overlay-Icons haben eigene Worker, weil sie Shell-Erweiterungen fremder Programme fragen, und die können hängen; ein hängender Aufruf wird durch einen weiteren Worker ersetzt.
-- **Laufwerke** werden parallel abgefragt; ein Laufwerk, das nicht innerhalb einer Sekunde antwortet, erscheint als „Not responding“, bis seine Antwort kommt.
-- **Plätze je Laufwerk:** Ein Zugriff auf ein Netzlaufwerk, das nicht antwortet, lässt sich nicht abbrechen. Viewer, Ordnergrößen, Thumbnails und die Prüfung auf Unterordner im Baum begrenzen ihre gleichzeitigen Zugriffe deshalb je Laufwerk bzw. Freigabe (`winpath.VolumeKey`), nicht insgesamt; ein hängendes Laufwerk hält so nur sich selbst auf. Im Baum hat jeder Knoten höchstens eine laufende Auflistung; weiteres Neuladen wird gemerkt und nach ihrem Ende einmal nachgeholt.
+- **Laufwerke** werden parallel abgefragt; ein Laufwerk, das nicht innerhalb einer Sekunde antwortet, erscheint als „Antwortet nicht“, bis seine Antwort kommt.
+- **Plätze je Laufwerk:** Ein Zugriff auf ein Netzlaufwerk, das nicht antwortet, lässt sich nicht abbrechen. Viewer, Ordnergrößen, Miniaturansichten und die Prüfung auf Unterordner im Baum begrenzen ihre gleichzeitigen Zugriffe deshalb je Laufwerk bzw. Freigabe (`winpath.VolumeKey`), nicht insgesamt; ein hängendes Laufwerk hält so nur sich selbst auf. Im Baum hat jeder Knoten höchstens eine laufende Auflistung; weiteres Neuladen wird gemerkt und nach ihrem Ende einmal nachgeholt.
 - **Abbruch überall:** Einen Tab schließen, den Ordner wechseln oder einen Job abbrechen beendet die zugehörigen Goroutinen.
 - **Timer** zeichnen über `time.AfterFunc` und ein Invalidate neu, nicht über Gios `InvalidateCmd{At}`, das Ereignisse erneut abspielt.
 
@@ -110,8 +113,8 @@ Alle Dateioperationen sind Jobs in einer Queue (`internal/job`): Kopieren, Versc
 - Jeder fertige Job hinterlässt Undo-Schritte (`job.UndoStep`). Undo ist selbst ein Job.
 - Die Oberfläche liest Momentaufnahmen der Jobs und erfährt über Callbacks von Änderungen; `job` weiß nichts von der Oberfläche.
 - Die Knöpfe im Job-Fenster rufen die Queue direkt auf, statt den Befehl `Jobs` auszuführen: Befehle laufen im Frame des Hauptfensters, und Abbrechen muss auch gehen, wenn das blockiert ist. Knöpfe und Befehl teilen ihre Bedingungen, und im Debug-Log steht ein Knopf als der Befehl, dem er entspricht.
-- „Retry as admin“ führt die gescheiterten Einträge erneut und den ganzen Rest des Jobs über `internal/elevate` aus: Die Dateisystem-Aufrufe des Jobs gehen ab dann über eine Named Pipe an einen Hilfsprozess, der mit UAC gestartet wurde. Die Pipe kann nur der Nutzer öffnen, und der Hilfsprozess muss ein zufälliges Token kennen. Jeder Job meldet dem Hilfsprozess seine Ordner an (ein Lease); Aufrufe außerhalb davon lehnt er ab, ebenso Geräte- und Volume-Pfade und `..`. Der Job hält beim Start fest, wohin seine Pfade führen; der Hilfsprozess öffnet jeden Eintrag, prüft am Handle, dass er dort liegt, und arbeitet über dieses Handle (die `Exact`-Funktionen in `internal/platform` und `vfs/local`).
-- „Open as admin“ nutzt denselben Hilfsprozess mit einem Lease nur zum Lesen (`Client.LeaseRead`): Er kann den Ordner des Tabs auflisten, beobachten und lesen, aber nichts ändern.
+- „Als Admin wiederholen“ führt die gescheiterten Einträge erneut und den ganzen Rest des Jobs über `internal/elevate` aus: Die Dateisystem-Aufrufe des Jobs gehen ab dann über eine Named Pipe an einen Hilfsprozess, der mit UAC gestartet wurde. Die Pipe kann nur der Nutzer öffnen, und der Hilfsprozess muss ein zufälliges Token kennen. Jeder Job meldet dem Hilfsprozess seine Ordner an (ein Lease); Aufrufe außerhalb davon lehnt er ab, ebenso Geräte- und Volume-Pfade und `..`. Der Job hält beim Start fest, wohin seine Pfade führen; der Hilfsprozess öffnet jeden Eintrag, prüft am Handle, dass er dort liegt, und arbeitet über dieses Handle (die `Exact`-Funktionen in `internal/platform` und `vfs/local`).
+- „Als Admin öffnen“ nutzt denselben Hilfsprozess mit einem Lease nur zum Lesen (`Client.LeaseRead`): Er kann den Ordner des Tabs auflisten, beobachten und lesen, aber nichts ändern.
 - Massen-Umbenennungen kommen aus der Rename-Engine (`internal/rename`), die die neuen Namen berechnet und Konflikte findet, ohne die Platte anzufassen. Der Job benennt alles oder nichts um: Ketten und Tausch funktionieren, ein Fehler oder Abbruch stellt die alten Namen wieder her.
 
 ## Befehle
@@ -125,7 +128,7 @@ Alle Dateioperationen sind Jobs in einer Queue (`internal/job`): Kopieren, Versc
 Die Befehle selbst registriert `internal/ui` (`commands_*.go`), weil sie Fokus, Editoren und den Frame brauchen. Sie laufen auf der UI-Goroutine.
 
 - **Text aus Platzhaltern** ist markiert, damit eine Datei namens `%TEMP%.txt` nicht als Variable gilt: Code, der in einem Pfad Variablen auflöst, nimmt `Args.Marked`, aller übrige den reinen Text aus `Args.String`.
-- **Bewusst direkt** bleiben Auswählen und Tippen, Ziehen und Ablegen, der Klick auf einen Spaltenkopf, Antworten in Dialogen, die Einträge des Windows-Kontextmenüs, die Knöpfe im Job-Fenster, die Bedienelemente des Panels „Settings“ und das Menü einer Toolbar, das die angeklickte Toolbar meint und keinen Namen.
+- **Bewusst direkt** bleiben Auswählen und Tippen, Ziehen und Ablegen, der Klick auf einen Spaltenkopf, Antworten in Dialogen, die Einträge des Windows-Kontextmenüs, die Knöpfe im Job-Fenster, die Bedienelemente des Panels „Einstellungen“ und das Menü einer Toolbar, das die angeklickte Toolbar meint und keinen Namen.
 
 ## Konfiguration
 
@@ -141,6 +144,17 @@ Die Befehle selbst registriert `internal/ui` (`commands_*.go`), weil sie Fokus, 
 - Tests setzen den Ordner mit `config.SetDir` und berühren nie die echte Konfiguration.
 
 Die Sicht des Nutzers darauf steht in [Konfiguration](../configuration.md).
+
+## Sprache
+
+Der Text im Code ist englisch und zugleich der Schlüssel seiner Übersetzung (`internal/i18n`): `T` übersetzt einen Text, `Tf` einen mit Platzhaltern, `N` einen mit Mehrzahl, `C` einen mit Kontext für gleiche englische Wörter verschiedener Bedeutung. Deutsch ist als `internal/i18n/lang/de.po` eingebaut; eigene Dateien der Nutzer im Ordner `lang` des Konfigurationsordners liest und beobachtet die Oberfläche.
+
+- **Fehler**, die der Nutzer sehen kann, werden mit `i18n.Errorf` angelegt und mit `i18n.ErrText(err)` gezeigt. Ins Log kommt `err.Error()`, das immer englisch ist.
+- **Keine Logik am Text von Fehlern:** Sie tragen ihre Angaben als Felder und werden mit `errors.Is` und `errors.As` geprüft.
+- **Nicht übersetzt** werden Befehle und ihre Syntaxfehler, das Log und die technischen Gründe zu Konfigurationsdateien.
+- **Standard-Toolbars** bleiben im Speicher und in der Datei englisch; übersetzt wird beim Zeichnen.
+
+Wie Texte dazukommen, steht unter [Übersetzungen](building.md#übersetzungen).
 
 ## Diagnose
 

@@ -70,11 +70,14 @@ func TestBuild(t *testing.T) {
 		"themes/mine/icons/X.SVG": "<svg>x</svg>",
 		"themes/grün/theme.json":  "{ }",
 		"themes/onlyicons/a.svg":  "<svg>a</svg>",
+		"lang/fr.po":              "x",
+		"lang/pt_BR.PO":           "broken \"",
 	}
 	put(t, dir, want)
 	put(t, dir, map[string]string{
 		"duxnav.log": "log", "a.json.bad": "x", "session.json": "old",
 		"themes/readme.svg": "x", "themes/theme.json": "x",
+		"lang/duxnav.pot": "x", "lang/fr.mo": "x", "lang/old/sv.po": "x",
 		"themes/mine/notes.txt": "x", "themes/mine/old/theme.json": "x", "backups/old.zip": "x",
 	})
 	outside := t.TempDir()
@@ -82,7 +85,7 @@ func TestBuild(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(dir, "themes", "linked")); err != nil {
 		t.Logf("no links here: %v", err)
 	}
-	src := Source{Dir: dir, Files: []string{"a.json", "b.json", "missing.json"}, Themes: "themes",
+	src := Source{Dir: dir, Files: []string{"a.json", "b.json", "missing.json"}, Themes: "themes", Langs: "lang",
 		Extra: map[string][]byte{"session.json": []byte("now")}}
 	data, err := Build(src, Manifest{Version: "v1", Platform: "windows/amd64", Created: at})
 	if err != nil {
@@ -107,7 +110,7 @@ func TestBuild(t *testing.T) {
 // themes, or none at all.
 func TestBuildNoThemes(t *testing.T) {
 	for _, dir := range []string{t.TempDir(), filepath.Join(t.TempDir(), "none")} {
-		data, err := Build(Source{Dir: dir, Files: []string{"a.json"}, Themes: "themes"}, Manifest{Created: at})
+		data, err := Build(Source{Dir: dir, Files: []string{"a.json"}, Themes: "themes", Langs: "lang"}, Manifest{Created: at})
 		if err != nil {
 			t.Fatal(err)
 		}

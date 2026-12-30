@@ -4,12 +4,16 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"gioui.org/io/key"
 
+	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/shellreg"
 )
 
@@ -20,6 +24,10 @@ type fakeExplorerReg struct {
 	exe       string
 	enableErr error
 	enabled   []string // the executables Enable got
+	labels    []string // the texts of the entry, as written
+	labelErr  error
+	asked     int   // the calls of SetLabel
+	slow      *gate // SetLabel waits for it
 	disabled  int
 	hooks     []string
 }
@@ -30,10 +38,27 @@ func (f *fakeExplorerReg) Status() (shellreg.State, string, error) {
 	return f.state, f.exe, nil
 }
 
-func (f *fakeExplorerReg) Enable(exe string) error {
+func (f *fakeExplorerReg) SetLabel(exe, label string) error {
+	f.mu.Lock()
+	f.asked++
+	slow := f.slow
+	f.mu.Unlock()
+	if slow != nil {
+		slow.wait()
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	if f.exe == exe && (len(f.labels) == 0 || f.labels[len(f.labels)-1] != label) {
+		f.labels = append(f.labels, label)
+	}
+	return f.labelErr
+}
+
+func (f *fakeExplorerReg) Enable(exe, label string) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	f.enabled = append(f.enabled, exe)
+	f.labels = append(f.labels, label)
 	if f.enableErr != nil {
 		f.state, f.exe = shellreg.Partial, exe
 		return f.enableErr
@@ -223,5 +248,88 @@ func TestExplorerStartCheck(t *testing.T) {
 	d.frame()
 	if u.dlg.IsOpen() {
 		t.Fatal("checked on a later read")
+	}
+}
+
+// TestExplorerLabel: the entry in the context menu of Windows gets the
+// language of the interface when the replacement is read, switched on and
+// when the language changes, also while something else runs; an entry of
+// another program and one that is off are left alone, a failure is logged.
+func TestExplorerLabel(t *testing.T) {
+	d, _ := setPanelDriver(t, `{"version": 1}`)
+	u := d.u
+	exe, err := ownExe()
+	if err != nil {
+		t.Fatal(err)
+	}
+	const en, de = "Open in DuxNav", "In DuxNav öffnen"
+	idle := func() { t.Helper(); d.waitFor("idle", func() bool { return !u.explorer.busy }) }
+	written := func(fake *fakeExplorerReg, what string, want ...string) {
+		t.Helper()
+		idle()
+		fake.mu.Lock()
+		defer fake.mu.Unlock()
+		if !slices.Equal(fake.labels, want) {
+			t.Errorf("%s: wrote %q, want %q", what, fake.labels, want)
+		}
+	}
+	use := func(st shellreg.State, exe string) *fakeExplorerReg {
+		idle()
+		fake := &fakeExplorerReg{state: st, exe: exe}
+		u.explorer = explorerState{reg: fake}
+		u.readExplorer()
+		return fake
+	}
+
+	d.speak("de")
+	fake := use(shellreg.On, exe)
+	written(fake, "read", de)
+	d.speak(i18n.English)
+	written(fake, "switched", de, en)
+	u.explorer.busy = true
+	d.speak("de")
+	u.explorer.busy = false
+	u.readExplorer()
+	written(fake, "switched while busy", de, en, de)
+
+	fake = use(shellreg.Off, "")
+	written(fake, "off")
+	if fake.asked != 0 {
+		t.Error("looks for an entry though the replacement is off")
+	}
+	u.switchExplorer(true)
+	written(fake, "switched on", de)
+
+	// The language changes while the entry is written: one after the other.
+	g := newGate(t)
+	fake = &fakeExplorerReg{state: shellreg.On, exe: exe, slow: g}
+	calls := func() int { fake.mu.Lock(); defer fake.mu.Unlock(); return fake.asked }
+	u.explorer = explorerState{reg: fake}
+	u.readExplorer()
+	d.waitFor("the write", func() bool { return calls() == 1 })
+	d.speak(i18n.English)
+	time.Sleep(20 * time.Millisecond)
+	if calls() != 1 {
+		t.Error("two writes at once")
+	}
+	g.open()
+	written(fake, "switched while writing", de, en)
+	d.speak("de")
+
+	fake = use(shellreg.On, `C:\other.exe`)
+	d.speak(i18n.English)
+	written(fake, "another program")
+
+	b := captureLog(t)
+	fake = use(shellreg.On, exe)
+	fake.mu.Lock()
+	fake.labelErr = i18n.Errorf("Enter a name.")
+	fake.mu.Unlock()
+	idle()
+	d.speak("de")
+	idle()
+	dlog.Flush(time.Second)
+	if s := b.take(); !strings.Contains(s, "the text of the context menu: Enter a name.") || u.dlg.IsOpen() {
+		t.Errorf("failure: log %q, dialog %v", s, u.dlg.IsOpen())
 	}
 }

@@ -86,10 +86,10 @@ func TestCtxMoveTo(t *testing.T) {
 			if err != nil || !at.samePlace(c.at) || ctxState(u) != c.state {
 				t.Fatalf("%v at %d %v: %q", err, at.button, at.item, ctxState(u))
 			}
-			if n := doc.takeNotice(); n != c.notice {
+			if n := errStr(doc.takeNotice()); n != c.notice {
 				t.Errorf("notice %q", n)
 			}
-			if n := doc.takeNotice(); n != "" {
+			if n := errStr(doc.takeNotice()); n != "" {
 				t.Errorf("notice again %q", n)
 			}
 			for _, e := range u.ctxMenuState.entries {
@@ -140,10 +140,10 @@ func TestCtxDragRows(t *testing.T) {
 	d.ctxToTable("Plain")
 	d.moveRow("Conv", "Git", 0.5) // into Git, as its last item
 	if s := ctxState(u); s != "Plain Git[Log Conv]" {
-		t.Fatalf("Conv into Git: %q (note %q)", s, p.note)
+		t.Fatalf("Conv into Git: %q (note %q)", s, errStr(p.note))
 	}
-	if p.note != `The filter of "Conv" was dropped.` {
-		t.Errorf("note %q", p.note)
+	if errStr(p.note) != `The filter of "Conv" was dropped.` {
+		t.Errorf("note %q", errStr(p.note))
 	}
 	if r, _ := p.cursorRow(); r.label() != "Conv" || len(r.item) != 1 {
 		t.Errorf("cursor on %q", r.label())
@@ -157,15 +157,15 @@ func TestCtxDragRows(t *testing.T) {
 	}
 
 	d.moveRow("Log", "Plain", 0.1) // before Plain
-	if s := ctxState(u); s != "Log Plain Git[Conv]" || p.note != "" {
-		t.Fatalf("Log up: %q, note %q", s, p.note)
+	if s := ctxState(u); s != "Log Plain Git[Conv]" || errStr(p.note) != "" {
+		t.Fatalf("Log up: %q, note %q", s, errStr(p.note))
 	}
 	if e := ctxEntry(u, "Log"); e == nil || !e.matches("x.txt", false) || e.matches("x", true) || e.index != 0 {
 		t.Fatalf("menus: Log %v", e)
 	}
 	d.moveRow("Git", "Conv", 0.5) // into itself
-	if s := ctxState(u); s != "Log Plain Git[Conv]" || p.note != errToolIntoItself.Error() {
-		t.Fatalf("Git into Conv: %q, note %q", s, p.note)
+	if s := ctxState(u); s != "Log Plain Git[Conv]" || errStr(p.note) != errToolIntoItself.Error() {
+		t.Fatalf("Git into Conv: %q, note %q", s, errStr(p.note))
 	}
 }
 
@@ -178,12 +178,12 @@ func TestCtxCommands(t *testing.T) {
 	d.key("L", key.ModShortcut)
 	d.settleFocus()
 	if !c.show || !c.focused {
-		t.Fatalf("Ctrl+L: shown %v, focused %v, note %q", c.show, c.focused, p.note)
+		t.Fatalf("Ctrl+L: shown %v, focused %v, note %q", c.show, c.focused, errStr(p.note))
 	}
 	c.setCursor(slices.Index(cmdShown(u), "Clipboard COPY"))
 	d.key(key.NameReturn, 0)
 	if s := ctxState(u); s != "Plain Clipboard COPY Conv Git[Log]" {
-		t.Fatalf("Enter: %q (note %q)", s, c.note)
+		t.Fatalf("Enter: %q (note %q)", s, errStr(c.note))
 	}
 	if e := ctxEntry(u, "Clipboard COPY"); e == nil || !e.matches("x.txt", false) || e.index != 1 {
 		t.Fatalf("menus: %v", e)
@@ -196,7 +196,7 @@ func TestCtxCommands(t *testing.T) {
 	c.setCursor(slices.Index(cmdShown(u), "Go BACK"))
 	u.addToolCmd()
 	if s := ctxState(u); s != "Plain Clipboard COPY Conv Git[Go BACK Log]" {
-		t.Fatalf("on Git: %q (note %q)", s, c.note)
+		t.Fatalf("on Git: %q (note %q)", s, errStr(c.note))
 	}
 
 	d.frame()
@@ -208,7 +208,7 @@ func TestCtxCommands(t *testing.T) {
 	}
 	d.toolRelease(to)
 	if s := ctxState(u); s != "Plain Clipboard COPY Clipboard COPY Conv Git[Go BACK Log]" {
-		t.Fatalf("dragged after Plain: %q (note %q)", s, c.note)
+		t.Fatalf("dragged after Plain: %q (note %q)", s, errStr(c.note))
 	}
 	_, es := savedCtxEntries(t, u)
 	if len(es) != 5 || es[1]["command"] != "Clipboard COPY" {
@@ -291,8 +291,8 @@ func TestCtxAddBlocked(t *testing.T) {
 	d.settleFocus()
 	c.setCursor(slices.Index(cmdShown(u), "Clipboard COPY"))
 	u.addToolCmd()
-	if s := ctxState(u); s != "Plain Clipboard COPY Conv Git[Log]" || c.note != "" {
-		t.Fatalf("context menu: %q, note %q", s, c.note)
+	if s := ctxState(u); s != "Plain Clipboard COPY Conv Git[Log]" || errStr(c.note) != "" {
+		t.Fatalf("context menu: %q, note %q", s, errStr(c.note))
 	}
 	var m dropMap
 	u.toolbarDropZones(&m)
@@ -310,7 +310,7 @@ func TestCtxAddBlocked(t *testing.T) {
 	}
 	n := len(u.toolbarsState.bars)
 	u.addToolCmd()
-	if c.note != errToolUnreadable.Error() || len(u.toolbarsState.bars) != n {
-		t.Fatalf("toolbars: note %q", c.note)
+	if errStr(c.note) != errToolUnreadable.Error() || len(u.toolbarsState.bars) != n {
+		t.Fatalf("toolbars: note %q", errStr(c.note))
 	}
 }

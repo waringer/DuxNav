@@ -1,13 +1,14 @@
 package ui
 
 import (
-	"fmt"
 	"maps"
 	"slices"
 	"strings"
 
 	"gioui.org/io/key"
 	"gioui.org/layout"
+
+	"github.com/waringer/DuxNav/internal/i18n"
 )
 
 // Mouse clicks are bound in the section "mouse" of keymap.json, by target:
@@ -18,21 +19,22 @@ import (
 // MiddleClick", flattenMouse) and nested again when saved (nestMouse).
 
 // mouseTarget is what a click lands on: its name in keymap.json, its
-// label in the key panel, the clicks on it that can be bound and those
+// label on the page "Mouse", the clicks on it that can be bound and those
 // that stay hard-wired, with the reason.
 type mouseTarget struct {
 	name     string
-	label    string
+	label    i18n.Msg
 	gestures []string
-	fixed    map[string]string
+	fixed    map[string]i18n.Msg
 }
 
+//i18n:skip names of keymap.json; the labels are translated
 var mouseTargets = []mouseTarget{
-	{"ListEntry", "List entry", []string{"DoubleClick", "MiddleClick", "RightClick", "Button4", "Button5"}, map[string]string{"Click": "selection"}},
-	{"ListBackground", "List background", []string{"DoubleClick", "MiddleClick", "RightClick", "Button4", "Button5"}, map[string]string{"Click": "selection, rubber band"}},
+	{"ListEntry", "List entry", []string{"DoubleClick", "MiddleClick", "RightClick", "Button4", "Button5"}, map[string]i18n.Msg{"Click": "selection"}},
+	{"ListBackground", "List background", []string{"DoubleClick", "MiddleClick", "RightClick", "Button4", "Button5"}, map[string]i18n.Msg{"Click": "selection, rubber band"}},
 	{"TreeFolder", "Tree folder", []string{"Click", "DoubleClick", "MiddleClick", "RightClick", "Button4", "Button5"}, nil},
 	{"TreeBackground", "Tree background", []string{"MiddleClick", "RightClick", "Button4", "Button5"}, nil},
-	{"Tab", "Tab", []string{"DoubleClick", "MiddleClick", "RightClick", "Button4", "Button5"}, map[string]string{"Click": "select, drag"}},
+	{"Tab", "Tab", []string{"DoubleClick", "MiddleClick", "RightClick", "Button4", "Button5"}, map[string]i18n.Msg{"Click": "select, drag"}},
 	{"TabBar", "Tab bar", []string{"DoubleClick", "MiddleClick", "RightClick", "Button4", "Button5"}, nil},
 	{"Back", "Back ←", []string{"Click", "MiddleClick", "RightClick", "Button4", "Button5"}, nil},
 	{"Forward", "Forward →", []string{"Click", "MiddleClick", "RightClick", "Button4", "Button5"}, nil},
@@ -42,11 +44,13 @@ var mouseTargets = []mouseTarget{
 	{"Lister", "Lister", []string{"Button4", "Button5"}, nil},
 }
 
-// mouseClicks are the clicks of all targets; clickLabels their names in
-// the key panel.
+// mouseClicks are the clicks of all targets; clickLabels their names on
+// the page "Mouse".
+//
+//i18n:skip names of keymap.json; the labels are translated
 var (
 	mouseClicks = []string{"Click", "DoubleClick", "MiddleClick", "RightClick", "Button4", "Button5"}
-	clickLabels = map[string]string{
+	clickLabels = map[string]i18n.Msg{
 		"Click": "Click", "DoubleClick": "Double click", "MiddleClick": "Middle click",
 		"RightClick": "Right click", "Button4": "Button 4", "Button5": "Button 5",
 	}
@@ -75,7 +79,7 @@ func targetByName(name string) (mouseTarget, bool) {
 }
 
 // clickName returns the click named s in any case and spacing
-// ("middle click"), "" if none.
+// ("middle click"), "" if none: the names of keymap.json.
 func clickName(s string) string {
 	s = strings.Join(strings.Fields(s), "")
 	for _, c := range mouseClicks {
@@ -86,14 +90,39 @@ func clickName(s string) string {
 	return ""
 }
 
-// clickNames are the labels of the clicks, for messages.
-func clickNames(cs []string) string {
+// shownClickName is clickName that also knows the names in the language of
+// the interface.
+func shownClickName(s string) string {
+	s = strings.Join(strings.Fields(s), "")
+	for _, c := range mouseClicks {
+		if strings.EqualFold(strings.Join(strings.Fields(i18n.T(clickLabels[c])), ""), s) {
+			return c
+		}
+	}
+	return clickName(s)
+}
+
+// labelArg is a label as an argument of i18n.Errorf: English in the text of
+// Error, translated in that of ErrText.
+type labelArg struct{ m i18n.Msg }
+
+func (l labelArg) Error() string   { return english(l.m) }
+func (l labelArg) ErrText() string { return i18n.T(l.m) }
+
+// clickNames are the labels of clicks, for messages; an argument of
+// i18n.Errorf as labelArg.
+type clickNames []string
+
+func (cs clickNames) list(text func(i18n.Msg) string) string {
 	ls := make([]string, len(cs))
 	for i, c := range cs {
-		ls[i] = clickLabels[c]
+		ls[i] = text(clickLabels[c])
 	}
 	return strings.Join(ls, ", ")
 }
+
+func (cs clickNames) Error() string   { return cs.list(english) }
+func (cs clickNames) ErrText() string { return cs.list(i18n.T) }
 
 // parseGesture parses "Target Click" (the flat spelling) in any case and
 // spacing into its binding name; whether the click can be bound on the
@@ -101,7 +130,7 @@ func clickNames(cs []string) string {
 func parseGesture(s string) (key.Name, error) {
 	f := strings.Fields(s)
 	if len(f) < 2 {
-		return "", fmt.Errorf(`unknown key "%s"`, s)
+		return "", i18n.Errorf(`unknown key "%s"`, s)
 	}
 	t, ok := targetByName(f[0])
 	if !ok {
@@ -109,30 +138,32 @@ func parseGesture(s string) (key.Name, error) {
 		for i, t := range mouseTargets {
 			names[i] = t.name
 		}
-		return "", fmt.Errorf(`unknown click target "%s" (%s)`, f[0], strings.Join(names, ", "))
+		return "", i18n.Errorf(`unknown click target "%s" (%s)`, f[0], strings.Join(names, ", "))
 	}
 	c := clickName(strings.Join(f[1:], ""))
 	if c == "" {
-		return "", fmt.Errorf(`unknown click "%s" (%s)`, strings.Join(f[1:], " "), clickNames(mouseClicks))
+		// The clicks as the file takes them, in every language.
+		return "", i18n.Errorf(`unknown click "%s" (%s)`, strings.Join(f[1:], " "), clickNames(mouseClicks).Error()) //i18n:skip names for keymap.json
 	}
 	return gesture(t.name, c), nil
 }
 
-// parseClick parses a click on target as the key panel shows it, e.g.
-// "Ctrl+Middle click", in any case and spacing.
+// parseClick parses a click on target as the page "Mouse" shows it, e.g.
+// "Ctrl+Middle click", in any case and spacing; the English names too.
 func parseClick(target, s string) (keyCombo, error) {
 	s = strings.TrimSpace(s)
 	if s == "" {
-		return keyCombo{}, fmt.Errorf("no click")
+		return keyCombo{}, i18n.Errorf("no click")
 	}
 	mods, name := "", s
 	if i := strings.LastIndexByte(s, '+'); i >= 0 {
 		mods, name = s[:i+1], s[i+1:]
 	}
-	if clickName(name) == "" {
-		return keyCombo{}, fmt.Errorf(`unknown click "%s" (%s)`, strings.TrimSpace(name), clickNames(mouseClicks))
+	click := shownClickName(name)
+	if click == "" {
+		return keyCombo{}, i18n.Errorf(`unknown click "%s" (%s)`, strings.TrimSpace(name), clickNames(mouseClicks))
 	}
-	cs, err := parseKey(mods + target + " " + clickName(name))
+	cs, err := parseShownKey(mods + target + " " + click)
 	if err != nil {
 		return keyCombo{}, err
 	}
@@ -144,40 +175,42 @@ func gestureAllowed(n key.Name) error {
 	target, click := splitGesture(n)
 	t, ok := targetByName(target)
 	if !ok {
-		return fmt.Errorf(`unknown click target "%s"`, target)
+		return i18n.Errorf(`unknown click target "%s"`, target)
 	}
 	if why, ok := t.fixed[click]; ok {
-		return fmt.Errorf("%s on %s is fixed (%s)", clickLabels[click], t.label, why)
+		return i18n.Errorf("%s on %s is fixed (%s)", labelArg{clickLabels[click]}, labelArg{t.label}, labelArg{why})
 	}
 	if !slices.Contains(t.gestures, click) {
-		return fmt.Errorf("%s on %s cannot be bound (possible: %s)", clickLabels[click], t.label, clickNames(t.gestures))
+		return i18n.Errorf("%s on %s cannot be bound (possible: %s)", labelArg{clickLabels[click]}, labelArg{t.label}, clickNames(t.gestures))
 	}
 	return nil
 }
 
-// targetLabel returns the label of the target named name, the name itself
-// if it is unknown.
-func targetLabel(name string) string {
+// targetLabel returns the label of the target named name, in the language
+// of text (i18n.T or english), the name itself if it is unknown.
+func targetLabel(name string, text func(i18n.Msg) string) string {
 	if t, ok := targetByName(name); ok {
-		return t.label
+		return text(t.label)
 	}
 	return name
 }
 
-// clickLabel is a click as the key panel shows it, e.g. "Ctrl+Middle click".
+// clickLabel is a click as the page "Mouse" shows it, e.g. "Ctrl+Middle
+// click"; clickEnglish is its English text.
 func clickLabel(c keyCombo) string {
 	_, click := splitGesture(c.name)
-	l := clickLabels[click]
-	if l == "" {
-		l = click
-	}
-	return binding{mods: c.mods}.label() + l
+	return shownMods(c.mods) + i18n.T(clickLabels[click])
+}
+
+func clickEnglish(c keyCombo) string {
+	_, click := splitGesture(c.name)
+	return binding{mods: c.mods}.label() + english(clickLabels[click])
 }
 
 // possibleClicks is the hint of what can be bound on target.
 func possibleClicks(target string) string {
 	t, _ := targetByName(target)
-	return fmt.Sprintf("Possible: %s; with Ctrl, Alt, Shift.", clickNames(t.gestures))
+	return i18n.Tf("Possible: %s; with Ctrl, Alt, Shift.", clickNames(t.gestures))
 }
 
 // splitEntry splits a flat entry key ("Ctrl+ListEntry MiddleClick") into
@@ -280,7 +313,7 @@ func (u *Window) mouseRun(gtx layout.Context, x cmdTarget, target, click string,
 }
 
 // clickWords are the clicks as tooltips name them.
-var clickWords = map[string]string{
+var clickWords = map[string]i18n.Msg{
 	"Click": "click", "DoubleClick": "double-click", "MiddleClick": "middle-click", "RightClick": "right-click",
 	"Button4": "mouse button 4", "Button5": "mouse button 5",
 }
@@ -291,11 +324,11 @@ func gestureOf(bs []binding, target, line string) string {
 	for _, b := range bs {
 		t, click := splitGesture(b.name)
 		if t == target && sameLine(b.line, line) {
-			w := clickWords[click]
-			if w == "" {
-				w = click
+			w := click
+			if m, ok := clickWords[click]; ok {
+				w = i18n.T(m)
 			}
-			return binding{mods: b.mods}.label() + w // the modifiers, e.g. "Ctrl+"
+			return shownMods(b.mods) + w // e.g. "Ctrl+middle-click"
 		}
 	}
 	return ""

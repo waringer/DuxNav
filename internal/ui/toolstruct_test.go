@@ -76,8 +76,8 @@ func TestToolRemove(t *testing.T) {
 	d.toolCursorTo(`unknown field "extra"`)
 	d.key(key.NameDeleteForward, 0)
 	d.frame()
-	if u.toolPanel.note != string(errToolOutside) || len(u.toolPanel.rows) != 15 {
-		t.Errorf("unknown field: note %q, %d rows", u.toolPanel.note, len(u.toolPanel.rows))
+	if errStr(u.toolPanel.note) != errToolOutside.Error() || len(u.toolPanel.rows) != 15 {
+		t.Errorf("unknown field: note %q, %d rows", errStr(u.toolPanel.note), len(u.toolPanel.rows))
 	}
 }
 
@@ -152,16 +152,16 @@ func TestToolRemoveLastItem(t *testing.T) {
 	d.toolCursorTo("Deep")
 	d.key(key.NameDeleteForward, 0)
 	d.frame()
-	if u.toolPanel.note != string(errToolLastItem) || !slices.Contains(shownSigs(u), "3 Item Deep") {
-		t.Fatalf("Deep: note %q", u.toolPanel.note)
+	if errStr(u.toolPanel.note) != errToolLastItem.Error() || !slices.Contains(shownSigs(u), "3 Item Deep") {
+		t.Fatalf("Deep: note %q", errStr(u.toolPanel.note))
 	}
 
 	// Bad may stay bad: its C goes, B is left with an empty menu.
 	d.toolCursorTo("C")
 	d.key(key.NameDeleteForward, 0)
 	d.frame()
-	if slices.Contains(shownSigs(u), "3 Item C") || u.toolPanel.note != "" {
-		t.Fatalf("C: note %q, rows %q", u.toolPanel.note, shownSigs(u))
+	if slices.Contains(shownSigs(u), "3 Item C") || errStr(u.toolPanel.note) != "" {
+		t.Fatalf("C: note %q, rows %q", errStr(u.toolPanel.note), shownSigs(u))
 	}
 }
 
@@ -197,8 +197,8 @@ func TestToolMove(t *testing.T) {
 	d.toolCursorTo("Here")
 	d.key(key.NameUpArrow, key.ModAlt)
 	d.frame()
-	if u.toolPanel.note != string(errToolTop) {
-		t.Errorf("note %q", u.toolPanel.note)
+	if errStr(u.toolPanel.note) != errToolTop.Error() {
+		t.Errorf("note %q", errStr(u.toolPanel.note))
 	}
 	d.key(key.NameDownArrow, key.ModAlt)
 	d.frame()
@@ -210,13 +210,13 @@ func TestToolMove(t *testing.T) {
 	}
 	d.key(key.NameDownArrow, key.ModAlt)
 	d.frame()
-	if b, _ := barButton(u, "Go"); b.Menu[2].Text != "Here" || u.toolPanel.note != "" {
-		t.Fatalf("Go %+v, note %q", b.Menu, u.toolPanel.note)
+	if b, _ := barButton(u, "Go"); b.Menu[2].Text != "Here" || errStr(u.toolPanel.note) != "" {
+		t.Fatalf("Go %+v, note %q", b.Menu, errStr(u.toolPanel.note))
 	}
 	d.key(key.NameDownArrow, key.ModAlt)
 	d.frame()
-	if u.toolPanel.note != string(errToolBottom) {
-		t.Errorf("note %q", u.toolPanel.note)
+	if errStr(u.toolPanel.note) != errToolBottom.Error() {
+		t.Errorf("note %q", errStr(u.toolPanel.note))
 	}
 
 }
@@ -406,8 +406,8 @@ func TestToolDuplicate(t *testing.T) {
 		t.Errorf("toolbar: %v", err)
 	}
 	u.toolStructAction(gtx, p, toolActDuplicate)
-	if p.note != string(errToolDupBar) {
-		t.Errorf("note %q", p.note)
+	if errStr(p.note) != errToolDupBar.Error() {
+		t.Errorf("note %q", errStr(p.note))
 	}
 }
 

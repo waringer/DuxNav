@@ -3,10 +3,12 @@ package ui
 import (
 	"fmt"
 	"image/color"
+	"strings"
 
 	"gioui.org/op/paint"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/icons"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
@@ -100,7 +102,7 @@ func driveCell(l *app.Lister, e *vfs.Entry, id string, fg, fgDir, dim color.NRGB
 	case idName:
 		return widget.Cell{Text: d.DisplayName(), Color: fgDir}
 	case idType:
-		return widget.Cell{Text: d.TypeName(), Color: dim}
+		return widget.Cell{Text: i18n.T(d.TypeName()), Color: dim}
 	case idFS:
 		return widget.Cell{Text: app.DriveFS(e), Color: dim}
 	}
@@ -190,49 +192,54 @@ func dirSizeCell(l *app.Lister, i int, fg, dim color.NRGBA) widget.Cell {
 func (u *Window) status(l *app.Lister) widget.Status {
 	th := u.th
 	s := widget.Status{LeftColor: th.Fg}
+	var parts []string
+	add := func(text string) { parts = append(parts, text) }
 	switch {
 	case l.Path == app.ThisPC:
-		s.Left = fmt.Sprintf("%d drives", l.Matching())
-	case l.Unreachable != "":
-		s.Left = "not connected"
+		add(i18n.N(l.Matching(), "%d drive", "%d drives", l.Matching()))
+	case l.Unreachable != nil:
+		add(i18n.T("not connected"))
 	case l.Denied:
-		s.Left = "access denied"
+		add(i18n.T("access denied"))
 	case l.Missing:
-		s.Left = "not found"
+		add(i18n.T("not found"))
 	default:
 		sel := app.FormatSize(l.SelBytes)
 		if l.SelDirsUnsized() > 0 {
 			sel = "≥ " + sel // folders without a computed size
 		}
-		s.Left = fmt.Sprintf("%d/%d folders  ·  %d/%d files  ·  %s / %s",
-			l.SelDirs, l.Dirs, l.SelFiles, l.Files, sel, app.FormatSize(l.Bytes))
+		add(i18n.Tf("%d/%d folders", l.SelDirs, l.Dirs))
+		add(i18n.Tf("%d/%d files", l.SelFiles, l.Files))
+		add(sel + " / " + app.FormatSize(l.Bytes))
 		if n := l.FilteredOut(); n > 0 && !l.Loading && !l.Sorting {
-			s.Left += fmt.Sprintf("  ·  %d filtered out", n)
+			add(i18n.Tf("%d filtered out", n))
 		}
 		if l.AsAdmin() {
-			s.Left += "  ·  as admin"
+			add(i18n.T("as admin"))
 		}
 		if l.WatchFailed {
-			s.Left += "  ·  not watched"
 			if k := shortcutIn(u.keys.list, "Go REFRESH"); k != "" { // keymap.json
-				s.Left += " (" + k + " to refresh)"
+				add(i18n.Tf("not watched (%s to refresh)", k))
+			} else {
+				add(i18n.T("not watched"))
 			}
 		}
 	}
 	switch {
 	case app.IsSearch(l.LoadingPath()):
-		s.Left += fmt.Sprintf("  ·  searching… %d found", l.Dirs+l.Files)
+		add(i18n.Tf("searching… %d found", l.Dirs+l.Files))
 	case l.Loading:
-		s.Left += fmt.Sprintf("  ·  loading… %d", l.Dirs+l.Files)
+		add(i18n.Tf("loading… %d", l.Dirs+l.Files))
 	case l.Stopped && app.IsSearch(l.Path):
-		s.Left += fmt.Sprintf("  ·  stopped, %d found", l.Dirs+l.Files)
+		add(i18n.Tf("stopped, %d found", l.Dirs+l.Files))
 	case app.IsSearch(l.Path):
-		s.Left += fmt.Sprintf("  ·  %d found", l.Dirs+l.Files)
+		add(i18n.Tf("%d found", l.Dirs+l.Files))
 	case l.Sorting:
-		s.Left += "  ·  sorting…"
+		add(i18n.T("sorting…"))
 	}
+	s.Left = strings.Join(parts, "  ·  ")
 	if l.Total > 0 {
-		s.Right = fmt.Sprintf("%s free of %s", app.FormatSize(int64(l.Free)), app.FormatSize(int64(l.Total)))
+		s.Right = i18n.Tf("%s free of %s", app.FormatSize(int64(l.Free)), app.FormatSize(int64(l.Total)))
 		s.Used = 1 - float32(l.Free)/float32(l.Total)
 		s.ShowMeter = true
 	}

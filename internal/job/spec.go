@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"time"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 	"github.com/waringer/DuxNav/internal/stage"
@@ -170,51 +171,67 @@ type Error struct {
 // notedError is err with a note the user is to see besides it. What can be
 // done about it (retry, run elevated) only depends on err.
 type notedError struct {
-	err  error
-	note string
+	err, note error
 }
 
-func (e *notedError) Error() string { return fmt.Sprintf("%v (%s)", e.err, e.note) }
-func (e *notedError) Unwrap() error { return e.err }
+func (e *notedError) Error() string   { return fmt.Sprintf("%v (%v)", e.err, e.note) }
+func (e *notedError) ErrText() string { return i18n.Tf("%v (%v)", e.err, e.note) }
+func (e *notedError) Unwrap() error   { return e.err }
 
-func (e Error) Error() string {
+// What an Error says of the common reasons, whatever the system calls them.
+var (
+	errDenied = i18n.Errorf("Access denied")
+	errGone   = i18n.Errorf("Not found")
+	errExists = i18n.Errorf("Already exists")
+	errInBin  = i18n.Errorf("in the recycle bin") // a note
+)
+
+func (e Error) Error() string { return e.whole().Error() }
+
+// ErrText is the error in the language of the interface (i18n.ErrText).
+func (e Error) ErrText() string { return i18n.ErrText(e.whole()) }
+
+// whole is the reason with the path. It is for its text only and wraps
+// nothing.
+func (e Error) whole() error {
 	var ne *notedError
 	switch {
 	case errors.Is(e.Err, ErrMaybeSame): // whatever the reason in it is
-		return fmt.Sprintf("%s: %v", e.Path, e.Err)
+		return i18n.Errorf("%s: %v", e.Path, e.Err)
 	case errors.Is(e.Err, fs.ErrPermission), missing(e.Err), errors.Is(e.Err, fs.ErrExist):
-		return e.Message() + ": " + e.Path
+		return i18n.Errorf("%v: %s", e.Reason(), e.Path)
 	case errors.As(e.Err, &ne):
-		return e.Path + ": " + e.Message()
+		return i18n.Errorf("%s: %v", e.Path, e.Reason())
 	}
 	if pe, ok := e.Err.(*fs.PathError); ok && pe.Path == e.Path {
-		return fmt.Sprintf("%s: %v", e.Path, pe.Err) // the path once
+		return i18n.Errorf("%s: %v", e.Path, pe.Err) // the path once
 	}
-	return fmt.Sprintf("%s: %v", e.Path, e.Err)
+	return i18n.Errorf("%s: %v", e.Path, e.Err)
 }
 
-// Message describes the error without the path.
-func (e Error) Message() string {
+// Reason describes the error without the path. It is for showing it
+// (i18n.ErrText); what the error is, only Err tells.
+func (e Error) Reason() error {
 	var ne *notedError
 	if errors.As(e.Err, &ne) {
-		return fmt.Sprintf("%s (%s)", Error{Path: e.Path, Err: ne.err}.Message(), ne.note)
+		return i18n.Errorf("%v (%v)", Error{Path: e.Path, Err: ne.err}.Reason(), ne.note)
 	}
 	switch {
 	case errors.Is(e.Err, ErrMaybeSame):
-		return e.Err.Error()
+		return e.Err
 	case errors.Is(e.Err, fs.ErrPermission):
-		return "Access denied"
+		return errDenied
 	case missing(e.Err):
-		return "Not found"
+		return errGone
 	case errors.Is(e.Err, fs.ErrExist):
-		return "Already exists"
+		return errExists
 	}
 	// The path is shown apart; a PathError would repeat it.
 	var pe *fs.PathError
 	if errors.As(e.Err, &pe) {
-		return pe.Err.Error()
+		return pe.Err
 	}
-	return e.Err.Error()
+	return e.Err
 }
 
 // Conflict is a target that exists already, waiting for Queue.Resolve.

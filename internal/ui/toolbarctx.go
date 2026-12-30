@@ -2,7 +2,6 @@ package ui
 
 import (
 	"errors"
-	"fmt"
 	"image"
 	"reflect"
 	"strings"
@@ -10,8 +9,12 @@ import (
 	"gioui.org/layout"
 
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
+
+// toolbarNumber names a toolbar without a name.
+const toolbarNumber i18n.Msg = "Toolbar %d"
 
 // toolbarName returns the name of toolbar i of toolbars.json as menus show
 // it: its name, else "Toolbar n" (its number in the file).
@@ -19,7 +22,7 @@ func (s *toolbarsState) toolbarName(i int) string {
 	if n := s.bars[i].name; n != "" {
 		return n
 	}
-	return fmt.Sprintf("Toolbar %d", i+1)
+	return i18n.Tf(toolbarNumber, i+1)
 }
 
 // toolbarsNamed returns the toolbars of toolbars.json that can be read and
@@ -111,23 +114,23 @@ func (u *Window) toolbarLayoutMenu(b *menuBuilder, bar int, off bool,
 	if !off {
 		tb = st.bars[bar]
 	}
-	b.subItem(dwidget.MenuItem{Label: "Position", Disabled: off}, func(sb *menuBuilder) {
-		add(sb, dwidget.MenuItem{Label: "Top", Checked: !tb.bottom}, "POSITION="+posTop,
+	b.subItem(dwidget.MenuItem{Label: i18n.T("Position"), Disabled: off}, func(sb *menuBuilder) {
+		add(sb, dwidget.MenuItem{Label: i18n.C("position", "Top"), Checked: !tb.bottom}, "POSITION="+posTop,
 			func(tb *toolbarState) { tb.bottom = false })
-		add(sb, dwidget.MenuItem{Label: "Bottom", Checked: tb.bottom}, "POSITION="+posBottom,
+		add(sb, dwidget.MenuItem{Label: i18n.C("position", "Bottom"), Checked: tb.bottom}, "POSITION="+posBottom,
 			func(tb *toolbarState) { tb.bottom = true })
 	})
 	row := rowSame
 	if tb.sameRow {
 		row = rowNew
 	}
-	add(b, dwidget.MenuItem{Label: "Same row", Checked: tb.sameRow,
+	add(b, dwidget.MenuItem{Label: i18n.T("Same row"), Checked: tb.sameRow,
 		Disabled: off || !tb.sameRow && !st.canJoinRow(bar)}, "ROW="+row,
 		func(tb *toolbarState) { tb.sameRow = !tb.sameRow })
-	b.subItem(dwidget.MenuItem{Label: "Align", Disabled: off}, func(sb *menuBuilder) {
-		add(sb, dwidget.MenuItem{Label: "Left", Checked: !tb.right}, "ALIGN="+alignLeft,
+	b.subItem(dwidget.MenuItem{Label: i18n.T("Align"), Disabled: off}, func(sb *menuBuilder) {
+		add(sb, dwidget.MenuItem{Label: i18n.C("align", "Left"), Checked: !tb.right}, "ALIGN="+alignLeft,
 			func(tb *toolbarState) { tb.setAlign(false) })
-		add(sb, dwidget.MenuItem{Label: "Right", Checked: tb.right}, "ALIGN="+alignRight,
+		add(sb, dwidget.MenuItem{Label: i18n.C("align", "Right"), Checked: tb.right}, "ALIGN="+alignRight,
 			func(tb *toolbarState) { tb.setAlign(true) })
 	})
 }
@@ -141,7 +144,7 @@ func (u *Window) setToolLayout(what string, change func(tb *toolbarState)) {
 		err = u.changeToolbars([]int{bar}, change)
 	}
 	if err != nil {
-		u.toolPanel.note = err.Error()
+		u.toolPanel.note = err
 	}
 }
 
@@ -174,7 +177,7 @@ func (u *Window) toggleToolShown() {
 		err = u.setToolbarsHidden([]int{bar}, !u.toolbarsState.bars[bar].hidden)
 	}
 	if err != nil {
-		u.toolPanel.note = err.Error()
+		u.toolPanel.note = err
 	}
 }
 
@@ -190,11 +193,11 @@ func (u *Window) toolbarContextMenu(pos image.Point, bar, button int) {
 	if button >= 0 {
 		// No place: the default toolbar of a file that cannot be read.
 		place, ok := st.viewPlace(bar, button)
-		b.add(dwidget.MenuItem{Label: "Edit...", Disabled: !ok || u.toolButtonEditBlocked() != nil},
+		b.add(dwidget.MenuItem{Label: i18n.T("Edit..."), Disabled: !ok || u.toolButtonEditBlocked() != nil},
 			func(gtx layout.Context) { u.editToolButton(gtx, place) })
-		b.add(dwidget.MenuItem{Label: "Duplicate", Disabled: !ok || blocked},
+		b.add(dwidget.MenuItem{Label: i18n.T("Duplicate"), Disabled: !ok || blocked},
 			func(layout.Context) { u.duplicateToolButton(place) })
-		b.add(dwidget.MenuItem{Label: "Remove", Disabled: !ok || blocked},
+		b.add(dwidget.MenuItem{Label: i18n.T("Remove"), Disabled: !ok || blocked},
 			func(layout.Context) { u.removeToolButton(place) })
 		b.sep()
 	}
@@ -202,7 +205,7 @@ func (u *Window) toolbarContextMenu(pos image.Point, bar, button int) {
 		for i, tv := range u.toolbars {
 			name := tv.def.Name
 			if name == "" {
-				name = fmt.Sprintf("Toolbar %d", i+1)
+				name = i18n.Tf(toolbarNumber, i+1)
 			}
 			b.add(dwidget.MenuItem{Label: name, Checked: true, Disabled: true}, nil)
 		}
@@ -218,7 +221,7 @@ func (u *Window) toolbarContextMenu(pos image.Point, bar, button int) {
 			Disabled: blocked || empty,
 		}, func(layout.Context) {
 			if err := u.setToolbarsHidden([]int{i}, !st.bars[i].hidden); err != nil {
-				u.showError("Toolbars", err.Error())
+				u.showError(i18n.T("Toolbars"), i18n.ErrText(err))
 			}
 		})
 	}
@@ -232,11 +235,11 @@ func (u *Window) toolbarContextMenu(pos image.Point, bar, button int) {
 	u.toolbarLayoutMenu(&b, fileBar, !ok || blocked, func(b *menuBuilder, it dwidget.MenuItem, _ string, change func(tb *toolbarState)) {
 		b.add(it, func(layout.Context) {
 			if err := u.changeToolbars([]int{fileBar}, change); err != nil {
-				u.showError("Toolbars", err.Error())
+				u.showError(i18n.T("Toolbars"), i18n.ErrText(err))
 			}
 		})
 	})
-	u.cmdItem(&b, dwidget.MenuItem{Label: "Toolbars..."}, u.toolbarTarget(), "Toolbars")
+	u.cmdItem(&b, dwidget.MenuItem{Label: i18n.T("Toolbars...")}, u.toolbarTarget(), "Toolbars")
 	b.trimSep()
 	u.openMenu(&b, pos)
 }
@@ -270,7 +273,7 @@ func (s *toolbarsState) buttonRow(place toolRow) (toolRow, bool) {
 // at place and starts editing it; a filter that hides it is cleared.
 func (u *Window) editToolButton(gtx layout.Context, place toolRow) {
 	if err := u.toolButtonEditBlocked(); err != nil {
-		u.showError("Toolbars", err.Error())
+		u.showError(i18n.T("Toolbars"), i18n.ErrText(err))
 		return
 	}
 	if !u.openToolPage(gtx) {
@@ -296,7 +299,7 @@ func (u *Window) duplicateToolButton(place toolRow) {
 		return
 	}
 	if err := u.toolbarShowBlocked(); err != nil {
-		u.showError("Toolbars", err.Error())
+		u.showError(i18n.T("Toolbars"), i18n.ErrText(err))
 		return
 	}
 	b, to, err := duplicateOf(r)
@@ -304,7 +307,7 @@ func (u *Window) duplicateToolButton(place toolRow) {
 		_, err = st.addAt(b, to, true)
 	}
 	if err != nil {
-		u.showError("Toolbars", err.Error())
+		u.showError(i18n.T("Toolbars"), i18n.ErrText(err))
 		return
 	}
 	u.toolStructChanged()
@@ -320,21 +323,17 @@ func (u *Window) removeToolButton(place toolRow) {
 		return
 	}
 	if err := u.toolbarShowBlocked(); err != nil {
-		u.showError("Toolbars", err.Error())
+		u.showError(i18n.T("Toolbars"), i18n.ErrText(err))
 		return
 	}
-	text := fmt.Sprintf(`Remove button "%s"?`, r.label())
+	text := i18n.Tf(`Remove button "%s"?`, shownLabel(r.def))
 	if n := st.toolChildren(r); n > 0 {
-		of := "item"
-		if n != 1 {
-			of += "s"
-		}
-		text = fmt.Sprintf(`Remove menu "%s" and its %d %s?`, r.label(), n, of)
+		text = i18n.N(n, `Remove menu "%s" and its %d item?`, `Remove menu "%s" and its %d items?`, shownLabel(r.def), n)
 	}
 	u.ask(dwidget.Dialog{
-		Title:   "Toolbars",
+		Title:   i18n.T("Toolbars"),
 		Text:    text,
-		Buttons: []string{"Remove", "Cancel"},
+		Buttons: []string{i18n.T("Remove"), i18n.T("Cancel")},
 		Cancel:  1,
 	}, 1, func(res dwidget.DialogResult) {
 		if res.Button != 0 || u.toolbarShowBlocked() != nil {
@@ -390,7 +389,7 @@ func registerToolbarCommand(r *command.Registry[*cmdCtx]) {
 			name := a.String("NAME")
 			bars := st.toolbarsNamed(name)
 			if len(bars) == 0 {
-				return fmt.Errorf(`no toolbar "%s" in %s`, name, toolbarsFile)
+				return i18n.Errorf(`no toolbar "%s" in %s`, name, toolbarsFile)
 			}
 			// A toggle follows the first of them: all end up alike.
 			pos, row, align := a.String("POSITION"), a.String("ROW"), a.String("ALIGN")

@@ -15,7 +15,8 @@ You can bind your own keys and mouse clicks, either on the “Keyboard” and �
   - `keymap.json`: your own or a changed binding
   - `removed` (dimmed): a default binding you removed
   - `error` (red): an entry that was skipped, with the reason
-- **Typing** filters all columns, ignoring case. A click on a column header sorts.
+- **Typing** filters all columns, ignoring case, by the text shown and the English one. A click on a column header sorts.
+- **Keys and clicks** are named here as in the menus, in the [language](language.md) of the interface. `keymap.json` always contains the English names.
 - **Tab / Shift+Tab** move between page list, filter and table. ↑ ↓ PgUp PgDn Home End move the cursor, also from the filter. **Esc** first clears the filter, then closes the panel.
 
 ### Changing keys
@@ -38,7 +39,7 @@ The keys in this table can themselves be rebound (area “Keys”); the buttons,
 
 **Editing a row (F2):**
 - **Command** suggests names, flags, values, placeholders and paths as you type, like the [command line](commands.md#suggestions), including the options of settings and the names of presets, filters, tab groups and toolbars after `KEY=`. The syntax of the command is shown at the bottom left.
-- **Key** is the key as text, as in `keymap.json`, for example `Ctrl+Alt+J`.
+- **Key** is the key as text, as in `keymap.json`, for example `Ctrl+Alt+J`. In another language its key names work as well as the English ones.
 - **Area** is a choice: Space, Alt+↓ or a click opens it; L, T, K and M choose directly.
 - Tab / Shift+Tab move between the cells. Enter, ↑ ↓ or a click outside the cells accept the row; Esc discards it.
 - An error is shown at the cell and the row stays open. If the new key is already bound, DuxNav names the command; a second Enter replaces it.
@@ -103,7 +104,7 @@ Each entry maps a key (or click) to a [command line](commands.md#syntax) with pl
 
 ### Key names
 
-- Modifiers `Ctrl`, `Alt`, `Shift` joined with `+`, in any order and case, then the key: `Ctrl+Shift+P`, `Alt+Up`, `Ctrl+Plus` or `Ctrl++`.
+- The file knows only the English names, in every language of the interface. Modifiers `Ctrl`, `Alt`, `Shift` joined with `+`, in any order and case, then the key: `Ctrl+Shift+P`, `Alt+Up`, `Ctrl+Plus` or `Ctrl++`.
 - Keys: letters and digits, characters such as `,` `.` `/`, `F1`–`F12`, `Up`, `Down`, `Left`, `Right`, `Home`, `End`, `PgUp`/`PageUp`, `PgDn`/`PageDown`, `Enter`/`Return`, `Esc`/`Escape`, `Tab`, `Space`, `Backspace`, `Del`/`Delete`, `Ins`/`Insert`, `Plus`, `Minus`, `Back` (browser back key).
 - `Enter` means both Enter keys. Numpad keys act like the main keys and cannot be bound separately.
 

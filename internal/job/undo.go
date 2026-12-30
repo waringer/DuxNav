@@ -361,7 +361,7 @@ func (j *job) readableInBin(it Item) bool {
 			j.fail(it.Dst, errNotInBin, Item{})
 			return false
 		}
-		if !j.retry(it.Dst, &notedError{err, "in the recycle bin"}, it) {
+		if !j.retry(it.Dst, &notedError{err, errInBin}, it) {
 			return false
 		}
 	}

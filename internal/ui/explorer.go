@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"github.com/waringer/DuxNav/internal/app"
+	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/autostart"
 	"github.com/waringer/DuxNav/internal/platform/shellreg"
 	"github.com/waringer/DuxNav/internal/ui/widget"
@@ -16,7 +18,8 @@ import (
 // (shellreg.User; a fake in tests).
 type explorerReg interface {
 	Status() (shellreg.State, string, error)
-	Enable(exe string) error
+	Enable(exe, label string) error
+	SetLabel(exe, label string) error
 	Disable() error
 	Hooks() ([]string, error)
 }
@@ -35,6 +38,41 @@ type explorerState struct {
 	// entries that run another program (once, at start; W1b).
 	check bool
 	keep  string // the other program to keep without asking (session)
+	// label is the text of the context menu entry last written or found
+	// right, "" if not known.
+	label string
+}
+
+// explorerVerb is the entry for a folder in the context menu of the shell.
+const explorerVerb i18n.Msg = "Open in DuxNav"
+
+// labelExplorer gives the entry in the context menu of the shell the
+// language of the interface, in the background, if the replacement is
+// registered. It touches only an entry that runs this program. While a read
+// or change runs it does nothing: their end calls it again. A failure is
+// only logged, as the entry works in the old language too.
+func (u *Window) labelExplorer() {
+	e, label := &u.explorer, i18n.T(explorerVerb)
+	if e.reg == nil || !e.known || e.busy || e.state == shellreg.Off || e.label == label {
+		return
+	}
+	e.busy = true
+	reg := e.reg
+	go func() {
+		exe, err := ownExe()
+		if err == nil {
+			err = reg.SetLabel(exe, label)
+		}
+		if err != nil {
+			dlog.Errorf("explorer: the text of the context menu: %v", err)
+		}
+		u.post(func() {
+			e.busy = false
+			e.label = label   // after a failure too: once is enough
+			u.labelExplorer() // the language may have changed meanwhile
+			u.invalidate()
+		})
+	}()
 }
 
 const explorerPath = "shell.replaceExplorer"
@@ -57,22 +95,21 @@ func explorerNote(u *Window) (string, bool) {
 	e := &u.explorer
 	switch {
 	case runtime.GOOS != "windows":
-		return "Only available on Windows.", false
+		return i18n.T("Only available on Windows."), false
 	case !e.known:
-		return "Reading what is registered…", false
+		return i18n.T("Reading what is registered…"), false
 	case e.err != nil:
-		return "Cannot read what is registered: " + e.err.Error(), true
+		return i18n.Tf("Cannot read what is registered: %v", e.err), true
 	case e.state == shellreg.Partial:
-		s := "Only partly registered"
-		if e.exe != "" {
-			s += " (" + e.exe + ")"
+		if e.exe == "" {
+			return i18n.T("Only partly registered; switch on to repair."), true
 		}
-		return s + "; switch on to repair.", true
+		return i18n.Tf("Only partly registered (%s); switch on to repair.", e.exe), true
 	case e.state == shellreg.On && len(e.hooks) > 0:
-		return "Registered for " + e.exe + ". Another program hooks into the Explorer and may keep Win+E: " +
-			strings.Join(e.hooks, ", ") + ".", true
+		return i18n.Tf("Registered for %s. Another program hooks into the Explorer and may keep Win+E: %s.",
+			e.exe, strings.Join(e.hooks, ", ")), true
 	case e.state == shellreg.On:
-		return "Registered for " + e.exe + ".", false
+		return i18n.Tf("Registered for %s.", e.exe), false
 	}
 	return "", false
 }
@@ -97,6 +134,7 @@ func (u *Window) readExplorer() {
 					u.checkStartExe(own)
 				}
 			}
+			u.labelExplorer()
 			u.invalidate()
 		})
 	}()
@@ -111,13 +149,13 @@ func (u *Window) switchExplorer(on bool) {
 		return
 	}
 	e.busy = true
-	reg := e.reg
+	reg, label := e.reg, i18n.T(explorerVerb)
 	go func() {
 		var err error
 		if on {
 			var exe string
 			if exe, err = ownExe(); err == nil {
-				err = reg.Enable(exe)
+				err = reg.Enable(exe, label)
 			}
 		} else {
 			err = reg.Disable()
@@ -127,12 +165,14 @@ func (u *Window) switchExplorer(on bool) {
 			e.busy = false
 			e.set(r)
 			if err != nil {
-				title := "Cannot replace the Explorer"
+				title := i18n.T("Cannot replace the Explorer")
 				if !on {
-					title = "Cannot give folders back to the Explorer"
+					title = i18n.T("Cannot give folders back to the Explorer")
 				}
-				u.showError(title, err.Error())
+				u.showError(title, i18n.ErrText(err))
 			}
+			e.label = "" // written anew or gone
+			u.labelExplorer()
 			u.invalidate()
 		})
 	}()
@@ -176,23 +216,23 @@ func (u *Window) checkStartExe(own string) {
 	if !ex && !as {
 		return
 	}
-	title := "Explorer replacement"
+	title := i18n.T("Explorer replacement")
 	var text string
 	switch {
 	case ex && as && app.SamePath(exOther, asOther):
-		text = "Folders and Win+E open " + exOther + ", and Windows starts it at sign-in.\n"
+		text = i18n.Tf("Folders and Win+E open %s, and Windows starts it at sign-in.\nUse this copy (%s) instead?", exOther, own)
 	case ex && as:
-		text = "Folders and Win+E open " + exOther + ".\nWindows starts " + asOther + " at sign-in.\n"
+		text = i18n.Tf("Folders and Win+E open %s.\nWindows starts %s at sign-in.\nUse this copy (%s) instead?", exOther, asOther, own)
 	case ex:
-		text = "Folders and Win+E open " + exOther + ".\n"
+		text = i18n.Tf("Folders and Win+E open %s.\nUse this copy (%s) instead?", exOther, own)
 	default:
-		title = "Start with Windows"
-		text = "Windows starts " + asOther + " at sign-in.\n"
+		title = i18n.T("Start with Windows")
+		text = i18n.Tf("Windows starts %s at sign-in.\nUse this copy (%s) instead?", asOther, own)
 	}
 	u.ask(widget.Dialog{
 		Title:   title,
-		Text:    text + "Use this copy (" + own + ") instead?",
-		Buttons: []string{"Use this copy", "Keep"},
+		Text:    text,
+		Buttons: []string{i18n.T("Use this copy"), i18n.T("Keep")},
 		Cancel:  1,
 	}, 0, func(r widget.DialogResult) {
 		if r.Button == 0 {

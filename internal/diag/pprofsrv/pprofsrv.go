@@ -17,7 +17,7 @@ import (
 // address, e.g. DUXNAV_PPROF=127.0.0.1:6060; it takes precedence over the
 // settings. http://127.0.0.1:6060/debug/pprof/goroutine?debug=2 shows
 // where every goroutine stands.
-const Env = "DUXNAV_PPROF"
+const Env = "DUXNAV_PPROF" //i18n:skip a name
 
 // Host is the address the settings let the server listen on.
 const Host = "127.0.0.1"

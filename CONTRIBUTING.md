@@ -32,7 +32,8 @@ Open an issue before you start on a new feature or a larger change. The [roadmap
 - **No native OS dialogs, no modal chains, no dead ends.** Panels take effect at once; messages appear where they belong.
 - **Errors as dialogs, never in the status bar.** Input (rename, new folder) is checked before anything happens; an error shows as a hint at the input, which stays open.
 - **A tab never changes its settings on its own.** Only the user, a command or a preset changes them.
-- Code, comments, identifiers and all text of the interface are in English.
+- Code, comments and identifiers are in English.
+- **Text of the interface** is in English in the code and goes through `internal/i18n` (`T`, `Tf`, `N`, `C`; errors users can see: `i18n.Errorf`). New text needs its German translation in `internal/i18n/lang/de.po`, see [Translations](docs/en/dev/building.md#translations).
 - Go files use LF line endings and are formatted with `gofmt`.
 - Platform code goes behind build tags; packages without user interface must build for Linux.
 - Split files that grow past about 1000 lines by responsibility; keep state that belongs together in embedded structs.
@@ -43,7 +44,7 @@ The documentation is in English and German, in `docs/en/` and `docs/de/` with th
 
 - Change both languages in the same pull request. If you cannot write German, say so in the pull request, and the German text will be added.
 - The first line of every page links to its counterpart in the other language. Apart from that line, each language links only within itself.
-- Text of the interface stays English in both languages, in quotes: “Settings”, „Settings“.
+- Name text of the interface in quotes, as the interface shows it in the language of the page: “Settings” on English pages, „Einstellungen“ on German ones, word for word from `internal/i18n/lang/de.po`. The same goes for keys: Ctrl+Shift+P, Strg+Umschalt+P. Commands and the contents of files stay English.
 - The user pages describe today's behavior only: no history, no “since version …”. Changes over time belong in the changelog.
 - Links to sections of other pages name the file: `keymap.md#…`. When you move a section, keep its heading so the anchor stays.
 - Markdown files use CRLF line endings.

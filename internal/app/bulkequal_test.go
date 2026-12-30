@@ -158,7 +158,7 @@ func TestBulkEqualsSingly(t *testing.T) {
 		}
 		var open []int32 // the rows of the groups that are not collapsed
 		for _, id := range l.rows {
-			if l.by.Group == GroupNone || !l.shut[foldKey(groupLabel(&l.st.entries[id], l.by))] {
+			if l.by.Group == GroupNone || !l.shut[foldKey(groupKeyOf(&l.st.entries[id], l.by))] {
 				open = append(open, id)
 			} else if l.st.selected(id) {
 				t.Fatalf("seed %d: selected in a collapsed group", seed)
@@ -174,4 +174,10 @@ func TestBulkEqualsSingly(t *testing.T) {
 	if folded < 20 {
 		t.Fatalf("only %d listings with collapsed groups", folded)
 	}
+}
+
+// groupKeyOf is the key of the group of e.
+func groupKeyOf(e *vfs.Entry, s SortSpec) string {
+	key, _ := groupTitle(e, s)
+	return key
 }

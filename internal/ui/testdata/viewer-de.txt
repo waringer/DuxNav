@@ -1,0 +1,90 @@
+== a.png
+
+a.png  ·  64 × 32  ·  114 B | Hex | Text | Auto
+
+== bad.png
+
+Das Bild kann nicht angezeigt werden: kein Bild, das gelesen werden kann: image: unknown format
+bad.png
+Hex | Text | Auto
+
+== c.txt
+
+c.txt  ·  UTF-8  ·  2 Zeilen  ·  10 B | Hex | Text | Auto
+
+== bin.dat
+
+bin.dat  ·  Hex  ·  4 B | Hex | Text | Auto
+
+== one line
+
+c.txt  ·  UTF-8  ·  1 Zeile  ·  9 B | Hex | Text | Auto
+
+== the start of a text
+
+long.txt  ·  UTF-8  ·  6 Zeilen  ·  2,4 KB  ·  nur die ersten 1 KB | Hex | Text | Auto
+
+== folder
+
+Keine Vorschau von Ordnern
+d.png
+
+== online
+
+Die Datei ist nur online; für eine Vorschau wird sie nicht heruntergeladen
+a.png
+
+== error image too large for a thumbnail
+
+Zu groß für eine Vorschau (mehr als 256 MB oder 100 Megapixel)
+e.png
+Hex | Text | Auto
+
+== error no image that can be decoded
+
+Das Bild kann nicht angezeigt werden: kein Bild, das gelesen werden kann
+e.png
+Hex | Text | Auto
+
+== error why
+
+Die Datei kann nicht gelesen werden: why
+e.png
+Hex | Text | Auto
+
+== hex cannot be read
+
+Die Datei kann nicht gelesen werden: why
+bin.dat
+Hex | Text | Auto
+
+== loading
+
+Die Datei kann nicht gelesen werden: why
+bin.dat
+Wird geladen…
+Hex | Text | Auto
+
+== This PC
+
+Hier keine Vorschau
+
+== loading
+
+Wird geladen…
+gone
+
+== missing folder
+
+GONE kann nicht geöffnet werden: Systemfehler 2
+gone
+..
+
+== tree: rename to  
+
+Der Name darf nicht leer sein
+
+== tree: rename to a:b
+
+ungültiger Name: „:“ ist nicht erlaubt
+

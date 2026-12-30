@@ -1,13 +1,13 @@
 package ui
 
 import (
-	"fmt"
 	"strconv"
 	"sync/atomic"
 	"time"
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/ui/widget"
@@ -93,18 +93,18 @@ const menuLinkNames = 20
 // of a symbolic link or junction.
 func (u *Window) linkItems(b *menuBuilder, x cmdTarget, l *app.Lister, i int) {
 	if linkEntry(l, i) {
-		u.cmdItem(b, widget.MenuItem{Label: "Go to link target", Icon: uiicons.ListHardLink}, x, "Open LINKTARGET")
+		u.cmdItem(b, widget.MenuItem{Label: i18n.T("Go to link target"), Icon: uiicons.ListHardLink}, x, "Open LINKTARGET")
 	}
 	names := l.LinkNames(i)
 	if len(names) == 0 {
 		return
 	}
-	b.subItem(widget.MenuItem{Label: "Other hard links", Icon: uiicons.ListHardLink}, func(sb *menuBuilder) {
+	b.subItem(widget.MenuItem{Label: i18n.T("Other hard links"), Icon: uiicons.ListHardLink}, func(sb *menuBuilder) {
 		for _, n := range names[:min(len(names), menuLinkNames)] {
 			u.cmdItem(sb, widget.MenuItem{Label: n}, x, "Open CONTAINING PATH="+command.Quote(n))
 		}
 		if more := len(names) - menuLinkNames; more > 0 {
-			sb.add(widget.MenuItem{Label: fmt.Sprintf("… %d more", more), Disabled: true}, nil)
+			sb.add(widget.MenuItem{Label: i18n.Tf("… %d more", more), Disabled: true}, nil)
 		}
 	})
 }

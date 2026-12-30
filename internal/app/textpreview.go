@@ -26,7 +26,10 @@ const (
 	TextBinary // not text: a NUL byte near the start
 )
 
-// String returns the name of e for the user.
+// String returns the name of e for the user, the same in every language. A
+// binary file shows as hex, without it.
+//
+//i18n:skip names of encodings
 func (e TextEncoding) String() string {
 	switch e {
 	case TextUTF8BOM:

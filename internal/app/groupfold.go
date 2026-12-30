@@ -24,9 +24,9 @@ type lastFold struct {
 	was, now int32
 }
 
-// foldKey is the key in shut of the group labelled label. The labels of a
-// group may differ in case (that of its first entry).
-func foldKey(label string) string { return strings.ToLower(label) }
+// foldKey is the key in shut of the group with key. The keys of a group may
+// differ in case (that of its first entry).
+func foldKey(key string) string { return strings.ToLower(key) }
 
 // fold sets view from rows: without the entries of collapsed groups, which
 // are deselected. To be called after every change of rows.
@@ -90,9 +90,9 @@ func (l *Lister) refold() {
 	}
 }
 
-// Collapse collapses (on) or expands the group labelled label.
-func (l *Lister) Collapse(label string, on bool) {
-	key := foldKey(label)
+// Collapse collapses (on) or expands the group with key (Group.Key).
+func (l *Lister) Collapse(key string, on bool) {
+	key = foldKey(key)
 	if l.shut[key] == on {
 		return
 	}
@@ -115,7 +115,7 @@ func (l *Lister) CollapseAll(on bool) {
 	if on {
 		l.shut, l.shutBy = map[string]bool{}, l.Sort.Group
 		for _, g := range l.Groups() {
-			l.shut[foldKey(g.Label)] = true
+			l.shut[foldKey(g.Key)] = true
 		}
 	}
 	l.refold()
@@ -138,8 +138,8 @@ func (l *Lister) CollapseAtCursor() {
 	for _, g := range l.Groups() {
 		if !g.Collapsed && l.Cursor >= g.First && l.Cursor < g.First+g.N {
 			was := l.view[l.Cursor]
-			l.Collapse(g.Label, true)
-			l.last = lastFold{foldKey(g.Label), was, l.cursorID}
+			l.Collapse(g.Key, true)
+			l.last = lastFold{foldKey(g.Key), was, l.cursorID}
 			l.scrollToCursor()
 			return
 		}
@@ -171,7 +171,8 @@ func (l *Lister) unfold() { l.foldState = foldState{} }
 
 // openGroup expands the group of entry id without showing it (refold, fold).
 func (l *Lister) openGroup(id int32) (changed bool) {
-	key := foldKey(groupLabel(&l.st.entries[id], l.by))
+	key, _ := groupTitle(&l.st.entries[id], l.by)
+	key = foldKey(key)
 	changed = l.shut[key]
 	delete(l.shut, key)
 	return changed

@@ -17,8 +17,8 @@ func TestRestoreUnreachableErrno(t *testing.T) {
 	h, _ := newUnreachableHarness(t, home, gone, netErr)
 	h.l.Restore(gone)
 	h.settle(t)
-	if !h.l.Missing || h.l.Unreachable != syscall.Errno(53).Error() {
-		t.Fatalf("errno 53: missing %v, unreachable %q; want %q", h.l.Missing, h.l.Unreachable, syscall.Errno(53).Error())
+	if !h.l.Missing || h.l.Unreachable != syscall.Errno(53) {
+		t.Fatalf("errno 53: missing %v, unreachable %v; want %q", h.l.Missing, h.l.Unreachable, syscall.Errno(53).Error())
 	}
 
 	// Local, so that describeError reads no link over the network.
@@ -26,8 +26,8 @@ func TestRestoreUnreachableErrno(t *testing.T) {
 	h, _ = newUnreachableHarness(t, home, gone, &fs.PathError{Op: "open", Path: gone, Err: syscall.Errno(3)})
 	h.l.Restore(gone)
 	h.settle(t)
-	if !h.l.Missing || h.l.Unreachable != "" {
-		t.Errorf("errno 3: missing %v, unreachable %q", h.l.Missing, h.l.Unreachable)
+	if !h.l.Missing || h.l.Unreachable != nil {
+		t.Errorf("errno 3: missing %v, unreachable %v", h.l.Missing, h.l.Unreachable)
 	}
 }
 
@@ -41,8 +41,8 @@ func TestUpStopsAtNetworkError(t *testing.T) {
 	h, f := newUnreachableHarness(t, `C:\home`, mid, &fs.PathError{Op: "open", Path: mid, Err: syscall.Errno(53)})
 	h.l.Restore(gone)
 	h.settle(t)
-	if !h.l.Missing || h.l.Unreachable != "" {
-		t.Fatalf("restore: missing %v, unreachable %q", h.l.Missing, h.l.Unreachable)
+	if !h.l.Missing || h.l.Unreachable != nil {
+		t.Fatalf("restore: missing %v, unreachable %v", h.l.Missing, h.l.Unreachable)
 	}
 	h.l.Up()
 	h.settle(t)

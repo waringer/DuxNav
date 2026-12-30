@@ -103,6 +103,22 @@ go run ./cmd/genicon -sysoonly
 
 `-sysoonly` writes only the resources, not the ICO and PNG files. The file version is made from the tag (`Alpha-2026-12-09.01` → `2026.12.9.1`); Alpha and Beta are marked as pre-release.
 
+## Translations
+
+`cmd/genpo` finds the texts of the interface in the code and keeps `internal/i18n/lang/de.po` up to date. After adding or changing a text, take it over:
+
+```powershell
+go run ./cmd/genpo -update
+```
+
+Then translate the new entries in `de.po` and check:
+
+```powershell
+go run ./cmd/genpo -check
+```
+
+`-check` reports texts that do not go through `internal/i18n`, placeholders that do not fit and missing translations; the test `TestRepo` in `cmd/genpo` does the same. A text that is meant to stay fixed gets a comment `//i18n:skip <reason>` in its line or above the statement. `-why "<text>"` prints how a fixed text comes to be shown, `-report` lists all fixed texts.
+
 ## Tests
 
 ```powershell

@@ -180,7 +180,7 @@ func (osLoader) Index(k Key) (uint32, error) {
 		id, err := platform.IconIndex(k.Path, k.Dir, true)
 		return uint32(id), err
 	}
-	id, err := platform.IconIndex("x"+k.Ext, k.Dir, false)
+	id, err := platform.IconIndex("x"+k.Ext, k.Dir, false) //i18n:skip a file name
 	return uint32(id), err
 }
 

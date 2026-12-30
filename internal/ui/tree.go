@@ -14,6 +14,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/icons"
 	"github.com/waringer/DuxNav/internal/job"
 	"github.com/waringer/DuxNav/internal/platform"
@@ -84,7 +85,7 @@ func (u *Window) initTree() {
 		}
 	}
 	u.favorites.OnSaveError = func(err error) {
-		u.post(func() { u.showError("Favorites", app.FavoritesFile+" could not be saved:\n"+err.Error()) })
+		u.post(func() { u.showError(i18n.T("Favorites"), notSaved(app.FavoritesFile, err)) })
 	}
 	u.favorites.OnMove = func(i int, from, to string) {
 		u.tree.model.MoveFavorite(i, to)
@@ -369,11 +370,11 @@ func (u *Window) treeRenameFolder(n *app.Node, text string) {
 	case text == old:
 		return
 	case job.BlankName(text):
-		u.tree.startRename(n, old, "The name must not be empty")
+		u.tree.startRename(n, old, i18n.T("The name must not be empty"))
 		return
 	}
 	if err := job.ValidName(text); err != nil {
-		u.tree.startRename(n, text, err.Error())
+		u.tree.startRename(n, text, i18n.ErrText(err))
 		return
 	}
 	u.addJob(job.Spec{Kind: job.Rename, Sources: []string{n.Path}, Names: []string{text}},
@@ -390,7 +391,7 @@ func (u *Window) treeRenameAgain(f jobFollow, e job.Error) bool {
 	}
 	for i := range m.Len() {
 		if n := m.Node(i); n.Kind == app.NodeDir && app.SamePath(n.Path, f.treeFrom) {
-			u.tree.startRename(n, f.renameTo, e.Message())
+			u.tree.startRename(n, f.renameTo, i18n.ErrText(e.Reason()))
 			return true
 		}
 	}
@@ -511,50 +512,50 @@ func (u *Window) treeMenu(n *app.Node, pos image.Point, extended bool) {
 		return
 	}
 	if n.Navigable() {
-		u.cmdItem(&b, widget.MenuItem{Label: "Open", Icon: uiicons.MenuOpen, Default: true}, x, "Tree OPEN")
-		u.cmdItem(&b, widget.MenuItem{Label: "Open in new tab", Icon: uiicons.MenuOpenTab}, x, "Tree OPEN NEWTAB")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Open"), Icon: uiicons.MenuOpen, Default: true}, x, "Tree OPEN")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Open in new tab"), Icon: uiicons.MenuOpenTab}, x, "Tree OPEN NEWTAB")
 		if u.ws.Both() {
-			u.cmdItem(&b, widget.MenuItem{Label: "Open in other lister", Icon: uiicons.MenuOpenOther}, x, "Tree OPEN OTHER")
+			u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Open in other lister"), Icon: uiicons.MenuOpenOther}, x, "Tree OPEN OTHER")
 		}
 	}
 	if n.Expandable() {
-		label, icon := "Expand", uiicons.MenuExpand
+		label, icon := i18n.T("Expand"), uiicons.MenuExpand
 		if n.Expanded {
-			label, icon = "Collapse", uiicons.MenuCollapse
+			label, icon = i18n.T("Collapse"), uiicons.MenuCollapse
 		}
 		u.cmdItem(&b, widget.MenuItem{Label: label, Icon: icon}, x, "Tree TOGGLE")
 	}
 	b.sep()
 	u.treeClipboardItems(&b, x)
 	if n.Kind == app.NodeFavorite {
-		u.cmdItem(&b, widget.MenuItem{Label: "Rename", Icon: uiicons.MenuRename}, x, "Tree RENAME")
-		u.cmdItem(&b, widget.MenuItem{Label: "Change icon…", Icon: uiicons.MenuFavoriteIcon}, x, "Favorite ICON")
-		u.cmdItem(&b, widget.MenuItem{Label: "Move up", Icon: uiicons.MenuMoveUp}, x, "Favorite MOVE=up")
-		u.cmdItem(&b, widget.MenuItem{Label: "Move down", Icon: uiicons.MenuMoveDown}, x, "Favorite MOVE=down")
-		u.cmdItem(&b, widget.MenuItem{Label: "Remove from favorites", Icon: uiicons.MenuFavoriteRemove}, x, "Tree DELETE")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Rename"), Icon: uiicons.MenuRename}, x, "Tree RENAME")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Change icon…"), Icon: uiicons.MenuFavoriteIcon}, x, "Favorite ICON")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Move up"), Icon: uiicons.MenuMoveUp}, x, "Favorite MOVE=up")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Move down"), Icon: uiicons.MenuMoveDown}, x, "Favorite MOVE=down")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Remove from favorites"), Icon: uiicons.MenuFavoriteRemove}, x, "Tree DELETE")
 	} else if n.Navigable() && !app.IsVirtual(n.Path) {
 		if n.Kind == app.NodeDir {
-			u.cmdItem(&b, widget.MenuItem{Label: "Rename", Icon: uiicons.MenuRename}, x, "Tree RENAME")
-			u.cmdItem(&b, widget.MenuItem{Label: "Delete", Icon: uiicons.MenuDelete}, x, "Tree DELETE")
-			u.cmdItem(&b, widget.MenuItem{Label: "Delete permanently", Icon: uiicons.MenuDeletePermanent}, x, "Tree DELETE PERMANENT")
+			u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Rename"), Icon: uiicons.MenuRename}, x, "Tree RENAME")
+			u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Delete"), Icon: uiicons.MenuDelete}, x, "Tree DELETE")
+			u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Delete permanently"), Icon: uiicons.MenuDeletePermanent}, x, "Tree DELETE PERMANENT")
 		}
 		if u.favorites.Index(n.Path) >= 0 {
-			u.cmdItem(&b, widget.MenuItem{Label: "Remove from favorites", Icon: uiicons.MenuFavoriteRemove}, x, "Favorite TOGGLE")
+			u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Remove from favorites"), Icon: uiicons.MenuFavoriteRemove}, x, "Favorite TOGGLE")
 		} else {
-			u.cmdItem(&b, widget.MenuItem{Label: "Add to favorites", Icon: uiicons.MenuFavoriteAdd}, x, "Favorite TOGGLE")
+			u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Add to favorites"), Icon: uiicons.MenuFavoriteAdd}, x, "Favorite TOGGLE")
 		}
 	}
 	if forgettableServer(u.tree.model, n) {
-		u.cmdItem(&b, widget.MenuItem{Label: "Remove from list", Icon: uiicons.MenuFavoriteRemove}, x, "Tree DELETE")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Remove from list"), Icon: uiicons.MenuFavoriteRemove}, x, "Tree DELETE")
 	}
 	if n.Kind == app.NodeGroup && n.Group == app.GroupNetwork && len(u.tree.model.RecentServers) > 0 {
-		u.cmdItem(&b, widget.MenuItem{Label: "Clear recent servers", Icon: uiicons.MenuRemove}, x, "Tree CLEARSERVERS")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Clear recent servers"), Icon: uiicons.MenuRemove}, x, "Tree CLEARSERVERS")
 	}
 	if n.Kind != app.NodeGroup && !app.IsVirtual(n.Path) || n.Group == app.GroupThisPC {
-		u.cmdItem(&b, widget.MenuItem{Label: "Refresh", Icon: uiicons.MenuRefresh}, x, "Tree REFRESH")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Refresh"), Icon: uiicons.MenuRefresh}, x, "Tree REFRESH")
 	}
 	if n.Path == app.RecycleBin {
-		u.cmdItem(&b, widget.MenuItem{Label: "Empty recycle bin", Icon: uiicons.MenuEmptyBin}, x, "Delete RECYCLEBIN")
+		u.cmdItem(&b, widget.MenuItem{Label: i18n.T("Empty recycle bin"), Icon: uiicons.MenuEmptyBin}, x, "Delete RECYCLEBIN")
 	}
 	b.sep()
 	u.treeViewItems(&b, x)
@@ -588,7 +589,7 @@ func (u *Window) layoutTree(gtx layout.Context) layout.Dimensions {
 	t := &u.tree
 	t.header.Wake = u.wakeAfter
 	// The buttons run the commands of the tree's view items.
-	if i := t.header.Layout(gtx, u.th, "Folders", u.treeHeaderItems()); i >= 0 && i < len(treeHeaderLines) {
+	if i := t.header.Layout(gtx, u.th, i18n.T("Folders"), u.treeHeaderItems()); i >= 0 && i < len(treeHeaderLines) {
 		u.runReported(gtx, u.treeTarget(nil), treeHeaderLines[i])
 	}
 	t.top = t.header.Height(gtx, u.th)
@@ -645,9 +646,9 @@ var treeHeaderLines = []string{"Tree COLLAPSEALL", "Tree FOLLOW=toggle", "Set TR
 // tree's menu does (keymap.json).
 func (u *Window) treeHeaderItems() []widget.IconButton {
 	items := []widget.IconButton{
-		{ID: uiicons.TreeCollapseAll, Sym: "−", Tip: "Collapse all"},
-		{ID: uiicons.TreeFollow, Sym: "◎", Tip: "Follow the lister", Off: !u.tree.model.Follow},
-		{ID: uiicons.TreeHide, Sym: "×", Tip: "Hide folder tree"},
+		{ID: uiicons.TreeCollapseAll, Sym: "−", Tip: i18n.T("Collapse all")},
+		{ID: uiicons.TreeFollow, Sym: "◎", Tip: i18n.T("Follow the lister"), Off: !u.tree.model.Follow},
+		{ID: uiicons.TreeHide, Sym: "×", Tip: i18n.T("Hide folder tree")},
 	}
 	for i := range items {
 		if k := shortcutIn(u.keys.tree, treeHeaderLines[i]); k != "" {
@@ -659,9 +660,9 @@ func (u *Window) treeHeaderItems() []widget.IconButton {
 
 // treeViewItems adds the entries of the tree header to a tree menu.
 func (u *Window) treeViewItems(b *menuBuilder, x cmdTarget) {
-	u.cmdItem(b, widget.MenuItem{Label: "Collapse all", Icon: uiicons.TreeCollapseAll}, x, treeHeaderLines[0])
-	u.cmdItem(b, widget.MenuItem{Label: "Follow the lister", Checked: u.tree.model.Follow}, x, treeHeaderLines[1])
-	u.cmdItem(b, widget.MenuItem{Label: "Hide folder tree", Icon: uiicons.MenuTreeHide}, x, treeHeaderLines[2])
+	u.cmdItem(b, widget.MenuItem{Label: i18n.T("Collapse all"), Icon: uiicons.TreeCollapseAll}, x, treeHeaderLines[0])
+	u.cmdItem(b, widget.MenuItem{Label: i18n.T("Follow the lister"), Checked: u.tree.model.Follow}, x, treeHeaderLines[1])
+	u.cmdItem(b, widget.MenuItem{Label: i18n.T("Hide folder tree"), Icon: uiicons.MenuTreeHide}, x, treeHeaderLines[2])
 }
 
 // drivesChanged reloads the drives in the tree and in listers showing
@@ -701,16 +702,16 @@ func (u *Window) treeClipboardItems(b *menuBuilder, x cmdTarget) {
 		return
 	}
 	if n.Kind == app.NodeDir || n.Kind == app.NodeFavorite {
-		u.cmdItem(b, widget.MenuItem{Label: "Cut", Icon: uiicons.MenuCut}, x, "Clipboard CUT")
+		u.cmdItem(b, widget.MenuItem{Label: i18n.T("Cut"), Icon: uiicons.MenuCut}, x, "Clipboard CUT")
 	}
-	u.cmdItem(b, widget.MenuItem{Label: "Copy", Icon: uiicons.MenuCopy}, x, "Clipboard COPY")
+	u.cmdItem(b, widget.MenuItem{Label: i18n.T("Copy"), Icon: uiicons.MenuCopy}, x, "Clipboard COPY")
 	if canPaste() {
 		to := " TO=" + command.Quote(n.Path)
-		u.cmdItem(b, widget.MenuItem{Label: "Paste into folder", Icon: uiicons.MenuPaste}, x, "Clipboard PASTE"+to)
+		u.cmdItem(b, widget.MenuItem{Label: i18n.T("Paste into folder"), Icon: uiicons.MenuPaste}, x, "Clipboard PASTE"+to)
 		if canPasteLinks() {
-			u.cmdItem(b, widget.MenuItem{Label: "Paste as shortcut into folder", Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK"+to)
+			u.cmdItem(b, widget.MenuItem{Label: i18n.T("Paste as shortcut into folder"), Icon: uiicons.MenuPaste}, x, "Clipboard PASTELINK"+to)
 		}
 	}
-	u.cmdItem(b, widget.MenuItem{Label: "Copy path", Icon: uiicons.MenuCopyPath}, x, "Clipboard COPYPATHS")
+	u.cmdItem(b, widget.MenuItem{Label: i18n.T("Copy path"), Icon: uiicons.MenuCopyPath}, x, "Clipboard COPYPATHS")
 	b.sep()
 }

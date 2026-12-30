@@ -15,6 +15,7 @@ import (
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/config"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/vfs"
@@ -23,6 +24,8 @@ import (
 
 // themesDir is the folder of the own themes in the configuration
 // directory, one folder per theme with its theme.json.
+//
+//i18n:skip a folder
 const themesDir = "themes"
 
 // customTheme is an own theme (themes/<id>/theme.json) as read.
@@ -61,6 +64,7 @@ func readThemeIcons(dir string, f theme.File) (o *uiicons.Overrides, problems []
 			err = uiicons.NewOverrides(nil, map[string][]byte{id: data}).Check(id, v)
 		}
 		if err != nil {
+			//i18n:skip the reason, in English as in the log
 			problems = append(problems, fmt.Sprintf("icons.%s: %v", id, err))
 			continue
 		}
@@ -199,14 +203,14 @@ func readThemeList() themeList {
 // then the own ones by label, and a chosen theme that is missing.
 func themeOptions(s *app.Settings) (values, labels []string) {
 	values = []string{app.ThemeSystem, app.ThemeDark, app.ThemeLight}
-	labels = []string{"System", "Dark", "Light"}
+	labels = []string{i18n.T("System"), i18n.T("Dark"), i18n.T("Light")}
 	for _, t := range customThemes {
 		values = append(values, t.id)
 		labels = append(labels, t.label+" ("+themeFile(t.id)+")")
 	}
 	if v := themeName(s); !slices.Contains(values, v) {
 		values = append(values, v)
-		labels = append(labels, v+" (settings.json, missing)")
+		labels = append(labels, i18n.Tf("%s (%s, missing)", v, app.SettingsFile))
 	}
 	return values, labels
 }

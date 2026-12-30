@@ -4,8 +4,6 @@ package platform
 
 import (
 	"context"
-	"errors"
-	"fmt"
 	"runtime"
 	"runtime/debug"
 	"syscall"
@@ -15,6 +13,7 @@ import (
 	"golang.org/x/sys/windows"
 
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/com"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
@@ -59,7 +58,7 @@ func ReadLink(lnk string) (Link, error) {
 // ReadLinkData is ReadLink for the contents of a shortcut.
 func ReadLinkData(data []byte) (Link, error) {
 	if len(data) == 0 {
-		return Link{}, errors.New("the shortcut is empty")
+		return Link{}, i18n.Errorf("the shortcut is empty")
 	}
 	return readLink(func(sl unsafe.Pointer) error {
 		ps := com.QueryInterface(sl, &iidIPersistStream)
@@ -188,7 +187,7 @@ func patientLink(ctx context.Context, lnk string, f func() ([]byte, error)) ([]b
 		defer func() {
 			if p := recover(); p != nil {
 				dlog.Errorf("create link %s: panic: %v\n%s", lnk, p, debug.Stack())
-				r = result{err: fmt.Errorf("internal error: %v", p)}
+				r = result{err: i18n.Errorf("internal error: %v", p)}
 			}
 			res <- r
 		}()

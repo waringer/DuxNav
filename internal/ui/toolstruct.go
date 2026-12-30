@@ -11,6 +11,7 @@ import (
 	"gioui.org/layout"
 
 	"github.com/waringer/DuxNav/internal/command"
+	"github.com/waringer/DuxNav/internal/i18n"
 	dwidget "github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -26,18 +27,38 @@ const (
 var toolStructArgs = [...]string{"REMOVE", "UP", "DOWN", "DUPLICATE"}
 
 // toolNote is why the structure cannot change, as said in the status row.
-type toolNote string
+// Notes can be compared.
+type toolNote struct {
+	msg  i18n.Msg
+	file string // the file msg has a placeholder for; "" if it has none
+}
 
-func (n toolNote) Error() string { return string(n) }
+func (n toolNote) in(text func(i18n.Msg) string) string {
+	if n.file == "" {
+		return text(n.msg)
+	}
+	return fmt.Sprintf(text(n.msg), n.file)
+}
 
-const (
-	errToolTop      toolNote = "Already at the top."
-	errToolBottom   toolNote = "Already at the bottom."
-	errToolLastItem toolNote = "The last item of a menu cannot be removed; remove the menu."
-	errToolDupBar   toolNote = "Duplicate a button or a menu item, not a toolbar."
-	errToolOutside  toolNote = "Fix it in " + toolbarsFile + "."
-	errToolReadOnly toolNote = toolbarsFile + " cannot be read; editing is off."
+func (n toolNote) Error() string { return n.in(english) }
+
+// ErrText is the note in the language of the interface (i18n.ErrText).
+func (n toolNote) ErrText() string { return n.in(i18n.T) }
+
+var (
+	errToolTop      = toolNote{msg: "Already at the top."}
+	errToolBottom   = toolNote{msg: "Already at the bottom."}
+	errToolLastItem = toolNote{msg: "The last item of a menu cannot be removed; remove the menu."}
+	errToolDupBar   = toolNote{msg: "Duplicate a button or a menu item, not a toolbar."}
+	errToolOutside  = fixIn(toolbarsFile)
+	errToolReadOnly = readOnly(toolbarsFile)
 )
+
+// fixIn is the note for an entry outside what the page of file edits.
+func fixIn(file string) toolNote { return toolNote{"Fix it in %s.", file} }
+
+// readOnly is the note while file cannot be read.
+func readOnly(file string) toolNote { return toolNote{"%s cannot be read; editing is off.", file} }
 
 // removeAt removes the entry at r with all below it; with apply false it
 // only reports whether it can. The last item of a split button's menu
@@ -216,7 +237,7 @@ func (u *Window) toolStructEnabled(p *toolPanel, act int) error {
 	doc := p.doc
 	r, ok := p.cursorRow()
 	if !p.show || p.edit.on || !ok {
-		return notHere(doc.title() + " " + toolStructArgs[act])
+		return notHere(english(doc.title()) + " " + toolStructArgs[act])
 	}
 	if err := doc.locked(); err != nil {
 		return err
@@ -241,7 +262,7 @@ func (u *Window) toolStructEnabled(p *toolPanel, act int) error {
 // first.
 func (u *Window) toolStructAction(gtx layout.Context, p *toolPanel, act int) {
 	if err := u.toolStructEnabled(p, act); err != nil {
-		p.note = err.Error()
+		p.note = err
 		return
 	}
 	r, _ := p.cursorRow()
@@ -265,17 +286,14 @@ func (u *Window) toolStructAction(gtx layout.Context, p *toolPanel, act int) {
 		u.menuChanged(p)
 		return
 	}
-	what, of := "menu", "item"
+	text := i18n.N(n, `Remove menu "%s" and its %d item?`, `Remove menu "%s" and its %d items?`, r.label(), n)
 	if r.button < 0 {
-		what, of = "toolbar", "button"
-	}
-	if n != 1 {
-		of += "s"
+		text = i18n.N(n, `Remove toolbar "%s" and its %d button?`, `Remove toolbar "%s" and its %d buttons?`, r.label(), n)
 	}
 	u.ask(dwidget.Dialog{
-		Title:   doc.title(),
-		Text:    fmt.Sprintf(`Remove %s "%s" and its %d %s?`, what, r.label(), n, of),
-		Buttons: []string{"Remove", "Cancel"},
+		Title:   i18n.T(doc.title()),
+		Text:    text,
+		Buttons: []string{i18n.T("Remove"), i18n.T("Cancel")},
 		Cancel:  1,
 	}, 1, func(res dwidget.DialogResult) {
 		cur, ok := p.cursorRow()
@@ -337,7 +355,7 @@ func (u *Window) noteToolLine(p *toolPanel, line string) {
 		}
 	}
 	if err != nil {
-		p.note = err.Error()
+		p.note = err
 	}
 }
 
@@ -368,26 +386,26 @@ func isFKey(n key.Name) bool {
 func (u *Window) toolContextMenu(p *toolPanel, pos image.Point) {
 	var b menuBuilder
 	// A toolbar can be added wherever anything can.
-	b.subItem(dwidget.MenuItem{Label: "New", Shortcut: shortcutIn(u.keys.menus, "Toolbars ADD"), Disabled: u.toolNewEnabled(p, p.doc.newKinds()[0]) != nil},
+	b.subItem(dwidget.MenuItem{Label: i18n.T("New"), Shortcut: shortcutIn(u.keys.menus, "Toolbars ADD"), Disabled: u.toolNewEnabled(p, p.doc.newKinds()[0]) != nil},
 		func(b *menuBuilder) { u.toolNewMenu(p, b) })
 	b.sep()
-	u.pageItem(&b, dwidget.MenuItem{Label: "Edit"}, u.keys.menus, "Toolbars EDIT")
+	u.pageItem(&b, dwidget.MenuItem{Label: i18n.T("Edit")}, u.keys.menus, "Toolbars EDIT")
 	for _, item := range []struct {
 		act   int
-		label string
+		label i18n.Msg
 	}{
 		{toolActUp, "Move up"},
 		{toolActDown, "Move down"},
 		{toolActDuplicate, "Duplicate"},
 		{toolActRemove, "Remove"},
 	} {
-		u.pageItem(&b, dwidget.MenuItem{Label: item.label}, u.keys.menus, "Toolbars "+toolStructArgs[item.act])
+		u.pageItem(&b, dwidget.MenuItem{Label: i18n.T(item.label)}, u.keys.menus, "Toolbars "+toolStructArgs[item.act])
 	}
 	p.doc.rowMenu(&b)
 	u.foldMenu(p, &b, true)
 	if !noCommands(p.doc) {
 		b.sep()
-		u.pageItem(&b, dwidget.MenuItem{Label: "Commands", Checked: u.toolCmds.show}, u.keys.menus, "Toolbars COMMANDS")
+		u.pageItem(&b, dwidget.MenuItem{Label: i18n.T("Commands"), Checked: u.toolCmds.show}, u.keys.menus, "Toolbars COMMANDS")
 	}
 	u.openMenu(&b, pos)
 }

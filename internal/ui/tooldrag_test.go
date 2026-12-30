@@ -136,8 +136,8 @@ func TestToolDragButton(t *testing.T) {
 	if bs := savedText(t, u, 0); len(bs) != 5 || !strings.Contains(bs[3], `"Copy"`) {
 		t.Fatalf("saved %q", bs)
 	}
-	if s := cursorSig(u); s != "1 Button Copy" || p.drag.on || p.note != "" {
-		t.Errorf("cursor on %q, drag %v, note %q", s, p.drag.on, p.note)
+	if s := cursorSig(u); s != "1 Button Copy" || p.drag.on || errStr(p.note) != "" {
+		t.Errorf("cursor on %q, drag %v, note %q", s, p.drag.on, errStr(p.note))
 	}
 }
 
@@ -170,8 +170,8 @@ func TestToolDragIntoMenu(t *testing.T) {
 	}
 
 	d.moveRow("Deep", "Plain", 0.15)
-	if p.note != string(errToolLastMove) || !slices.Contains(shownSigs(u), "3 Item Deep") {
-		t.Fatalf("Deep: note %q", p.note)
+	if errStr(p.note) != errToolLastMove.Error() || !slices.Contains(shownSigs(u), "3 Item Deep") {
+		t.Fatalf("Deep: note %q", errStr(p.note))
 	}
 
 	d.moveRow("Var", "Plain", 0.9)
@@ -194,28 +194,28 @@ func TestToolDragReject(t *testing.T) {
 	d.openToolPanel()
 	to := d.toolRowAt("Go", 0.5)
 	d.toolDragTo(d.toolRowAt("Split", 0.5), to, false)
-	if !p.drag.on || p.drag.err == nil || !strings.Contains(p.note, "a command or a menu, not both") {
-		t.Fatalf("Split into Go: %+v, note %q", p.drag, p.note)
+	if !p.drag.on || p.drag.err == nil || !strings.Contains(errStr(p.note), "a command or a menu, not both") {
+		t.Fatalf("Split into Go: %+v, note %q", p.drag, errStr(p.note))
 	}
 	d.toolRelease(to)
-	if got := buttonMenu(u, "Go"); len(got) != 2 || !strings.Contains(p.note, "not both") {
-		t.Fatalf("Go %q, note %q", got, p.note)
+	if got := buttonMenu(u, "Go"); len(got) != 2 || !strings.Contains(errStr(p.note), "not both") {
+		t.Fatalf("Go %q, note %q", got, errStr(p.note))
 	}
 
 	// A button keeps its tip as a menu item.
 	d.moveRow("Tip", "Go", 0.5)
 	if b, _ := barButton(u, "Go"); len(b.Menu) != 3 || b.Menu[2].Tip != "Has a tip" {
-		t.Fatalf("Tip into Go: %+v, note %q", b.Menu, p.note)
+		t.Fatalf("Tip into Go: %+v, note %q", b.Menu, errStr(p.note))
 	}
 
 	d.moveRow("Go", "More", 0.5)
-	if p.note != string(errToolIntoItself) || len(buttonMenu(u, "Go")) != 3 {
-		t.Fatalf("Go into More: note %q", p.note)
+	if errStr(p.note) != errToolIntoItself.Error() || len(buttonMenu(u, "Go")) != 3 {
+		t.Fatalf("Go into More: note %q", errStr(p.note))
 	}
 
 	d.moveRow("Copy", "Toolbar 2", 0.5)
-	if p.note != string(errToolOutside) || barLabels(u, 0)[0] != "Copy" {
-		t.Fatalf("Copy into Toolbar 2: note %q", p.note)
+	if errStr(p.note) != errToolOutside.Error() || barLabels(u, 0)[0] != "Copy" {
+		t.Fatalf("Copy into Toolbar 2: note %q", errStr(p.note))
 	}
 
 	d.moveRow("Here", "Main", 0.5)
@@ -227,8 +227,8 @@ func TestToolDragReject(t *testing.T) {
 		t.Fatalf("B %q", got)
 	}
 	d.moveRow("Copy", "B", 0.1)
-	if p.note != string(errToolNeedBar) {
-		t.Errorf("above B: note %q", p.note)
+	if errStr(p.note) != errToolNeedBar.Error() {
+		t.Errorf("above B: note %q", errStr(p.note))
 	}
 }
 

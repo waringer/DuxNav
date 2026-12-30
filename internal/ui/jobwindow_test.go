@@ -275,15 +275,15 @@ func TestJobTexts(t *testing.T) {
 		{State: job.Running, Bytes: 1000, BytesDone: 750, Rate: 100},
 		{State: job.Done, Bytes: 5000},
 	}
-	if s := summarize(snap, false); s != "2 jobs · 50 % · 200 B/s" {
+	if s := summarize(snap); s != "2 jobs · 50 % · 200 B/s" {
 		t.Errorf("summary %q", s)
 	}
 	bad := job.Info{Spec: copying, State: job.Done, Errors: []job.Error{{Path: "x"}, {Path: "y"}},
 		Running: time.Unix(100, 0), Ended: time.Unix(110, 0)}
-	if s := summarize(append(snap, bad), false); s != "2 jobs · 50 % · 200 B/s · 1 failed" {
+	if s := summarize(append(snap, bad)); s != "2 jobs · 50 % · 200 B/s · 1 failed" {
 		t.Errorf("summary with a failed job %q", s)
 	}
-	if s := summarize([]job.Info{bad}, false); s != "1 failed" {
+	if s := summarize([]job.Info{bad}); s != "1 failed" {
 		t.Errorf("summary of a failed job alone %q", s)
 	}
 	if s := jobTitle(bad); s != "ERRORS: Copying – DuxNav" {
@@ -324,15 +324,6 @@ func TestJobTexts(t *testing.T) {
 	}
 	if s := jobTimes(gone, time.Unix(131, 0)); s != "00:31 elapsed" || canSkip(gone) {
 		t.Errorf("cancelling job: times %q, skip %v", s, canSkip(gone))
-	}
-	for d, want := range map[time.Duration]string{
-		45 * time.Second:          "45 s",
-		187 * time.Second:         "3:07 min",
-		time.Hour + 5*time.Minute: "1:05 h",
-	} {
-		if got := formatDuration(d); got != want {
-			t.Errorf("formatDuration(%v) = %q, want %q", d, got, want)
-		}
 	}
 	for d, want := range map[time.Duration]string{
 		31 * time.Second:                          "00:31",
@@ -777,5 +768,31 @@ func TestAutoOpenSetting(t *testing.T) {
 		if got := u.settings.Jobs.AutoOpenMode(); got != want {
 			t.Fatalf("cycle: %q, want %q", got, want)
 		}
+	}
+}
+
+// TestJobErrorsWrap: an entry of the error list is as high as its message
+// and its path need in the width of the window; a short one has a row each.
+func TestJobErrorsWrap(t *testing.T) {
+	th := theme.New("")
+	height := func(msg, path string) int {
+		var v jobView
+		var ops op.Ops
+		gtx := layout.Context{Ops: &ops, Metric: unit.Metric{PxPerDp: 1, PxPerSp: 1},
+			Constraints: layout.Exact(image.Pt(300, 2000))}
+		v.layoutErrors(gtx, th, job.Info{Errors: []job.Error{{Path: path, Err: errors.New(msg), Redo: &job.Item{}}}})
+		return v.errList.Position.Length
+	}
+	rh := int(th.RowHeight)
+	short := height("no", `C:\a`)
+	if short != 2*rh+rh/2 {
+		t.Errorf("short entry %d high, want %d", short, 2*rh+rh/2)
+	}
+	if h := height(strings.Repeat("the reason goes on ", 10), `C:\a`); h < short+rh {
+		t.Errorf("long message: %d high, short %d", h, short)
+	}
+	// A path without a blank breaks too.
+	if h := height("no", `C:\`+strings.Repeat(`folder\`, 30)); h < short+rh {
+		t.Errorf("long path: %d high, short %d", h, short)
 	}
 }

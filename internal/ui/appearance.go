@@ -2,13 +2,13 @@ package ui
 
 import (
 	"context"
-	"fmt"
 	"strings"
 
 	"gioui.org/unit"
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/diag/dlog"
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 )
@@ -51,9 +51,10 @@ func systemColors(systemDark bool) theme.Colors {
 
 // themeIssue is what there is to report about the chosen theme: in which
 // file (themeFile), of which kind (configErrRead, configErrEntries) and
-// the text; text is "" if nothing.
+// why; err is nil if there is nothing.
 type themeIssue struct {
-	file, kind, text string
+	file, kind string
+	err        error
 }
 
 // themeFile is the file of own theme id, relative to the configuration
@@ -77,15 +78,15 @@ func themeColors(s *app.Settings, systemDark bool, themes []customTheme) (c them
 	switch {
 	case !found:
 		issue.kind = configErrRead
-		issue.text = fmt.Sprintf(`The theme "%s" chosen in %s has no file %s.`, name, app.SettingsFile, issue.file)
+		issue.err = i18n.Errorf(`The theme "%s" chosen in %s has no file %s.`, name, app.SettingsFile, issue.file)
 		return theme.Colors{}, false, issue
 	case t.err != nil:
 		issue.kind = configErrRead
-		issue.text = fmt.Sprintf("%s cannot be used:\n%v", issue.file, t.err)
+		issue.err = i18n.Errorf("%s cannot be used:\n%v", issue.file, t.err)
 		return theme.Colors{}, false, issue
 	case len(t.problems) > 0:
 		issue.kind = configErrEntries
-		issue.text = fmt.Sprintf("%s: these entries are left out, the colors of the base theme %q and the built-in icons are used instead:\n\n%s", issue.file, t.base, strings.Join(t.problems, "\n"))
+		issue.err = i18n.Errorf("%s: these entries are left out, the colors of the base theme \"%s\" and the built-in icons are used instead:\n\n%s", issue.file, t.base, strings.Join(t.problems, "\n"))
 	}
 	return t.colors, true, issue
 }
@@ -104,12 +105,12 @@ func (u *Window) setTheme() themeIssue {
 	c, ok, issue := themeColors(&u.settings, u.systemDark, customThemes)
 	if !ok {
 		if u.colors.Load() != nil {
-			issue.text += "\nThe colors stay as they were."
+			issue.err = i18n.Errorf("%w\nThe colors stay as they were.", issue.err)
 			return issue
 		}
 		// At start: there are no colors to keep.
 		c = systemColors(u.systemDark)
-		issue.text += "\nThe colors of the system's light or dark mode are used."
+		issue.err = i18n.Errorf("%w\nThe colors of the system's light or dark mode are used.", issue.err)
 	}
 	u.th.SetColors(c)
 	u.colors.Store(&c)
@@ -148,13 +149,13 @@ func syncCaption(h windowHook, c theme.Colors, shown *theme.Colors) {
 // reportTheme shows the dialog of issue, or takes the one of the theme
 // chosen before away.
 func (u *Window) reportTheme(issue themeIssue) {
-	if u.themeIssueFile != "" && (issue.text == "" || u.themeIssueFile != issue.file) {
+	if u.themeIssueFile != "" && (issue.err == nil || u.themeIssueFile != issue.file) {
 		u.closeConfigError(u.themeIssueFile)
 	}
 	u.themeIssueFile = ""
-	if issue.text != "" {
+	if issue.err != nil {
 		u.themeIssueFile = issue.file
-		u.showConfigError(issue.file, issue.kind, "Theme", issue.text)
+		u.showConfigError(issue.file, issue.kind, i18n.T("Theme"), i18n.ErrText(issue.err))
 	}
 }
 
@@ -162,14 +163,23 @@ func (u *Window) reportTheme(issue themeIssue) {
 // that cannot be used (showConfigError).
 const fontSizeIssue = app.SettingsFile + ": appearance.fontSize"
 
-// fontSizeProblem returns the text about the font size in s, "" if it can
-// be used.
-func fontSizeProblem(s *app.Settings) string {
+// badFontSize returns the font size in s if it cannot be used.
+func badFontSize(s *app.Settings) (n int, bad bool) {
 	if _, ok := s.Appearance.FontSizeOf(); ok {
-		return ""
+		return 0, false
 	}
-	return fmt.Sprintf("%s: appearance.fontSize: %d is not between %d and %d.\nThe text has the size %d.",
-		app.SettingsFile, *s.Appearance.FontSize, app.MinFontSize, app.MaxFontSize, app.DefaultFontSize)
+	return *s.Appearance.FontSize, true
+}
+
+// fontSizeProblem returns why the font size in s cannot be used, nil if it
+// can.
+func fontSizeProblem(s *app.Settings) error {
+	n, bad := badFontSize(s)
+	if !bad {
+		return nil
+	}
+	return i18n.Errorf("%s: appearance.fontSize: %d is not between %d and %d.\nThe text has the size %d.",
+		app.SettingsFile, n, app.MinFontSize, app.MaxFontSize, app.DefaultFontSize)
 }
 
 // applyFontSize gives the windows the text size of the settings: this one
@@ -177,8 +187,8 @@ func fontSizeProblem(s *app.Settings) string {
 // outside the limits is the default, with a dialog.
 func applyFontSize(u *Window) {
 	u.setFontSize()
-	if p := fontSizeProblem(&u.settings); p != "" {
-		u.showConfigError(fontSizeIssue, configErrEntries, "Settings", p)
+	if p := fontSizeProblem(&u.settings); p != nil {
+		u.showConfigError(fontSizeIssue, configErrEntries, i18n.T("Settings"), i18n.ErrText(p))
 	} else {
 		u.closeConfigError(fontSizeIssue)
 	}

@@ -1,0 +1,473 @@
+== keyboard titles
+
+Bereich
+Taste
+Befehl
+Herkunft
+
+== keyboard rows
+
+Baum | Bild ab | Cursor PAGEDOWN | Standard
+Baum | Bild auf | Cursor PAGEUP | Standard
+Baum | Eingabe | Tree OPEN | Standard
+Baum | Ende | Cursor END | Standard
+Baum | Entf | Tree DELETE | Standard
+Baum | Esc | Focus LIST | Standard
+Baum | F1 | About | Standard
+Baum | F2 | Tree RENAME | Standard
+Baum | F3 | Set VIEWER=toggle | Standard
+Baum | F5 | Tree REFRESH | Standard
+Baum | F8 | Set TREE=toggle | Standard
+Baum | Links | Cursor LEFT | Standard
+Baum | Oben | Cursor UP | Standard
+Baum | Pos1 | Cursor HOME | Standard
+Baum | Rechts | Cursor RIGHT | Standard
+Baum | Strg+, | Settings | Standard
+Baum | Strg+D | Favorite TOGGLE | Standard
+Baum | Strg+J | Jobs | Standard
+Baum | Strg+K | Keymap | Standard
+Baum | Strg+Umschalt+B | Toolbars | Standard
+Baum | Strg+Umschalt+E | Focus LIST | Standard
+Baum | Tab | Focus LIST | Standard
+Baum | Umschalt+Entf | Tree DELETE PERMANENT | Standard
+Baum | Umschalt+F10 | ContextMenu | Standard
+Baum | Umschalt+F3 | Set VIEWERMODE=cycle | Standard
+Baum | Unten | Cursor DOWN | Standard
+Liste |  | Go UP | Fehler: keine Taste
+Liste | ++Q | Go UP | Fehler: leere Zusatztaste
+Liste | Alt+Links | Go BACK | Standard
+Liste | Alt+Oben | Go UP | Standard
+Liste | Alt+Rechts | Go FORWARD | Standard
+Liste | Alt+Umschalt+Links | Tab MOVE=left | Standard
+Liste | Alt+Umschalt+Rechts | Tab MOVE=right | Standard
+Liste | Bild ab | Cursor PAGEDOWN | Standard
+Liste | Bild auf | Cursor PAGEUP | Standard
+Liste | Ctrl+ | Go UP | Fehler: keine Taste nach den Zusatztasten
+Liste | Ctrl+Alt | Go UP | Fehler: keine Taste nach Alt
+Liste | Ctrl+Ctrl+Q | Go UP | Fehler: Ctrl doppelt angegeben
+Liste | Ctrl+Foo | Go UP | Fehler: unbekannte Taste „Foo“
+Liste | Ctrl+J | Go UP | Fehler: dieselbe Taste wie „ctrl+j“
+Liste | ctrl+j | Go UP | Fehler: dieselbe Taste wie „Ctrl+J“
+Liste | Ctrl+Q | Foo | Fehler: unknown command "Foo" at 1
+Liste | Eingabe | Open | Standard
+Liste | Ende | Cursor END | Standard
+Liste | Entf | Delete | Standard
+Liste | Esc | Go UP | Fehler: in der Liste fest belegt (Filter, Größen, Panels, Auswahl)
+Liste | F1 | About | Standard
+Liste | F12 |  | entfernt
+Liste | F2 | Rename | Standard
+Liste | F3 | Set VIEWER=toggle | Standard
+Liste | F4 | Focus PATH | Standard
+Liste | F5 | Go REFRESH | Standard
+Liste | F8 | Set TREE=toggle | entfernt
+Liste | F9 | Set DUAL=toggle | Standard
+Liste | Hyper+Q | Go UP | Fehler: unbekannte Zusatztaste „Hyper“
+Liste | Links | Cursor LEFT | Standard
+Liste | Nowhere Click | Go UP | Fehler: unbekanntes Klickziel „Nowhere“ (ListEntry, ListBackground, TreeFolder, TreeBackground, Tab, TabBar, Back, Forward, Up, Refresh, Favorites, Lister)
+Liste | Oben | Cursor UP | Standard
+Liste | Pos1 | Cursor HOME | Standard
+Liste | Q | Go UP | Fehler: tippt Text (Filter, Sprung): braucht Strg oder Alt
+Liste | Rechts | Cursor RIGHT | Standard
+Liste | Rück | Go UP | Standard
+Liste | Strg+, | Settings | Standard
+Liste | Strg+A | Select ALL | Standard
+Liste | Strg+Alt+S | Sizes | Standard
+Liste | Strg+Bild ab | Cursor PAGEDOWN KEEPSEL | Standard
+Liste | Strg+Bild auf | Cursor PAGEUP KEEPSEL | Standard
+Liste | Strg+C | Clipboard COPY | Standard
+Liste | Strg+D | Favorite TOGGLE | Standard
+Liste | Strg+E | Set TREE=toggle | keymap.json
+Liste | Strg+Einfg | Clipboard COPY | Standard
+Liste | Strg+Ende | Cursor END KEEPSEL | Standard
+Liste | Strg+F | Search PANEL | Standard
+Liste | Strg+F9 | Set HORIZONTAL=toggle | Standard
+Liste | Strg+H | Set HIDDEN=toggle | Standard
+Liste | Strg+I | Select INVERT | Standard
+Liste | Strg+J | Jobs | Standard
+Liste | Strg+K | Keymap | Standard
+Liste | Strg+L | Focus PATH | Standard
+Liste | Strg+Leertaste | Select TOGGLE | Standard
+Liste | Strg+Links | Cursor LEFT KEEPSEL | Standard
+Liste | Strg+Minus | Select PROMPT DESELECT | Standard
+Liste | Strg+N | CreateFolder | Standard
+Liste | Strg+Oben | Cursor UP KEEPSEL | Standard
+Liste | Strg+Plus | Select PROMPT | Standard
+Liste | Strg+Pos1 | Cursor HOME KEEPSEL | Standard
+Liste | Strg+Rechts | Cursor RIGHT KEEPSEL | Standard
+Liste | Strg+T | Tab DUPLICATE | Standard
+Liste | Strg+Tab | Tab NEXT | Standard
+Liste | Strg+Umschalt+1 | Set VIEW=xlarge | Standard
+Liste | Strg+Umschalt+2 | Set VIEW=large | Standard
+Liste | Strg+Umschalt+3 | Set VIEW=medium | Standard
+Liste | Strg+Umschalt+4 | Set VIEW=power | Standard
+Liste | Strg+Umschalt+5 | Set VIEW=list | Standard
+Liste | Strg+Umschalt+6 | Set VIEW=details | Standard
+Liste | Strg+Umschalt+B | Toolbars | Standard
+Liste | Strg+Umschalt+Bild ab | Cursor PAGEDOWN EXTEND KEEPSEL | Standard
+Liste | Strg+Umschalt+Bild auf | Cursor PAGEUP EXTEND KEEPSEL | Standard
+Liste | Strg+Umschalt+E | Focus TREE | Standard
+Liste | Strg+Umschalt+Ende | Cursor END EXTEND KEEPSEL | Standard
+Liste | Strg+Umschalt+F | Filter PANEL | Standard
+Liste | Strg+Umschalt+H | Set SYSTEM=toggle | Standard
+Liste | Strg+Umschalt+Links | Cursor LEFT EXTEND KEEPSEL | Standard
+Liste | Strg+Umschalt+Oben | Cursor UP EXTEND KEEPSEL | Standard
+Liste | Strg+Umschalt+P | CommandLine | Standard
+Liste | Strg+Umschalt+Pos1 | Cursor HOME EXTEND KEEPSEL | Standard
+Liste | Strg+Umschalt+Q | Tab QUESTION | Standard
+Liste | Strg+Umschalt+Rechts | Cursor RIGHT EXTEND KEEPSEL | Standard
+Liste | Strg+Umschalt+S | Select SAMEASOTHER | Standard
+Liste | Strg+Umschalt+Tab | Tab PREV | Standard
+Liste | Strg+Umschalt+Unten | Cursor DOWN EXTEND KEEPSEL | Standard
+Liste | Strg+Umschalt+V | Clipboard PASTELINK | Standard
+Liste | Strg+Unten | Cursor DOWN KEEPSEL | Standard
+Liste | Strg+V | Clipboard PASTE | Standard
+Liste | Strg+W | Tab CLOSE | Standard
+Liste | Strg+X | Clipboard CUT | Standard
+Liste | Strg+Z | Undo | Standard
+Liste | Tab | Focus OTHER | Standard
+Liste | Tab MiddleClick | Go UP | Fehler: ein Mausklick: gehört in den Abschnitt mouse
+Liste | Tab Triple Click | Go UP | Fehler: unbekannter Klick „Triple Click“ (Click, Double click, Middle click, Right click, Button 4, Button 5)
+Liste | Umschalt+Bild ab | Cursor PAGEDOWN EXTEND | Standard
+Liste | Umschalt+Bild auf | Cursor PAGEUP EXTEND | Standard
+Liste | Umschalt+Einfg | Clipboard PASTE | Standard
+Liste | Umschalt+Ende | Cursor END EXTEND | Standard
+Liste | Umschalt+Entf | Delete PERMANENT | Standard
+Liste | Umschalt+F10 | ContextMenu | Standard
+Liste | Umschalt+F2 | Rename PANEL | Standard
+Liste | Umschalt+F3 | Set VIEWERMODE=cycle | Standard
+Liste | Umschalt+Links | Cursor LEFT EXTEND | Standard
+Liste | Umschalt+Oben | Cursor UP EXTEND | Standard
+Liste | Umschalt+Pos1 | Cursor HOME EXTEND | Standard
+Liste | Umschalt+Rechts | Cursor RIGHT EXTEND | Standard
+Liste | Umschalt+Unten | Cursor DOWN EXTEND | Standard
+Liste | Unten | Cursor DOWN | Standard
+Liste | Zurück | Go BACK | Standard
+Menüs | Alt+Oben | Toolbars UP | Standard
+Menüs | Alt+Unten | Toolbars DOWN | Standard
+Menüs | Ctrl+D | Go UP | Fehler: auf den Seiten „Toolbars“ und „Kontextmenü“ nur die Befehle Keymap, Toolbars und Settings
+Menüs | Einfg | Toolbars ADD | Standard
+Menüs | Eingabe | Toolbars EDIT | Standard
+Menüs | Entf | Toolbars REMOVE | Standard
+Menüs | F2 | Toolbars EDIT | Standard
+Menüs | Left | Toolbars EDIT | Fehler: auf der Seite fest belegt (Cursor, Filter)
+Menüs | Strg+, | Settings | Standard
+Menüs | Strg+K | Keymap | Standard
+Menüs | Strg+L | Toolbars COMMANDS | Standard
+Menüs | Strg+Umschalt+B | Toolbars | Standard
+Menüs | Umschalt+F10 | Toolbars MENU | Standard
+Tasten | Ctrl+D | Go UP | Fehler: auf der Seite „Tastatur“ nur die Befehle Keymap, Toolbars und Settings
+Tasten | Einfg | Keymap ADD | Standard
+Tasten | Eingabe | Keymap CHANGE | Standard
+Tasten | Entf | Keymap REMOVE | Standard
+Tasten | F2 | Keymap EDIT | Standard
+Tasten | Strg+, | Settings | Standard
+Tasten | Strg+R | Keymap RESET | Standard
+Tasten | Strg+Umschalt+B | Toolbars | Standard
+Tasten | Umschalt+F10 | Keymap MENU | Standard
+Tasten | Up | Keymap EDIT | Fehler: auf der Seite „Tastatur“ fest belegt (Cursor, Filter)
+
+== keyboard drawn
+
+Up
+Keymap EDIT
+Fehler: auf der Seite „Tastatur“ fest belegt (Cursor, Filter)
+Taste ändern
+Bearbeiten
+Hinzufügen
+Entfernen
+Zurücksetzen
+
+== keyboard menu
+
+Taste ändern | Eingabe
+Bearbeiten | F2
+Hinzufügen | Einfg
+Entfernen | Entf
+Zurücksetzen | Strg+R
+
+== keyboard free menu
+
+Hinzufügen | Einfg
+
+== keyboard areas
+
+Liste | 
+Baum | 
+Tasten | 
+Menüs | 
+
+== keyboard hint
+
+25 Einträge in keymap.json sind fehlerhaft (rot markiert); sie werden übersprungen.
+
+== keyboard status
+
+158 von 158 Tasten
+
+== change key
+
+Neue Taste für „Focus PATH“ drücken (Liste).
+Bisher: F4
+Esc bricht ab.
+
+== change key J
+
+Neue Taste für „Focus PATH“ drücken (Liste).
+Bisher: F4
+J tippt Text (Filter, Sprung): braucht Strg oder Alt.
+Esc bricht ab.
+
+== change key Win+J
+
+Neue Taste für „Focus PATH“ drücken (Liste).
+Bisher: F4
+die Windows-Taste lässt sich nicht belegen.
+Esc bricht ab.
+
+== change key Ctrl+C
+
+Strg+C führt „Clipboard COPY“ aus.
+Eingabe ersetzt es; oder eine andere Taste drücken.
+Esc bricht ab.
+
+== add key
+
+Taste drücken, die hinzukommt (Liste).
+Esc bricht ab.
+
+== key "=" ""
+
+keine Taste
+
+== key "Ctrl+Foo" ""
+
+unbekannte Taste „Foo“
+
+== key "Foo+J" ""
+
+unbekannte Zusatztaste „Foo“
+
+== key "Ctrl+Ctrl+J" ""
+
+Ctrl doppelt angegeben
+
+== key "Ctrl+" ""
+
+keine Taste nach den Zusatztasten
+
+== key "Ctrl+Alt" ""
+
+keine Taste nach Alt
+
+== key "J" ""
+
+tippt Text (Filter, Sprung): braucht Strg oder Alt
+
+== key "Esc" ""
+
+in der Liste fest belegt (Filter, Größen, Panels, Auswahl)
+
+== key "Ctrl+C" ""
+
+Strg+C führt „Clipboard COPY“ aus. Noch einmal Eingabe drücken ersetzt es.
+
+== key "Tab MiddleClick" ""
+
+ein Mausklick: gehört in den Abschnitt mouse
+
+== key "" "="
+
+kein Befehl
+
+== key "" "Foo"
+
+unknown command "Foo" at 1
+
+== key of the page "" "Go UP"
+
+auf der Seite „Tastatur“ nur die Befehle Keymap, Toolbars und Settings
+
+== key of the page "Up" ""
+
+auf der Seite „Tastatur“ fest belegt (Cursor, Filter)
+
+== key of the menus "" "Go UP"
+
+auf den Seiten „Toolbars“ und „Kontextmenü“ nur die Befehle Keymap, Toolbars und Settings
+
+== key of the menus "Left" ""
+
+auf der Seite fest belegt (Cursor, Filter)
+
+== mouse titles
+
+Bereich
+Klick
+Befehl
+Herkunft
+
+== mouse rows
+
+Aktualisieren ⟳ | Klick | Go REFRESH | Standard
+Baumhintergrund | Click | Go UP | Fehler: Klick auf Baumhintergrund lässt sich nicht belegen (möglich: Mittelklick, Rechtsklick, Maustaste 4, Maustaste 5)
+Baumhintergrund | Rechtsklick | ContextMenu | Standard
+Baumhintergrund | Umschalt+Rechtsklick | ContextMenu EXTENDED | Standard
+Baumordner | Doppelklick | Tree TOGGLE | Standard
+Baumordner | Klick | Tree OPEN | Standard
+Baumordner | Mittelklick | Tree OPEN NEWTAB BACKGROUND | Standard
+Baumordner | Rechtsklick | ContextMenu | Standard
+Baumordner | Umschalt+Rechtsklick | ContextMenu EXTENDED | Standard
+Favoriten ★ | Klick | Favorite MENU | Standard
+Favoriten ★ | Rechtsklick | Favorite TOGGLE | Standard
+Listeneintrag | Click | Go UP | Fehler: Klick auf Listeneintrag ist fest belegt (Auswahl)
+Listeneintrag | Doppelklick | Open | Standard
+Listeneintrag | Mittelklick | Open NEWTAB BACKGROUND | Standard
+Listeneintrag | Rechtsklick | ContextMenu | Standard
+Listeneintrag | Umschalt+Rechtsklick | ContextMenu EXTENDED | Standard
+Listenhintergrund | Rechtsklick | ContextMenu | Standard
+Listenhintergrund | Umschalt+Rechtsklick | ContextMenu EXTENDED | Standard
+Lister | Maustaste 4 | Go BACK | Standard
+Lister | Maustaste 5 | Go FORWARD | Standard
+Nowhere | Click | Go UP | Fehler: unbekanntes Klickziel „Nowhere“ (ListEntry, ListBackground, TreeFolder, TreeBackground, Tab, TabBar, Back, Forward, Up, Refresh, Favorites, Lister)
+Tab | Click | Go UP | Fehler: Klick auf Tab ist fest belegt (Auswählen, Ziehen)
+Tab | Mittelklick | Tab CLOSE | Standard
+Tab | Rechtsklick | ContextMenu TAB | Standard
+Tab | Strg+Mittelklick | Go UP | keymap.json
+Tab | Triple | Go UP | Fehler: unbekannter Klick „Triple“ (Click, Double click, Middle click, Right click, Button 4, Button 5)
+Tab-Leiste | Doppelklick | Tab NEW | Standard
+Tab-Leiste | Rechtsklick | ContextMenu TAB | Standard
+Übergeordnet ↑ | Ctrl+Up | Go UP | Fehler: unbekannter Klick „Up“ (Click, Double click, Middle click, Right click, Button 4, Button 5)
+Übergeordnet ↑ | Klick | Go UP | Standard
+Vorwärts → | Klick | Go FORWARD | Standard
+Vorwärts → | Rechtsklick | Go FORWARD MENU | Standard
+Zurück ← | Klick | Go BACK | Standard
+Zurück ← | Rechtsklick | Go BACK MENU | entfernt
+
+== mouse drawn
+
+Rechtsklick
+Go BACK MENU
+entfernt
+Klick ändern
+Bearbeiten
+Hinzufügen
+Entfernen
+Zurücksetzen
+
+== mouse menu
+
+Klick ändern | Eingabe
+Bearbeiten | F2
+Hinzufügen | Einfg
+Entfernen | Entf
+Zurücksetzen | Strg+R
+
+== mouse free menu
+
+Hinzufügen | Einfg
+
+== mouse areas
+
+Listeneintrag | 
+Listenhintergrund | 
+Baumordner | 
+Baumhintergrund | 
+Tab | 
+Tab-Leiste | 
+Zurück ← | 
+Vorwärts → | 
+Übergeordnet ↑ | 
+Aktualisieren ⟳ | 
+Favoriten ★ | 
+Lister | 
+
+== mouse hint
+
+25 Einträge in keymap.json sind fehlerhaft (rot markiert); sie werden übersprungen.
+
+== mouse status
+
+34 von 34 Klicks
+
+== change click
+
+Für „Tab CLOSE“ (Tab) in das Feld klicken.
+Bisher: Mittelklick
+Möglich: Doppelklick, Mittelklick, Rechtsklick, Maustaste 4, Maustaste 5; mit Strg, Alt, Umschalt.
+Esc bricht ab.
+
+== change click J
+
+Für „Tab CLOSE“ (Tab) in das Feld klicken.
+Bisher: Mittelklick
+Möglich: Doppelklick, Mittelklick, Rechtsklick, Maustaste 4, Maustaste 5; mit Strg, Alt, Umschalt.
+Tasten zählen hier nicht: in das Feld klicken.
+Esc bricht ab.
+
+== change click waits
+
+Für „Tab CLOSE“ (Tab) in das Feld klicken.
+Bisher: Mittelklick
+Möglich: Doppelklick, Mittelklick, Rechtsklick, Maustaste 4, Maustaste 5; mit Strg, Alt, Umschalt.
+Klick… für einen Doppelklick noch einmal klicken.
+Esc bricht ab.
+
+== change click Ctrl+Click
+
+Für „Tab CLOSE“ (Tab) in das Feld klicken.
+Bisher: Mittelklick
+Möglich: Doppelklick, Mittelklick, Rechtsklick, Maustaste 4, Maustaste 5; mit Strg, Alt, Umschalt.
+Strg+Klick auf Tab ist fest belegt (Auswählen, Ziehen).
+Esc bricht ab.
+
+== change click RightClick
+
+Rechtsklick auf Tab führt „ContextMenu TAB“ aus.
+Eingabe ersetzt es; oder noch einmal klicken.
+Esc bricht ab.
+
+== change click drawn
+
+Rechtsklick auf Tab führt „ContextMenu TAB“ aus.
+Eingabe ersetzt es; oder noch einmal klicken.
+Esc bricht ab.
+Hier klicken
+
+== add click
+
+In das Feld klicken, um einen Klick auf Tab hinzuzufügen.
+Möglich: Doppelklick, Mittelklick, Rechtsklick, Maustaste 4, Maustaste 5; mit Strg, Alt, Umschalt.
+Esc bricht ab.
+
+== add click Click
+
+In das Feld klicken, um einen Klick auf Tab hinzuzufügen.
+Möglich: Mittelklick, Rechtsklick, Maustaste 4, Maustaste 5; mit Strg, Alt, Umschalt.
+Klick auf Baumhintergrund lässt sich nicht belegen (möglich: Mittelklick, Rechtsklick, Maustaste 4, Maustaste 5).
+Esc bricht ab.
+
+== click "=" ""
+
+kein Klick
+
+== click "Triple click" ""
+
+unbekannter Klick „Triple click“ (Klick, Doppelklick, Mittelklick, Rechtsklick, Maustaste 4, Maustaste 5)
+
+== click "Foo+Right click" ""
+
+unbekannte Zusatztaste „Foo“
+
+== click "Click" ""
+
+Klick auf Tab ist fest belegt (Auswählen, Ziehen)
+
+== click "Right click" ""
+
+Rechtsklick auf Tab führt „ContextMenu TAB“ aus. Noch einmal Eingabe drücken ersetzt es.
+
+== comments, one error
+
+keymap.json enthält Kommentare oder überzählige Kommas; sie gehen verloren, wenn hier eine Taste geändert wird.
+1 Eintrag in keymap.json ist fehlerhaft (rot markiert); er wird übersprungen.
+

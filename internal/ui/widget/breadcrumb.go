@@ -14,12 +14,14 @@ import (
 	"gioui.org/text"
 	"gioui.org/widget"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/ui/theme"
 	"github.com/waringer/DuxNav/internal/ui/uiicons"
 	"github.com/waringer/DuxNav/internal/vfs"
 )
 
-// RootLabel is the label of the virtual root that lists all drives.
+// RootLabel is the label of the virtual root that lists all drives, shown
+// translated.
 const RootLabel = "This PC"
 
 // Breadcrumb shows a path as clickable segments. A click on the free area
@@ -210,7 +212,7 @@ func (b *Breadcrumb) segmentsOf(path string) []segment {
 
 // segments splits path into the virtual root, the volume and folders.
 func segments(path string) []segment {
-	segs := []segment{{RootLabel, ""}}
+	segs := []segment{{i18n.T(RootLabel), ""}}
 	if path == "" {
 		return segs
 	}
@@ -279,7 +281,7 @@ func (b *Breadcrumb) SeparatorX(i int) (int, bool) {
 func (b *Breadcrumb) StartEdit(path string) {
 	b.Editing = true
 	if path == "" {
-		path = RootLabel
+		path = i18n.T(RootLabel)
 	}
 	if b.EditPath != nil {
 		if e := b.EditPath(path); e != "" {
@@ -289,7 +291,7 @@ func (b *Breadcrumb) StartEdit(path string) {
 	if n := b.virtualName(path); n != "" {
 		path = n
 	}
-	b.field.Hint = "Path"
+	b.field.Hint = i18n.T("Path")
 	b.field.Start(path)
 }
 

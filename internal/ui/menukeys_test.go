@@ -17,7 +17,7 @@ func TestKeymapMenusSection(t *testing.T) {
 		"Ctrl+D": "Toolbars DUPLICATE", "F2": null, "Down": "Toolbars UP", "Ctrl+G": "Go UP",
 		"Ctrl+E": "Toolbars EDIT", "ctrl+e": "Toolbars ADD"}}`)
 	km, _, ps := loadKeymap()
-	msg := strings.Join(ps, "\n")
+	msg := problemsText(ps)
 	for _, want := range []string{
 		`menus "Down": fixed in the page`,
 		`menus "Ctrl+G": only Keymap, Toolbars and Settings commands in the pages Toolbars and Context menu`,
@@ -121,7 +121,7 @@ func TestToolbarsCommandCtxPage(t *testing.T) {
 	}
 	d.runLine("Toolbars ADD")
 	if !d.menuHas("Item") {
-		t.Fatalf("ADD opened no menu New (note %q)", u.ctxPanel.note)
+		t.Fatalf("ADD opened no menu New (note %q)", errStr(u.ctxPanel.note))
 	}
 	d.key(key.NameEscape, 0)
 	d.settleFocus()
@@ -133,7 +133,7 @@ func TestToolbarsCommandCtxPage(t *testing.T) {
 	d.settleFocus()
 	d.runLine("Toolbars EDIT")
 	if !u.ctxPanel.edit.on {
-		t.Fatalf("EDIT: not editing (note %q)", u.ctxPanel.note)
+		t.Fatalf("EDIT: not editing (note %q)", errStr(u.ctxPanel.note))
 	}
 	if !u.commandDisabled(x, "Toolbars EDIT") || !u.commandDisabled(x, "Toolbars ADD") {
 		t.Error("EDIT or ADD while editing")
@@ -161,13 +161,13 @@ func TestToolbarsCommandEditAdd(t *testing.T) {
 	d.toolCursorTo("Copy")
 	d.runLine("Toolbars ADD")
 	if !d.menuHas("Button") {
-		t.Fatalf("ADD opened no menu New (note %q)", u.toolPanel.note)
+		t.Fatalf("ADD opened no menu New (note %q)", errStr(u.toolPanel.note))
 	}
 	d.key(key.NameEscape, 0)
 	d.settleFocus()
 	d.runLine("Toolbars EDIT")
 	if !u.toolPanel.edit.on {
-		t.Fatalf("EDIT: not editing (note %q)", u.toolPanel.note)
+		t.Fatalf("EDIT: not editing (note %q)", errStr(u.toolPanel.note))
 	}
 }
 
@@ -217,16 +217,16 @@ func TestMenusKeysCtxPage(t *testing.T) {
 	const up = "Git[Log - Status] ? Half[A B] Conv -"
 	d.ctxToTable("Conv")
 	d.tabKey(true)
-	if !p.filterOn || p.note != "" {
-		t.Fatalf("filter focused %v, note %q", p.filterOn, p.note)
+	if !p.filterOn || errStr(p.note) != "" {
+		t.Fatalf("filter focused %v, note %q", p.filterOn, errStr(p.note))
 	}
 	d.key(key.NameDownArrow, key.ModAlt) // the last row
-	if got := ctxState(u); got != orig || p.note == "" {
-		t.Fatalf("Alt+Down on the last row: %s, note %q", got, p.note)
+	if got := ctxState(u); got != orig || errStr(p.note) == "" {
+		t.Fatalf("Alt+Down on the last row: %s, note %q", got, errStr(p.note))
 	}
 	d.key(key.NameUpArrow, key.ModAlt)
 	if got := ctxState(u); got != up || !p.filterOn {
-		t.Fatalf("Alt+Up from the filter: %s, filter focused %v, note %q", got, p.filterOn, p.note)
+		t.Fatalf("Alt+Up from the filter: %s, filter focused %v, note %q", got, p.filterOn, errStr(p.note))
 	}
 	d.key(key.NameDownArrow, key.ModAlt)
 	if got := ctxState(u); got != orig {
@@ -253,7 +253,7 @@ func TestMenusKeysCtxPage(t *testing.T) {
 	d.key("D", key.ModShortcut)
 	const dup = "Git[Log - Status] ? Half[A B] Conv Conv -"
 	if got := ctxState(u); got != dup {
-		t.Fatalf("Ctrl+D: %s (note %q)", got, p.note)
+		t.Fatalf("Ctrl+D: %s (note %q)", got, errStr(p.note))
 	}
 	d.key(key.NameDeleteForward, 0)
 	d.key(key.NameUpArrow, key.ModAlt)
@@ -302,6 +302,6 @@ func TestMenusKeysToolbarsPage(t *testing.T) {
 	}
 	d.key("E", key.ModShortcut)
 	if !p.edit.on {
-		t.Fatalf("Ctrl+E: not editing (note %q)", p.note)
+		t.Fatalf("Ctrl+E: not editing (note %q)", errStr(p.note))
 	}
 }

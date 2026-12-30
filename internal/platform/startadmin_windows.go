@@ -1,7 +1,6 @@
 package platform
 
 import (
-	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -9,6 +8,7 @@ import (
 
 	"golang.org/x/sys/windows"
 
+	"github.com/waringer/DuxNav/internal/i18n"
 	"github.com/waringer/DuxNav/internal/platform/winpath"
 )
 
@@ -22,13 +22,17 @@ type startOptions struct {
 }
 
 // ErrOtherProgram is returned by StartProgram if the file is not the one meant.
-var ErrOtherProgram = errors.New("another file has taken the place of the program since DuxNav asked, or a folder on the way is a link now; nothing was started")
+var ErrOtherProgram = i18n.Errorf("another file has taken the place of the program since DuxNav asked, or a folder on the way is a link now; nothing was started")
 
 // batchError says why a batch file is not for StartProgram.
 type batchError struct{}
 
 func (batchError) Error() string {
 	return `a batch file with % in its path cannot be started as administrator: Windows would replace it by the value of a variable`
+}
+
+func (batchError) ErrText() string {
+	return i18n.T("a batch file with % in its path cannot be started as administrator: Windows would replace it by the value of a variable")
 }
 
 // CheckBatch returns an error if path is a batch file that cmd would take for

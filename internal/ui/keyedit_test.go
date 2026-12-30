@@ -56,7 +56,7 @@ func TestKeyEntryOps(t *testing.T) {
 
 // cursorTo puts the cursor of the key panel on the row of key in area
 // with the source src.
-func (d *uiDriver) cursorTo(area, k, src string) {
+func (d *uiDriver) cursorTo(area, k string, src keySource) {
 	d.t.Helper()
 	p := &d.u.keyPanel
 	for i, j := range p.shown {
@@ -66,7 +66,7 @@ func (d *uiDriver) cursorTo(area, k, src string) {
 			return
 		}
 	}
-	d.t.Fatalf("no row %s %s (%s)", area, k, src)
+	d.t.Fatalf("no row %s %s (%d)", area, k, src)
 }
 
 // savedKeymap waits for keymap.json to be written and returns it.
@@ -610,7 +610,8 @@ func TestKeyPanelActionsEnabled(t *testing.T) {
 	d.settleFocus()
 	d.openPanel()
 	for _, c := range []struct {
-		key, src      string
+		key           string
+		src           keySource
 		remove, reset bool
 	}{
 		{"F8", keySrcDefault, true, false},
