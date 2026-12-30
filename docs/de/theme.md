@@ -2,7 +2,7 @@
 
 # Themes und Icons
 
-DuxNav bringt die Themes „Dark“ und „Light“ mit; „System“ folgt dem App-Modus von Windows. Das Theme wählt man auf der Seite „Appearance“ des [Panels „Settings“](settings.md#appearance) oder mit [`Settings appearance.theme`](settings.md#einstellungen-per-befehl). Eigene Themes ändern Farben und die Icons der Oberfläche.
+DuxNav bringt die Themes „Dunkel“ und „Hell“ mit; „System“ folgt dem App-Modus von Windows. Das Theme wählt man auf der Seite „Darstellung“ des [Panels „Einstellungen“](settings.md#darstellung) oder mit [`Settings appearance.theme`](settings.md#einstellungen-per-befehl). Eigene Themes ändern Farben und die Icons der Oberfläche.
 
 ## Theme-Dateien
 
@@ -14,7 +14,7 @@ Eine Theme-Datei nennt nur die Farben, die von ihrer Basis abweichen, und die [I
 {
   "$schema": "../../schemas/theme.schema.json",
   "version": 1,
-  "name": "Mine",        // Name auf der Seite "Appearance"; fehlt er, der Ordnername
+  "name": "Mine",        // Name auf der Seite "Darstellung"; fehlt er, der Ordnername
   "base": "light",       // "dark" (Standard) oder "light"
   "colors": {
     "fgDir": "#c00000",
@@ -27,7 +27,7 @@ Eine Theme-Datei nennt nur die Farben, die von ihrer Basis abweichen, und die [I
 }
 ```
 
-- **Farben** sind `#rrggbb` oder `#rrggbbaa` (mit Deckkraft). Das Schema `schemas/theme.schema.json` nennt alle Tokens mit dem Wert von Dark als Beispiel.
+- **Farben** sind `#rrggbb` oder `#rrggbbaa` (mit Deckkraft). Das Schema `schemas/theme.schema.json` nennt alle Tokens mit dem Wert von „Dunkel“ als Beispiel.
 - **Änderungen wirken sofort:** Neue, gelöschte oder umbenannte Theme-Ordner erscheinen gleich in der Auswahl, und Änderungen am gewählten Theme zeigen sich sofort in Haupt- und Job-Fenstern.
 - **Fehler:** Unbekannte Tokens und Felder und Werte, die keine Farbe sind, werden ausgelassen (dort gilt die Farbe der Basis), und ein Dialog nennt sie. Ist die Datei kein gültiges JSON, fehlt sie oder ist `base` unbekannt, bleiben die Farben, wie sie sind, und ein Dialog nennt den Grund. Per Dialog melden sich nur Fehler des gewählten Themes; die anderen stehen im Log und erscheinen, sobald man das Theme wählt.
 

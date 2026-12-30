@@ -2,6 +2,8 @@ English | [Deutsch](../de/index.md)
 
 # DuxNav documentation
 
+The interface of DuxNav is available in English and German, see [Language](language.md). This documentation names menus, panels, buttons and keys as the English interface does, the [German one](../de/index.md) as the German interface does. Commands and the contents of configuration files are the same in every language.
+
 ## Using DuxNav
 
 - [Getting started](getting-started.md): first start, sessions, one instance, portable mode
@@ -14,6 +16,7 @@ English | [Deutsch](../de/index.md)
 - [Custom keys and clicks](keymap.md): the Keyboard and Mouse pages, `keymap.json`
 - [Viewer](viewer.md): images, text and hex next to the lists, modes, place
 - [Settings](settings.md): the Settings panel, all settings, the command `Settings`
+- [Language](language.md): choosing the language of the interface, your own translations
 - [Themes and icons](theme.md): colors and interface icons, `theme.json`
 - [Toolbars](toolbars.md): default toolbars, arranging, the Toolbars page, `toolbars.json`
 - [Context menu](contextmenu.md): your own context menu entries, `contextmenu.json`

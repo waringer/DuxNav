@@ -26,6 +26,7 @@ DuxNav makes a backup only on a click or command and before every restore, not r
 | `settings.json`, `keymap.json`, `toolbars.json`, `contextmenu.json`, `presets.json`, `rename-presets.json`, `filters.json`, `favorites.json`, `tabgroups.json` | Unchanged, with comments, even if DuxNav cannot read them. Files that do not exist are missing in the backup too |
 | `session.json` | Windows, tabs and folder tree as they are at the time of the backup |
 | `themes/<name>/` | `theme.json` and the SVG files of [your own themes](theme.md#theme-files), without other files and without links |
+| `lang/<language>.po` | [Your own translations](language.md#your-own-translations), without the template `duxnav.pot` |
 | `backup.json` | DuxNav version, platform and time |
 
 - **Not included:** logs, goroutine dumps, JSON schemas, the thumbnail cache, `.bak` and `.bad` files and earlier backups. Of icons from files outside the configuration folder, only the path is included.
@@ -69,6 +70,7 @@ If a downloaded new version is waiting for the next start, this restart installs
 | Favorites | Alt+V | `favorites` | `favorites.json` |
 | Tab groups | Alt+G | `tabgroups` | `tabgroups.json` |
 | Own themes | Alt+H | `themes` | everything in `themes` |
+| Language files | Alt+L | `languages` | the `.po` files in `lang` |
 | Tabs and window layout | Alt+T | `session` | `session.json` |
 
 - The dialog shows only what the backup contains. What is not chosen stays as it is.
@@ -76,6 +78,7 @@ If a downloaded new version is waiting for the next start, this restart installs
 - In a small window the dialog scrolls, with the mouse wheel or ↑ ↓ PgUp PgDn.
 - **Preselecting:** `Backup RESTORE ONLY=keymap,toolbars` switches on only these checkboxes; DuxNav still asks. The command refuses an unknown name, and a backup that contains none of the named parts.
 - Parts can refer to each other: the settings name the theme, a toolbar button perhaps a preset or a filter. DuxNav does not check whether what they name is there.
+- The letters with Alt are the same in every language.
 
 ### Notes
 
@@ -90,5 +93,5 @@ What the dialog mentions if need be; notes about the content of a part disappear
 | Not known to this version, left out | DuxNav does not restore these files |
 | Folder in its settings that is not found here | The folder for thumbnails or backups named in the backup is missing on this computer. The setting is restored anyway |
 
-- **Your own themes** from the backup are added or replace files of the same name. Nothing in `themes` is deleted.
+- **Your own themes** from the backup are added or replace files of the same name. Nothing in `themes` is deleted. The same goes for language files in `lang`. Versions up to `Alpha-2026-12-28.02` do not know language files and leave them out.
 - **[Replacing the Explorer](explorer.md) and “Start with Windows”** are stored in Windows, not in the backup, and stay unchanged.

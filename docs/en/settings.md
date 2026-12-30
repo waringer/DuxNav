@@ -16,7 +16,7 @@ Settings live in `settings.json` in the [configuration folder](configuration.md)
 
 ### Search
 
-The field “Search:” above the page list searches all pages: page names, setting names, explanations and options, ignoring case. “swed” finds “Sort names by language”, “tree” all settings of the “Tree” page.
+The field “Search:” above the page list searches all pages: page names, setting names, explanations and options, ignoring case. In another language it finds both the text shown and the English one. “swed” finds “Sort names by language”, “tree” all settings of the “Tree” page.
 
 - While there is text in the field, the right side shows all matches grouped by page; they work as on their page. “No settings match.” means nothing was found.
 - For “Keyboard”, “Mouse”, “Toolbars”, “Context menu” and “Favorites” a button such as “Show 7 keys” appears; it opens that page with the search text as its filter.
@@ -119,10 +119,13 @@ The section “Viewer” below “Thumbnails” on the page “Lister”. What t
 
 | Setting | Options | `settings.json` |
 |---|---|---|
+| Language | **System language** / English / Deutsch, then the languages of your own files: the language of the interface. System language is the first Windows display language that DuxNav knows, otherwise English. See [Language](language.md) | `appearance.language`: `"en"`, `"de"`, the language tag of your own file such as `"fr"`, or missing (system language) |
 | Theme | **System** / Dark / Light, then your own themes. System follows the Windows app mode, also when it changes | `appearance.theme`: `"system"`, `"dark"`, `"light"` or the folder name of your own theme (see [Themes and icons](theme.md)) |
 | Font size | 10 to 24 pt, **13**: text in the main and job windows. Row and bar heights grow with it, icons do not | `appearance.fontSize`: a whole number from 8 to 32 |
 | Font | **System default** (Segoe UI) / Go (built-in) / any installed font. Characters missing from the font come from other fonts. Newly installed fonts appear after a restart | `appearance.font`: the name of a font family such as `"Consolas"`, or missing |
 | Toolbar icon size | **Small** (16 px) / Large (24 px) | `appearance.toolbarIcons`: `"small"` / `"large"` |
+
+**Own translations** (not a setting): the button “Show folder” opens the folder `lang` for [your own language files](language.md#your-own-translations) in a new tab.
 
 ## Diagnostics
 
@@ -184,6 +187,7 @@ Settings appearance.theme=light
 Settings appearance.theme=dark,light
 Settings appearance.fontSize=next
 Settings appearance.fontSize=16 tree.showHidden=toggle
+Settings appearance.language=de
 Settings viewer.position=cycle
 ```
 
@@ -193,7 +197,7 @@ Until version `Alpha-2026-12-13.02` this command was called `Setting`. In your o
 - **Values:**
   - **Switches** (`lister.adminCopies`, `tree.follow`, `tree.showHidden`, `tree.showSystem`, `diagnostics.pprof`, `update.check`, `jobs.keepHardLinks`, `thumbnails.show`, `viewer.wrap`, `shell.replaceExplorer`, `system.autostart`, `system.startMinimized`): `toggle`, `on` or `off`. For `shell.replaceExplorer` and `system.autostart`, `on` and `off` always act: `on` registers the running program, also in place of another copy of DuxNav, and `off` also removes the rest of a partial entry.
   - **Yes/no as two options** (`lister.fullRowSelect`, `lister.confirmRecycle`, `lister.confirmNoBin`, `lister.relativeDates`, `lister.markBlanks`, `lister.markExtBlanks`, `tabs.showDrive`, `tabs.filterBanner`, `tabs.confirmCloseLocked`): `true` or `false` as in the file, and like a switch `toggle`, `on` (`true`) or `off` (`false`).
-  - **Choices:** a value as `settings.json` writes it, for example `light`, `jump`, `start`, your theme's folder or a font name (`appearance.font=` for the system font). Numbers as far as the file allows them; `lister.slowClick=nolimit` means no time limit. `thumbnails.cacheDir=` and `backup.dir=` are the default folder; a path with a comma works only in the panel.
+  - **Choices:** a value as `settings.json` writes it, for example `light`, `jump`, `start`, your theme's folder or a font name (`appearance.font=` for the system font, `appearance.language=` for the system language). Numbers as far as the file allows them; `lister.slowClick=nolimit` means no time limit. `thumbnails.cacheDir=` and `backup.dir=` are the default folder; a path with a comma works only in the panel.
   - **A list** `a,b,c`: if the current value is in it, the next one is chosen, after the last one the first again; otherwise the first.
   - **`next`, `prev`:** the next or previous option of the panel; they stop at the end.
   - **`cycle`:** the next option like `next`, but after the last one the first again; if the current value is none of the options, the first. Never greyed out.

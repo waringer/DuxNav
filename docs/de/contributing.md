@@ -6,7 +6,7 @@ Danke für die Hilfe. DuxNav ist in der Alpha-Phase und wird von einer Person ge
 
 ## Fehler melden
 
-Ein Issue auf GitHub öffnen. [Fehler melden](troubleshooting.md#fehler-melden) nennt, was hilft: die Version aus dem Dialog „About DuxNav“ (F1), die Schritte und, wenn DuxNav hängt, das Log oder einen Goroutine-Dump.
+Ein Issue auf GitHub öffnen. [Fehler melden](troubleshooting.md#fehler-melden) nennt, was hilft: die Version aus dem Dialog „Über DuxNav“ (F1), die Schritte und, wenn DuxNav hängt, das Log oder einen Goroutine-Dump.
 
 Sicherheitsprobleme gehören nicht in ein öffentliches Issue: siehe die [Sicherheitsrichtlinie](../../SECURITY.md) (Englisch).
 
@@ -32,7 +32,8 @@ Vor einer neuen Funktion oder einer größeren Änderung bitte erst ein Issue ö
 - **Keine nativen OS-Dialoge, keine modalen Ketten, keine Sackgassen.** Panels wirken sofort; Meldungen erscheinen an Ort und Stelle.
 - **Fehler als Dialog, nie in der Statusleiste.** Eingaben (Umbenennen, neuer Ordner) werden vorab geprüft; ein Fehler erscheint als Hinweis an der Eingabe, die offen bleibt.
 - **Ein Tab ändert seine Einstellungen nie von selbst.** Nur der Nutzer, ein Befehl oder ein Preset ändert sie.
-- Code, Kommentare, Bezeichner und alle Texte der Oberfläche sind englisch.
+- Code, Kommentare und Bezeichner sind englisch.
+- **Texte der Oberfläche** stehen im Code auf Englisch und laufen über `internal/i18n` (`T`, `Tf`, `N`, `C`; Fehler, die der Nutzer sehen kann: `i18n.Errorf`). Neue Texte brauchen ihre deutsche Übersetzung in `internal/i18n/lang/de.po`, siehe [Übersetzungen](dev/building.md#übersetzungen).
 - Go-Dateien haben LF als Zeilenende und sind mit `gofmt` formatiert.
 - Plattformcode gehört hinter Build-Tags; Pakete ohne Oberfläche müssen für Linux bauen.
 - Dateien, die über etwa 1000 Zeilen wachsen, nach Zuständigkeit aufteilen; zusammengehörigen Zustand in eingebettete Structs legen.
@@ -43,7 +44,7 @@ Die Doku gibt es auf Englisch und Deutsch, in `docs/en/` und `docs/de/` mit dens
 
 - Beide Sprachen im selben Pull Request ändern. Wer kein Deutsch schreibt, sagt es im Pull Request, dann wird der deutsche Text ergänzt.
 - Die erste Zeile jeder Seite verweist auf das Gegenstück in der anderen Sprache. Abgesehen davon verlinkt jede Sprache nur in sich.
-- Texte der Oberfläche bleiben in beiden Sprachen englisch, in Anführungszeichen: “Settings”, „Settings“.
+- Texte der Oberfläche stehen in Anführungszeichen und so, wie die Oberfläche sie in der Sprache der Seite zeigt: “Settings” auf englischen Seiten, „Einstellungen“ auf deutschen, wörtlich aus `internal/i18n/lang/de.po`. Dasselbe gilt für Tasten: Ctrl+Shift+P, Strg+Umschalt+P. Befehle und der Inhalt von Dateien bleiben englisch.
 - Die Nutzerseiten beschreiben nur das heutige Verhalten: kein Verlauf, kein „seit Version …“. Änderungen über die Zeit gehören in den Changelog.
 - Links auf Abschnitte anderer Seiten nennen die Datei: `keymap.md#…`. Wer einen Abschnitt verschiebt, lässt seine Überschrift gleich, damit der Anker bleibt.
 - Markdown-Dateien haben CRLF als Zeilenende.

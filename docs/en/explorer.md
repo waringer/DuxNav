@@ -17,7 +17,7 @@ DuxNav can take the place of Windows Explorer for your user account: folders and
 
 - **Folders and drives:** a double click on a folder on the desktop or a drive in “This PC”, “Open” in Explorer's context menu, and programs that ask Windows to open a folder. The folder opens as a new tab in the active lister, and the window comes to the front. If a tab of the active lister already shows the folder, that tab is selected instead. If DuxNav is not running, it starts with your last session and the folder.
 - **Win+E** brings the DuxNav window to the front without opening a tab. If DuxNav is not running, it starts with your last session.
-- The Windows context menu of a folder then shows “Open in DuxNav” in bold. In DuxNav itself this entry opens the folder in a new tab.
+- The Windows context menu of a folder then shows “Open in DuxNav” in bold. It follows the [language](language.md) of the interface. In DuxNav itself this entry opens the folder in a new tab.
 
 ## What stays with Explorer
 

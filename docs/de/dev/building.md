@@ -46,7 +46,7 @@ Unter Linux braucht Gio cgo und die Entwicklerpakete für Wayland, X11, xkbcommo
 go build -o duxnav ./cmd/duxnav
 ```
 
-Das Programm startet, aber vieles ist unter Linux noch nicht umgesetzt: unter anderem Papierkorb, Zwischenablage, Shell-Kontextmenü, „Retry as admin“ und Drag & Drop mit anderen Programmen. Von Windows aus mit `GOOS=linux` zu bauen, geht für `cmd/duxnav` und `internal/ui` nicht, weil cgo dort aus ist (siehe [Prüfungen vor einem Pull Request](#prüfungen-vor-einem-pull-request)).
+Das Programm startet, aber vieles ist unter Linux noch nicht umgesetzt: unter anderem Papierkorb, Zwischenablage, Shell-Kontextmenü, „Als Admin wiederholen“ und Drag & Drop mit anderen Programmen. Von Windows aus mit `GOOS=linux` zu bauen, geht für `cmd/duxnav` und `internal/ui` nicht, weil cgo dort aus ist (siehe [Prüfungen vor einem Pull Request](#prüfungen-vor-einem-pull-request)).
 
 Ohne `-H windowsgui` öffnet Windows neben DuxNav ein zusätzliches, leeres Konsolenfenster. Beim Debuggen kann das nützlich sein, weil Panics dann sofort dort erscheinen; in `duxnav.log` landen sie so oder so.
 
@@ -68,7 +68,7 @@ Je Konfigurationsordner läuft nur ein DuxNav. Läuft schon eines, übergibt ein
 
 ### Die Version
 
-Die Version im Dialog „About DuxNav“ (F1) kommt aus den Build-Informationen, die `go build` aus Git übernimmt:
+Die Version im Dialog „Über DuxNav“ (F1) kommt aus den Build-Informationen, die `go build` aus Git übernimmt:
 - `dev` mit dem Commit und seiner Zeit;
 - bei nicht committeten Änderungen zusätzlich `modified`;
 - ein Build aus einem Ordner ohne Git zeigt nur `dev`.
@@ -102,6 +102,22 @@ go run ./cmd/genicon -sysoonly
 ```
 
 `-sysoonly` schreibt nur die Ressourcen, nicht die ICO- und PNG-Dateien. Die Dateiversion entsteht aus dem Tag (`Alpha-2026-12-09.01` → `2026.12.9.1`); Alpha und Beta sind als Vorabversion markiert.
+
+## Übersetzungen
+
+`cmd/genpo` findet die Texte der Oberfläche im Code und hält `internal/i18n/lang/de.po` aktuell. Nach neuen oder geänderten Texten übernimmt sie:
+
+```powershell
+go run ./cmd/genpo -update
+```
+
+Dann die neuen Einträge in `de.po` übersetzen und prüfen:
+
+```powershell
+go run ./cmd/genpo -check
+```
+
+`-check` meldet Texte, die nicht über `internal/i18n` laufen, unpassende Platzhalter und fehlende Übersetzungen; der Test `TestRepo` in `cmd/genpo` tut dasselbe. Ein Text, der bewusst fest bleibt, bekommt in seiner Zeile oder über der Anweisung einen Kommentar `//i18n:skip <Grund>`. `-why "<Text>"` zeigt, auf welchem Weg ein fester Text angezeigt wird, `-report` listet alle festen Texte.
 
 ## Tests
 
@@ -167,9 +183,9 @@ Ein Job-Fenster mit einem pausierten Beispiel-Job:
 $env:DUXNAV_SHOT_JOBS = 'jobs.png'; go test -run TestJobWindowScreenshot ./internal/ui
 ```
 
-`DUXNAV_SHOT_JOBS_QUEUE=1` zeigt den Tab „Queue“, `DUXNAV_SHOT_JOBS_RUNNING=1` einen laufenden Job mit Graph, `DUXNAV_SHOT_JOBS_ERRORS=1` die Fehlerliste eines fertigen Jobs und `DUXNAV_SHOT_JOBS_CONFLICT=1` eine Konfliktfrage im Job-Fenster.
+`DUXNAV_SHOT_JOBS_QUEUE=1` zeigt den Tab „Warteschlange“, `DUXNAV_SHOT_JOBS_RUNNING=1` einen laufenden Job mit Graph, `DUXNAV_SHOT_JOBS_ERRORS=1` die Fehlerliste eines fertigen Jobs und `DUXNAV_SHOT_JOBS_CONFLICT=1` eine Konfliktfrage im Job-Fenster.
 
-Die Seite „Backup“ und den Dialog „Restore settings“, je in mehreren PNG-Dateien, deren Namen mit dem Wert beginnen:
+Die Seite „Backup“ und den Dialog „Einstellungen wiederherstellen“, je in mehreren PNG-Dateien, deren Namen mit dem Wert beginnen:
 
 ```powershell
 $env:DUXNAV_BACKUP_SHOT = 'C:\Temp\backup-'; go test -run 'TestBackupListShot|TestRestoreShot' ./internal/ui

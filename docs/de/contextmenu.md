@@ -2,7 +2,9 @@
 
 # Kontextmenü
 
-Die Kontextmenüs von DuxNav lassen sich um eigene Einträge ergänzen, z. B. „Convert to PNG“ für Bilder oder „Open in VS Code“ für Quelltexte. Man verwaltet sie auf der Seite „Context menu“ des [Panels „Settings“](settings.md#panel-settings) oder in `contextmenu.json`.
+Die Kontextmenüs von DuxNav lassen sich um eigene Einträge ergänzen, z. B. „Convert to PNG“ für Bilder oder „Open in VS Code“ für Quelltexte. Man verwaltet sie auf der Seite „Kontextmenü“ des [Panels „Einstellungen“](settings.md#panel-einstellungen) oder in `contextmenu.json`.
+
+Eigene Einträge erscheinen in jeder [Sprache](language.md) so, wie sie in der Datei stehen. Ausgenommen sind Einträge mit Text und Befehl eines Eintrags der Standard-Toolbars: Die zeigt DuxNav übersetzt.
 
 ## Wo eigene Einträge erscheinen
 
@@ -10,29 +12,29 @@ Eigene Einträge stehen nach einem Trenner unter den Einträgen von DuxNav und v
 
 | Menü | Gezeigte Einträge | Der Befehl wirkt auf |
 |---|---|---|
-| Eintrag der Liste (Rechtsklick, Shift+F10) | Einträge, die auf jeden ausgewählten Eintrag passen, ohne Auswahl auf den angeklickten | Die ausgewählten Einträge |
+| Eintrag der Liste (Rechtsklick, Umschalt+F10) | Einträge, die auf jeden ausgewählten Eintrag passen, ohne Auswahl auf den angeklickten | Die ausgewählten Einträge |
 | Freie Fläche der Liste | Einträge für Ordner | Den aktuellen Ordner |
 | Knoten im Ordnerbaum | Einträge für Ordner, bei echten Ordnern, Laufwerken, Freigaben und Favoriten | Den Knoten |
-| Teil der Pfadleiste | Einträge für Ordner, außer bei „This PC“ und Servern | Den Teil |
+| Teil der Pfadleiste | Einträge für Ordner, außer bei „Dieser PC“ und Servern | Den Teil |
 | Treffer in Suchergebnissen | Wie bei Einträgen der Liste; Muster prüfen den Namen | Die Treffer |
 
 Der Papierkorb zeigt keine eigenen Einträge. Ein Eintrag ist grau, wenn sein Befehl dort nichts zu tun hätte. Ein Eintrag mit genau einer Befehlszeile, die schon zutrifft, zeigt wie in den Toolbars einen Haken, siehe [Haken und gedrückte Buttons](toolbars.md#haken-und-gedrückte-buttons).
 
 Auf der freien Fläche ist `{file}` der aktuelle Ordner, `{name}` sein Name und `{dir}` sein Elternordner. In Baum und Pfadleiste ist `{file}` der Knoten bzw. Teil; die Auswahl im Lister zählt nicht. Siehe [Platzhalter](commands.md#platzhalter).
 
-Der Knoten „This PC“ im Baum, der Teil „This PC“ der Pfadleiste und die freie Fläche der This-PC-Ansicht zeigen außerdem die Einträge von Windows für „This PC“, etwa „Manage“, „Map network drive…“ und „Properties“.
+Der Knoten „Dieser PC“ im Baum, der Teil „Dieser PC“ der Pfadleiste und die freie Fläche der Ansicht „Dieser PC“ zeigen außerdem die Einträge von Windows für „Dieser PC“, etwa „Verwalten“, „Netzlaufwerk verbinden…“ und „Eigenschaften“.
 
-## Seite „Context menu“
+## Seite „Kontextmenü“
 
-`Settings PAGE=contextmenu` oder ein Klick auf „Context menu“ in der Seitenliste öffnet die Seite. Sie funktioniert wie die [Seite „Toolbars“](toolbars.md#seite-toolbars): dieselbe Tabelle, dieselben Tasten, dasselbe Bearbeiten und Ziehen und dieselbe [Befehlsliste](toolbars.md#befehlsliste).
+`Settings PAGE=contextmenu` oder ein Klick auf „Kontextmenü“ in der Seitenliste öffnet die Seite. Sie funktioniert wie die [Seite „Toolbars“](toolbars.md#seite-toolbars): dieselbe Tabelle, dieselben Tasten, dasselbe Bearbeiten und Ziehen und dieselbe [Befehlsliste](toolbars.md#befehlsliste).
 
-- Die **Tabelle** zeigt die Einträge in der Reihenfolge der Datei, Einträge von Untermenüs eingerückt darunter. Spalten: Name, Kind, For, Command, Icon. Einträge mit Untermenü lassen sich [einklappen](toolbars.md#einklappen); beim Öffnen des Panels sind sie zugeklappt.
-- **For** sagt, wofür ein Eintrag der obersten Ebene erscheint: „Files“ (alle Dateien), Muster wie „*.jpg *.webp“, mit „, folders“ auch für Ordner, „Folders“ (nur Ordner) oder „Nothing“.
-- **Felder** beim Bearbeiten: Text, Icon, Tip und Command; ein Untermenü hat Text und Icon. Einträge der obersten Ebene haben dazu ihren Filter:
-  - **Files** (Schalter): den Eintrag für Dateien zeigen.
-  - **Patterns:** Namensmuster durch Leerzeichen getrennt, z. B. `*.jpg *.png`; leer heißt jede Datei. Muster mit Leerzeichen stehen in Anführungszeichen.
-  - **Folders** (Schalter): den Eintrag auch für Ordner und Laufwerke zeigen.
-- **Neue Einträge** (Einfg): Item, Submenu oder Separator. Neue Einträge der obersten Ebene gelten für jede Datei.
+- Die **Tabelle** zeigt die Einträge in der Reihenfolge der Datei, Einträge von Untermenüs eingerückt darunter. Spalten: Name, Art, Für, Befehl, Icon. Einträge mit Untermenü lassen sich [einklappen](toolbars.md#einklappen); beim Öffnen des Panels sind sie zugeklappt.
+- **Für** sagt, wofür ein Eintrag der obersten Ebene erscheint: „Dateien“ (alle Dateien), Muster wie „*.jpg *.webp“, mit „, Ordner“ auch für Ordner, „Ordner“ (nur Ordner) oder „Nichts“.
+- **Felder** beim Bearbeiten: Text, Icon, Tooltip und Befehl; ein Untermenü hat Text und Icon. Einträge der obersten Ebene haben dazu ihren Filter:
+  - **Dateien** (Schalter): den Eintrag für Dateien zeigen.
+  - **Muster:** Namensmuster durch Leerzeichen getrennt, z. B. `*.jpg *.png`; leer heißt jede Datei. Muster mit Leerzeichen stehen in Anführungszeichen.
+  - **Ordner** (Schalter): den Eintrag auch für Ordner und Laufwerke zeigen.
+- **Neue Einträge** (Einfg): Eintrag, Untermenü oder Trennlinie. Neue Einträge der obersten Ebene gelten für jede Datei.
 - **Eine Datei oder einen Ordner ablegen** auf der Tabelle legt einen Eintrag dafür an: Ein Programm (`.exe`, `.com`, `.bat`, `.cmd`) wird `Run PATH=… {selpaths}` und startet mit den Einträgen, für die das Menü geöffnet wurde; eine andere Datei wird `Open PATH=…`, ein Ordner `Go PATH=…`.
 - Kommt ein Eintrag der obersten Ebene in ein Untermenü, fällt sein Filter weg; die Statuszeile sagt das.
 
@@ -62,4 +64,4 @@ Die Einträge stehen in `contextmenu.json` im [Konfigurationsordner](configurati
   - **`folders`:** `true` zeigt den Eintrag auch für Ordner und Laufwerke; Standard `false`.
 - Die Zeile `"$schema"` trägt man selbst ein, bis die Seite die Datei zum ersten Mal schreibt; Editoren wie VS Code schlagen dann Felder, Befehle und Icons vor.
 
-**Fehler** nennt beim Start der Dialog „Configuration“, nach einer Änderung ein Dialog „Context menu“, z. B. `entry 2 (Convert): match: "re:(": invalid regular expression …`. Fehlerhafte Einträge fallen weg, die übrigen gelten. Ist die Datei nicht lesbar, gibt es beim Start keine eigenen Einträge (nach einer Änderung bleiben die bisherigen), und Bearbeiten auf der Seite ist aus.
+**Fehler** nennt beim Start der Dialog „Konfiguration“, nach einer Änderung ein Dialog „Kontextmenü“, z. B. `entry 2 (Convert): match: "re:(": invalid regular expression …`. Fehlerhafte Einträge fallen weg, die übrigen gelten. Ist die Datei nicht lesbar, gibt es beim Start keine eigenen Einträge (nach einer Änderung bleiben die bisherigen), und Bearbeiten auf der Seite ist aus.

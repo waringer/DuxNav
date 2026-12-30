@@ -4,6 +4,8 @@ English | [Deutsch](../de/contextmenu.md)
 
 You can add your own entries to the context menus of DuxNav, for example “Convert to PNG” for images or “Open in VS Code” for source files. You manage them on the page “Context menu” of the [Settings panel](settings.md#the-settings-panel) or in `contextmenu.json`.
 
+Your own entries look the same in every [language](language.md), as they are written in the file. The exception is an entry with the text and command of an entry of the default toolbars: DuxNav shows it translated.
+
 ## Where your entries appear
 
 Your entries appear after a separator below DuxNav's own entries and before the entries of Windows, in these menus:

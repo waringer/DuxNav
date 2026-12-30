@@ -29,11 +29,13 @@ Weil die Prüfung je Konfigurationsordner gilt, läuft eine [portable Kopie](#po
 
 | Taste | Öffnet |
 |---|---|
-| Strg+Shift+P | Die [Befehlszeile](commands.md#befehlszeile): einen Befehl wie `Go C:\Users` oder `Select *.txt` tippen |
-| Strg+, | Das Panel „[Settings](settings.md)“, auch mit Tasten, Maus, Toolbars, Kontextmenü und Favoriten |
-| F1 | Den Dialog „About DuxNav“ mit der Version |
+| Strg+Umschalt+P | Die [Befehlszeile](commands.md#befehlszeile): einen Befehl wie `Go C:\Users` oder `Select *.txt` tippen |
+| Strg+, | Das Panel „[Einstellungen](settings.md)“, auch mit Tasten, Maus, Toolbars, Kontextmenü und Favoriten |
+| F1 | Den Dialog „Über DuxNav“ mit der Version |
 
-Die Bedienung folgt dem Explorer und Directory Opus: Doppelklick oder Enter öffnet, Rücktaste oder Alt+↑ geht eine Ebene hoch, Alt+← und Alt+→ gehen zurück und vor, F5 lädt neu, Strg+T öffnet eine Kopie des aktuellen Tabs.
+Die Oberfläche hat die Sprache von Windows, wenn DuxNav sie kennt, sonst Englisch. Umstellen lässt sie sich im Panel „Einstellungen“ auf der Seite „Darstellung“, siehe [Sprache](language.md).
+
+Die Bedienung folgt dem Explorer und Directory Opus: Doppelklick oder Eingabe öffnet, Rücktaste oder Alt+↑ geht eine Ebene hoch, Alt+← und Alt+→ gehen zurück und vor, F5 lädt neu, Strg+T öffnet eine Kopie des aktuellen Tabs.
 
 ## Portable-Modus
 
@@ -43,7 +45,7 @@ Die Dateien in diesem Ordner beschreibt die [Konfiguration](configuration.md).
 
 ## Version
 
-Der Dialog „About DuxNav“ (F1) zeigt die Version. Ein Download unter [Releases](https://github.com/waringer/DuxNav/releases) zeigt seine Version, etwa `Alpha-2026-12-09.01`. Ein eigener Build zeigt `dev` mit Commit und Zeit, bei nicht committeten Änderungen dazu `modified`. Ein Build aus einem Ordner ohne Git zeigt nur `dev`.
+Der Dialog „Über DuxNav“ (F1) zeigt die Version. Ein Download unter [Releases](https://github.com/waringer/DuxNav/releases) zeigt seine Version, etwa `Alpha-2026-12-09.01`. Ein eigener Build zeigt `dev` mit Commit und Zeit, bei nicht committeten Änderungen dazu `modified`. Ein Build aus einem Ordner ohne Git zeigt nur `dev`.
 
 Ohne DuxNav zu starten, steht die Version eines Downloads auch im Explorer: Rechtsklick auf `duxnav.exe` → Eigenschaften → Details zeigt sie als Produktversion (`Alpha-2026-12-09.01`) und Dateiversion (`2026.12.9.1`). Ein eigener Build zeigt dort `dev` und `0.0.0.0`.
 

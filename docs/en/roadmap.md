@@ -4,13 +4,6 @@ English | [Deutsch](../de/roadmap.md)
 
 What is planned, roughly in this order. Plans can change; nothing here is a promise of a date.
 
-## Translating the interface
-
-- The interface can be translated. English stays built in and is the fallback; further languages come as files in the configuration folder (`lang/<language>.json`), without building DuxNav again. German will be the first translation.
-- The language follows the Windows display language, or is chosen in the settings. Text missing in a translation appears in English.
-- Plural forms and placeholders follow the rules of each language, so translators can reorder sentences.
-- Not translated: commands, their arguments and placeholders (they are input and stand in configuration files), paths and file names, your own texts such as toolbar buttons, named filters and presets, and texts that Windows supplies, such as file types and system error messages.
-
 ## Scripting
 
 - A script engine (JavaScript) with type definitions.

@@ -37,6 +37,8 @@ A right click on a button, on free space or on `»` opens a menu:
 
 Without `toolbars.json` there are three toolbars in one row. Only Copy, Move, Rename, New Folder and Delete have text; the other buttons are icons and are named here after their tooltip. A `|` marks a separator.
 
+DuxNav shows these buttons, their tooltips and menus in the chosen [language](language.md). In `toolbars.json` and on the page “Toolbars” their texts are always in English; the filter of the page and the search of the settings also find them by the text shown. The names “Files”, “View” and “Tools” are the same in every language, because commands use them too. A text or tooltip is translated only as long as it and the command of the button are those of the default; your own texts appear as they are written in the file.
+
 **“Files”** (left)
 
 | Button | Command | Menu |

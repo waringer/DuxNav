@@ -4,8 +4,24 @@ English | [Deutsch](docs/de/changelog.md)
 
 What changes for users, newest first. Versions are named `Alpha-<date>.<number>`, for example `Alpha-2026-12-09.01` for the first version of that day.
 
-## Unreleased
+## Alpha-2026-12-30.01: German interface, your own translations, fixes
 
+- **German interface:** menus, dialogs, settings, job windows, viewer and all messages are now available in German, including the reasons for errors, also those that come from Windows. Commands, the log and the contents of configuration files stay English ([Language](docs/en/language.md)).
+- **Changed, language of Windows:** unless you choose a language, DuxNav now uses the display language of Windows. On a German Windows the interface is therefore German from the next start. To keep English, choose “English” under “Language” on the page “Appearance” of the settings, or run `Settings appearance.language=en`. A change applies at once.
+- **Your own translations:** a PO file such as `lang/fr.po` in the configuration folder adds a language, your own `de.po` or `en.po` replaces single texts. The template `lang/duxnav.pot` contains all texts, for example for Poedit; “Show folder” under “Own translations” on the page “Appearance” opens the folder. Changes apply at once, and backups contain the files as the part “Language files” (`ONLY=languages`) ([Your own translations](docs/en/language.md#your-own-translations)).
+- **With German as the language:**
+  - Keys have their German names (“Strg+Umschalt+V”). When you type a key on the page “Keyboard”, German and English names work; `keymap.json` always contains the English ones.
+  - “Dieser PC” and “Papierkorb” work in the path bar and in commands, as do “This PC” and “Recycle Bin”. A folder that has such a name itself needs `.\Papierkorb`.
+  - Sizes have a decimal comma, and the field “Größe” of the panels “Filter” and “Suche” takes it too (“>1,5MB”). Commands and `filters.json` keep the point.
+  - The default toolbars are shown in German; `toolbars.json` and texts of your own do not change. The search of the settings finds German and English texts.
+  - If DuxNav replaces the Explorer, its entry in the Windows context menu of folders follows the language.
+- **German documentation:** it now names menus, buttons and keys as the German interface does.
+- **Changed:** in the panels “Settings” and “Rename” only a click on the circle or the text chooses an option, no longer one to the right of it.
+- **Fixed:** “This PC” as a favorite is no longer greyed out in the folder tree, and can be added on the page “Favorites”. The Recycle Bin as a favorite no longer has an arrow to expand it, as there is nothing below it.
+- **Fixed:** long texts are wrapped instead of cut off: reasons and paths in the error list of the job window, explanations in the settings and notes in the viewer. Long names in the queue are no longer cut off either.
+- **Fixed:** the title of the job window names the right kind for hard links, symbolic links and junctions instead of always “Shortcut”.
+- **Fixed:** if copying a data stream or the extended attributes failed as administrator, the message did not say so.
+- **Fixed:** the English interface says “1 drive”, “1 line”, “1 item” and “From 1 file” instead of the plural.
 - **Fixed:** while DuxNav was reading a folder, nobody could rename, move or delete it (“… is being used by another process”), neither other programs nor jobs in DuxNav itself. If a folder further down is being read, Windows can still refuse.
 - **Fixed:** if another program held the `theme.json` of your own theme for a moment, for example while saving it, DuxNav reported at once that it cannot be used. It now reads the file again shortly afterwards.
 
