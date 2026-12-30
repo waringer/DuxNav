@@ -16,6 +16,7 @@ import (
 func (d *uiDriver) speak(tag string) {
 	d.t.Helper()
 	resetLanguage(d.t)
+	fakeSystemTexts(d.t)
 	d.u.settings.Appearance.Language = tag
 	if p := d.u.setLanguage(); p.err != nil {
 		d.t.Fatal(p.err)

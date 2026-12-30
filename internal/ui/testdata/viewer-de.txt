@@ -76,7 +76,7 @@ gone
 
 == missing folder
 
-GONE kann nicht geöffnet werden: Das System kann die angegebene Datei nicht finden.
+GONE kann nicht geöffnet werden: Systemfehler 2
 gone
 ..
 

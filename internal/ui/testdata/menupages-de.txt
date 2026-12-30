@@ -1149,7 +1149,7 @@ Knopf hinzufügen |
 == drop a missing file
 Toolbars
 Kein Knopf für GONE:
-GetFileAttributesEx GONE: Das System kann die angegebene Datei nicht finden.
+GetFileAttributesEx GONE: Systemfehler 2
 <*OK>
 == commands
 
@@ -1556,7 +1556,7 @@ Eintrag hinzufügen
 == context menu, drop a missing file
 Kontextmenü
 Kein Eintrag für GONE:
-GetFileAttributesEx GONE: Das System kann die angegebene Datei nicht finden.
+GetFileAttributesEx GONE: Systemfehler 2
 <*OK>
 == notice
 

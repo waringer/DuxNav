@@ -2,6 +2,7 @@ package ui
 
 import (
 	"errors"
+	"fmt"
 	"image"
 	"slices"
 	"strings"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/waringer/DuxNav/internal/app"
 	"github.com/waringer/DuxNav/internal/i18n"
+	"github.com/waringer/DuxNav/internal/platform"
 	"github.com/waringer/DuxNav/internal/ui/widget"
 )
 
@@ -19,6 +21,14 @@ import (
 func resetLanguage(t *testing.T) {
 	t.Helper()
 	t.Cleanup(func() { i18n.Use(nil) })
+}
+
+// fakeSystemTexts makes the texts of system errors the same on every machine
+// until t ends: Windows has German ones only with its German language files.
+func fakeSystemTexts(t *testing.T) {
+	t.Helper()
+	i18n.SetSystemText(func(code uint32, _ string) string { return fmt.Sprint("Systemfehler ", code) })
+	t.Cleanup(func() { i18n.SetSystemText(platform.ErrorText) })
 }
 
 // folderLabels returns the labels of the menu of the free area.

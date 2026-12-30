@@ -276,7 +276,7 @@ TO: „R:\root\b.txt“ ist kein Ordner
 == Copy TO=a?b
 Befehl fehlgeschlagen
 Copy TO=a?b
-TO: CreateFile R:\root\a?b: Die Syntax für den Dateinamen, Verzeichnisnamen oder die Datenträgerbezeichnung ist falsch.
+TO: CreateFile R:\root\a?b: Systemfehler 123
 <*OK>
 == Jobs ABORT ID=99
 Befehl fehlgeschlagen
@@ -311,7 +311,7 @@ Open LINKTARGET: hier nicht verfügbar
 == target of no link
 Befehl fehlgeschlagen
 Open LINKTARGET
-Open: das Ziel von R:\root\gone lässt sich nicht öffnen: Das Ziel des Links R:\root\gone kann nicht gelesen werden: Das System kann die angegebene Datei nicht finden.
+Open: das Ziel von R:\root\gone lässt sich nicht öffnen: Das Ziel des Links R:\root\gone kann nicht gelesen werden: Systemfehler 2
 <*OK>
 == run each
 Ausführen

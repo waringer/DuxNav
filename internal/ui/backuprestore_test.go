@@ -32,7 +32,8 @@ func writeZip(t *testing.T, path string, files map[string]string) {
 	z := zip.NewWriter(f)
 	files = maps.Clone(files)
 	if _, ok := files[backup.ManifestFile]; !ok {
-		files[backup.ManifestFile] = `{"format": 1, "version": "v1", "created": "2026-12-28T12:00:00Z"}`
+		made := time.Date(2026, 12, 28, 13, 0, 0, 0, time.Local) // shown in local time
+		files[backup.ManifestFile] = `{"format": 1, "version": "v1", "created": "` + made.Format(time.RFC3339) + `"}`
 	}
 	for name, data := range files {
 		w, err := z.Create(name)

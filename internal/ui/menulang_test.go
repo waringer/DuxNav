@@ -20,6 +20,7 @@ import (
 func useLanguage(t *testing.T, tag string) {
 	t.Helper()
 	resetLanguage(t)
+	fakeSystemTexts(t)
 	c, _, err := i18n.Load(tag, nil)
 	if err != nil {
 		t.Fatal(err)
